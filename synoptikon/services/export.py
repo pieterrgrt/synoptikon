@@ -85,7 +85,7 @@ def vraag_naar_markdown(vraag: Vraag, stelsels: list[str] | None = None, vertaal
                 if vertaal_taal and b.taal != vertaal_taal:
                     v = b.vertaling(vertaal_taal)
                     if v:
-                        regels += [f"*{_('vertaling').capitalize()} ({_(v.herkomst)}):* " + v.tekst.strip().replace("\n", " "), ""]
+                        regels += [f"*{_('vertaling').capitalize()} ({'Claude, ' + _('niet geverifieerd') if v.herkomst == 'claude' else _(v.herkomst)}):* " + v.tekst.strip().replace("\n", " "), ""]
                 if ab.notitie:
                     regels += [vt(ab.notitie).strip(), ""]
         if antwoord.analyse:

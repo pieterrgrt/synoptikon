@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, selectinload
 from ..auth import huidig_profiel
 from ..db import get_session
 from ..models import Bron, Concordantie, Systematiek, Vertaling, WettekstArtikel
-from ..services import leren, vindplaats
+from ..services import bronvertaling, claude, leren, vindplaats
 from ..services.helpers import actieve_stelsels, leeg_naar_none, parse_datum
 from . import markeringen, render
 
@@ -74,6 +74,10 @@ async def bron_maak(request: Request, db: Session = Depends(get_session)):
 
 @router.get("/bronnen/{bron_id}")
 def bron_detail(request: Request, bron_id: int, db: Session = Depends(get_session)):
+    return _detail(request, bron_id, db)
+
+
+def _detail(request: Request, bron_id: int, db: Session, fout: str | None = None):
     bron = db.get(Bron, bron_id)
     if bron is None:
         raise HTTPException(404)
@@ -82,7 +86,7 @@ def bron_detail(request: Request, bron_id: int, db: Session = Depends(get_sessio
     p = huidig_profiel(request)
     bewaard = bron.id in leren.bewaarde_bronnen(db, p.id if p else 1)
     return render(request, "bron_detail.html", bron=bron, concordanties=concordanties, artikel=artikel, soorten=SOORTEN, bron_bewaard=bewaard,
-                  **markeringen.context_bron(db, p.id if p else 1, bron.id))
+                  claude_aan=claude.beschikbaar(), fout=fout, **markeringen.context_bron(db, p.id if p else 1, bron.id))
 
 
 @router.get("/bronnen/{bron_id}/bewerken")
@@ -127,6 +131,21 @@ def vertaling_opslaan(bron_id: int, taal: str = Form(...), tekst: str = Form(...
     else:
         bron.vertalingen.append(Vertaling(taal=taal, tekst=tekst.strip(), herkomst=herkomst))
     return RedirectResponse(f"/bronnen/{bron.id}", status_code=303)
+
+
+@router.post("/bronnen/{bron_id}/vertaling/claude")
+def vertaling_door_claude(request: Request, bron_id: int, taal: str = Form(...), db: Session = Depends(get_session)):
+    """Claude vertaalt de brontekst; bij een fout dezelfde pagina met de reden erboven."""
+    bron = db.get(Bron, bron_id)
+    if bron is None:
+        raise HTTPException(404)
+    p = huidig_profiel(request)
+    try:
+        bronvertaling.vertaal(db, bron, taal.strip().lower(), p.id if p else 1)
+    except (bronvertaling.KanNiet, claude.ClaudeFout) as e:
+        db.rollback()
+        return _detail(request, bron_id, db, fout=str(e))
+    return RedirectResponse(f"/bronnen/{bron.id}#vertaling-{taal}", status_code=303)
 
 
 @router.post("/bronnen/{bron_id}/tekst-uit-wettekst")

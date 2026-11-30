@@ -1118,5 +1118,12 @@
  "Ongeldig e-mailadres.": "Invalid email address.",
  "Ik schrijf inhoud in": "I write content in",
  "De taal van wat je invoert: vragen, analyses, definities, toelichtingen. Een lezer met deze taal ziet je tekst zoals je hem schreef; andere lezers krijgen een vertaling als die er is. Geldt voor wat je vanaf nu opslaat.": "The language of what you enter: questions, analyses, definitions, notes. Readers with this language see your text as you wrote it; other readers get a translation if there is one. Applies to what you save from now on.",
- "Wat je hier invult, geldt als {taal} (zie je profiel); vertalingen beheer je onder Vertalingen.": "What you enter here counts as {taal} (see your profile); translations are managed under Translations."
+ "Wat je hier invult, geldt als {taal} (zie je profiel); vertalingen beheer je onder Vertalingen.": "What you enter here counts as {taal} (see your profile); translations are managed under Translations.",
+ "Deze bron heeft geen tekst om te vertalen.": "This source has no text to translate.",
+ "Deze tekst is te lang om in één keer te vertalen.": "This text is too long to translate in one go.",
+ "Er staat al een eigen, officiële of literatuurvertaling in deze taal; die wordt niet vervangen.": "There is already your own, an official or a literature translation in this language; it is not replaced.",
+ "Kan een minuut duren. Gemarkeerd als niet geverifieerd tot je hem hieronder als eigen vertaling opslaat.": "May take a minute. Marked as unverified until you save it below as your own translation.",
+ "Kies een andere taal dan die van de bron.": "Choose a language other than that of the source.",
+ "Vertalen": "Translate",
+ "Vertaling door Claude in": "Translation by Claude into"
 }
