@@ -12,7 +12,7 @@
   {% endif %}
   {% set v = b.vertaling(vertaal_taal) if vertaal_taal and b.taal != vertaal_taal else None %}
   {% if v %}
-  <div class="vertaling" lang="{{ v.taal }}"><span class="label">{{ _('vertaling') }} · {{ _(v.herkomst) }}</span>{{ v.tekst | md }}</div>
+  <div class="vertaling" lang="{{ v.taal }}"><span class="label">{{ _('vertaling') }} · {% if v.herkomst == 'claude' %}Claude · <span class="rol onzeker">{{ _('niet geverifieerd') }}</span>{% else %}{{ _(v.herkomst) }}{% endif %}</span>{{ v.tekst | md }}</div>
   {% endif %}
   {% if ab.notitie %}
   <div class="annotatie">{{ vt(ab.notitie) | md }}</div>

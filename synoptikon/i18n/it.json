@@ -1118,5 +1118,12 @@
  "Ongeldig e-mailadres.": "Indirizzo e-mail non valido.",
  "Ik schrijf inhoud in": "Scrivo i contenuti in",
  "De taal van wat je invoert: vragen, analyses, definities, toelichtingen. Een lezer met deze taal ziet je tekst zoals je hem schreef; andere lezers krijgen een vertaling als die er is. Geldt voor wat je vanaf nu opslaat.": "La lingua di ciò che inserisci: domande, analisi, definizioni, commenti. Chi legge in questa lingua vede il testo come l’hai scritto; gli altri ricevono una traduzione, se c’è. Vale per ciò che salvi da ora in poi.",
- "Wat je hier invult, geldt als {taal} (zie je profiel); vertalingen beheer je onder Vertalingen.": "Ciò che inserisci qui vale come {taal} (vedi il tuo profilo); le traduzioni si gestiscono in Traduzioni."
+ "Wat je hier invult, geldt als {taal} (zie je profiel); vertalingen beheer je onder Vertalingen.": "Ciò che inserisci qui vale come {taal} (vedi il tuo profilo); le traduzioni si gestiscono in Traduzioni.",
+ "Deze bron heeft geen tekst om te vertalen.": "Questa fonte non ha testo da tradurre.",
+ "Deze tekst is te lang om in één keer te vertalen.": "Questo testo è troppo lungo per essere tradotto in una volta.",
+ "Er staat al een eigen, officiële of literatuurvertaling in deze taal; die wordt niet vervangen.": "Esiste già una traduzione propria, ufficiale o dottrinale in questa lingua; non viene sostituita.",
+ "Kan een minuut duren. Gemarkeerd als niet geverifieerd tot je hem hieronder als eigen vertaling opslaat.": "Può richiedere un minuto. Segnalata come non verificata finché non la salvi qui sotto come traduzione propria.",
+ "Kies een andere taal dan die van de bron.": "Scegli una lingua diversa da quella della fonte.",
+ "Vertalen": "Tradurre",
+ "Vertaling door Claude in": "Traduzione di Claude in"
 }

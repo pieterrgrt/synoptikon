@@ -10,11 +10,12 @@
   <a class="knop klein" href="/bronnen/{{ bron.id }}/bewerken">{{ _('Bewerken') }}</a>
 </div>
 {% if extra_titel(bron.citeertitel, bron.titel) %}<p class="bron-titel groot" lang="{{ bron.taal }}">{{ bron.titel }}</p>{% endif %}
+{% if fout %}<p class="melding fout" role="alert">{{ fout }}</p>{% endif %}
 <article class="bron detail soort-{{ bron.soort }}">
   {% if bron.tekst %}<div class="origineel" dir="auto" lang="{{ bron.taal }}" {{ mk.attrs(markeer) }}>{{ bron.tekst | md | markeer(markeringen) }}</div>
   {{ mk.lijst(markeringen, bron.tekst | md, request.url.path) }}{% else %}<p class="stil">{{ _('Geen tekst opgeslagen.') }}</p>{% endif %}
   {% for v in bron.vertalingen %}
-  <div class="vertaling" lang="{{ v.taal }}"><span class="label">{{ _('vertaling') }} {{ v.taal }} · {{ _(v.herkomst) }}</span>{{ v.tekst | md }}</div>
+  <div class="vertaling" lang="{{ v.taal }}" id="vertaling-{{ v.taal }}"><span class="label">{{ _('vertaling') }} {{ v.taal }} · {% if v.herkomst == 'claude' %}Claude · <span class="rol onzeker">{{ _('niet geverifieerd') }}</span>{% else %}{{ _(v.herkomst) }}{% endif %}</span>{{ v.tekst | md }}</div>
   {% endfor %}
   <footer class="bron-voet">
     {% if bron.vindplaats %}<span class="vindplaats">{{ bron.vindplaats_type }} {{ bron.vindplaats }}</span>{% endif %}
@@ -37,6 +38,14 @@
 <ul class="lijst">{% for ab in bron.antwoorden %}<li><a href="/vragen/{{ ab.antwoord.vraag.slug }}#{{ ab.antwoord.stelsel_code }}">{{ vt(ab.antwoord.vraag.titel) }}</a>{% if ab.rol %} <span class="rol">{{ vt(ab.rol) }}</span>{% endif %}</li>{% endfor %}</ul>
 {% else %}<p class="stil">{{ _('Nog niet aan een vraag gekoppeld.') }}</p>{% endif %}
 
+{% if mag_bewerken and claude_aan and bron.tekst %}
+<form method="post" action="/bronnen/{{ bron.id }}/vertaling/claude" class="formulier compact rij" id="claude-vertaling">
+  {% set voorkeur = huidige_taal() if bron.taal != huidige_taal() else ('nl' if bron.taal != 'nl' else 'de') %}
+  <label>{{ _('Vertaling door Claude in') }} <select name="taal">{% for k, naam in TALEN.items() if k != bron.taal %}<option value="{{ k }}" lang="{{ k }}" {% if k == voorkeur %}selected{% endif %}>{{ naam }}</option>{% endfor %}</select></label>
+  <button class="knop klein">{{ _('Vertalen') }}</button>
+  <span class="hint">{{ _('Kan een minuut duren. Gemarkeerd als niet geverifieerd tot je hem hieronder als eigen vertaling opslaat.') }}</span>
+</form>
+{% endif %}
 <details class="blok">
 <summary>{{ _('Vertaling toevoegen of wijzigen') }}</summary>
 <form method="post" action="/bronnen/{{ bron.id }}/vertaling" class="formulier compact">
