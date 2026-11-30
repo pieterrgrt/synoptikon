@@ -1,14 +1,15 @@
 """Vertaalgeheugen voor eigen inhoud: welke teksten zijn er, wat is vertaald, wat ontbreekt.
 
-Elke Nederlandse tekst die de app via `vt()` toont, staat hier in
-`bronteksten`, met een label en een link naar de plek waar hij staat. De
-vertalingen worden op de hash van de Nederlandse tekst bewaard (zie
-`i18n.py`); dezelfde tekst op twee plekken (een rol als "hoofdregel")
-wordt dus één keer vertaald.
+Elke tekst die de app via `vt()` toont, staat hier in `bronteksten`, met
+een label, een link naar de plek waar hij staat en de taal waarin hij
+geschreven is: Nederlands, tenzij `InhoudTaal` anders zegt. De vertalingen
+worden op de hash van de brontekst bewaard (zie `i18n.py`); dezelfde tekst
+op twee plekken (een rol als "hoofdregel") wordt dus één keer vertaald.
+Een tekst wordt in alle talen vertaald behalve die waarin hij geschreven is:
+een Duitse tekst dus ook in het Nederlands.
 
-Uitwisselen gaat als JSON {Nederlandse tekst: vertaling}: leesbaar,
-onafhankelijk van database-id's, en te gebruiken als seed
-(`seed/vertalingen/<taal>.json`).
+Uitwisselen gaat als JSON {brontekst: vertaling}: leesbaar, onafhankelijk
+van database-id's, en te gebruiken als seed (`seed/vertalingen/<taal>.json`).
 """
 from __future__ import annotations
 
@@ -39,7 +40,7 @@ from ..models import (
 )
 from .wijzigingen import huidige_auteur
 
-DOELTALEN = [t for t in TALEN if t != BRONTAAL]
+DOELTALEN = [t for t in TALEN if t != BRONTAAL]  # voor Nederlandse tekst; zie `doeltalen` voor de rest
 SEED = Path(__file__).resolve().parents[1] / "seed" / "vertalingen"
 
 
@@ -50,16 +51,18 @@ class Brontekst:
     soort: str  # "vraag", "analyse", "definitie" …
     waar: str  # korte aanduiding: vraagtitel, term, stelsel
     url: str
+    taal: str = BRONTAAL  # waarin de tekst geschreven is (InhoudTaal)
 
 
 def bronteksten(db: Session) -> list[Brontekst]:
     """Alle vertaalbare eigen inhoud, één keer per unieke tekst, in een vaste volgorde."""
     uit: dict[str, Brontekst] = {}
+    talen = dict(db.execute(select(InhoudTaal.hash, InhoudTaal.taal)).all())
 
     def neem(tekst: str | None, soort: str, waar: str, url: str) -> None:
         if tekst and tekst.strip():
             h = sleutel(tekst)
-            uit.setdefault(h, Brontekst(h, tekst.replace("\r\n", "\n").strip(), soort, waar, url))
+            uit.setdefault(h, Brontekst(h, tekst.replace("\r\n", "\n").strip(), soort, waar, url, talen.get(h, BRONTAAL)))
 
     for s in db.scalars(select(Stelsel).order_by(Stelsel.volgorde)):
         neem(s.naam, "stelsel", s.code, f"/stelsels/{s.code}")
@@ -163,19 +166,31 @@ def vertalingen(db: Session, taal: str) -> dict[str, InhoudVertaling]:
     return {v.hash: v for v in db.scalars(select(InhoudVertaling).where(InhoudVertaling.taal == taal))}
 
 
-def stand(db: Session) -> dict[str, tuple[int, int]]:
+def te_vertalen(items: list[Brontekst], taal: str) -> list[Brontekst]:
+    """De teksten die in `taal` een vertaling nodig hebben: alle behalve die in `taal` geschreven zijn."""
+    return [b for b in items if b.taal != taal]
+
+
+def doeltalen(items: list[Brontekst]) -> list[str]:
+    """Talen waarin iets te vertalen is: de vijf naast het Nederlands, en het Nederlands zodra er tekst in een andere
+    taal is."""
+    return [t for t in TALEN if t != BRONTAAL or any(b.taal != BRONTAAL for b in items)]
+
+
+def stand(db: Session, items: list[Brontekst] | None = None) -> dict[str, tuple[int, int]]:
     """Per doeltaal: (vertaald, totaal) voor de huidige inhoud."""
-    hashes = {b.hash for b in bronteksten(db)}
+    items = bronteksten(db) if items is None else items
     uit = {}
-    for t in DOELTALEN:
+    for t in doeltalen(items):
+        hashes = {b.hash for b in te_vertalen(items, t)}
         klaar = set(db.scalars(select(InhoudVertaling.hash).where(InhoudVertaling.taal == t)).all())
         uit[t] = (len(hashes & klaar), len(hashes))
     return uit
 
 
-def zet(db: Session, taal: str, tekst_nl: str, vertaling: str | None, herkomst: str = "eigen") -> None:
+def zet(db: Session, taal: str, brontekst: str, vertaling: str | None, herkomst: str = "eigen") -> None:
     """Vertaling opslaan, of verwijderen als `vertaling` leeg is."""
-    h = sleutel(tekst_nl)
+    h = sleutel(brontekst)
     v = db.get(InhoudVertaling, (h, taal))
     if not (vertaling or "").strip():
         if v is not None:
@@ -188,24 +203,33 @@ def zet(db: Session, taal: str, tekst_nl: str, vertaling: str | None, herkomst: 
 
 
 def ontbrekend(db: Session, taal: str) -> dict[str, str]:
-    """{Nederlandse tekst: ""} voor alles wat in `taal` nog ontbreekt; om te vertalen en terug te lezen."""
+    """{brontekst: ""} voor alles wat in `taal` nog ontbreekt; om te vertalen en terug te lezen.
+
+    De bronteksten kunnen in verschillende talen staan (bij `taal="nl"` per definitie niet in het Nederlands); wie ze
+    vertaalt, herkent de taal aan de tekst zelf.
+    """
     klaar = vertalingen(db, taal)
-    return {b.tekst: "" for b in bronteksten(db) if b.hash not in klaar}
+    return {b.tekst: "" for b in te_vertalen(bronteksten(db), taal) if b.hash not in klaar}
 
 
 def laad(db: Session, taal: str, paren: dict[str, str], herkomst: str = "claude", overschrijf: bool = False) -> int:
-    """{Nederlandse tekst: vertaling} opslaan. Bestaande vertalingen blijven staan, tenzij `overschrijf`.
+    """{brontekst: vertaling} opslaan. Bestaande vertalingen blijven staan, tenzij `overschrijf`.
 
-    Een zelf ingevoerde of nagekeken vertaling ("eigen") wordt nooit door een machinevertaling overschreven.
+    Een zelf ingevoerde of nagekeken vertaling ("eigen") wordt nooit door een machinevertaling overschreven, en een
+    tekst krijgt geen 'vertaling' in de taal waarin hij geschreven is.
     """
+    eigen_taal = {r.hash for r in db.scalars(select(InhoudTaal).where(InhoudTaal.taal == taal))}
     n = 0
-    for nl, vertaling in paren.items():
-        if not (nl or "").strip() or not (vertaling or "").strip():
+    for bron, vertaling in paren.items():
+        if not (bron or "").strip() or not (vertaling or "").strip():
             continue
-        v = db.get(InhoudVertaling, (sleutel(nl), taal))
+        h = sleutel(bron)
+        if h in eigen_taal or (taal == BRONTAAL and db.get(InhoudTaal, h) is None):
+            continue
+        v = db.get(InhoudVertaling, (h, taal))
         if v is not None and (not overschrijf or (v.herkomst == "eigen" and herkomst != "eigen")):
             continue
-        zet(db, taal, nl, vertaling, herkomst)
+        zet(db, taal, bron, vertaling, herkomst)
         n += 1
     return n
 

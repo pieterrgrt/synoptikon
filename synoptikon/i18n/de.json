@@ -163,7 +163,7 @@
  "Een wachtwoord heeft minstens {n} tekens.": "Ein Passwort hat mindestens {n} Zeichen.",
  "Eigen aantekening, niet tegen de officiële tekst gecontroleerd": "Eigene Anmerkung, nicht am amtlichen Text überprüft",
  "Eigen inhoud in het oorspronkelijke Nederlands.": "Eigene Inhalte im niederländischen Original.",
- "Eigen inhoud wordt in het Nederlands ingevoerd en per taal vertaald. Machinevertalingen zijn gemarkeerd tot je ze nakijkt; opslaan geldt als nagekeken. Wijzig je de Nederlandse tekst, dan valt de weergave terug op het Nederlands tot er een nieuwe vertaling is.": "Eigene Inhalte werden auf Niederländisch eingegeben und je Sprache übersetzt. Maschinelle Übersetzungen bleiben markiert, bis du sie prüfst; Speichern gilt als geprüft. Änderst du den niederländischen Text, zeigt die App wieder das Niederländische, bis eine neue Übersetzung vorliegt.",
+ "Eigen inhoud wordt vertaald in elke taal behalve die waarin hij geschreven is. Machinevertalingen zijn gemarkeerd tot je ze nakijkt; opslaan geldt als nagekeken. Wijzig je de brontekst, dan valt de weergave terug op die tekst tot er een nieuwe vertaling is.": "Eigene Inhalte werden in jede Sprache übersetzt außer der, in der sie geschrieben sind. Maschinelle Übersetzungen bleiben markiert, bis du sie prüfst; Speichern gilt als geprüft. Änderst du den Ausgangstext, zeigt die App wieder diesen Text, bis eine neue Übersetzung vorliegt.",
  "Eigen voorkant": "Eigene Vorderseite",
  "Eigen vraag en antwoord": "Eigene Frage und Antwort",
  "Er bestaat al een thema met deze titel": "Ein Thema mit diesem Titel gibt es bereits",
@@ -1117,5 +1117,6 @@
  "Je adres wordt alleen voor dat ene bericht gebruikt en daarna gewist.": "Deine Adresse wird nur für diese eine Nachricht verwendet und danach gelöscht.",
  "Ongeldig e-mailadres.": "Ungültige E-Mail-Adresse.",
  "Ik schrijf inhoud in": "Ich schreibe Inhalte auf",
- "De taal van wat je invoert: vragen, analyses, definities, toelichtingen. Een lezer met deze taal ziet je tekst zoals je hem schreef; andere lezers krijgen een vertaling als die er is. Geldt voor wat je vanaf nu opslaat.": "Die Sprache deiner Eingaben: Fragen, Analysen, Definitionen, Erläuterungen. Wer diese Sprache eingestellt hat, sieht deinen Text so, wie du ihn geschrieben hast; andere bekommen eine Übersetzung, wenn es eine gibt. Gilt für alles, was du ab jetzt speicherst."
+ "De taal van wat je invoert: vragen, analyses, definities, toelichtingen. Een lezer met deze taal ziet je tekst zoals je hem schreef; andere lezers krijgen een vertaling als die er is. Geldt voor wat je vanaf nu opslaat.": "Die Sprache deiner Eingaben: Fragen, Analysen, Definitionen, Erläuterungen. Wer diese Sprache eingestellt hat, sieht deinen Text so, wie du ihn geschrieben hast; andere bekommen eine Übersetzung, wenn es eine gibt. Gilt für alles, was du ab jetzt speicherst.",
+ "Wat je hier invult, geldt als {taal} (zie je profiel); vertalingen beheer je onder Vertalingen.": "Was du hier eingibst, gilt als {taal} (siehe dein Profil); Übersetzungen verwaltest du unter Übersetzungen."
 }

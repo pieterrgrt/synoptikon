@@ -129,7 +129,7 @@ def n_(enkel: str, meer: str, aantal: int, **waarden) -> str:
 # ---------------------------------------------------------------- inhoud
 
 def sleutel(tekst: str) -> str:
-    """Hash van een Nederlandse brontekst, ongevoelig voor regeleinden en witruimte aan de randen."""
+    """Hash van een brontekst, ongevoelig voor regeleinden en witruimte aan de randen."""
     return hashlib.sha1(tekst.replace("\r\n", "\n").strip().encode("utf-8")).hexdigest()
 
 

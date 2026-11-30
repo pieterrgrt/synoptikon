@@ -5,7 +5,7 @@
 {% block inhoud %}
 <h1>{{ _('Snel invoeren') }}</h1>
 {% if klaar %}<p class="melding ok" role="status">{{ {'bron': _('Bron toegevoegd en gekoppeld.'), 'notitie': _('Notitie opgeslagen.'), 'begrip': _('Begrip opgeslagen en gekoppeld.')}[klaar] }}</p>{% endif %}
-{% if huidige_taal() != 'nl' %}<p class="hint">{{ _('Vul in het Nederlands in; vertalingen beheer je onder Vertalingen.') }}</p>{% endif %}
+{% set schrijftaal = (profiel and profiel.inhoudstaal) or 'nl' %}{% if huidige_taal() != schrijftaal %}<p class="hint">{% if schrijftaal == 'nl' %}{{ _('Vul in het Nederlands in; vertalingen beheer je onder Vertalingen.') }}{% else %}{{ _('Wat je hier invult, geldt als {taal} (zie je profiel); vertalingen beheer je onder Vertalingen.', taal=TALEN[schrijftaal]) }}{% endif %}</p>{% endif %}
 {% if not vragen %}<p class="stil">{{ _('Maak eerst een vraag.') }} <a href="/vragen/nieuw">{{ _('+ Nieuwe vraag') }}</a></p>{% else %}
 <nav class="tabs" aria-label="{{ _('Soort invoer') }}">
   <a href="?vraag={{ vooraf_vraag or '' }}&tab=bron" {% if tab == 'bron' %}aria-current="page"{% endif %}>{{ _('Bron') }}</a>

@@ -632,7 +632,7 @@ class EuRepertoriumLabel(Base):
 
 
 class InhoudVertaling(Base):
-    """Vertaalgeheugen voor eigen inhoud: Nederlandse brontekst (als hash) → tekst in een andere taal.
+    """Vertaalgeheugen voor eigen inhoud: brontekst (als hash) → tekst in een andere taal dan die van de bron.
 
     Zie `i18n.py`. `herkomst` is "claude" (machinevertaling, niet
     geverifieerd) of "eigen" (zelf ingevoerd of nagekeken).

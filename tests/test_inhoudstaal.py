@@ -57,3 +57,46 @@ def test_nederlandse_redacteur_legt_niets_vast(client):
 def test_vt_zonder_andere_talen_raakt_niets():
     i18n.zet_taal("nl")
     assert i18n.vt("Een tekst") == "Een tekst" and not i18n.is_vertaald("Een tekst")
+
+
+def test_vertaalgeheugen_gaat_uit_van_de_taal_van_elke_tekst(client):
+    """/vertalingen, export en import: een Duitse tekst heeft het Nederlands als doeltaal en het Duits niet."""
+    _profiel(client, "de")
+    titel = "Wann ist ein Vertrag wegen Sittenwidrigkeit nichtig?"
+    client.post("/vragen/nieuw", data={"titel": titel}, follow_redirects=False)
+    _profiel(client, "nl")
+    nl_titel = "Wanneer verjaart een vordering uit onrechtmatige daad?"
+    client.post("/vragen/nieuw", data={"titel": nl_titel}, follow_redirects=False)
+    with database.session() as s:
+        items = {b.tekst: b for b in vertalen.bronteksten(s)}
+        assert items[titel].taal == "de" and items[nl_titel].taal == "nl"
+        assert titel in vertalen.ontbrekend(s, "nl") and nl_titel not in vertalen.ontbrekend(s, "nl")
+        assert titel not in vertalen.ontbrekend(s, "de") and nl_titel in vertalen.ontbrekend(s, "de")
+        stand = vertalen.stand(s)
+        assert "nl" in stand and stand["nl"][1] < stand["de"][1]
+        # Import: geen 'vertaling' in de eigen taal, en geen Nederlandse 'vertaling' van Nederlandse tekst.
+        n = vertalen.laad(s, "de", {titel: "Fout", nl_titel: "Eine Frage"})
+        assert n == 1
+        assert vertalen.laad(s, "nl", {titel: "Wanneer is een overeenkomst nietig?", nl_titel: "Fout"}) == 1
+        nl = vertalen.vertalingen(s, "nl")
+        assert nl[i18n.sleutel(titel)].tekst == "Wanneer is een overeenkomst nietig?" and i18n.sleutel(nl_titel) not in nl
+
+    h = i18n.sleutel(titel)
+    html = client.get("/vertalingen?doel=nl&toon=alles").text
+    assert f'id="v-{h}"' in html and 'lang="de"' in html
+    assert f'id="v-{h}"' not in client.get("/vertalingen?doel=de&toon=alles").text
+    r = client.post("/vertalingen", data={"doel": "de", "h": h, "tekst": "Fout"}, follow_redirects=False)
+    assert r.status_code == 400
+    r = client.post("/vertalingen", data={"doel": "nl", "h": h, "tekst": "Wanneer is een overeenkomst nietig?"},
+                    follow_redirects=False)
+    assert r.status_code == 303
+    with database.session() as s:
+        assert vertalen.vertalingen(s, "nl")[h].herkomst == "eigen"
+
+
+def test_nederlands_is_alleen_doeltaal_als_er_tekst_in_een_andere_taal_is():
+    nl = vertalen.Brontekst("a", "Een tekst", "vraag", "", "/")
+    de = vertalen.Brontekst("b", "Ein Text", "vraag", "", "/", "de")
+    assert vertalen.doeltalen([nl]) == vertalen.DOELTALEN
+    assert vertalen.doeltalen([nl, de]) == list(i18n.TALEN)
+    assert vertalen.te_vertalen([nl, de], "nl") == [de] and vertalen.te_vertalen([nl, de], "de") == [nl]

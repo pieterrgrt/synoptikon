@@ -163,7 +163,7 @@
  "Een wachtwoord heeft minstens {n} tekens.": "Una contraseña tiene al menos {n} caracteres.",
  "Eigen aantekening, niet tegen de officiële tekst gecontroleerd": "Anotación propia, no verificada con el texto oficial",
  "Eigen inhoud in het oorspronkelijke Nederlands.": "Contenido propio en el original neerlandés.",
- "Eigen inhoud wordt in het Nederlands ingevoerd en per taal vertaald. Machinevertalingen zijn gemarkeerd tot je ze nakijkt; opslaan geldt als nagekeken. Wijzig je de Nederlandse tekst, dan valt de weergave terug op het Nederlands tot er een nieuwe vertaling is.": "El contenido propio se introduce en neerlandés y se traduce a cada idioma. Las traducciones automáticas permanecen marcadas hasta que las revises; guardar cuenta como revisado. Si cambia el texto neerlandés, la vista vuelve al neerlandés hasta que haya una nueva traducción.",
+ "Eigen inhoud wordt vertaald in elke taal behalve die waarin hij geschreven is. Machinevertalingen zijn gemarkeerd tot je ze nakijkt; opslaan geldt als nagekeken. Wijzig je de brontekst, dan valt de weergave terug op die tekst tot er een nieuwe vertaling is.": "El contenido propio se traduce a todos los idiomas salvo aquel en que está escrito. Las traducciones automáticas quedan marcadas hasta que las revises; guardar cuenta como revisado. Si cambias el texto de origen, se vuelve a mostrar ese texto hasta que haya una nueva traducción.",
  "Eigen voorkant": "Anverso propio",
  "Eigen vraag en antwoord": "Pregunta y respuesta propias",
  "Er bestaat al een thema met deze titel": "Ya existe un tema con este título",
@@ -1117,5 +1117,6 @@
  "Je adres wordt alleen voor dat ene bericht gebruikt en daarna gewist.": "Tu dirección solo se usa para ese mensaje y después se borra.",
  "Ongeldig e-mailadres.": "Correo electrónico no válido.",
  "Ik schrijf inhoud in": "Escribo el contenido en",
- "De taal van wat je invoert: vragen, analyses, definities, toelichtingen. Een lezer met deze taal ziet je tekst zoals je hem schreef; andere lezers krijgen een vertaling als die er is. Geldt voor wat je vanaf nu opslaat.": "El idioma de lo que introduces: preguntas, análisis, definiciones, comentarios. Quien lee en este idioma ve tu texto tal como lo escribiste; los demás reciben una traducción si la hay. Se aplica a lo que guardes a partir de ahora."
+ "De taal van wat je invoert: vragen, analyses, definities, toelichtingen. Een lezer met deze taal ziet je tekst zoals je hem schreef; andere lezers krijgen een vertaling als die er is. Geldt voor wat je vanaf nu opslaat.": "El idioma de lo que introduces: preguntas, análisis, definiciones, comentarios. Quien lee en este idioma ve tu texto tal como lo escribiste; los demás reciben una traducción si la hay. Se aplica a lo que guardes a partir de ahora.",
+ "Wat je hier invult, geldt als {taal} (zie je profiel); vertalingen beheer je onder Vertalingen.": "Lo que introduces aquí cuenta como {taal} (ver tu perfil); las traducciones se gestionan en Traducciones."
 }

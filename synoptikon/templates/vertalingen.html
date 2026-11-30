@@ -2,7 +2,7 @@
 {% block titel %}{{ _('Vertalingen') }} · Synoptikon{% endblock %}
 {% block inhoud %}
 <h1>{{ _('Vertalingen') }}</h1>
-<p class="hint">{{ _('Eigen inhoud wordt in het Nederlands ingevoerd en per taal vertaald. Machinevertalingen zijn gemarkeerd tot je ze nakijkt; opslaan geldt als nagekeken. Wijzig je de Nederlandse tekst, dan valt de weergave terug op het Nederlands tot er een nieuwe vertaling is.') }}</p>
+<p class="hint">{{ _('Eigen inhoud wordt vertaald in elke taal behalve die waarin hij geschreven is. Machinevertalingen zijn gemarkeerd tot je ze nakijkt; opslaan geldt als nagekeken. Wijzig je de brontekst, dan valt de weergave terug op die tekst tot er een nieuwe vertaling is.') }}</p>
 <div class="vertaal-stand">
   {% for t in doeltalen %}{% set k, n = stand[t] %}
   <a href="?doel={{ t }}&toon={{ toon }}" class="knop klein {% if t == doel %}primair{% endif %}" lang="{{ t }}" {% if t == doel %}aria-current="page"{% endif %}>{{ TALEN[t] }} <span class="stil">{{ k }}/{{ n }}</span></a>
@@ -18,8 +18,8 @@
 <form method="post" action="/vertalingen" class="formulier blok vertaal-item" id="v-{{ b.hash }}">
   <input type="hidden" name="doel" value="{{ doel }}"><input type="hidden" name="h" value="{{ b.hash }}">
   <input type="hidden" name="terug" value="/vertalingen?doel={{ doel }}&toon={{ toon }}&pagina={{ pagina }}">
-  <p class="stil klein">{{ _(b.soort) }} · <a href="{{ b.url }}">{{ b.waar | truncate(80) }}</a>{% if v and v.herkomst != 'eigen' %} · <span class="rol onzeker">{{ _('niet geverifieerd') }}</span>{% endif %}</p>
-  <div class="vertaal-bron" lang="nl">{{ b.tekst | md }}</div>
+  <p class="stil klein">{{ _(b.soort) }} · <a href="{{ b.url }}">{{ b.waar | truncate(80) }}</a>{% if b.taal != 'nl' %} · <span lang="{{ b.taal }}">{{ TALEN[b.taal] }}</span>{% endif %}{% if v and v.herkomst != 'eigen' %} · <span class="rol onzeker">{{ _('niet geverifieerd') }}</span>{% endif %}</p>
+  <div class="vertaal-bron" lang="{{ b.taal }}">{{ b.tekst | md }}</div>
   <label>{{ TALEN[doel] }} <textarea name="tekst" rows="{{ [3, (b.tekst | length // 70) + 2] | max }}" lang="{{ doel }}">{{ v.tekst if v else '' }}</textarea></label>
   <div class="acties"><button class="knop klein primair">{{ _('Opslaan') }}</button></div>
 </form>
