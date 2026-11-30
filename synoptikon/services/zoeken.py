@@ -13,7 +13,7 @@ from sqlalchemy import bindparam, select, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, selectinload
 
-from ..i18n import BRONTAAL, taal, vt
+from ..i18n import BRONTAAL, geheugen, taal, vt
 from ..models import Antwoord, Begrip, Bron, Vraag, WettekstArtikel
 from .artikelen import Ref, herken
 from .helpers import extra_titel
@@ -303,16 +303,16 @@ def _vouw(s: str) -> str:
 def _in_vertalingen(db: Session, q: str, limiet: int) -> list[Treffer]:
     """Eigen inhoud waarvan de vertaling in de taal van het verzoek alle woorden bevat (accent- en hoofdletterongevoelig)."""
     t = taal()
-    if t == BRONTAAL:
+    if t == BRONTAAL and geheugen.alles_nederlands():
         return []
-    from .vertalen import bronteksten, vertalingen
+    from .vertalen import bronteksten, te_vertalen, vertalingen
 
     woorden = [_vouw(w) for w in re.findall(r"\w+", q)]
     if not woorden:
         return []
     klaar = vertalingen(db, t)
     uit = []
-    for b in bronteksten(db):
+    for b in te_vertalen(bronteksten(db), t):
         v = klaar.get(b.hash)
         if v is None:
             continue

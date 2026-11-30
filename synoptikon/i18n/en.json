@@ -163,7 +163,7 @@
  "Een wachtwoord heeft minstens {n} tekens.": "A password has at least {n} characters.",
  "Eigen aantekening, niet tegen de officiële tekst gecontroleerd": "Own note, not checked against the official text",
  "Eigen inhoud in het oorspronkelijke Nederlands.": "Own content in the original Dutch.",
- "Eigen inhoud wordt in het Nederlands ingevoerd en per taal vertaald. Machinevertalingen zijn gemarkeerd tot je ze nakijkt; opslaan geldt als nagekeken. Wijzig je de Nederlandse tekst, dan valt de weergave terug op het Nederlands tot er een nieuwe vertaling is.": "Own content is entered in Dutch and translated into each language. Machine translations stay marked until you review them; saving counts as reviewed. If the Dutch text changes, the display falls back to Dutch until there is a new translation.",
+ "Eigen inhoud wordt vertaald in elke taal behalve die waarin hij geschreven is. Machinevertalingen zijn gemarkeerd tot je ze nakijkt; opslaan geldt als nagekeken. Wijzig je de brontekst, dan valt de weergave terug op die tekst tot er een nieuwe vertaling is.": "Your own content is translated into every language except the one it is written in. Machine translations stay marked until you review them; saving counts as reviewed. If you change the source text, the display falls back to that text until there is a new translation.",
  "Eigen voorkant": "Custom front",
  "Eigen vraag en antwoord": "Your own question and answer",
  "Er bestaat al een thema met deze titel": "A theme with this title already exists",
@@ -1117,5 +1117,6 @@
  "Je adres wordt alleen voor dat ene bericht gebruikt en daarna gewist.": "Your address is used only for that one message and deleted afterwards.",
  "Ongeldig e-mailadres.": "Invalid email address.",
  "Ik schrijf inhoud in": "I write content in",
- "De taal van wat je invoert: vragen, analyses, definities, toelichtingen. Een lezer met deze taal ziet je tekst zoals je hem schreef; andere lezers krijgen een vertaling als die er is. Geldt voor wat je vanaf nu opslaat.": "The language of what you enter: questions, analyses, definitions, notes. Readers with this language see your text as you wrote it; other readers get a translation if there is one. Applies to what you save from now on."
+ "De taal van wat je invoert: vragen, analyses, definities, toelichtingen. Een lezer met deze taal ziet je tekst zoals je hem schreef; andere lezers krijgen een vertaling als die er is. Geldt voor wat je vanaf nu opslaat.": "The language of what you enter: questions, analyses, definitions, notes. Readers with this language see your text as you wrote it; other readers get a translation if there is one. Applies to what you save from now on.",
+ "Wat je hier invult, geldt als {taal} (zie je profiel); vertalingen beheer je onder Vertalingen.": "What you enter here counts as {taal} (see your profile); translations are managed under Translations."
 }

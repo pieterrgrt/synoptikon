@@ -292,14 +292,18 @@ via het menu ⋯ en op de inlogpagina. Twee lagen (`synoptikon/i18n.py`):
   `python -m synoptikon.i18n_teksten fr` toont wat ontbreekt;
   `tests/test_i18n.py` eist dat alles vertaald is.
 * *Eigen inhoud* (vragen, analyses, definities, relaties, thema's,
-  opmerkingen): ingevoerd in het Nederlands, vertaald via `vt()` uit het
-  vertaalgeheugen (tabel `inhoud_vertaling`, sleutel = hash van de
-  Nederlandse tekst). Verandert de bron, dan valt de weergave terug op het
-  Nederlands. De standaardvertalingen (machine, niet geverifieerd) staan in
+  opmerkingen): ingevoerd in het Nederlands, of in de `inhoudstaal` van de
+  redacteur (op `/profiel`; vastgelegd in `inhoud_taal`), vertaald via
+  `vt()` uit het vertaalgeheugen (tabel `inhoud_vertaling`, sleutel = hash
+  van de brontekst). Een tekst wordt vertaald in elke taal behalve die
+  waarin hij geschreven is, dus een Duitse tekst ook in het Nederlands.
+  Verandert de bron, dan valt de weergave terug op de bron. De
+  standaardvertalingen (machine, niet geverifieerd) staan in
   `synoptikon/seed/vertalingen/`; nakijken en aanvullen op `/vertalingen`,
   of `synoptikon vertalingen export --taal fr` → vertalen → `synoptikon
-  vertalingen import --taal fr --bestand …`. Een balk bovenaan meldt dat de
-  inhoud vertaald is en schakelt naar het origineel.
+  vertalingen import --taal fr --bestand …` (JSON {brontekst: vertaling}).
+  Een balk bovenaan meldt dat de inhoud vertaald is en schakelt naar het
+  origineel.
 * *Bron in de oorspronkelijke taal*: wetteksten, termen en citeertitels
   worden nooit vertaald; ze dragen een `lang`-attribuut voor
   schermlezers. EU-titels en repertoriumrubrieken komen in de officiële
