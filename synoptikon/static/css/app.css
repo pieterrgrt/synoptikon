@@ -684,15 +684,93 @@ mark.markering { color: inherit; border-radius: 2px; padding: 0 .1em; cursor: po
 .bib-cijfers b { color: var(--inkt); font-variant-numeric: tabular-nums; }
 
 /* De kaart. Oppervlaktegetrouw (Equal Earth), dus de verhouding staat vast. */
-.wereld { margin: 0 0 1.1rem; }
-.wereld svg { display: block; width: 100%; height: auto; }
-.wereld-achter path { fill: var(--papier-3); stroke: none; }
-.wereld-eu { fill: none; stroke: var(--fam-supranationaal); stroke-width: .012; stroke-linejoin: round; opacity: .75; }
-.wereld-land path { fill: var(--fam, var(--inkt-3)); stroke: var(--fam, var(--inkt-3)); stroke-width: .004; transition: fill-opacity .12s; }
-.wereld-land.is-leeg path { fill-opacity: 0; stroke-opacity: .55; stroke-dasharray: .02 .02; }
-.wereld-land:hover path, .wereld-land:focus-visible path { fill-opacity: 1; stroke-width: .012; }
+/* De atlas: kaart met gradennet en rand, paneel en legenda ernaast, de Kast (Hairline) eronder.
+   Kartografisch: haarlijnen, kleine kapitalen, geen schaduwen; kleur alleen voor rechtsfamilies. */
+.atlas { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 1rem 1.4rem; margin: 0 0 1.4rem; }
+.wereld { margin: 0; position: relative; border-top: 1px solid var(--inkt); border-bottom: 1px solid var(--lijn); padding: .6rem 0 .3rem; }
+.wereld svg { display: block; width: 100%; height: auto; overflow: hidden; touch-action: pan-y; --z: 1; }
+.wereld.is-ingezoomd svg { touch-action: none; cursor: grab; }
+.wereld.is-ingezoomd svg:active { cursor: grabbing; }
+.wereld svg path { vector-effect: non-scaling-stroke; }
+.wereld-zee { fill: var(--papier); stroke: none; }
+.wereld-raster { fill: none; stroke: var(--inkt-3); stroke-width: .5px; opacity: .45; }
+.wereld-rand { fill: none; stroke: var(--inkt-2); stroke-width: 1px; pointer-events: none; }
+.wereld-achter path { fill: var(--papier-3); stroke: var(--papier); stroke-width: .5px; }
+.wereld-eu { fill: none; stroke: var(--fam-supranationaal); stroke-width: 2px; stroke-linejoin: round; opacity: .7; pointer-events: none; }
+.wereld-land path { fill: var(--fam, var(--inkt-3)); stroke: var(--papier); stroke-width: .6px; transition: fill-opacity .15s, opacity .2s; }
+.wereld-land.is-leeg path { fill-opacity: 0; stroke: var(--fam, var(--inkt-3)); stroke-opacity: .7; stroke-dasharray: 2 2; }
+.wereld-land:hover path, .wereld-land:focus-visible path { fill-opacity: 1; stroke: var(--inkt); stroke-width: 1px; }
+.wereld-land.is-gekozen path { fill-opacity: 1; stroke: var(--inkt); stroke-width: 1.6px; }
 .wereld-land:focus-visible { outline: none; }
-.wereld figcaption { margin-top: .3rem; }
+/* een familie uitgelicht (legenda of Kast): de rest wijkt */
+.wereld svg[data-familie] .wereld-land path { opacity: .16; }
+.wereld svg[data-familie="romaans"] .fam-romaans path, .wereld svg[data-familie="germaans"] .fam-germaans path,
+.wereld svg[data-familie="nordisch"] .fam-nordisch path, .wereld svg[data-familie="gemengd"] .fam-gemengd path,
+.wereld svg[data-familie="common_law"] .fam-common_law path, .wereld svg[data-familie="post_sovjet"] .fam-post_sovjet path,
+.wereld svg[data-familie="islamitisch"] .fam-islamitisch path, .wereld svg[data-familie="oost_aziatisch"] .fam-oost_aziatisch path,
+.wereld svg[data-familie="overig"] .fam-overig path { opacity: 1; }
+.wereld svg[data-familie] .wereld-land:not(.is-leeg) path { fill-opacity: 1; }
+.wereld svg[data-familie] .wereld-eu { opacity: .15; }
+.wereld svg[data-familie="supranationaal"] .wereld-eu { opacity: 1; stroke-width: 3px; }
+/* opschriften: in kaarteenheden, gedeeld door de zoom zodat ze even groot blijven */
+.wereld text { font-family: var(--mono); pointer-events: none; }
+.wereld-codes text { font-size: calc(.042px / var(--z)); fill: var(--inkt); text-anchor: middle; dominant-baseline: central;
+  letter-spacing: .04em; paint-order: stroke; stroke: var(--papier); stroke-width: calc(.012px / var(--z)); opacity: 0; transition: opacity .2s; }
+.wereld-codes text.is-leeg { fill: var(--inkt-3); }
+.wereld.toon-codes .wereld-codes text { opacity: 1; }
+.wereld-graden text { font-size: calc(.04px / var(--z)); fill: var(--inkt-3); dominant-baseline: central; }
+.wereld-graden .kant-w { text-anchor: end; transform: translateX(calc(-.04px / var(--z))); }
+.wereld-graden .kant-o { text-anchor: start; transform: translateX(calc(.04px / var(--z))); }
+.wereld-graden .kant-z { text-anchor: middle; transform: translateY(calc(.05px / var(--z))); }
+.atlas-knoppen { position: absolute; top: .9rem; right: .2rem; display: flex; flex-direction: column; gap: .25rem; }
+.atlas-knoppen[hidden] { display: none; }
+.atlas-knoppen .knop { width: 2rem; height: 2rem; padding: 0; justify-content: center; font-family: var(--mono); background: var(--papier); }
+.wereld figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem; margin-top: .35rem; }
+.atlas-onder { min-height: 1.3em; }
+.atlas-bron { font-size: .7rem; letter-spacing: .02em; }
+
+.atlas-zij { display: flex; flex-direction: column; gap: .8rem; min-width: 0; }
+.atlas-paneel { border-top: 1px solid var(--inkt); padding-top: .6rem; font-family: var(--sans); font-size: .85rem; }
+.atlas-paneel-kop { font-variant: all-small-caps; letter-spacing: .08em; color: var(--inkt-2); margin: .1rem 0 .35rem;
+  display: flex; align-items: center; gap: .4rem; }
+.atlas-staal { display: inline-block; width: .8rem; height: .55rem; background: var(--fam, var(--inkt-3)); flex: none; }
+.atlas-staal.is-leeg { background: none; border: 1px dashed var(--inkt-3); }
+.atlas-legenda { list-style: none; margin: 0; padding: 0; }
+.atlas-legenda button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: .45rem; width: 100%;
+  padding: .28rem .2rem; border-bottom: 1px solid var(--lijn); }
+.atlas-legenda button > span:nth-child(2) { flex: 1; }
+.atlas-legenda button:hover, .atlas-legenda button.is-aangewezen { background: var(--papier-2); }
+.atlas-legenda button[aria-pressed="true"] { box-shadow: inset 2px 0 0 var(--fam); }
+.atlas-legenda button:focus-visible { outline: 2px solid var(--inkt); outline-offset: -2px; }
+.atlas-leeg-uitleg { display: flex; align-items: center; gap: .45rem; padding: .35rem .2rem; color: var(--inkt-3); font-size: .78rem; }
+.atlas-getal { font-family: var(--mono); font-size: .72rem; color: var(--inkt-2); font-variant-numeric: tabular-nums; }
+.atlas-terug { all: unset; cursor: pointer; font-size: .78rem; color: var(--inkt-2); margin-bottom: .4rem; display: inline-block; }
+.atlas-terug:hover { color: var(--inkt); text-decoration: underline; }
+.atlas-land { font-family: var(--serif); font-size: 1.35rem; font-weight: 500; margin: .1rem 0 .15rem; line-height: 1.2; }
+.atlas-code { font-family: var(--mono); font-size: .75rem; color: var(--inkt-3); font-weight: 400; }
+.atlas-cijfers { margin: 0 0 .7rem; color: var(--inkt-2); }
+.atlas-cijfers b { color: var(--inkt); font-variant-numeric: tabular-nums; }
+.atlas-wetten { list-style: none; margin: 0 0 .8rem; padding: 0; }
+.atlas-wetten a { display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem auto; align-items: center; gap: .5rem;
+  padding: .22rem 0; border-bottom: 1px solid var(--lijn); color: var(--inkt); text-decoration: none; }
+.atlas-wetten a:hover .atlas-wet { text-decoration: underline; }
+.atlas-wet { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atlas-balk { height: 1px; background: var(--inkt-3); position: relative; }
+.atlas-balk::after { content: ""; position: absolute; left: 0; top: -2px; height: 5px; width: calc(var(--deel) * 100%); background: var(--inkt); }
+.atlas-kast { position: relative; border-top: 1px solid var(--lijn); padding-top: .2rem;
+  --hairline-plate: var(--papier); --hairline-hi: var(--inkt); --hairline-edge: var(--inkt-3); --hairline-mid: var(--inkt-3); --hairline-lo: var(--lijn); }
+.atlas-kast .hl-stage { max-width: 17rem; margin: 0 auto; }
+.hl-lees { display: block; min-height: 1.2em; text-align: center; font-family: var(--mono); color: var(--inkt-2); font-variant-numeric: tabular-nums; }
+@media (max-width: 52rem) {
+  .atlas { grid-template-columns: minmax(0, 1fr); }
+  .atlas-zij { flex-direction: row; flex-wrap: wrap; }
+  .atlas-paneel { flex: 1 1 15rem; }
+  .atlas-kast { flex: 1 1 12rem; }
+}
+@media (max-width: 34rem) {
+  .atlas-zij { flex-direction: column; }
+  .atlas-kast .hl-stage { max-width: 14rem; }
+}
 
 /* De boekenkast: een schap per rechtsfamilie, een rug per wet. */
 .kast { display: flex; flex-direction: column; gap: .7rem; }

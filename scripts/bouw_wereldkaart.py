@@ -15,7 +15,12 @@ Drie stelsels zijn geen land:
 Hongkong is wél een land met een eigen ISO-code, maar op 1:110m te klein om een eigen vorm te krijgen; dat komt
 daarom ook uit de 50m-subunits, met de oppervlakte-ondergrens uit.
 
+Naast de landen schrijft het de atlasonderdelen: het gradennet (`raster`, elke 30°), de rand van de bol (`rand`),
+de gradenopschriften langs de rand (`graden`) en per vorm een ankerpunt voor het opschrift (`ankers`: het
+zwaartepunt van het grootste deel, zodat Frankrijk niet in de Atlantische Oceaan belandt door Frans-Guyana).
+
 Gebruik:  python3 -I scripts/bouw_wereldkaart.py [--data /tmp/natural-earth] [--uit synoptikon/static/kaart/wereld.json]
+          python3 -I scripts/bouw_wereldkaart.py --aanvullen     (alleen de atlasonderdelen, zonder download)
 Het downloaden gebeurt één keer; daarna wordt wat in --data staat hergebruikt.
 """
 from __future__ import annotations
@@ -124,6 +129,85 @@ def _subpad(punten: list[tuple[float, float]]) -> str:
     return "".join(uit) + "Z"
 
 
+def _lijn(punten: list[tuple[float, float]]) -> str:
+    return f"M{punten[0][0]:.3f} {punten[0][1]:.3f}" + "".join(f"L{x:.3f} {y:.3f}" for x, y in punten[1:])
+
+
+def raster(stap: int = 30) -> str:
+    """Het gradennet: meridianen en parallellen elke `stap` graden, als één open pad."""
+    lijnen = []
+    for lon in range(-180 + stap, 180, stap):
+        lijnen.append(_lijn([projecteer(lon, lat) for lat in range(-90, 91, 3)]))
+    for lat in range(-90 + stap, 90, stap):
+        lijnen.append(_lijn([projecteer(lon, lat) for lon in range(-180, 181, 6)]))
+    return "".join(lijnen)
+
+
+def rand() -> str:
+    """De omtrek van de bol in Equal Earth: twee randmeridianen en de platte polen."""
+    oost = [projecteer(180, lat) for lat in range(-90, 91, 2)]
+    west = [projecteer(-180, lat) for lat in range(90, -91, -2)]
+    return _lijn(oost + west) + "Z"
+
+
+def graden(stap: int = 30) -> list[dict]:
+    """Opschriften langs de rand: breedtegraden links en rechts, lengtegraden onder."""
+    uit = []
+    for lat in range(-90 + stap, 90, stap):
+        x, y = projecteer(-180, lat)
+        tekst = f"{abs(lat)}°"  # zonder N/Z: de kant is op de kaart te zien, en zo hoeft het niet vertaald
+        uit.append(dict(x=round(x, 3), y=round(y, 3), t=tekst, kant="w"))
+        x, y = projecteer(180, lat)
+        uit.append(dict(x=round(x, 3), y=round(y, 3), t=tekst, kant="o"))
+    for lon in range(-180 + stap, 180, stap):
+        x, y = projecteer(lon, -90)
+        tekst = f"{abs(lon)}°"
+        uit.append(dict(x=round(x, 3), y=round(y, 3), t=tekst, kant="z"))
+    return uit
+
+
+def _subpaden(pad: str) -> list[list[tuple[float, float]]]:
+    """De ringen van een pad zoals `_subpad` ze schrijft (alleen M, L en Z)."""
+    uit = []
+    for stuk in pad.split("Z"):
+        stuk = stuk.strip()
+        if not stuk:
+            continue
+        punten = []
+        for deel in stuk.replace("M", "L").split("L"):
+            if deel.strip():
+                x, y = deel.split()
+                punten.append((float(x), float(y)))
+        if len(punten) >= 3:
+            uit.append(punten)
+    return uit
+
+
+def anker(pad: str) -> list[float] | None:
+    """Het zwaartepunt van het grootste deel van een vorm: waar het opschrift komt."""
+    beste, beste_opp = None, 0.0
+    for ring in _subpaden(pad):
+        a = cx = cy = 0.0
+        for i in range(len(ring)):
+            (x0, y0), (x1, y1) = ring[i - 1], ring[i]
+            k = x0 * y1 - x1 * y0
+            a += k
+            cx += (x0 + x1) * k
+            cy += (y0 + y1) * k
+        if abs(a) > beste_opp and a:
+            beste_opp, beste = abs(a), [round(cx / (3 * a), 3), round(cy / (3 * a), 3)]
+    return beste
+
+
+def aanvullen(kaart: dict) -> dict:
+    """Zet de atlasonderdelen bij een kaart met `landen`."""
+    kaart["raster"] = raster()
+    kaart["rand"] = rand()
+    kaart["graden"] = graden()
+    kaart["ankers"] = {c: a for c, p in kaart["landen"].items() if c != "EU" and (a := anker(p))}
+    return kaart
+
+
 def haal(naam: str, map_: Path) -> dict:
     map_.mkdir(parents=True, exist_ok=True)
     bestand = map_ / f"{naam}.geojson"
@@ -148,8 +232,15 @@ def main(argv=None) -> int:
     p.add_argument("--uit", default="synoptikon/static/kaart/wereld.json")
     p.add_argument("--tol", type=float, default=0.004, help="vereenvoudiging in kaarteenheden")
     p.add_argument("--min-opp", type=float, default=0.00004, help="kleinste eiland dat nog meedoet")
+    p.add_argument("--aanvullen", action="store_true", help="alleen raster, rand en ankers bij een bestaande kaart")
     a = p.parse_args(argv)
     data = Path(a.data)
+    doel = Path(a.uit)
+    if a.aanvullen:
+        kaart = aanvullen(json.loads(doel.read_text(encoding="utf-8")))
+        doel.write_text(json.dumps(kaart, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8")
+        print(f"{doel}: aangevuld, {doel.stat().st_size // 1024} kB", file=sys.stderr)
+        return 0
 
     landen: dict[str, str] = {}
     for f in haal(LANDEN, data)["features"]:
@@ -184,7 +275,7 @@ def main(argv=None) -> int:
 
     uit = dict(breedte=round(BREEDTE, 3), hoogte=round(HOOGTE, 3),
                bron="Natural Earth (publiek domein), projectie Equal Earth", landen=landen)
-    doel = Path(a.uit)
+    aanvullen(uit)
     doel.parent.mkdir(parents=True, exist_ok=True)
     doel.write_text(json.dumps(uit, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8")
     print(f"{doel}: {len(landen)} vormen, {doel.stat().st_size // 1024} kB, kader "
