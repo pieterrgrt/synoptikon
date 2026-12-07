@@ -167,3 +167,32 @@ def test_de_hoofdpagina_toont_de_kast_en_de_kaart(client, kast):
     assert 'class="wereld"' in h and 'viewBox="0 0 5.413 2.636"' in h
     assert 'href="/stelsels/DE"' in h
     assert 'class="vraaglijst"' in h or "Nog geen vragen" in h, "de vragenlijst blijft de hoofdpagina"
+
+
+def test_de_atlas_krijgt_paneel_familie_en_kastgegevens(kast):
+    """Het paneel op de kaart toont per stelsel de grootste wetten; de Kast krijgt één deel per gevulde familie."""
+    with database.session() as s:
+        o = bibliotheek.overzicht(s, vernieuw=True)
+    de = o.landen_json["DE"]
+    assert de["familie"] == "germaans" and de["artikelen"] >= 40
+    assert de["top"] and de["top"][0]["url"].startswith("/wetteksten/")
+    assert de["top"] == sorted(de["top"], key=lambda r: -r["artikelen"])
+    assert "DE" in o.families_json["germaans"]["stelsels"]
+    assert [k["sleutel"] for k in o.kast_json] == [sch.sleutel for sch in o.schappen]
+    assert all(k["stelsels"] >= 1 and k["artikelen"] > 0 for k in o.kast_json)
+
+
+def test_de_kaart_heeft_gradennet_rand_en_ankers():
+    w = bibliotheek.kaart()
+    assert w["raster"].startswith("M") and w["rand"].endswith("Z")
+    assert {g["kant"] for g in w["graden"]} == {"w", "o", "z"}
+    x, y = w["ankers"]["FR"]
+    assert 2.5 < x < 3.0 and 0.3 < y < 0.6, "Frankrijk op het vasteland, niet in Frans-Guyana"
+
+
+def test_de_hoofdpagina_laadt_de_atlas_en_de_kast(client, kast):
+    bibliotheek._cache.clear()
+    h = client.get("/").text
+    assert 'id="atlas-data"' in h and 'id="kast-data"' in h
+    assert 'data-hairline-host="kast"' in h and "/static/js/hairline/kast.js" in h
+    assert 'class="wereld-raster"' in h

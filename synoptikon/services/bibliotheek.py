@@ -23,7 +23,7 @@ from pathlib import Path
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..i18n import _
+from ..i18n import _, vt
 from ..models import RECHTSFAMILIES, Stelsel, Wettekst, WettekstArtikel
 from .artikelen import wet_kort
 
@@ -31,6 +31,8 @@ from .artikelen import wet_kort
 RUGGEN = 14
 # De grootste wetten op de hoofdpagina, over alle stelsels heen.
 GROOTSTE = 8
+# Zoveel wetten per stelsel in het paneel dat de kaart opent.
+TOP_PER_LAND = 6
 
 
 def _hoofdversies():
@@ -60,12 +62,22 @@ class Schap:
     """Eén rechtsfamilie."""
 
     sleutel: str
-    naam: str
-    omschrijving: str
+    naam_nl: str
+    omschrijving_nl: str
     stelsels: list[str] = field(default_factory=list)
     wetten: int = 0
     artikelen: int = 0
     ruggen: list[Rug] = field(default_factory=list)
+
+    # Vertaald bij het weergeven, niet bij het bouwen: het overzicht blijft tien minuten in de cache staan en wordt
+    # gedeeld door bezoekers met verschillende interfacetalen.
+    @property
+    def naam(self) -> str:
+        return _(self.naam_nl)
+
+    @property
+    def omschrijving(self) -> str:
+        return _(self.omschrijving_nl)
 
     @property
     def rest(self) -> int:
@@ -84,6 +96,7 @@ class Land:
     wetten: int
     artikelen: int
     tint: float = 0.0      # hoe vol op de kaart, 0..1
+    top: list[Rug] = field(default_factory=list)   # de grootste wetten, voor het paneel op de kaart
 
     @property
     def leeg(self) -> bool:
@@ -103,6 +116,34 @@ class Overzicht:
     @property
     def leeg(self) -> bool:
         return self.artikelen == 0
+
+    # --- voor de atlas (`static/js/atlas.js`) en de Kast-figuur (`static/js/hairline/kast.js`) ---
+    # Eigenschappen, geen velden: ze worden per weergave in de taal van de bezoeker opgemaakt.
+
+    @property
+    def landen_json(self) -> dict:
+        """Per stelsel wat het paneel op de kaart toont."""
+        return {l.code: dict(
+            naam=vt(l.naam), familie=l.familie or "overig", familie_naam=_(RECHTSFAMILIES.get(l.familie or "", ("Overig", ""))[0]),
+            wetten=l.wetten, artikelen=l.artikelen,
+            top=[dict(naam=r.naam, titel=r.titel, artikelen=r.artikelen, url=r.url) for r in l.top],
+        ) for l in self.landen}
+
+    @property
+    def families_json(self) -> dict:
+        """Per rechtsfamilie haar naam en stelsels, gevulde eerst."""
+        uit: dict[str, dict] = {}
+        for l in self.landen:
+            sleutel = l.familie or "overig"
+            f = uit.setdefault(sleutel, dict(naam=_(RECHTSFAMILIES.get(sleutel, ("Overig", ""))[0]), stelsels=[]))
+            f["stelsels"].append(l.code)
+        return uit
+
+    @property
+    def kast_json(self) -> list[dict]:
+        """Eén deel per gevulde rechtsfamilie, in de volgorde van de schappen."""
+        return [dict(sleutel=s.sleutel, naam=s.naam, artikelen=s.artikelen, stelsels=len(s.stelsels))
+                for s in self.schappen]
 
 
 _cache: dict = {}
@@ -146,7 +187,8 @@ def _bouw(db: Session) -> Overzicht:
     for code, s in sorted(stelsels.items(), key=lambda kv: -sum(r.artikelen for r in per_stelsel.get(kv[0], []))):
         ruggen = per_stelsel.get(code, [])
         uit.landen.append(Land(code=code, naam=s.naam, familie=s.familie, familie_naam=s.familie_naam,
-                               wetten=len(ruggen), artikelen=sum(r.artikelen for r in ruggen)))
+                               wetten=len(ruggen), artikelen=sum(r.artikelen for r in ruggen),
+                               top=sorted(ruggen, key=lambda r: -r.artikelen)[:TOP_PER_LAND]))
 
     # Schappen in de orde van de taxonomie, niet op grootte: een boekenkast is geen ranglijst.
     for sleutel, (naam, omschrijving) in RECHTSFAMILIES.items():
@@ -155,7 +197,7 @@ def _bouw(db: Session) -> Overzicht:
         if not ruggen:
             continue
         uit.schappen.append(Schap(
-            sleutel=sleutel, naam=_(naam), omschrijving=_(omschrijving),
+            sleutel=sleutel, naam_nl=naam, omschrijving_nl=omschrijving,
             stelsels=[c for c in codes if per_stelsel.get(c)],
             wetten=len(ruggen), artikelen=sum(r.artikelen for r in ruggen), ruggen=ruggen[:RUGGEN]))
 
