@@ -4,13 +4,12 @@
 {% if not bib.leeg %}
 <section class="bibliotheek">
   {% if bol %}
-  {# De voorkant: de naam over de volle breedte, de bol eroverheen; binnen de bol loopt de naam als omtrek door. #}
+  {# De voorkant: de naam over de volle breedte, de bol eroverheen; over de bol staan geen letters. #}
   <div class="voorkant" data-bol="/static/kaart/bol.json?v={{ sv }}">
     <div class="voorkant-buhne">
       <p class="voorkant-woord" aria-hidden="true">Synoptikon</p>
       <canvas tabindex="0" role="img"
         aria-label="{{ _('Wereldbol: elk stelsel getint naar hoeveel wetteksten ervan zijn opgeslagen. Pijltjes draaien, plus en min zoomen.') }}"></canvas>
-      <p class="voorkant-woord voorkant-omtrek" aria-hidden="true">Synoptikon</p>
       <div class="atlas-knoppen">
         <button type="button" class="knop klein" data-zoom="in" aria-label="{{ _('Inzoomen') }}">+</button>
         <button type="button" class="knop klein" data-zoom="uit" aria-label="{{ _('Uitzoomen') }}">−</button>
