@@ -38,10 +38,24 @@ def demo(db: Session = Depends(get_session)):
     return resp
 
 
+def _bronnen() -> list[dict]:
+    from dataclasses import asdict
+
+    from ..services.gegevensbronnen import BRONNEN
+
+    soorten = {"wetgeving": _("wetgeving"), "rechtspraak": _("rechtspraak"), "catalogus": _("catalogus")}
+    return [dict(asdict(b), soort_label=soorten.get(b.soort, b.soort)) for b in sorted(BRONNEN, key=lambda b: (b.stelsel, b.soort, b.naam))]
+
+
 def _pagina(request: Request, naam: str):
     titels = {"impressum": "Impressum", "datenschutz": _("Privacyverklaring"), "licenties": _("Bronnen en licenties")}
+    extra = {}
+    if naam == "licenties":
+        extra = {"bronnen": _bronnen(), "niet_geverifieerd": _("niet geverifieerd"),
+                 "hergebruik_label": {"open": _("hergebruik toegestaan"), "vergunning": _("vergunning nodig"),
+                                      "nee": _("alleen eigen studie"), "onbekend": _("nog na te gaan")}}
     return render(request, "juridisch.html", pagina=naam, titel=titels[naam], tekst=f"juridisch/{naam}.{_taal()}.html",
-                  demo_aan=settings.demo)
+                  demo_aan=settings.demo, **extra)
 
 
 @router.get("/impressum")

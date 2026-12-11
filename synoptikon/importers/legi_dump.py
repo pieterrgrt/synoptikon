@@ -93,6 +93,9 @@ def _pak_uit(c, url: str, basis: Path, past: Callable[[str], bool], melder: Meld
             for i, lid in enumerate(tar):
                 if i % 5000 == 0:
                     ruimte.controleer_schijf()
+                    # Een tar-stroom onthoudt elk voorbijgekomen lid in tar.members; bij de miljoenen bestanden van de
+                    # volledige dump liep het geheugen daardoor vol (OOM, 11-12-2026). Wat voorbij is, is niet meer nodig.
+                    tar.members = []
                 if not lid.isfile():
                     continue
                 rel = _relatief(lid.name)

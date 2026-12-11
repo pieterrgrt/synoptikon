@@ -425,6 +425,30 @@ def cmd_dekking(args) -> int:
     return 1 if any(r.fout for r in rijen) else 0
 
 
+def cmd_bronnen(args) -> int:
+    """Welke bronnen staan in de database (bron_url van de wetteksten), met hun licentie uit services/gegevensbronnen.py;
+    een domein zonder regel daar is een fout (exitcode 1)."""
+    from collections import Counter
+
+    from sqlalchemy import select
+
+    from .models import Wettekst
+    from .services import gegevensbronnen as gb
+
+    database.init_db()
+    with database.session() as s:
+        tel = Counter(gb.domein(u) for (u,) in s.execute(select(Wettekst.bron_url)) if u)
+    zonder = 0
+    for d, n in tel.most_common():
+        b = gb.van(f"https://{d}")
+        if b is None:
+            zonder += 1
+            print(f"{d:40} {n:7}  GEEN REGEL in gegevensbronnen.py")
+        else:
+            print(f"{d:40} {n:7}  {b.hergebruik:10} {'' if b.geverifieerd else '(niet geverifieerd) '}{b.licentie}")
+    return 1 if zonder else 0
+
+
 def cmd_serve(args) -> int:
     import uvicorn
 
@@ -446,6 +470,8 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("dekking", help="meten hoe compleet elk stelsel is: officieel register tegenover wat er in Synoptikon staat")
     s.add_argument("--stelsel", nargs="*", help="alleen deze stelsels, bijv. --stelsel de nl")
     s.set_defaults(fn=cmd_dekking)
+    s = sub.add_parser("bronnen", help="bronnen in de database met hun licentie; meldt domeinen zonder regel in gegevensbronnen.py")
+    s.set_defaults(fn=cmd_bronnen)
     s = sub.add_parser("profiel", help="profielen tonen of één profiel wijzigen (naam, rol, taal, wachtwoord, aan/uit)")
     s.add_argument("id", type=int, nargs="?", help="profiel-id (1–5 de vaste plekken, daarna wie zich aanmeldde); zonder id: overzicht")
     s.add_argument("--gebruikersnaam")

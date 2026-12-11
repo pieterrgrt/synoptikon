@@ -1168,5 +1168,11 @@
  "Ontbreekt ({n})": "Missing ({n})",
  "Per stelsel: hoeveel van wat het officiële register als geldend noemt, in Synoptikon staat.": "Per legal system: how much of what the official register lists as in force is in Synoptikon.",
  "fout bij meten": "measurement failed",
- "geen officiële lijst; alleen eigen selectie": "no official list; own selection only"
+ "geen officiële lijst; alleen eigen selectie": "no official list; own selection only",
+ "alleen eigen studie": "own study only",
+ "catalogus": "catalogue",
+ "hergebruik toegestaan": "reuse permitted",
+ "nog na te gaan": "to be checked",
+ "vergunning nodig": "licence required",
+ "wetgeving": "legislation"
 }

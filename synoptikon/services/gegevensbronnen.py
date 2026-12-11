@@ -1,0 +1,115 @@
+"""Waar de inhoud van Synoptikon vandaan komt en onder welke voorwaarden: één regel per bron (domein).
+
+Dit register is de plek waar het hergebruikrecht staat. De pagina Bronnen en licenties (/licenties) wordt eruit
+opgebouwd, `synoptikon bronnen` vergelijkt het met wat er in de database staat (bron_url van elke wettekst), en een
+nieuwe importer krijgt hier eerst een regel voordat hij iets binnenhaalt.
+
+`hergebruik`:
+* `open` — hergebruik toegestaan, ook commercieel, eventueel met bronvermelding;
+* `vergunning` — alleen met een (gratis) vergunning of na aanvraag;
+* `nee` — geen hergebruik zonder toestemming van de uitgever: alleen voor eigen studie, niet in een betaald product;
+* `onbekend` — nog niet nagegaan.
+
+`geverifieerd` = de voorwaarden zijn in de bron zelf nagelezen; anders is het een eerste inschatting
+(niet geverifieerd) die vóór verkoop nagekeken moet worden."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from urllib.parse import urlparse
+
+HERGEBRUIK = ("open", "vergunning", "nee", "onbekend")
+
+
+@dataclass(frozen=True)
+class Gegevensbron:
+    domein: str
+    stelsel: str
+    naam: str
+    soort: str            # wetgeving · rechtspraak · catalogus
+    licentie: str         # naam van de licentie of de wettelijke grond
+    hergebruik: str       # zie HERGEBRUIK
+    geverifieerd: bool = False
+    licentie_url: str | None = None
+    toelichting: str | None = None
+
+
+BRONNEN: list[Gegevensbron] = [
+    # Europese Unie
+    Gegevensbron("eur-lex.europa.eu", "EU", "EUR-Lex", "wetgeving", "Besluit 2011/833/EU (© Europese Unie)", "open", True,
+                 "https://eur-lex.europa.eu/content/legal-notice/legal-notice.html", "Alleen het Publicatieblad is authentiek."),
+    Gegevensbron("publications.europa.eu", "EU", "Cellar (Publicatiebureau)", "catalogus", "Besluit 2011/833/EU (© Europese Unie)", "open", True),
+    # Kernstelsels
+    Gegevensbron("wetten.overheid.nl", "NL", "Basiswettenbestand (wetten.overheid.nl)", "wetgeving", "art. 11 Auteurswet; open data", "open", True),
+    Gegevensbron("data.rechtspraak.nl", "NL", "Open data van de Rechtspraak", "rechtspraak", "open data Rechtspraak", "open"),
+    Gegevensbron("uitspraken.rechtspraak.nl", "NL", "Uitspraken (rechtspraak.nl)", "rechtspraak", "open data Rechtspraak", "open"),
+    Gegevensbron("www.gesetze-im-internet.de", "DE", "Gesetze im Internet (BMJ)", "wetgeving", "§ 5 UrhG (amtliche Werke)", "open", True,
+                 toelichting="Niet de amtliche Verkündung in het Bundesgesetzblatt."),
+    Gegevensbron("www.legifrance.gouv.fr", "FR", "Légifrance (LEGI, DILA)", "wetgeving", "Licence Ouverte / Open Licence 2.0", "open", True,
+                 "https://www.etalab.gouv.fr/licence-ouverte-open-licence/"),
+    Gegevensbron("www.legislation.gov.uk", "EN", "legislation.gov.uk", "wetgeving", "Open Government Licence v3.0", "open", True,
+                 "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"),
+    # Overige stelsels: eerste inschatting, nog na te lezen
+    Gegevensbron("ris.bka.gv.at", "AT", "Rechtsinformationssystem des Bundes", "wetgeving", "Open Government Data (vermoedelijk CC BY 4.0)", "onbekend"),
+    Gegevensbron("etaamb.openjustice.be", "BE", "etaamb (OpenJustice, Belgisch Staatsblad)", "wetgeving", "ontsluiting van het Staatsblad", "onbekend",
+                 toelichting="Geen officiële bron; vervangen door het Staatsblad of Justel."),
+    Gegevensbron("normas.leg.br", "BR", "Normas.leg.br", "wetgeving", "nog na te gaan", "onbekend"),
+    Gegevensbron("laws-lois.justice.gc.ca", "CA", "Justice Laws Website", "wetgeving", "Reproduction of Federal Law Order", "onbekend"),
+    Gegevensbron("www.fedlex.admin.ch", "CH", "Fedlex", "wetgeving", "Art. 5 URG (amtliche Erlasse)", "onbekend"),
+    Gegevensbron("www.bcn.cl", "CL", "LeyChile (Biblioteca del Congreso Nacional)", "wetgeving", "nog na te gaan", "onbekend"),
+    Gegevensbron("www.retsinformation.dk", "DK", "Retsinformation", "wetgeving", "nog na te gaan", "onbekend"),
+    Gegevensbron("www.boe.es", "ES", "Boletín Oficial del Estado", "wetgeving", "Ley 37/2007 (hergebruik overheidsinformatie)", "onbekend"),
+    Gegevensbron("www.finlex.fi", "FI", "Finlex", "wetgeving", "nog na te gaan", "onbekend"),
+    Gegevensbron("www.lawspot.gr", "GR", "Lawspot", "wetgeving", "particuliere uitgever", "nee",
+                 toelichting="Geen officiële bron: vóór verkoop vervangen door het Griekse Staatsblad (et.gr) of toestemming vragen."),
+    Gegevensbron("www.elegislation.gov.hk", "HK", "Hong Kong e-Legislation", "wetgeving", "nog na te gaan", "onbekend"),
+    Gegevensbron("www.normattiva.it", "IT", "Normattiva", "wetgeving", "nog na te gaan", "onbekend"),
+    Gegevensbron("laws.e-gov.go.jp", "JP", "e-Gov 法令検索", "wetgeving", "nog na te gaan", "onbekend"),
+    Gegevensbron("lovdata.no", "NO", "Lovdata", "wetgeving", "vermoedelijk NLOD 2.0 (gjeldende lover)", "onbekend"),
+    Gegevensbron("www.pgdlisboa.pt", "PT", "Procuradoria-Geral Distrital de Lisboa", "wetgeving", "nog na te gaan", "onbekend",
+                 toelichting="Geen officiële publicatie; vervangen door het Diário da República."),
+    Gegevensbron("www.legisquebec.gouv.qc.ca", "QC", "LégisQuébec", "wetgeving", "nog na te gaan", "onbekend"),
+    Gegevensbron("rkrattsbaser.gov.se", "SE", "Rättsdatabaser (Regeringskansliet)", "wetgeving", "nog na te gaan", "onbekend"),
+    Gegevensbron("data.riksdagen.se", "SE", "Riksdagens öppna data", "wetgeving", "nog na te gaan", "onbekend"),
+    Gegevensbron("www.mevzuat.gov.tr", "TR", "Mevzuat Bilgi Sistemi", "wetgeving", "nog na te gaan", "onbekend"),
+    Gegevensbron("law.moj.gov.tw", "TW", "Laws & Regulations Database (MOJ)", "wetgeving", "nog na te gaan", "onbekend"),
+    # Gepland (plan verrijken, 11-12-2026); nog geen importer
+    Gegevensbron("caselaw.nationalarchives.gov.uk", "EN", "Find Case Law (The National Archives)", "rechtspraak",
+                 "Open Justice Licence; computationele analyse alleen met vergunning", "vergunning", True,
+                 "https://caselaw.nationalarchives.gov.uk/when-you-need-permission"),
+    Gegevensbron("www.courtlistener.com", "US", "CourtListener (Free Law Project)", "rechtspraak", "geen bekende auteursrechtbeperkingen", "open", True,
+                 "https://courtlistener.com/help/api/bulk-data/"),
+    Gegevensbron("static.case.law", "US", "Caselaw Access Project (Harvard)", "rechtspraak", "sinds 2024 zonder beperkingen", "open", True,
+                 "https://lil.law.harvard.edu/blog/2024/03/26/transitions-for-the-caselaw-access-project"),
+    Gegevensbron("api.piste.gouv.fr", "FR", "Judilibre (Cour de cassation)", "rechtspraak", "Licence Ouverte / Open Licence 2.0", "open", True,
+                 "https://www.data.gouv.fr/fr/datasets/api-judilibre/"),
+    Gegevensbron("www.austlii.edu.au", "AU", "AustLII", "rechtspraak", "geautomatiseerde toegang geblokkeerd", "nee", True,
+                 "https://austlii.edu.au/copyright.html"),
+    Gegevensbron("www.bailii.org", "EN", "BAILII", "rechtspraak", "bulk downloaden verboden", "nee", True,
+                 "https://www.bailii.org/bailii/copyright.html"),
+]
+
+_PER_DOMEIN = {b.domein: b for b in BRONNEN}
+
+
+def domein(url: str | None) -> str | None:
+    return urlparse(url).hostname if url else None
+
+
+def van(url: str | None) -> Gegevensbron | None:
+    """De bron bij een URL (bron_url van een wettekst of uitspraak); ook met of zonder 'www.'."""
+    h = domein(url)
+    if not h:
+        return None
+    return _PER_DOMEIN.get(h) or _PER_DOMEIN.get(h.removeprefix("www.")) or _PER_DOMEIN.get("www." + h)
+
+
+def mag_importeren(url: str | None, commercieel: bool = False) -> bool:
+    """Mag een importer van deze bron halen? Onbekende bronnen niet; `nee` alleen voor eigen studie (commercieel=False)."""
+    b = van(url)
+    if b is None:
+        return False
+    if b.hergebruik == "open":
+        return True
+    if b.hergebruik in ("onbekend", "nee"):
+        return not commercieel
+    return False  # vergunning: pas als die er is (dan wordt het 'open' met de vergunning als licentie)
