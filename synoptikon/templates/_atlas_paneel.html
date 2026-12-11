@@ -1,0 +1,13 @@
+{# Paneel naast de wereldbol (static/js/bol.js): legenda, of het gekozen land. #}
+    <div class="atlas-paneel" data-atlas-paneel aria-live="polite">
+      <p class="atlas-paneel-kop">{{ _('Legenda') }}</p>
+      <ul class="atlas-legenda">
+        {% for sch in bib.schappen %}
+        <li><button type="button" class="fam-{{ sch.sleutel }}" data-familie="{{ sch.sleutel }}" aria-pressed="false">
+          <span class="atlas-staal"></span><span>{{ sch.naam }}</span>
+          <span class="atlas-getal">{{ '{:,}'.format(sch.artikelen).replace(',', '.') }}</span></button></li>
+        {% endfor %}
+        <li class="atlas-leeg-uitleg"><span class="atlas-staal is-leeg"></span>{{ _('stippellijn: stelsel zonder opgeslagen tekst') }}</li>
+      </ul>
+      <p class="stil klein">{{ _('Tik op een land of een familie.') }}</p>
+    </div>

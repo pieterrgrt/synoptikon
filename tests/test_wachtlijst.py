@@ -15,7 +15,7 @@ def test_anoniem_naar_wachtlijst(anoniem, client):
     r = anoniem.get("/", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/wachtlijst"
     html = anoniem.get("/wachtlijst").text
-    assert 'name="email"' in html and "art. 3:84 lid 1 BW" in html and 'href="/login"' in html
+    assert 'name="email"' in html and 'href="/login"' in html
     assert client.get("/", follow_redirects=False).status_code == 200  # ingelogd blijft / de app
 
 

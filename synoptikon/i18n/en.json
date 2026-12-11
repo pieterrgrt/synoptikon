@@ -1154,5 +1154,10 @@
  "Privacyverklaring": "Privacy",
  "Zonder account, alleen lezen.": "No account needed, read-only.",
  "alleen lezen, zonder Claude-functies": "read-only, without Claude features",
- "In de demo kun je alleen lezen.": "The demo is read-only."
+ "In de demo kun je alleen lezen.": "The demo is read-only.",
+ "Donkerder = meer opgeslagen. De omlijning is de Europese Unie.": "Darker = more stored. The outline is the European Union.",
+ "Europees recht": "European law",
+ "Rond de bol: artikelen per laag van het recht. Tik op een artikel om het te lezen.": "Around the globe: provisions by layer of law. Tap one to read it.",
+ "internationaal recht": "international law",
+ "nationaal recht": "national law"
 }

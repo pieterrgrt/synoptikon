@@ -40,6 +40,7 @@
 
   // --- maat -------------------------------------------------------------------------------------------------
   var B = 0, H = 0, dpr = 1, R = 0, cx = 0, cy = 0;
+  var laatsteBasis = 0, laatsteCx = 0;
   function maat() {
     var r = doek.getBoundingClientRect();
     dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -132,6 +133,10 @@
     ctx.clearRect(0, 0, B, H);
     var basis = Math.min(B, H) / 2 * (parseFloat(getComputedStyle(fig).getPropertyValue('--bol-maat')) || 0.94);
     R = basis * zoomf;
+    if (basis !== laatsteBasis || cx !== laatsteCx) {  // de ringen op de voorkant (ringen.js) volgen de maat van de bol
+      laatsteBasis = basis; laatsteCx = cx;
+      fig.dispatchEvent(new CustomEvent('bol:maat', { detail: { cx: cx, cy: cy, R: basis } }));
+    }
     fig.classList.toggle('is-ingezoomd', zoomf > 1.02);
     var fam = tijdelijkeFamilie || vasteFamilie;
 
@@ -402,7 +407,7 @@
           '<span class="atlas-getal">' + getal(r.artikelen) + '</span></a></li>';
       }).join('') + '</ol>';
     }
-    h += '<a class="knop klein" href="/stelsels/' + esc(code) + '">' + esc(T.naar) + ' →</a>';
+    if (T.naar) h += '<a class="knop klein" href="/stelsels/' + esc(code) + '">' + esc(T.naar) + ' →</a>';
     paneel.innerHTML = h;
     familie(null, true);
     onder.textContent = l.naam + ' (' + code + ')';

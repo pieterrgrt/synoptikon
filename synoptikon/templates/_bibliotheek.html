@@ -5,11 +5,13 @@
 <section class="bibliotheek">
   {% if bol %}
   {# De voorkant: de naam over de volle breedte, de bol eroverheen; over de bol staan geen letters. #}
-  <div class="voorkant" data-bol="/static/kaart/bol.json?v={{ sv }}">
+  <div class="voorkant{% if ringen %} met-ringen{% endif %}" data-bol="/static/kaart/bol.json?v={{ sv }}"{% if ringen %} data-ringen{% endif %}>
     <div class="voorkant-buhne">
       <p class="voorkant-woord" aria-hidden="true">Synoptikon</p>
+      {% if ringen %}<div class="ringen-achter"></div>{% endif %}
       <canvas tabindex="0" role="img"
         aria-label="{{ _('Wereldbol: elk stelsel getint naar hoeveel wetteksten ervan zijn opgeslagen. Pijltjes draaien, plus en min zoomen.') }}"></canvas>
+      {% if ringen %}<div class="ringen-voor"></div>{% endif %}
       <div class="atlas-knoppen">
         <button type="button" class="knop klein" data-zoom="in" aria-label="{{ _('Inzoomen') }}">+</button>
         <button type="button" class="knop klein" data-zoom="uit" aria-label="{{ _('Uitzoomen') }}">−</button>
@@ -24,36 +26,27 @@
       </p>
       <p class="voorkant-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-1.5v-2a1.5 1.5 0 0 1 3 0V12m0-1a1.5 1.5 0 0 1 3 0v1m0 0a1.5 1.5 0 0 1 3 0v3.5a6 6 0 0 1-6 6h-1.6a6 6 0 0 1-4.6-2.2L4.3 15.7a1.5 1.5 0 0 1 2.3-1.9L8 15.5"/></svg>
         {{ _('Sleep om te draaien, tik op een land') }}</p>
-      <p class="stil klein voorkant-onder" data-atlas-onder>{{ _('Donkerder = meer opgeslagen. De ring is de Europese Unie: dat recht geldt naast het nationale.') }}</p>
+      <p class="stil klein voorkant-onder" data-atlas-onder>{% if ringen %}{{ _('Donkerder = meer opgeslagen. De omlijning is de Europese Unie.') }}{% else %}{{ _('Donkerder = meer opgeslagen. De ring is de Europese Unie: dat recht geldt naast het nationale.') }}{% endif %}</p>
     </div>
   </div>
 
+  {% if not openbaar %}{# op de openbare voorkant zet wachtlijst.html het paneel zelf, onder het formulier #}
   <div class="atlas">
-    <div class="atlas-paneel" data-atlas-paneel aria-live="polite">
-      <p class="atlas-paneel-kop">{{ _('Legenda') }}</p>
-      <ul class="atlas-legenda">
-        {% for sch in bib.schappen %}
-        <li><button type="button" class="fam-{{ sch.sleutel }}" data-familie="{{ sch.sleutel }}" aria-pressed="false">
-          <span class="atlas-staal"></span><span>{{ sch.naam }}</span>
-          <span class="atlas-getal">{{ '{:,}'.format(sch.artikelen).replace(',', '.') }}</span></button></li>
-        {% endfor %}
-        <li class="atlas-leeg-uitleg"><span class="atlas-staal is-leeg"></span>{{ _('stippellijn: stelsel zonder opgeslagen tekst') }}</li>
-      </ul>
-      <p class="stil klein">{{ _('Tik op een land of een familie.') }}</p>
-    </div>
+    {% include "_atlas_paneel.html" %}
     <div class="atlas-kast" data-hairline-host="kast" data-rust="{{ _('Wijs een deel aan') }}">
       <div class="hl-stage" aria-label="{{ _('Kast: één deel per rechtsfamilie, zo hoog als wat ervan is opgeslagen') }}"></div>
       <output class="hl-lees klein"></output>
     </div>
     <p class="atlas-bron stil klein">Natural Earth ({{ _('publiek domein') }})</p>
   </div>
+  {% endif %}
   <noscript><p class="stil">{{ _('De wereldbol heeft JavaScript nodig; de stelsels staan ook onder Wetten.') }}</p></noscript>
 
   <script type="application/json" id="atlas-data">{{ {
     'stelsels': bib.landen_json,
     'families': bib.families_json,
     'tekst': {
-      'artikelen': _('artikelen'), 'wetten': _('wetten'), 'naar': _('Naar het stelsel'),
+      'artikelen': _('artikelen'), 'wetten': _('wetten'), 'naar': '' if openbaar else _('Naar het stelsel'),
       'leeg': _('nog niets opgeslagen'), 'terug': _('Terug naar de legenda'),
       'grootste': _('Grootste wetten')
     }
@@ -63,6 +56,7 @@
   <h2 class="bib-kop">{{ _('In de kast') }}</h2>
   {% endif %}
 
+  {% if not openbaar %}
   <div class="kast">
     {% for sch in bib.schappen %}
     <div class="schap fam-{{ sch.sleutel }}">
@@ -84,5 +78,6 @@
     </div>
     {% endfor %}
   </div>
+  {% endif %}
 </section>
 {% endif %}
