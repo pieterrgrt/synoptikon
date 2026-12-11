@@ -446,6 +446,26 @@ class WettekstArtikel(Base):
     wettekst: Mapped[Wettekst] = relationship(back_populates="artikelen")
 
 
+class Dekking(Base):
+    """De laatste meting van hoe compleet een stelsel is (services/dekking.py): wat het officiële register als geldend
+    noemt tegenover wat er in Synoptikon staat. Eén rij per stelsel; `synoptikon dekking` overschrijft hem."""
+
+    __tablename__ = "dekking"
+
+    stelsel_code: Mapped[str] = mapped_column(String(8), ForeignKey("stelsel.code", ondelete="CASCADE"), primary_key=True)
+    methode: Mapped[str] = mapped_column(String(20))  # register (officiële lijst) · selectie (alleen onze eigen keuze)
+    bron: Mapped[str | None] = mapped_column(String(200))  # wat als noemer telt, in woorden
+    totaal: Mapped[int] = mapped_column(Integer, default=0)
+    aanwezig: Mapped[int] = mapped_column(Integer, default=0)
+    ontbrekend: Mapped[str | None] = mapped_column(Text)  # JSON: tot 200 id's die ontbreken
+    gemeten: Mapped[datetime] = mapped_column(DateTime, default=now)
+    fout: Mapped[str | None] = mapped_column(Text)
+
+    @property
+    def procent(self) -> float | None:
+        return round(100 * self.aanwezig / self.totaal, 1) if self.totaal else None
+
+
 class Bijwerking(Base):
     """Logboek van `synoptikon bijwerken`: één regel per bron (en stelsel) per ronde."""
 

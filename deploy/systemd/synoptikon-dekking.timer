@@ -1,0 +1,9 @@
+[Unit]
+Description=Synoptikon: dekking meten (timer, wekelijks na de nachtelijke update)
+
+[Timer]
+OnCalendar=Sun *-*-* 07:00 Europe/Berlin
+Persistent=true
+
+[Install]
+WantedBy=timers.target

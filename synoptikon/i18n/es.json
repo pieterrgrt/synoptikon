@@ -1159,5 +1159,14 @@
  "Europees recht": "Derecho europeo",
  "Rond de bol: artikelen per laag van het recht. Tik op een artikel om het te lezen.": "Alrededor del globo: artículos por nivel del Derecho. Toca uno para leerlo.",
  "internationaal recht": "Derecho internacional",
- "nationaal recht": "Derecho nacional"
+ "nationaal recht": "Derecho nacional",
+ "Dekking": "Cobertura",
+ "Dekking: {p} % van het officiële register": "Cobertura: {p} % del registro oficial",
+ "Gemeten": "Medido",
+ "In Synoptikon": "En Synoptikon",
+ "Nog niet gemeten.": "Aún no medido.",
+ "Ontbreekt ({n})": "Falta ({n})",
+ "Per stelsel: hoeveel van wat het officiële register als geldend noemt, in Synoptikon staat.": "Por ordenamiento: cuánto de lo que el registro oficial indica como vigente está en Synoptikon.",
+ "fout bij meten": "error al medir",
+ "geen officiële lijst; alleen eigen selectie": "sin lista oficial; solo selección propia"
 }

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titel %}{{ _('Dekking') }} · Synoptikon{% endblock %}
+{% block inhoud %}
+<div class="paginakop"><h1>{{ _('Dekking') }}</h1></div>
+<p class="stil">{{ _('Per stelsel: hoeveel van wat het officiële register als geldend noemt, in Synoptikon staat.') }}</p>
+{% if not rijen %}<p class="stil">{{ _('Nog niet gemeten.') }}</p>{% endif %}
+<table class="dekking-tabel">
+  <thead><tr><th>{{ _('Stelsel') }}</th><th>{{ _('In Synoptikon') }}</th><th>{{ _('Dekking') }}</th><th>{{ _('Gemeten') }}</th></tr></thead>
+  <tbody>
+  {% for r in rijen %}
+  <tr id="dekking-{{ r.stelsel_code }}" class="dekking-{{ r.methode }}">
+    <td>{{ vlag(r.stelsel_code) }}{{ r.stelsel_code }} <span class="stil">{{ vt(namen.get(r.stelsel_code, '')) }}</span></td>
+    <td class="getal">{{ '{:,}'.format(r.aanwezig).replace(',', '.') }} / {{ '{:,}'.format(r.totaal).replace(',', '.') }}</td>
+    <td>{% if r.methode == 'register' and r.procent is not none %}<span class="dekking-balk" style="--p: {{ r.procent }}%"><span></span></span> {{ r.procent }} %
+        {% else %}<span class="stil klein">{{ _('geen officiële lijst; alleen eigen selectie') }}</span>{% endif %}</td>
+    <td class="stil klein">{{ r.gemeten.strftime('%d-%m-%Y') }}{% if r.fout %} · <span title="{{ r.fout }}">{{ _('fout bij meten') }}</span>{% endif %}</td>
+  </tr>
+  {% if r.methode == 'register' and ontbrekend[r.stelsel_code] %}
+  <tr class="dekking-mist"><td colspan="4"><details><summary class="klein">{{ _('Ontbreekt ({n})', n=r.totaal - r.aanwezig) }} · <span class="stil">{{ r.bron }}</span></summary>
+    <p class="klein mono">{{ ontbrekend[r.stelsel_code][:200] | join(' · ') }}</p></details></td></tr>
+  {% endif %}
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

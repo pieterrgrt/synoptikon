@@ -415,6 +415,16 @@ def cmd_wachtlijst(args) -> int:
         return 0 if verstuurd == len(rijen) else 1
 
 
+def cmd_dekking(args) -> int:
+    """Meten hoe compleet elk stelsel is (services/dekking.py)."""
+    from .services import dekking
+
+    database.init_db()
+    with database.session() as s:
+        rijen = dekking.meet_alles(s, [c.upper() for c in args.stelsel] if args.stelsel else None)
+    return 1 if any(r.fout for r in rijen) else 0
+
+
 def cmd_serve(args) -> int:
     import uvicorn
 
@@ -433,6 +443,9 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("hash-password", help="scrypt-hash maken voor SYNOPTIKON_PASSWORD_HASH")
     s.add_argument("wachtwoord", nargs="?")
     s.set_defaults(fn=cmd_hash_password)
+    s = sub.add_parser("dekking", help="meten hoe compleet elk stelsel is: officieel register tegenover wat er in Synoptikon staat")
+    s.add_argument("--stelsel", nargs="*", help="alleen deze stelsels, bijv. --stelsel de nl")
+    s.set_defaults(fn=cmd_dekking)
     s = sub.add_parser("profiel", help="profielen tonen of één profiel wijzigen (naam, rol, taal, wachtwoord, aan/uit)")
     s.add_argument("id", type=int, nargs="?", help="profiel-id (1–5 de vaste plekken, daarna wie zich aanmeldde); zonder id: overzicht")
     s.add_argument("--gebruikersnaam")

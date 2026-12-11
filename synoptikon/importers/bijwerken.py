@@ -288,8 +288,17 @@ def _register_taak(w: register.Wet) -> Taak:
 
 
 def _wet_id(w: register.Wet) -> str:
-    """Het wet_id zoals de importer het opslaat (gii verkleint, de rest neemt het id over)."""
-    return w.id.lower() if w.importer == "gii" else w.id
+    """Het wet_id zoals de importer het opslaat: gii verkleint, fedlex zet er 'eli/' voor, riksdagen maakt van
+    '1915:218' het dok_id 'sfs-1915-218'; de rest neemt het id over. Klopt dit niet, dan vindt `_bestaand` de wet niet
+    en slaat elke ronde een nieuwe versie op (zo gebeurde het tot 11-12-2026 bij CH en SE)."""
+    if w.importer == "gii":
+        return w.id.lower()
+    if w.importer == "fedlex":
+        return "eli/" + w.id.strip("/").removeprefix("eli/")
+    if w.importer == "riksdagen" and ":" in w.id:
+        jaar, nr = w.id.split(":", 1)
+        return f"sfs-{jaar}-{nr}"
+    return w.id
 
 
 def _de(r: Ronde) -> Iterator[Taak]:
