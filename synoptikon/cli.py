@@ -365,14 +365,13 @@ def cmd_wachtlijst(args) -> int:
     Het bericht staat in een tekstbestand: de eerste regel is het onderwerp, de rest de tekst. Staat er naast
     `opening.txt` een `opening.de.txt`, dan krijgt wie zich in het Duits aanmeldde die versie."""
     import smtplib
-    from email.message import EmailMessage
     from pathlib import Path
 
     from sqlalchemy import select
 
-    from .config import settings
     from .db import init_db, session
     from .models import Wachtlijst
+    from .services import mail
 
     init_db()
     with session() as s:
@@ -397,23 +396,15 @@ def cmd_wachtlijst(args) -> int:
                 print(f"{r.email}\t{bericht(r.taal)[0]}")
             print(f"proef: {len(rijen)} bericht(en); met --doen versturen en de adressen wissen", file=sys.stderr)
             return 0
-        if not (settings.smtp_host and settings.smtp_van):
+        if not mail.aan():
             print("SYNOPTIKON_SMTP_HOST en SYNOPTIKON_SMTP_FROM ontbreken", file=sys.stderr)
             return 1
-        klasse = smtplib.SMTP_SSL if settings.smtp_port == 465 else smtplib.SMTP
         verstuurd = 0
-        with klasse(settings.smtp_host, settings.smtp_port, timeout=30) as smtp:
-            if klasse is smtplib.SMTP:
-                smtp.starttls()
-            if settings.smtp_user:
-                smtp.login(settings.smtp_user, settings.smtp_password or "")
+        with mail.verbinding() as smtp:
             for r in rijen:
                 onderwerp, tekst = bericht(r.taal)
-                m = EmailMessage()
-                m["From"], m["To"], m["Subject"] = settings.smtp_van, r.email, onderwerp
-                m.set_content(tekst)
                 try:
-                    smtp.send_message(m)
+                    smtp.send_message(mail.bericht(r.email, onderwerp, tekst))
                 except smtplib.SMTPException as e:  # dit adres blijft staan voor een volgende ronde
                     print(f"{r.email}: {e}", file=sys.stderr)
                     continue

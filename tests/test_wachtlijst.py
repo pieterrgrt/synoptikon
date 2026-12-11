@@ -61,3 +61,57 @@ def test_bericht_bij_opening(anoniem, tmp_path, monkeypatch):
     assert ("b@example.org", "Synoptikon ist offen", "Siehe https://example.org\n") in verstuurd
     assert ("a@example.org", "Synoptikon is open", "Zie https://example.org\n") in verstuurd
     assert _adressen() == {}
+
+
+class _NepSMTP:
+    verstuurd: list = []
+
+    def __init__(self, *a, **k): pass
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+    def starttls(self): pass
+    def login(self, *a): pass
+    def send_message(self, m): _NepSMTP.verstuurd.append(m)
+
+
+def _mail_aan(monkeypatch):
+    from synoptikon.config import settings
+    from synoptikon.services import mail
+
+    _NepSMTP.verstuurd = []
+    monkeypatch.setattr("smtplib.SMTP", _NepSMTP)
+    monkeypatch.setattr(settings, "smtp_host", "smtp.example.org")
+    monkeypatch.setattr(settings, "smtp_van", "synoptikon@example.org")
+    monkeypatch.setattr(mail, "_verstuurd", [])
+    return mail
+
+
+def test_bevestiging_bij_aanmelden(anoniem, monkeypatch):
+    _mail_aan(monkeypatch)
+    anoniem.post("/taal", data={"taal": "de", "terug": "/wachtlijst"})
+    assert "Bestätigung" in anoniem.get("/wachtlijst").text
+    anoniem.post("/wachtlijst", data={"email": "nieuw@example.org"})
+    assert len(_NepSMTP.verstuurd) == 1
+    m = _NepSMTP.verstuurd[0]
+    assert m["To"] == "nieuw@example.org" and m["Subject"] == "Du stehst auf der Warteliste von Synoptikon"
+    assert "/wachtlijst?email=nieuw%40example.org#aanmelden" in m.get_content()
+    anoniem.post("/wachtlijst", data={"email": "nieuw@example.org"})  # opnieuw: geen tweede bevestiging
+    anoniem.post("/wachtlijst", data={"email": "bot@example.org", "website": "x"})  # bot: niets
+    assert len(_NepSMTP.verstuurd) == 1
+    # de afmeldlink zet het adres klaar
+    assert 'value="nieuw@example.org"' in anoniem.get("/wachtlijst?email=nieuw@example.org").text
+    assert 'value="&lt;x&gt;"' not in anoniem.get("/wachtlijst?email=<x>").text
+
+
+def test_bevestigingen_hebben_een_uurmaximum(anoniem, monkeypatch):
+    mail = _mail_aan(monkeypatch)
+    monkeypatch.setattr(mail, "PER_UUR", 2)
+    for i in range(4):
+        anoniem.post("/wachtlijst", data={"email": f"p{i}@example.org"})
+    assert len(_NepSMTP.verstuurd) == 2
+    assert {"p2@example.org", "p3@example.org"} <= set(_adressen()), "aanmelden zelf blijft werken"
+
+
+def test_zonder_smtp_geen_belofte_van_bevestiging(anoniem):
+    html = anoniem.get("/wachtlijst").text
+    assert "bevestiging" not in html.lower()
