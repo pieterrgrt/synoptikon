@@ -53,7 +53,7 @@ def index(request: Request, db: Session = Depends(get_session)):
     for v in vragen:
         gebieden.setdefault(v.rechtsgebied or "Overig", []).append(v)
     return render(request, "index.html", gebieden=gebieden, aantal=len(vragen),
-                  bib=bibliotheek.overzicht(db), wereld=bibliotheek.kaart())
+                  bib=bibliotheek.overzicht(db), bol=bibliotheek.bol_aanwezig())
 
 
 @router.get("/vragen/nieuw")
