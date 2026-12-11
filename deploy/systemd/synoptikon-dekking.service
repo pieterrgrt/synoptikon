@@ -1,0 +1,10 @@
+[Unit]
+Description=Synoptikon: dekking meten (officieel register tegenover wat er in Synoptikon staat)
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker exec synoptikon nice -n 19 synoptikon dekking
+Nice=19
+TimeoutStartSec=1h
+SuccessExitStatus=1

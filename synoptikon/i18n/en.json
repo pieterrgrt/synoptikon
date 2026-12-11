@@ -1159,5 +1159,14 @@
  "Europees recht": "European law",
  "Rond de bol: artikelen per laag van het recht. Tik op een artikel om het te lezen.": "Around the globe: provisions by layer of law. Tap one to read it.",
  "internationaal recht": "international law",
- "nationaal recht": "national law"
+ "nationaal recht": "national law",
+ "Dekking": "Coverage",
+ "Dekking: {p} % van het officiële register": "Coverage: {p} % of the official register",
+ "Gemeten": "Measured",
+ "In Synoptikon": "In Synoptikon",
+ "Nog niet gemeten.": "Not measured yet.",
+ "Ontbreekt ({n})": "Missing ({n})",
+ "Per stelsel: hoeveel van wat het officiële register als geldend noemt, in Synoptikon staat.": "Per legal system: how much of what the official register lists as in force is in Synoptikon.",
+ "fout bij meten": "measurement failed",
+ "geen officiële lijst; alleen eigen selectie": "no official list; own selection only"
 }

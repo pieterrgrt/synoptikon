@@ -942,3 +942,14 @@ p.wijziging { margin: .3rem 0 0; font-family: var(--sans); }
 .wl-demo { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 1.2rem 0; }
 .bronnenlijst { columns: 2 14rem; padding-left: 1.1rem; font-size: .9rem; }
 .bronnenlijst .vlag, .bronnenlijst img { height: .8em; vertical-align: baseline; }
+
+/* Dekking (/dekking, services/dekking.py) */
+.dekking-tabel { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.dekking-tabel th, .dekking-tabel td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--lijn); vertical-align: top; }
+.dekking-tabel .getal { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dekking-tabel .dekking-mist td { border-bottom: 1px solid var(--lijn); padding-top: 0; }
+.dekking-tabel .mono { font-family: var(--mono); word-break: break-word; }
+.dekking-balk { display: inline-block; width: 5rem; height: .5rem; background: var(--papier-3); border-radius: 3px; vertical-align: middle; overflow: hidden; }
+.dekking-balk span { display: block; height: 100%; width: var(--p); background: var(--inkt-2); }
+.dekking-regel { margin: .2rem 0; }
+@media (max-width: 600px) { .dekking-tabel th:nth-child(4), .dekking-tabel td:nth-child(4) { display: none; } }

@@ -34,9 +34,25 @@ def overzicht(request: Request, db: Session = Depends(get_session)):
         ids = {w.id for w in register}
         wetten[s.code] = register + [w for w in wetboek.belangrijk(db, s.code) if w.id not in ids]
     tellingen = stelselkeuze.aantallen(db)
-    return render(request, "stelsels.html", families=per_familie(keuze.eigen), wetten=wetten, overig=keuze.overig,
+    from ..models import Dekking
+
+    dekking = {d.stelsel_code: d for d in db.scalars(select(Dekking))}
+    return render(request, "stelsels.html", dekking=dekking, families=per_familie(keuze.eigen), wetten=wetten, overig=keuze.overig,
                   aantallen={c: n for c, (n, _a) in tellingen.items()}, tellingen=tellingen,
                   open_bron=stelselkeuze.met_open_bron(), beheer=stelselkeuze.per_regio(op_familie(stelsels)))
+
+
+@router.get("/dekking")
+def dekking_overzicht(request: Request, db: Session = Depends(get_session)):
+    """Hoe compleet elk stelsel is: officieel register tegenover wat er in Synoptikon staat (services/dekking.py)."""
+    import json
+
+    from ..services import dekking
+
+    rijen = dekking.overzicht(db)
+    namen = {s.code: s.naam for s in db.scalars(select(Stelsel))}
+    return render(request, "dekking.html", rijen=rijen, namen=namen,
+                  ontbrekend={r.stelsel_code: json.loads(r.ontbrekend or "[]") for r in rijen})
 
 
 @router.get("/stelsels/{code}/wetten")
