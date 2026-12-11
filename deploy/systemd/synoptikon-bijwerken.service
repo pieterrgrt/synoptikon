@@ -3,13 +3,14 @@ Description=Synoptikon: wetteksten bijwerken (een zevende van elke bron per nach
 After=network-online.target docker.service
 
 [Service]
+# Eigen container met 2 GB: in de webcontainer (384 MB) kan een grote bron de site laten vastlopen (11-12-2026, LEGI).
+ExecStart=/bin/sh -c 'exec docker run --rm --name synoptikon-bijwerken -m 2g --cpus 2 --env-file /home/claude/synoptikon/.env -e SYNOPTIKON_DATA_DIR=/data -v /home/claude/synoptikon/data:/data synoptikon-app nice -n 19 synoptikon bijwerken --deel "$(date +%%u)/7" --max-minuten 240'
 Type=oneshot
 Environment=PATH=/usr/local/bin:/usr/bin:/bin
 # Dag van de week (1 = maandag) = deel van zeven: elke wet komt één keer per week aan de beurt, altijd op dezelfde dag.
-# De ronde draait in de container (data op /data) en stopt zelf na 4 uur, bij minder dan SYNOPTIKON_MIN_VRIJ_GB vrij of
-# als het geheugen van de container (384M, gedeeld met de webapp) voor 85 % vol is.
+# De ronde draait in een eigen container naast de webapp (zelfde image en data op /data) en stopt zelf na 4 uur, bij
+# minder dan SYNOPTIKON_MIN_VRIJ_GB vrij of als het geheugen van die container (2 GB) voor 85 % vol is.
 # Nice/IOSchedulingClass/MemoryMax hieronder gelden alleen voor de docker-client; daarom ook nice en ionice binnenin.
-ExecStart=/bin/sh -c 'exec docker exec synoptikon nice -n 19 ionice -c 3 synoptikon bijwerken --deel "$(date +%%u)/7" --max-minuten 240'
 Nice=19
 IOSchedulingClass=idle
 CPUSchedulingPolicy=batch
