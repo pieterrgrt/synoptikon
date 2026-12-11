@@ -7,40 +7,27 @@
 <title>{{ _('Wachtlijst') }} · Synoptikon</title>
 <link rel="stylesheet" href="/static/css/app.css?v={{ sv }}">
 <link rel="stylesheet" href="/static/css/wachtlijst.css?v={{ sv }}">
+<link rel="stylesheet" href="/static/css/ringen.css?v={{ sv }}">
 {% include "_iconen.html" %}
 <script src="/static/js/thema.js?v={{ sv }}"></script>
 </head>
 <body class="wl">
-<div class="wl-achter" aria-hidden="true">
-  <span style="--x:8%;--y:12%;--d:0s">§</span><span style="--x:82%;--y:8%;--d:-6s">Σ</span>
-  <span style="--x:70%;--y:62%;--d:-12s">Art.</span><span style="--x:14%;--y:70%;--d:-3s">BGB</span>
-  <span style="--x:44%;--y:88%;--d:-9s">BW</span><span style="--x:90%;--y:36%;--d:-15s">C. civ.</span>
-  <span style="--x:30%;--y:30%;--d:-18s">§</span>
-</div>
+<h1 class="wl-verborgen">Synoptikon</h1>
+{% include "_bibliotheek.html" %}
 <main class="wl-main">
-  <h1 class="wl-titel"><span class="merk-teken wl-sigma" aria-hidden="true">Σ</span> Synoptikon</h1>
   <p class="wl-uitleg">{{ _('Synoptikon zet het recht van verschillende stelsels naast elkaar: per rechtsvraag de wetsartikelen, uitspraken en begrippen van elk stelsel in een eigen kolom, in de oorspronkelijke taal en vertaald.') }}</p>
-
-  <figure class="wl-synopse">
-    <figcaption>{{ _('Eigendomsoverdracht van roerende zaken') }}</figcaption>
-    <div class="wl-kolommen">
-      <section class="wl-kolom" lang="nl" style="--i:0">
-        <h2>{{ vlag('nl') }} NL <span class="wl-ref">art. 3:84 lid 1 BW</span></h2>
-        <p>„levering krachtens geldige titel, verricht door hem die bevoegd is over het goed te beschikken”</p>
-        <span class="wl-label">causaal stelsel</span>
-      </section>
-      <section class="wl-kolom" lang="de" style="--i:1">
-        <h2>{{ vlag('de') }} DE <span class="wl-ref">§ 929 S. 1 BGB</span></h2>
-        <p>„dass der Eigentümer die Sache dem Erwerber übergibt und beide darüber einig sind, dass das Eigentum übergehen soll”</p>
-        <span class="wl-label">Abstraktionsprinzip</span>
-      </section>
-      <section class="wl-kolom" lang="fr" style="--i:2">
-        <h2>{{ vlag('fr') }} FR <span class="wl-ref">art. 1196 C. civ.</span></h2>
-        <p>« le transfert s’opère lors de la conclusion du contrat »</p>
-        <span class="wl-label">consensualisme</span>
-      </section>
-    </div>
-  </figure>
+  {% if ringen %}
+  <div class="ring-legenda">
+    <p class="stil klein">{{ _('Rond de bol: artikelen per laag van het recht. Tik op een artikel om het te lezen.') }}</p>
+    <ul>
+      {% if ringen.nationaal %}<li class="ring-nationaal">{{ _('nationaal recht') }}</li>{% endif %}
+      {% if ringen.europees %}<li class="ring-europees">{{ _('Europees recht') }}</li>{% endif %}
+      {% if ringen.internationaal %}<li class="ring-internationaal">{{ _('internationaal recht') }}</li>{% endif %}
+    </ul>
+  </div>
+  <section class="ring-paneel" data-ring-paneel aria-live="polite" hidden></section>
+  <script type="application/json" id="ringen-data">{{ dict(ringen, tekst={'bron': _('officiële bron ↗'), 'sluiten': _('Sluiten')}) | tojson }}</script>
+  {% endif %}
 
   {% if demo_aan %}<p class="wl-demo"><a class="knop" href="/demo">{{ _('Demo bekijken') }}</a> <span class="stil klein">{{ _('Zonder account, alleen lezen.') }}</span></p>{% endif %}
 
@@ -65,6 +52,13 @@
     <p class="stil klein">{% if bevestigen %}{{ _('Je adres wordt alleen voor de bevestiging en dat ene bericht gebruikt en daarna gewist.') }}{% else %}{{ _('Je adres wordt alleen voor dat ene bericht gebruikt en daarna gewist.') }}{% endif %}</p>
   </section>
 
+  {% if bol and not bib.leeg %}
+  <section class="atlas wl-atlas">
+    {% include "_atlas_paneel.html" %}
+    <p class="atlas-bron stil klein">Natural Earth ({{ _('publiek domein') }})</p>
+  </section>
+  {% endif %}
+
   <footer class="wl-voet">
     <a href="/login">{{ _('Al een account? Inloggen') }}</a>
     <form method="post" action="/taal" class="taalkeuze">
@@ -78,5 +72,7 @@
   {% include "_juridisch_links.html" %}
 </main>
 <script src="/static/js/app.js?v={{ sv }}"></script>
+{% if bol and not bib.leeg %}<script src="/static/js/bol.js?v={{ sv }}"></script>{% endif %}
+{% if ringen %}<script src="/static/js/ringen.js?v={{ sv }}"></script>{% endif %}
 </body>
 </html>

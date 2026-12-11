@@ -20,7 +20,7 @@ from ..config import settings
 from ..db import get_session
 from ..i18n import _
 from ..models import Wachtlijst
-from ..services import mail
+from ..services import bibliotheek, mail, voorkant
 from . import render
 
 router = APIRouter()
@@ -33,11 +33,17 @@ def _adres(email: str) -> str | None:
     return email if len(email) <= 254 and _EMAIL.match(email) else None
 
 
+def _voorkant(db: Session) -> dict:
+    """De bol met de ringen (services/voorkant.py) en de cijfers van de bibliotheek."""
+    return {"bib": bibliotheek.overzicht(db), "bol": bibliotheek.bol_aanwezig(), "ringen": voorkant.ringen(db),
+            "openbaar": True, "demo_aan": settings.demo, "bevestigen": mail.aan()}
+
+
 @router.get("/wachtlijst")
-def pagina(request: Request, stand: str = "", email: str = ""):
+def pagina(request: Request, stand: str = "", email: str = "", db: Session = Depends(get_session)):
     # `email` komt uit de afmeldlink in de bevestiging: dan staat het adres al klaar voor 'Van de lijst halen'.
     return render(request, "wachtlijst.html", stand=stand if stand in ("op", "af") else "", fout=None,
-                  email=email[:254] if _adres(email) else "", bevestigen=mail.aan(), demo_aan=settings.demo)
+                  email=email[:254] if _adres(email) else "", **_voorkant(db))
 
 
 def bevestiging(adres: str) -> tuple[str, str]:
@@ -62,7 +68,7 @@ def aanmelden(request: Request, taken: BackgroundTasks, email: str = Form(""), a
     adres = _adres(email)
     if adres is None:
         return render(request, "wachtlijst.html", status_code=400, stand="", fout=_("Ongeldig e-mailadres."),
-                      email=email[:254], bevestigen=mail.aan(), demo_aan=settings.demo)
+                      email=email[:254], **_voorkant(db))
     if actie == "af":
         db.execute(delete(Wachtlijst).where(Wachtlijst.email == adres))
         return RedirectResponse("/wachtlijst?stand=af", status_code=303)

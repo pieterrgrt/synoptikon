@@ -1154,5 +1154,10 @@
  "Privacyverklaring": "Confidentialité",
  "Zonder account, alleen lezen.": "Sans compte, en lecture seule.",
  "alleen lezen, zonder Claude-functies": "lecture seule, sans fonctions Claude",
- "In de demo kun je alleen lezen.": "La démo est en lecture seule."
+ "In de demo kun je alleen lezen.": "La démo est en lecture seule.",
+ "Donkerder = meer opgeslagen. De omlijning is de Europese Unie.": "Plus foncé = plus de textes. Le contour est l'Union européenne.",
+ "Europees recht": "droit européen",
+ "Rond de bol: artikelen per laag van het recht. Tik op een artikel om het te lezen.": "Autour du globe : des articles par niveau du droit. Touchez un article pour le lire.",
+ "internationaal recht": "droit international",
+ "nationaal recht": "droit national"
 }
