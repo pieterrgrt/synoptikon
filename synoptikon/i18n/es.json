@@ -1134,5 +1134,14 @@
  "Kast: één deel per rechtsfamilie, zo hoog als wat ervan is opgeslagen": "Estantería: un tomo por familia jurídica, tan alto como lo guardado de ella",
  "Naar het stelsel": "Al sistema",
  "Terug naar de legenda": "Volver a la leyenda",
- "Grootste wetten": "Leyes más extensas"
+ "Grootste wetten": "Leyes más extensas",
+ "Bronnen en licenties": "Fuentes y licencias",
+ "Demo": "Demo",
+ "Demo bekijken": "Ver la demo",
+ "Demo verlaten": "Salir de la demo",
+ "Juridisch": "Aviso legal",
+ "Privacyverklaring": "Privacidad",
+ "Zonder account, alleen lezen.": "Sin cuenta, solo lectura.",
+ "alleen lezen, zonder Claude-functies": "solo lectura, sin funciones de Claude",
+ "In de demo kun je alleen lezen.": "La demo es de solo lectura."
 }

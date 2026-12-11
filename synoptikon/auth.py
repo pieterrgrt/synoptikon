@@ -186,3 +186,34 @@ class Vertrager:
 
 
 vertrager = Vertrager()
+
+
+# --- demo ----------------------------------------------------------------------------------------------------------
+# Eén gedeeld profiel voor wie zonder account rondkijkt (/demo). Rol lezer, maandgrens $0 voor Claude, en in
+# main.AuthMiddleware alleen GET: geen eigen spullen, want die zouden alle demobezoekers met elkaar delen.
+DEMO = "demo"
+# Wat een demobezoeker niet ziet: namen van andere gebruikers (gedeeld, geschiedenis), beheer, en het profiel
+# (wachtwoord, verwijderen).
+DEMO_DICHT = ("/gedeeld", "/geschiedenis", "/wijzigingen", "/beheer", "/profiel", "/notities", "/welkom")
+DEMO_POST = ("/logout", "/taal")
+
+
+def is_demo(p: Profiel | None) -> bool:
+    return p is not None and p.gebruikersnaam == DEMO
+
+
+def demo_profiel(s) -> Profiel:
+    """Het demoprofiel; bij het eerste gebruik aangemaakt."""
+    from sqlalchemy import select
+
+    p = s.scalar(select(Profiel).where(Profiel.gebruikersnaam == DEMO))
+    if p is None:
+        p = Profiel(gebruikersnaam=DEMO, naam="Demo", rol="lezer", taal="de", actief=True,
+                    stelsels="NL,DE,FR,EU", llm_grens_usd=0.0)
+        s.add(p)
+        s.flush()
+    # Altijd zo, ook als iemand het profiel in het beheer wijzigde: alleen lezen en geen Claude-kosten.
+    p.rol, p.actief, p.llm_grens_usd, p.wachtwoord_hash = "lezer", True, 0.0, None
+    if not p.stelsels:
+        p.stelsels = "NL,DE,FR,EU"
+    return p

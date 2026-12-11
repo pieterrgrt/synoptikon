@@ -42,6 +42,10 @@ class Settings:
     # reageren). Leeg = aanmelden staat uit.
     aanmeldcode: str | None = field(default_factory=lambda: _env("SYNOPTIKON_AANMELDCODE"))
 
+    # Demo (/demo): wie geen account heeft, kijkt rond als het profiel `demo` (rol lezer, alleen lezen, geen Claude).
+    # SYNOPTIKON_DEMO=0 zet het uit.
+    demo: bool = field(default_factory=lambda: _env("SYNOPTIKON_DEMO", "1") != "0")
+
     # Koppeling met Wunderkammer (routes/wunderkammer.py): Bearer-token, minstens 24 tekens; leeg = uit.
     wk_token: str | None = field(default_factory=lambda: _env("SYNOPTIKON_WK_TOKEN"))
     wk_url: str = field(default_factory=lambda: _env("SYNOPTIKON_WK_URL", "https://kammer.regoort.me").rstrip("/"))

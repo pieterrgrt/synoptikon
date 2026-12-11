@@ -1134,5 +1134,14 @@
  "Kast: één deel per rechtsfamilie, zo hoog als wat ervan is opgeslagen": "Étagère : un volume par famille juridique, aussi haut que ce qui en est enregistré",
  "Naar het stelsel": "Vers le système",
  "Terug naar de legenda": "Retour à la légende",
- "Grootste wetten": "Lois les plus longues"
+ "Grootste wetten": "Lois les plus longues",
+ "Bronnen en licenties": "Sources et licences",
+ "Demo": "Démo",
+ "Demo bekijken": "Voir la démo",
+ "Demo verlaten": "Quitter la démo",
+ "Juridisch": "Mentions légales",
+ "Privacyverklaring": "Confidentialité",
+ "Zonder account, alleen lezen.": "Sans compte, en lecture seule.",
+ "alleen lezen, zonder Claude-functies": "lecture seule, sans fonctions Claude",
+ "In de demo kun je alleen lezen.": "La démo est en lecture seule."
 }

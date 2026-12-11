@@ -1134,5 +1134,14 @@
  "Kast: één deel per rechtsfamilie, zo hoog als wat ervan is opgeslagen": "Shelf: one volume per legal family, as tall as what is stored of it",
  "Naar het stelsel": "To the system",
  "Terug naar de legenda": "Back to the legend",
- "Grootste wetten": "Largest laws"
+ "Grootste wetten": "Largest laws",
+ "Bronnen en licenties": "Sources and licences",
+ "Demo": "Demo",
+ "Demo bekijken": "View the demo",
+ "Demo verlaten": "Leave the demo",
+ "Juridisch": "Legal",
+ "Privacyverklaring": "Privacy",
+ "Zonder account, alleen lezen.": "No account needed, read-only.",
+ "alleen lezen, zonder Claude-functies": "read-only, without Claude features",
+ "In de demo kun je alleen lezen.": "The demo is read-only."
 }

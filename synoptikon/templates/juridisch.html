@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="{{ huidige_taal() }}" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{ titel }} · Synoptikon</title>
+<link rel="stylesheet" href="/static/css/app.css?v={{ sv }}">
+{% include "_iconen.html" %}
+<script src="/static/js/thema.js?v={{ sv }}"></script>
+</head>
+<body class="juridisch">
+<main class="juridisch-main" id="inhoud">
+  <p class="juridisch-terug"><a class="merk" href="/"><span class="merk-teken" aria-hidden="true">Σ</span> Synoptikon</a></p>
+  <article class="juridisch-tekst">
+    {% include tekst %}
+  </article>
+  <footer class="juridisch-voet">
+    {% include "_juridisch_links.html" %}
+    <form method="post" action="/taal" class="taalkeuze">
+      <input type="hidden" name="terug" value="{{ request.url.path }}">
+      <label>{{ _('Taal') }}
+        <select name="taal" class="auto-submit">{% for k, v in TALEN.items() %}<option value="{{ k }}" lang="{{ k }}" {% if k == huidige_taal() %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+      </label>
+      <noscript><button class="knop klein">OK</button></noscript>
+    </form>
+  </footer>
+</main>
+<script src="/static/js/app.js?v={{ sv }}"></script>
+</body>
+</html>

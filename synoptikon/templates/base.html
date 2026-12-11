@@ -12,7 +12,8 @@
 </head>
 <body class="{% block bodyclass %}{% endblock %}{% if not mag_bewerken %} alleen-lezen{% endif %}">
 <a class="naar-inhoud" href="#inhoud">{{ _('Naar de inhoud') }}</a>
-<header class="kop">
+{% if demo %}<div class="demo-balk" role="note"><strong>{{ _('Demo') }}</strong> · {{ _('alleen lezen, zonder Claude-functies') }} · <a href="/wachtlijst">{{ _('Wachtlijst') }}</a> · <form method="post" action="/logout" class="inline"><button class="knop-tekst">{{ _('Demo verlaten') }}</button></form></div>
+{% endif %}<header class="kop">
   <a class="merk" href="/"><span class="merk-teken" aria-hidden="true">Σ</span> Synoptikon</a>
   <nav class="nav" aria-label="{{ _('Hoofdmenu') }}">
     {% set huidig_pad = request.url.path %}
@@ -83,7 +84,8 @@
 {% block inhoud %}{% endblock %}
 </main>
 
-<footer class="voet">Synoptikon {{ versie }}{% if mag_bewerken %} · <a href="/invoer">{{ _('snel invoeren') }}</a>{% endif %}</footer>
+<footer class="voet">Synoptikon {{ versie }}{% if mag_bewerken %} · <a href="/invoer">{{ _('snel invoeren') }}</a>{% endif %}
+  {% include "_juridisch_links.html" %}</footer>
 <script src="/static/js/positie.js?v={{ sv }}"></script>
 <script src="/static/js/app.js?v={{ sv }}"></script>
 {% block scripts %}{% endblock %}

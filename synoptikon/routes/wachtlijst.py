@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from .. import i18n
 from ..db import get_session
+from ..config import settings
 from ..i18n import _
 from ..models import Wachtlijst
 from . import render
@@ -27,7 +28,8 @@ def _adres(email: str) -> str | None:
 
 @router.get("/wachtlijst")
 def pagina(request: Request, stand: str = ""):
-    return render(request, "wachtlijst.html", stand=stand if stand in ("op", "af") else "", fout=None, email="")
+    return render(request, "wachtlijst.html", stand=stand if stand in ("op", "af") else "", fout=None, email="",
+                  demo_aan=settings.demo)
 
 
 @router.post("/wachtlijst")
@@ -38,7 +40,7 @@ def aanmelden(request: Request, email: str = Form(""), actie: str = Form("op"), 
     adres = _adres(email)
     if adres is None:
         return render(request, "wachtlijst.html", status_code=400, stand="", fout=_("Ongeldig e-mailadres."),
-                      email=email[:254])
+                      email=email[:254], demo_aan=settings.demo)
     if actie == "af":
         db.execute(delete(Wachtlijst).where(Wachtlijst.email == adres))
         return RedirectResponse("/wachtlijst?stand=af", status_code=303)
