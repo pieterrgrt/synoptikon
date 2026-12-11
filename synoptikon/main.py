@@ -14,12 +14,12 @@ from markupsafe import Markup, escape
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from . import __version__, i18n, md
-from .auth import COOKIE, huidig_profiel, is_ingelogd, maak_sessie_token, profiel_uit_sso
+from .auth import COOKIE, DEMO_DICHT, DEMO_POST, huidig_profiel, is_demo, is_ingelogd, maak_sessie_token, profiel_uit_sso
 from .config import settings
 from .db import init_db
 from .models import RECHTSFAMILIES, RELATIE_TYPES
 from .routes import auth as auth_routes
-from .routes import artikelen, begrippen, bewaard, bronnen, eu, gedeeld, geschiedenis, invoer, klausur, leessets, leren, markeringen as markeringen_routes, opzoeken, profielen, stelsels, vertalingen, vragen, wachtlijst, wetteksten, wunderkammer
+from .routes import artikelen, begrippen, bewaard, bronnen, eu, gedeeld, geschiedenis, invoer, klausur, leessets, leren, markeringen as markeringen_routes, openbaar, opzoeken, profielen, stelsels, vertalingen, vragen, wachtlijst, wetteksten, wunderkammer
 from .services import citeren, export, markeringen, stelselkeuze, wetboek, wijzigingen
 from .services.artikelen import ref_uit_bron, wetnaam
 from .services.helpers import extra_titel, per_familie
@@ -120,7 +120,7 @@ app.mount("/static", StaticFiles(directory=str(HIER / "static")), name="static")
 # Pictogrammen ook zonder login: startpagina's, dashboards en telefoons halen
 # ze op vaste paden op, zonder sessiecookie.
 # /api/wk/ heeft een eigen token (routes/wunderkammer.py) in plaats van de sessiecookie.
-_OPEN_PADEN = ("/login", "/aanmelden", "/wachtlijst", "/static/", "/gezond", "/favicon.ico", "/apple-touch-icon", "/api/wk/", "/taal")
+_OPEN_PADEN = ("/login", "/aanmelden", "/wachtlijst", "/demo", "/impressum", "/datenschutz", "/licenties", "/static/", "/gezond", "/favicon.ico", "/apple-touch-icon", "/api/wk/", "/taal")
 # Wat een lezer mag posten: zijn eigen spullen. Profiel, taal, leerlijsten (ook delen, liken, reageren, overnemen),
 # markeringen, Klausuren en opzoekingen, en uitloggen. Gedeelde inhoud (vragen, begrippen, bronnen, stelsels, thema's)
 # blijft voor een redacteur. Waar een eigen actie gedeelde inhoud raakt, kijkt de route zelf naar de rol: een
@@ -132,7 +132,7 @@ _LEZER_POST = ("/logout", "/profiel/", "/taal", "/leren", "/gedeeld/", "/markeri
 def _taal_van(request: Request) -> str:
     """Profiel → cookie → Accept-Language."""
     p = getattr(request.state, "profiel", None)
-    if p is not None and p.taal in i18n.TALEN:
+    if p is not None and p.taal in i18n.TALEN and not is_demo(p):  # de demo volgt de bezoeker, niet het profiel
         return p.taal
     cookie = request.cookies.get("taal")
     if cookie in i18n.TALEN:
@@ -165,7 +165,10 @@ class AuthMiddleware(BaseHTTPMiddleware):
         i18n.zet_rechtstaal(getattr(profiel, "rechtstaal", None))
         if ingelogd:
             wijzigingen.zet_auteur(profiel)  # wie gedeelde inhoud wijzigt, komt in de geschiedenis
-        if ingelogd and request.method not in ("GET", "HEAD") and not pad.startswith(_LEZER_POST) \
+        if ingelogd and is_demo(profiel) and (pad.startswith(DEMO_DICHT) if request.method in ("GET", "HEAD")
+                                              else not pad.startswith(DEMO_POST)):
+            response = PlainTextResponse(i18n._("In de demo kun je alleen lezen."), status_code=403)
+        elif ingelogd and request.method not in ("GET", "HEAD") and not pad.startswith(_LEZER_POST) \
                 and profiel is not None and not profiel.mag_bewerken:
             response = PlainTextResponse(i18n._("Dit profiel mag alleen lezen."), status_code=403)
         elif ingelogd and _eerst_welkom(request, profiel):
@@ -211,5 +214,5 @@ def apple_touch_icon():
     return FileResponse(HIER / "static" / "apple-touch-icon.png")
 
 
-for router in (auth_routes.router, profielen.router, vragen.router, bewaard.router, bronnen.router, begrippen.router, stelsels.router, artikelen.router, opzoeken.router, invoer.router, wetteksten.router, eu.router, vertalingen.router, gedeeld.router, geschiedenis.router, klausur.router, leessets.router, leren.router, markeringen_routes.router, wunderkammer.router, wachtlijst.router):
+for router in (auth_routes.router, profielen.router, vragen.router, bewaard.router, bronnen.router, begrippen.router, stelsels.router, artikelen.router, opzoeken.router, invoer.router, wetteksten.router, eu.router, vertalingen.router, gedeeld.router, geschiedenis.router, klausur.router, leessets.router, leren.router, markeringen_routes.router, wunderkammer.router, wachtlijst.router, openbaar.router):
     app.include_router(router)

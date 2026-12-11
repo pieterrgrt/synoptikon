@@ -37,7 +37,7 @@ def _adres(email: str) -> str | None:
 def pagina(request: Request, stand: str = "", email: str = ""):
     # `email` komt uit de afmeldlink in de bevestiging: dan staat het adres al klaar voor 'Van de lijst halen'.
     return render(request, "wachtlijst.html", stand=stand if stand in ("op", "af") else "", fout=None,
-                  email=email[:254] if _adres(email) else "", bevestigen=mail.aan())
+                  email=email[:254] if _adres(email) else "", bevestigen=mail.aan(), demo_aan=settings.demo)
 
 
 def bevestiging(adres: str) -> tuple[str, str]:
@@ -62,7 +62,7 @@ def aanmelden(request: Request, taken: BackgroundTasks, email: str = Form(""), a
     adres = _adres(email)
     if adres is None:
         return render(request, "wachtlijst.html", status_code=400, stand="", fout=_("Ongeldig e-mailadres."),
-                      email=email[:254], bevestigen=mail.aan())
+                      email=email[:254], bevestigen=mail.aan(), demo_aan=settings.demo)
     if actie == "af":
         db.execute(delete(Wachtlijst).where(Wachtlijst.email == adres))
         return RedirectResponse("/wachtlijst?stand=af", status_code=303)

@@ -66,8 +66,8 @@ async def login(request: Request, gebruikersnaam: str = Form(...), wachtwoord: s
 
 
 @router.post("/logout")
-def logout():
-    resp = RedirectResponse("/login", status_code=303)
+def logout(request: Request):
+    resp = RedirectResponse("/wachtlijst" if auth.is_demo(auth.huidig_profiel(request)) else "/login", status_code=303)
     resp.delete_cookie(auth.COOKIE, path="/")
     sso.wis(resp, settings.sso_domein)
     return resp

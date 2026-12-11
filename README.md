@@ -28,6 +28,17 @@ docker compose exec app synoptikon seed    # twee uitgewerkte voorbeeldvragen
 - [Autodeploy](#autodeploy)
 - [Ontwikkelen](#ontwikkelen)
 
+## Openbaar: demo en juridische pagina's
+
+Zonder account bereikbaar (`main._OPEN_PADEN`, `routes/openbaar.py`):
+
+- `/demo` logt in als het profiel `demo` (aangemaakt bij het eerste gebruik): rol lezer, Claude-grens $0, geen
+  wachtwoord. De middleware laat de demo alleen lezen (`auth.DEMO_POST`: uitloggen en taal) en sluit
+  `auth.DEMO_DICHT` af (gedeeld, geschiedenis, beheer, profiel), zodat bezoekers geen namen van anderen zien en
+  elkaar niets kunnen nalaten. `SYNOPTIKON_DEMO=0` zet de demo uit.
+- `/impressum`, `/datenschutz`, `/licenties`: teksten per taal in `templates/juridisch/<pagina>.<taal>.html`
+  (de geldt; nl en en zijn vertalingen, andere talen krijgen en). Links in de voet van elke pagina.
+
 ## Snel beginnen
 
 ```bash

@@ -1144,5 +1144,15 @@
  "Je staat op de wachtlijst van Synoptikon": "You are on the Synoptikon waiting list",
  "Je hebt dit adres op de wachtlijst van Synoptikon gezet.": "You added this address to the Synoptikon waiting list.",
  "Zodra Synoptikon opengaat, krijg je daarover één bericht. Daarna wordt je adres gewist; tot dan wordt het nergens anders voor gebruikt.": "When Synoptikon opens, you will get one message about it. Your address is then deleted; until then it is not used for anything else.",
- "Wil je er niet meer op staan, of heb jij je niet aangemeld? Haal het adres hier weg:": "No longer want to be on it, or did you not sign up? Remove the address here:"
+ "Wil je er niet meer op staan, of heb jij je niet aangemeld? Haal het adres hier weg:": "No longer want to be on it, or did you not sign up? Remove the address here:",
+ "Wereldkaart: elk stelsel getint naar hoeveel wetteksten ervan zijn opgeslagen": "World map: each legal system shaded by how many statutes are stored",
+ "Bronnen en licenties": "Sources and licences",
+ "Demo": "Demo",
+ "Demo bekijken": "View the demo",
+ "Demo verlaten": "Leave the demo",
+ "Juridisch": "Legal",
+ "Privacyverklaring": "Privacy",
+ "Zonder account, alleen lezen.": "No account needed, read-only.",
+ "alleen lezen, zonder Claude-functies": "read-only, without Claude features",
+ "In de demo kun je alleen lezen.": "The demo is read-only."
 }

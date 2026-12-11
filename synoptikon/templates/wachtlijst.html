@@ -42,6 +42,8 @@
     </div>
   </figure>
 
+  {% if demo_aan %}<p class="wl-demo"><a class="knop" href="/demo">{{ _('Demo bekijken') }}</a> <span class="stil klein">{{ _('Zonder account, alleen lezen.') }}</span></p>{% endif %}
+
   <section class="wl-aanmelden" id="aanmelden">
     {% if stand == 'op' %}
     <p class="wl-klaar" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>
@@ -73,6 +75,7 @@
       <noscript><button class="knop klein">OK</button></noscript>
     </form>
   </footer>
+  {% include "_juridisch_links.html" %}
 </main>
 <script src="/static/js/app.js?v={{ sv }}"></script>
 </body>

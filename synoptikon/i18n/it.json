@@ -1144,5 +1144,15 @@
  "Je staat op de wachtlijst van Synoptikon": "Sei nella lista d’attesa di Synoptikon",
  "Je hebt dit adres op de wachtlijst van Synoptikon gezet.": "Hai inserito questo indirizzo nella lista d’attesa di Synoptikon.",
  "Zodra Synoptikon opengaat, krijg je daarover één bericht. Daarna wordt je adres gewist; tot dan wordt het nergens anders voor gebruikt.": "Quando Synoptikon apre, riceverai un messaggio. Poi il tuo indirizzo viene cancellato; fino ad allora non viene usato per nient’altro.",
- "Wil je er niet meer op staan, of heb jij je niet aangemeld? Haal het adres hier weg:": "Non vuoi più esserci, o non ti sei iscritto tu? Rimuovi l’indirizzo qui:"
+ "Wil je er niet meer op staan, of heb jij je niet aangemeld? Haal het adres hier weg:": "Non vuoi più esserci, o non ti sei iscritto tu? Rimuovi l’indirizzo qui:",
+ "Wereldkaart: elk stelsel getint naar hoeveel wetteksten ervan zijn opgeslagen": "Mappa del mondo: ogni ordinamento colorato in base ai testi di legge salvati",
+ "Bronnen en licenties": "Fonti e licenze",
+ "Demo": "Demo",
+ "Demo bekijken": "Vedi la demo",
+ "Demo verlaten": "Esci dalla demo",
+ "Juridisch": "Note legali",
+ "Privacyverklaring": "Privacy",
+ "Zonder account, alleen lezen.": "Senza account, solo lettura.",
+ "alleen lezen, zonder Claude-functies": "solo lettura, senza funzioni Claude",
+ "In de demo kun je alleen lezen.": "La demo è in sola lettura."
 }
