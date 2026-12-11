@@ -301,3 +301,30 @@ def test_mevzuat_kantkoppen_en_structuur():
     assert "(Değişik: 13/2/2011" in a8.tekst
     assert g1.nummer == "Geçici 1"
     assert "TABLO" not in g1.tekst
+
+
+def _legi_versie(map_: Path, naam: str, titel: str, etat: str, eind: str) -> None:
+    map_.mkdir(parents=True, exist_ok=True)
+    (map_ / f"{naam}.xml").write_text(
+        '<?xml version="1.0"?><TEXTE_VERSION><META><META_TEXTE_VERSION>'
+        f"<TITREFULL>{titel}</TITREFULL><ETAT>{etat}</ETAT><DATE_FIN>{eind}</DATE_FIN>"
+        "</META_TEXTE_VERSION></META></TEXTE_VERSION>", encoding="utf-8")
+
+
+def test_legi_codes_neemt_de_map_als_id_niet_de_versie(tmp_path):
+    """Een code waarvan de geldende versie een andere LEGITEXT-id heeft (Code rural) telt onder de map."""
+    from synoptikon.importers import legi
+
+    tekst = tmp_path / legi.VIGUEUR / "LEGI" / "TEXT"
+    gewoon = tekst / "00/00/06/07/21/LEGITEXT000006070721" / "texte" / "version"
+    _legi_versie(gewoon, "LEGITEXT000006070721", "Code civil", "VIGUEUR", "2999-01-01")
+    dubbel = tekst / "00/00/06/07/13/LEGITEXT000006071367" / "texte" / "version"
+    _legi_versie(dubbel, "LEGITEXT000006071367", "Code rural (nouveau)", "MODIFIE", "2010-05-08")
+    _legi_versie(dubbel, "LEGITEXT000022197698", "Code rural et de la pêche maritime", "VIGUEUR", "2999-01-01")
+    vervallen = tekst / "00/00/06/07/99/LEGITEXT000006070999" / "texte" / "version"
+    _legi_versie(vervallen, "LEGITEXT000006070999", "Code abrogé", "ABROGE", "2001-01-01")
+
+    assert legi.codes(tmp_path) == [
+        ("LEGITEXT000006070721", "Code civil"),
+        ("LEGITEXT000006071367", "Code rural et de la pêche maritime"),
+    ]

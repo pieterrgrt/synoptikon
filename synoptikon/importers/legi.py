@@ -140,18 +140,27 @@ def afkorting(titel: str) -> str:
 
 
 def codes(basis: Path) -> list[tuple[str, str]]:
-    """Alle codes in de uitgepakte dump (map `code_en_vigueur`): [(LEGITEXT…, titel)], op id gesorteerd."""
-    uit = {}
+    """Alle codes in de uitgepakte dump (map `code_en_vigueur`): [(LEGITEXT…, titel)], op id gesorteerd.
+
+    De map heet naar de code; de bestanden in `texte/version/` dragen de id van één versie van die code. Meestal is
+    dat dezelfde id, maar niet altijd: `LEGITEXT000006071367` (Code rural) heeft als geldende versie
+    `LEGITEXT000022197698` (Code rural et de la pêche maritime). De map telt dus, en de titel komt van de versie die
+    vandaag geldt. Anders levert dit verzonnen codes op die de importer nooit kan vinden (11-12-2026).
+    """
+    uit: dict[str, tuple[int, str]] = {}
     vast = Path(basis) / VIGUEUR
     for vigueur in [vast] if vast.is_dir() else Path(basis).rglob("code_en_vigueur"):
         for versie in vigueur.glob("LEGI/TEXT/*/*/*/*/*/LEGITEXT*/texte/version/LEGITEXT*.xml"):
-            code = versie.stem
+            code = versie.parents[2].name  # …/LEGITEXT…/texte/version/LEGITEXT….xml
             try:
                 meta = ET.parse(versie).getroot().find(".//META_TEXTE_VERSION")
             except ET.ParseError:
                 continue
-            titel = re.sub(r"\s+", " ", (meta.findtext("TITREFULL") or meta.findtext("TITRE") or code) if meta is not None else code).strip()
-            if meta is not None and (meta.findtext("ETAT") or "VIGUEUR") not in ("VIGUEUR", "VIGUEUR_DIFF"):
+            if meta is None or (meta.findtext("ETAT") or "VIGUEUR") not in ("VIGUEUR", "VIGUEUR_DIFF"):
                 continue
-            uit[code] = titel
-    return sorted(uit.items())
+            titel = re.sub(r"\s+", " ", meta.findtext("TITREFULL") or meta.findtext("TITRE") or code).strip()
+            # Van twee versies in dezelfde map wint de geldende; een afgelopen versie is alleen terugvaloptie.
+            rang = 2 if (meta.findtext("DATE_FIN") or "2999") >= "2999" else 1
+            if code not in uit or rang > uit[code][0]:
+                uit[code] = (rang, titel)
+    return sorted((code, titel) for code, (_, titel) in uit.items())
