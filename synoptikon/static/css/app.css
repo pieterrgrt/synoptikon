@@ -684,15 +684,14 @@ mark.markering { color: inherit; border-radius: 2px; padding: 0 .1em; cursor: po
 .bib-cijfers b { color: var(--inkt); font-variant-numeric: tabular-nums; }
 
 /* De kaart. Oppervlaktegetrouw (Equal Earth), dus de verhouding staat vast. */
-/* De voorkant: de naam over de volle breedte en de bol eroverheen (static/js/bol.js). Binnen de bol loopt de naam
-   als omtrek door, zodat woord en bol één beeld zijn. Daaronder het paneel en de Kast. */
+/* De voorkant: de naam over de volle breedte en de bol eroverheen (static/js/bol.js); de bol dekt de letters af,
+   zodat de kaart leesbaar blijft. Daaronder het paneel en de Kast. */
 body { overflow-x: clip; }
 .voorkant { --bol-maat: .94; position: relative; width: 100vw; margin: -1.5rem 0 1.2rem calc(50% - 50vw); border-bottom: 1px solid var(--inkt); }
 .voorkant-buhne { position: relative; height: clamp(22rem, calc(100svh - 9.5rem), 54rem); display: grid; place-items: center; overflow: hidden; }
 .voorkant-woord { position: absolute; inset: 50% 0 auto; transform: translateY(-54%); margin: 0; text-align: center; white-space: nowrap;
   font-family: var(--serif); font-weight: 600; font-size: min(18.2vw, 34svh); line-height: 1; letter-spacing: -.045em;
   color: var(--inkt); pointer-events: none; user-select: none; }
-.voorkant-omtrek { color: transparent; -webkit-text-stroke: 1.2px var(--inkt); opacity: .7; z-index: 2; }
 .voorkant canvas { position: relative; z-index: 1; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y;
   opacity: 0; transition: opacity .6s; -webkit-tap-highlight-color: transparent; }
 .voorkant.is-geladen canvas { opacity: 1; }
