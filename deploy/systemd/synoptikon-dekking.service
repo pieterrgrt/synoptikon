@@ -3,8 +3,9 @@ Description=Synoptikon: dekking meten (officieel register tegenover wat er in Sy
 After=network-online.target docker.service
 
 [Service]
+# Eigen container met 2 GB: in de webcontainer (384 MB) kan een grote bron de site laten vastlopen (11-12-2026, LEGI).
+ExecStart=/bin/sh -c 'exec docker run --rm --name synoptikon-dekking -m 2g --cpus 2 --env-file /home/claude/synoptikon/.env -e SYNOPTIKON_DATA_DIR=/data -v /home/claude/synoptikon/data:/data synoptikon-app nice -n 19 synoptikon dekking'
 Type=oneshot
-ExecStart=/usr/bin/docker exec synoptikon nice -n 19 synoptikon dekking
 Nice=19
 TimeoutStartSec=1h
 SuccessExitStatus=1
