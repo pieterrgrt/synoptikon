@@ -541,7 +541,6 @@
  "Welke stelsels in de app beschikbaar zijn": "Qué ordenamientos están disponibles en la aplicación",
  "Welke taalversie van een verdrag je krijgt, hoe een wet wordt afgekort (VWEU of AEUV) en in welke taal je kaarten staan. Studeer je in Berlijn, dan zet je dit op Duits en blijft de interface Nederlands.": "Qué versión lingüística de un tratado recibes, cómo se abrevia una ley (VWEU o AEUV) y en qué idioma están tus fichas. Si estudias en Berlín, elige alemán y mantén la interfaz en neerlandés.",
  "Welkom": "Bienvenido",
- "Wereldkaart: elk stelsel getint naar hoeveel wetteksten ervan zijn opgeslagen": "Mapa del mundo: cada sistema jurídico teñido según los textos legales guardados",
  "Werking in de nationale rechtsorde": "Efectos en el ordenamiento nacional",
  "West-Europa": "Europa occidental",
  "Wet": "Ley",
@@ -1134,5 +1133,9 @@
  "Kast: één deel per rechtsfamilie, zo hoog als wat ervan is opgeslagen": "Estantería: un tomo por familia jurídica, tan alto como lo guardado de ella",
  "Naar het stelsel": "Al sistema",
  "Terug naar de legenda": "Volver a la leyenda",
- "Grootste wetten": "Leyes más extensas"
+ "Grootste wetten": "Leyes más extensas",
+ "De wereldbol heeft JavaScript nodig; de stelsels staan ook onder Wetten.": "El globo necesita JavaScript; los ordenamientos también están en Leyes.",
+ "Wereldbol: elk stelsel getint naar hoeveel wetteksten ervan zijn opgeslagen. Pijltjes draaien, plus en min zoomen.": "Globo: cada ordenamiento sombreado según los textos guardados. Las flechas giran, más y menos acercan.",
+ "Sleep om te draaien, tik op een land": "Arrastra para girar, toca un país",
+ "publiek domein": "dominio público"
 }

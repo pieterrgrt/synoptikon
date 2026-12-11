@@ -1,64 +1,35 @@
 {# Het bibliotheekoverzicht op de hoofdpagina: wat er aan wetteksten in de kast staat.
-   Verwacht `bib` (services.bibliotheek.overzicht) en `wereld` (services.bibliotheek.kaart).
-   Twee weergaven van dezelfde cijfers: een wereldkaart per stelsel en een boekenkast per rechtsfamilie. #}
+   Verwacht `bib` (services.bibliotheek.overzicht) en `bol` (of static/kaart/bol.json er is).
+   Twee weergaven van dezelfde cijfers: een wereldbol per stelsel (static/js/bol.js) en een boekenkast per familie. #}
 {% if not bib.leeg %}
-{% set stelsel_codes = bib.landen | map(attribute='code') | list %}
 <section class="bibliotheek">
-  <h2 class="bib-kop">{{ _('In de kast') }}
-    <span class="bib-cijfers">
-      <b>{{ '{:,}'.format(bib.wetten).replace(',', '.') }}</b> {{ _('wetten') }} ·
-      <b>{{ '{:,}'.format(bib.artikelen).replace(',', '.') }}</b> {{ _('artikelen') }} ·
-      <b>{{ bib.stelsels }}</b> {{ _('van {n} stelsels', n=bib.stelsels_totaal) }}
-    </span>
-  </h2>
-
-  {% if wereld.landen %}
-  {% set gevulde = bib.landen | rejectattr('leeg') | list %}
-  <div class="atlas">
-  <figure class="wereld" data-atlas>
-    <svg viewBox="0 0 {{ wereld.breedte }} {{ wereld.hoogte }}" role="img" data-vak="0 0 {{ wereld.breedte }} {{ wereld.hoogte }}"
-         aria-label="{{ _('Wereldkaart: elk stelsel getint naar hoeveel wetteksten ervan zijn opgeslagen') }}">
-      {# 0. de bol en het gradennet, zoals in een atlas: zonder rand is Equal Earth een losse wolk landen #}
-      {% if wereld.rand %}<path class="wereld-zee" d="{{ wereld.rand }}"/>{% endif %}
-      {% if wereld.raster %}<path class="wereld-raster" d="{{ wereld.raster }}"/>{% endif %}
-      {# 1. de rest van de wereld, heel licht: zonder dat is de kaart niet te herkennen #}
-      <g class="wereld-achter">
-        {% for code, pad in wereld.landen.items() if code not in stelsel_codes %}<path d="{{ pad }}"/>{% endfor %}
-      </g>
-      {# 2. de EU als ring om de lidstaten: EU-recht geldt daar naast het nationale recht #}
-      {% if wereld.landen.EU %}<path class="wereld-eu" d="{{ wereld.landen.EU }}"/>{% endif %}
-      {# 3. de stelsels zelf, in hun familiekleur; lege stelsels alleen als omtrek #}
-      {% for l in bib.landen | reverse if wereld.landen[l.code] is defined and l.code != 'EU' %}
-      <a href="/stelsels/{{ l.code }}" class="wereld-land fam-{{ l.familie or 'overig' }}{% if l.leeg %} is-leeg{% endif %}"
-         data-code="{{ l.code }}" data-familie="{{ l.familie or 'overig' }}">
-        <title>{{ vt(l.naam) }} ({{ l.code }}) — {% if l.leeg %}{{ _('nog niets opgeslagen') }}{% else %}{{ '{:,}'.format(l.artikelen).replace(',', '.') }} {{ _('artikelen') }}{% endif %}</title>
-        <path d="{{ wereld.landen[l.code] }}" fill-opacity="{{ l.tint }}"/>
-      </a>
-      {% endfor %}
-      {% if wereld.rand %}<path class="wereld-rand" d="{{ wereld.rand }}"/>{% endif %}
-      {# 4. opschriften: de codes van de stelsels en de graden langs de rand #}
-      <g class="wereld-codes" aria-hidden="true">
-        {% for l in bib.landen if wereld.ankers and wereld.ankers[l.code] is defined %}
-        <text x="{{ wereld.ankers[l.code][0] }}" y="{{ wereld.ankers[l.code][1] }}" data-code="{{ l.code }}"
-              class="{% if l.leeg %}is-leeg{% endif %}">{{ l.code }}</text>
-        {% endfor %}
-      </g>
-      <g class="wereld-graden" aria-hidden="true">
-        {% for gr in wereld.graden or [] %}<text x="{{ gr.x }}" y="{{ gr.y }}" class="kant-{{ gr.kant }}">{{ gr.t }}</text>{% endfor %}
-      </g>
-    </svg>
-    <div class="atlas-knoppen" hidden>
-      <button type="button" class="knop klein" data-zoom="in" aria-label="{{ _('Inzoomen') }}">+</button>
-      <button type="button" class="knop klein" data-zoom="uit" aria-label="{{ _('Uitzoomen') }}">−</button>
-      <button type="button" class="knop klein" data-zoom="wereld" aria-label="{{ _('Hele wereld') }}">○</button>
+  {% if bol %}
+  {# De voorkant: de naam over de volle breedte, de bol eroverheen; binnen de bol loopt de naam als omtrek door. #}
+  <div class="voorkant" data-bol="/static/kaart/bol.json?v={{ sv }}">
+    <div class="voorkant-buhne">
+      <p class="voorkant-woord" aria-hidden="true">Synoptikon</p>
+      <canvas tabindex="0" role="img"
+        aria-label="{{ _('Wereldbol: elk stelsel getint naar hoeveel wetteksten ervan zijn opgeslagen. Pijltjes draaien, plus en min zoomen.') }}"></canvas>
+      <p class="voorkant-woord voorkant-omtrek" aria-hidden="true">Synoptikon</p>
+      <div class="atlas-knoppen">
+        <button type="button" class="knop klein" data-zoom="in" aria-label="{{ _('Inzoomen') }}">+</button>
+        <button type="button" class="knop klein" data-zoom="uit" aria-label="{{ _('Uitzoomen') }}">−</button>
+        <button type="button" class="knop klein" data-zoom="wereld" aria-label="{{ _('Hele wereld') }}">○</button>
+      </div>
     </div>
-    <figcaption class="stil klein">
-      <span class="atlas-onder" data-atlas-onder>{{ _('Donkerder = meer opgeslagen. De ring is de Europese Unie: dat recht geldt naast het nationale.') }}</span>
-      <span class="atlas-bron">{{ wereld.bron }}</span>
-    </figcaption>
-  </figure>
+    <div class="voorkant-balk">
+      <p class="bib-cijfers">
+        <b>{{ '{:,}'.format(bib.wetten).replace(',', '.') }}</b> {{ _('wetten') }} ·
+        <b>{{ '{:,}'.format(bib.artikelen).replace(',', '.') }}</b> {{ _('artikelen') }} ·
+        <b>{{ bib.stelsels }}</b> {{ _('van {n} stelsels', n=bib.stelsels_totaal) }}
+      </p>
+      <p class="voorkant-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-1.5v-2a1.5 1.5 0 0 1 3 0V12m0-1a1.5 1.5 0 0 1 3 0v1m0 0a1.5 1.5 0 0 1 3 0v3.5a6 6 0 0 1-6 6h-1.6a6 6 0 0 1-4.6-2.2L4.3 15.7a1.5 1.5 0 0 1 2.3-1.9L8 15.5"/></svg>
+        {{ _('Sleep om te draaien, tik op een land') }}</p>
+      <p class="stil klein voorkant-onder" data-atlas-onder>{{ _('Donkerder = meer opgeslagen. De ring is de Europese Unie: dat recht geldt naast het nationale.') }}</p>
+    </div>
+  </div>
 
-  <div class="atlas-zij">
+  <div class="atlas">
     <div class="atlas-paneel" data-atlas-paneel aria-live="polite">
       <p class="atlas-paneel-kop">{{ _('Legenda') }}</p>
       <ul class="atlas-legenda">
@@ -69,17 +40,17 @@
         {% endfor %}
         <li class="atlas-leeg-uitleg"><span class="atlas-staal is-leeg"></span>{{ _('stippellijn: stelsel zonder opgeslagen tekst') }}</li>
       </ul>
-      <p class="stil klein atlas-hint" hidden>{{ _('Tik op een land of een familie.') }}</p>
+      <p class="stil klein">{{ _('Tik op een land of een familie.') }}</p>
     </div>
     <div class="atlas-kast" data-hairline-host="kast" data-rust="{{ _('Wijs een deel aan') }}">
       <div class="hl-stage" aria-label="{{ _('Kast: één deel per rechtsfamilie, zo hoog als wat ervan is opgeslagen') }}"></div>
       <output class="hl-lees klein"></output>
     </div>
+    <p class="atlas-bron stil klein">Natural Earth ({{ _('publiek domein') }})</p>
   </div>
-  </div>
+  <noscript><p class="stil">{{ _('De wereldbol heeft JavaScript nodig; de stelsels staan ook onder Wetten.') }}</p></noscript>
 
   <script type="application/json" id="atlas-data">{{ {
-    'landen': gevulde | map(attribute='code') | list,
     'stelsels': bib.landen_json,
     'families': bib.families_json,
     'tekst': {
@@ -89,6 +60,8 @@
     }
   } | tojson }}</script>
   <script type="application/json" id="kast-data">{{ bib.kast_json | tojson }}</script>
+  {% else %}
+  <h2 class="bib-kop">{{ _('In de kast') }}</h2>
   {% endif %}
 
   <div class="kast">

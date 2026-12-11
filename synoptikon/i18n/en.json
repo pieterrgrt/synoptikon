@@ -541,7 +541,6 @@
  "Welke stelsels in de app beschikbaar zijn": "Which systems are available in the app",
  "Welke taalversie van een verdrag je krijgt, hoe een wet wordt afgekort (VWEU of AEUV) en in welke taal je kaarten staan. Studeer je in Berlijn, dan zet je dit op Duits en blijft de interface Nederlands.": "Which language version of a treaty you get, how a statute is abbreviated (VWEU or AEUV) and the language of your cards. If you study in Berlin, set this to German and keep the interface in Dutch.",
  "Welkom": "Welcome",
- "Wereldkaart: elk stelsel getint naar hoeveel wetteksten ervan zijn opgeslagen": "World map: each legal system shaded by how many statutes are stored",
  "Werking in de nationale rechtsorde": "Effect in the national legal order",
  "West-Europa": "Western Europe",
  "Wet": "Statute",
@@ -1134,5 +1133,9 @@
  "Kast: één deel per rechtsfamilie, zo hoog als wat ervan is opgeslagen": "Shelf: one volume per legal family, as tall as what is stored of it",
  "Naar het stelsel": "To the system",
  "Terug naar de legenda": "Back to the legend",
- "Grootste wetten": "Largest laws"
+ "Grootste wetten": "Largest laws",
+ "De wereldbol heeft JavaScript nodig; de stelsels staan ook onder Wetten.": "The globe needs JavaScript; the legal systems are also listed under Statutes.",
+ "Wereldbol: elk stelsel getint naar hoeveel wetteksten ervan zijn opgeslagen. Pijltjes draaien, plus en min zoomen.": "Globe: each legal system shaded by how many statutes are stored. Arrow keys rotate, plus and minus zoom.",
+ "Sleep om te draaien, tik op een land": "Drag to turn, tap a country",
+ "publiek domein": "public domain"
 }

@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Bouwt de wereldkaart voor het bibliotheekoverzicht: landcontouren als SVG-paden, één keer, offline.
+"""Bouwt de platte wereldkaart (Equal Earth) als SVG-paden, één keer, offline.
+
+Sinds de wereldbol (december 2026) staat deze kaart niet meer op de hoofdpagina; `bouw_wereldbol.py` gebruikt de
+bronnen en hulpfuncties hieronder (ophalen, codes, vereenvoudigen). De kaart zelf is nog te bouwen met --uit.
 
 Bron: Natural Earth (publiek domein, 1:110m voor landen, 1:50m voor de onderdelen die we apart nodig hebben).
 De paden worden geprojecteerd met Equal Earth (Šavrič, Patterson & Jenny 2018): oppervlaktegetrouw, dus een land

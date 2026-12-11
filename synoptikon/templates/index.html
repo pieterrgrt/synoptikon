@@ -27,8 +27,8 @@
 {% endfor %}
 {% endblock %}
 {% block scripts %}
-{% if not bib.leeg and wereld.landen %}
-<script src="/static/js/atlas.js?v={{ sv }}"></script>
+{% if not bib.leeg and bol %}
+<script src="/static/js/bol.js?v={{ sv }}"></script>
 <script src="/static/js/hairline/kernel.js?v={{ sv }}"></script>
 <script src="/static/js/hairline/host.js?v={{ sv }}"></script>
 <script type="module" src="/static/js/hairline/kast.js?v={{ sv }}"></script>
