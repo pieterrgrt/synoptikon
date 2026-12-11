@@ -101,6 +101,8 @@ class Settings:
     smtp_user: str | None = field(default_factory=lambda: _env("SYNOPTIKON_SMTP_USER"))
     smtp_password: str | None = field(default_factory=lambda: _env("SYNOPTIKON_SMTP_PASSWORD"))
     smtp_van: str | None = field(default_factory=lambda: _env("SYNOPTIKON_SMTP_FROM"))
+    # Het openbare adres van de app, voor links in mail (afmelden van de wachtlijst).
+    publieke_url: str = field(default_factory=lambda: _env("SYNOPTIKON_URL", "https://synoptikon.regoort.me").rstrip("/"))
 
     ui_lang: str = field(default_factory=lambda: _env("SYNOPTIKON_UI_LANG", "nl"))
 

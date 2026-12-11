@@ -47,10 +47,10 @@
   <section class="wl-aanmelden" id="aanmelden">
     {% if stand == 'op' %}
     <p class="wl-klaar" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>
-      {{ _('Je staat op de wachtlijst. Je krijgt één bericht zodra Synoptikon opengaat.') }}</p>
+      {% if bevestigen %}{{ _('Je staat op de wachtlijst. De bevestiging komt per mail; daarna krijg je één bericht zodra Synoptikon opengaat.') }}{% else %}{{ _('Je staat op de wachtlijst. Je krijgt één bericht zodra Synoptikon opengaat.') }}{% endif %}</p>
     {% else %}
     {% if stand == 'af' %}<p class="melding" role="status">{{ _('Dit adres staat niet (meer) op de wachtlijst.') }}</p>{% endif %}
-    <p>{{ _('De app is nog niet voor iedereen open. Laat je e-mailadres achter; je krijgt één bericht zodra hij opengaat.') }}</p>
+    <p>{% if bevestigen %}{{ _('De app is nog niet voor iedereen open. Laat je e-mailadres achter; je krijgt meteen een bevestiging en één bericht zodra hij opengaat.') }}{% else %}{{ _('De app is nog niet voor iedereen open. Laat je e-mailadres achter; je krijgt één bericht zodra hij opengaat.') }}{% endif %}</p>
     {% if fout %}<p class="melding fout" role="alert">{{ fout }}</p>{% endif %}
     <form method="post" action="/wachtlijst" class="wl-form">
       <label class="wl-veld">{{ _('E-mailadres') }}
@@ -62,7 +62,7 @@
       </div>
     </form>
     {% endif %}
-    <p class="stil klein">{{ _('Je adres wordt alleen voor dat ene bericht gebruikt en daarna gewist.') }}</p>
+    <p class="stil klein">{% if bevestigen %}{{ _('Je adres wordt alleen voor de bevestiging en dat ene bericht gebruikt en daarna gewist.') }}{% else %}{{ _('Je adres wordt alleen voor dat ene bericht gebruikt en daarna gewist.') }}{% endif %}</p>
   </section>
 
   <footer class="wl-voet">
