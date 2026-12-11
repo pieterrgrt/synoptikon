@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Bouwt de wereldbol voor de hoofdpagina: landvormen in graden (lengte, breedte), één keer, offline.
+
+De platte atlas (`bouw_wereldkaart.py`) projecteert al op de server; de bol draait, dus de projectie (orthografisch)
+gebeurt in de browser (`static/js/bol.js`). Dit bestand levert alleen de ruwe vormen, vereenvoudigd en afgerond op
+0,1° (ca. 11 km: op een bol van een schermbreedte minder dan een pixel).
+
+Dezelfde bronnen en dezelfde uitzonderingen als de kaart: QC uit de admin-1-laag, EN en HK uit de subunits, EU als
+de lidstaten samen. Per vorm ook een anker (zwaartepunt van het grootste deel) om de bol naartoe te draaien.
+
+Gebruik:  python3 -I scripts/bouw_wereldbol.py [--data /tmp/natural-earth] [--uit synoptikon/static/kaart/bol.json]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from bouw_wereldkaart import (EU_LIDSTATEN, LANDEN, PROVINCIES, SUBUNITS, _code, haal,  # noqa: E402
+                              ringen_van, vereenvoudig)
+
+
+def _opp(ring: list[tuple[float, float]]) -> float:
+    return sum(ring[i][0] * ring[i - 1][1] - ring[i - 1][0] * ring[i][1] for i in range(len(ring))) / 2
+
+
+def ringen(geometrie: dict, tol: float, min_opp: float) -> list[list[float]]:
+    """De buitenringen van een vorm als platte lijsten [lon, lat, lon, lat, …], vereenvoudigd en afgerond."""
+    uit = []
+    for ring in ringen_van(geometrie):
+        punten = vereenvoudig(ring, tol)
+        if len(punten) < 4 or abs(_opp(punten)) < min_opp:
+            continue
+        plat: list[float] = []
+        vorige = None
+        for lon, lat in punten:
+            p = (round(lon, 1), round(lat, 1))
+            if p != vorige:
+                plat += p
+                vorige = p
+        if len(plat) >= 6:
+            uit.append(plat)
+    return uit
+
+
+def anker(delen: list[list[float]]) -> list[float] | None:
+    """Zwaartepunt van het grootste deel, in graden (op deze schaal is vlak rekenen goed genoeg)."""
+    beste, beste_opp = None, 0.0
+    for plat in delen:
+        ring = list(zip(plat[0::2], plat[1::2]))
+        a = cx = cy = 0.0
+        for i in range(len(ring)):
+            (x0, y0), (x1, y1) = ring[i - 1], ring[i]
+            k = x0 * y1 - x1 * y0
+            a += k
+            cx += (x0 + x1) * k
+            cy += (y0 + y1) * k
+        if a and abs(a) > beste_opp:
+            beste_opp, beste = abs(a), [round(cx / (3 * a), 1), round(cy / (3 * a), 1)]
+    return beste
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--data", default="/tmp/natural-earth")
+    p.add_argument("--uit", default="synoptikon/static/kaart/bol.json")
+    p.add_argument("--tol", type=float, default=0.12, help="vereenvoudiging in graden")
+    p.add_argument("--min-opp", type=float, default=0.25, help="kleinste eiland in vierkante graden")
+    a = p.parse_args(argv)
+    data = Path(a.data)
+
+    landen: dict[str, list[list[float]]] = {}
+    for f in haal(LANDEN, data)["features"]:
+        code = _code(f.get("properties") or {})
+        if code and (r := ringen(f.get("geometry") or {}, a.tol, a.min_opp)):
+            landen.setdefault(code, []).extend(r)
+    for f in haal(PROVINCIES, data)["features"]:
+        if ((f.get("properties") or {}).get("iso_3166_2") or "") == "CA-QC":
+            if r := ringen(f.get("geometry") or {}, a.tol, a.min_opp):
+                landen["QC"] = r
+    wil = {"EN": ("ENG", "WLS"), "HK": ("HKG",), "MT": ("MLT",)}   # MT valt op 110m weg
+    for f in haal(SUBUNITS, data)["features"]:
+        su = (f.get("properties") or {}).get("SU_A3") or ""
+        for code, units in wil.items():
+            if su in units and (r := ringen(f.get("geometry") or {}, a.tol / 4, 0.0)):
+                landen.setdefault(code + "_", []).extend(r)
+    for code in wil:
+        if code + "_" in landen:
+            landen[code] = landen.pop(code + "_")
+
+    ankers = {c: x for c, d in landen.items() if (x := anker(d))}
+    uit = dict(bron="Natural Earth (publiek domein)", eu=[c for c in EU_LIDSTATEN if c in landen],
+               landen=landen, ankers=ankers)
+    doel = Path(a.uit)
+    doel.parent.mkdir(parents=True, exist_ok=True)
+    doel.write_text(json.dumps(uit, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8")
+    print(f"{doel}: {len(landen)} vormen, {doel.stat().st_size // 1024} kB", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

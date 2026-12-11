@@ -123,49 +123,50 @@ def test_een_klein_stelsel_blijft_zichtbaar_naast_een_groot():
     assert klein < bibliotheek.tint(32564, 106986) or klein == bibliotheek.TINT_ONDER
 
 
-# --- de kaart -----------------------------------------------------------------------------------------------------
+# --- de bol -------------------------------------------------------------------------------------------------------
 
 
-def test_de_wereldkaart_is_gebouwd_en_dekt_elk_stelsel():
-    """`scripts/bouw_wereldkaart.py` schrijft static/kaart/wereld.json; elk stelsel hoort een vorm te hebben."""
-    k = bibliotheek.kaart()
-    assert k["landen"], "wereld.json ontbreekt of is leeg"
-    assert round(k["breedte"] / k["hoogte"], 2) == 2.05, "Equal Earth heeft een vaste verhouding"
+def test_de_wereldbol_is_gebouwd_en_dekt_elk_stelsel():
+    """`scripts/bouw_wereldbol.py` schrijft static/kaart/bol.json; elk stelsel hoort een vorm te hebben (de EU via haar lidstaten)."""
+    b = bibliotheek.bol()
+    assert b["landen"], "bol.json ontbreekt of is leeg"
     with database.session() as s:
         codes = [c for (c,) in s.execute(select(Stelsel.code)).all()]
-    zonder = [c for c in codes if not k["landen"].get(c)]
-    assert zonder == [], f"stelsels zonder vorm op de kaart: {zonder}"
+    zonder = [c for c in codes if c != "EU" and not b["landen"].get(c)]
+    assert zonder == [], f"stelsels zonder vorm op de bol: {zonder}"
+    assert len(b["eu"]) == 27
 
 
-def test_de_kaart_heeft_losse_vormen_voor_quebec_engeland_en_de_eu():
-    """CA en QC zijn twee stelsels op één landmassa, EN zit in het VK, en de EU is de lidstaten samen."""
-    landen = bibliotheek.kaart()["landen"]
+def test_de_bol_heeft_losse_vormen_voor_quebec_engeland_en_hongkong():
+    landen = bibliotheek.bol()["landen"]
     assert landen["QC"] != landen["CA"]
     assert landen["EN"] and landen["EN"] != landen.get("GB")
-    assert landen["EU"].count("M") > 20, "de EU is opgebouwd uit de lidstaten"
+    assert landen["HK"]
 
 
-def test_de_kaartpaden_blijven_binnen_het_kader():
-    import re
+def test_de_bolvormen_zijn_graden():
+    for code, delen in bibliotheek.bol()["landen"].items():
+        assert delen, code
+        for plat in delen:
+            assert len(plat) % 2 == 0 and len(plat) >= 6, code
+            assert all(-180 <= x <= 180 for x in plat[0::2]), code
+            assert all(-90 <= y <= 90 for y in plat[1::2]), code
 
-    k = bibliotheek.kaart()
-    for code, pad in k["landen"].items():
-        xy = [(float(x), float(y)) for x, y in re.findall(r"[ML](-?[\d.]+) (-?[\d.]+)", pad)]
-        assert xy, code
-        assert all(-0.01 <= x <= k["breedte"] + 0.01 for x, _ in xy), code
-        assert all(-0.01 <= y <= k["hoogte"] + 0.01 for _, y in xy), code
+
+def test_frankrijk_ligt_op_het_vasteland():
+    lon, lat = bibliotheek.bol()["ankers"]["FR"]
+    assert -5 < lon < 8 and 42 < lat < 51, "het anker hoort niet in Frans-Guyana"
 
 
 # --- de pagina ----------------------------------------------------------------------------------------------------
 
 
-def test_de_hoofdpagina_toont_de_kast_en_de_kaart(client, kast):
+def test_de_hoofdpagina_toont_de_kast_en_de_bol(client, kast):
     bibliotheek._cache.clear()
     h = client.get("/").text
     assert 'class="bibliotheek"' in h and 'class="kast"' in h
     assert "Testgesetz" in h or "TESTG" in h
-    assert 'class="wereld"' in h and 'viewBox="0 0 5.413 2.636"' in h
-    assert 'href="/stelsels/DE"' in h
+    assert 'data-bol="/static/kaart/bol.json' in h and "<canvas" in h
     assert 'class="vraaglijst"' in h or "Nog geen vragen" in h, "de vragenlijst blijft de hoofdpagina"
 
 
@@ -174,7 +175,7 @@ def test_de_atlas_krijgt_paneel_familie_en_kastgegevens(kast):
     with database.session() as s:
         o = bibliotheek.overzicht(s, vernieuw=True)
     de = o.landen_json["DE"]
-    assert de["familie"] == "germaans" and de["artikelen"] >= 40
+    assert de["familie"] == "germaans" and de["artikelen"] >= 40 and 0 < de["tint"] <= 1
     assert de["top"] and de["top"][0]["url"].startswith("/wetteksten/")
     assert de["top"] == sorted(de["top"], key=lambda r: -r["artikelen"])
     assert "DE" in o.families_json["germaans"]["stelsels"]
@@ -182,17 +183,9 @@ def test_de_atlas_krijgt_paneel_familie_en_kastgegevens(kast):
     assert all(k["stelsels"] >= 1 and k["artikelen"] > 0 for k in o.kast_json)
 
 
-def test_de_kaart_heeft_gradennet_rand_en_ankers():
-    w = bibliotheek.kaart()
-    assert w["raster"].startswith("M") and w["rand"].endswith("Z")
-    assert {g["kant"] for g in w["graden"]} == {"w", "o", "z"}
-    x, y = w["ankers"]["FR"]
-    assert 2.5 < x < 3.0 and 0.3 < y < 0.6, "Frankrijk op het vasteland, niet in Frans-Guyana"
-
-
 def test_de_hoofdpagina_laadt_de_atlas_en_de_kast(client, kast):
     bibliotheek._cache.clear()
     h = client.get("/").text
     assert 'id="atlas-data"' in h and 'id="kast-data"' in h
     assert 'data-hairline-host="kast"' in h and "/static/js/hairline/kast.js" in h
-    assert 'class="wereld-raster"' in h
+    assert "/static/js/bol.js" in h

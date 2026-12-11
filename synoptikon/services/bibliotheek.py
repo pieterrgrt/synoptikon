@@ -117,7 +117,7 @@ class Overzicht:
     def leeg(self) -> bool:
         return self.artikelen == 0
 
-    # --- voor de atlas (`static/js/atlas.js`) en de Kast-figuur (`static/js/hairline/kast.js`) ---
+    # --- voor de bol (`static/js/bol.js`) en de Kast-figuur (`static/js/hairline/kast.js`) ---
     # Eigenschappen, geen velden: ze worden per weergave in de taal van de bezoeker opgemaakt.
 
     @property
@@ -125,7 +125,7 @@ class Overzicht:
         """Per stelsel wat het paneel op de kaart toont."""
         return {l.code: dict(
             naam=vt(l.naam), familie=l.familie or "overig", familie_naam=_(RECHTSFAMILIES.get(l.familie or "", ("Overig", ""))[0]),
-            wetten=l.wetten, artikelen=l.artikelen,
+            wetten=l.wetten, artikelen=l.artikelen, tint=l.tint,
             top=[dict(naam=r.naam, titel=r.titel, artikelen=r.artikelen, url=r.url) for r in l.top],
         ) for l in self.landen}
 
@@ -219,19 +219,22 @@ def _bouw(db: Session) -> Overzicht:
 # --- maten voor de weergave ---------------------------------------------------------------------------------------
 
 
-@lru_cache(maxsize=1)
-def kaart() -> dict:
-    """De wereldkaart: `{breedte, hoogte, landen: {code: svg-pad}}`, gebouwd door `scripts/bouw_wereldkaart.py`.
+def bol() -> dict:
+    """De wereldbol: `{bron, eu, landen: {code: [[lon, lat, …], …]}, ankers}`, gebouwd door `scripts/bouw_wereldbol.py`.
 
-    Een bestand van 68 kB dat zelden verandert, dus één keer inlezen per proces. Ontbreekt het, dan geeft dit een
-    leeg resultaat en laat de template de kaart weg; de boekenkast werkt dan nog.
+    De browser haalt het bestand zelf op (`static/js/bol.js`); de server leest het alleen om te weten of het er is,
+    en voor de tests. Ontbreekt het, dan laat de template de bol weg; de boekenkast werkt dan nog.
     """
-    bestand = Path(__file__).resolve().parents[1] / "static" / "kaart" / "wereld.json"
+    bestand = Path(__file__).resolve().parents[1] / "static" / "kaart" / "bol.json"
     try:
-        d = json.loads(bestand.read_text(encoding="utf-8"))
+        return json.loads(bestand.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return dict(breedte=0, hoogte=0, landen={})
-    return d
+        return dict(landen={})
+
+
+@lru_cache(maxsize=1)
+def bol_aanwezig() -> bool:
+    return bool(bol().get("landen"))
 
 
 def rugbreedte(artikelen: int, grootste: int, min_rem: float = 1.6, max_rem: float = 5.0) -> float:
