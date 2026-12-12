@@ -328,3 +328,35 @@ def test_legi_codes_neemt_de_map_als_id_niet_de_versie(tmp_path):
         ("LEGITEXT000006070721", "Code civil"),
         ("LEGITEXT000006071367", "Code rural et de la pêche maritime"),
     ]
+
+
+def test_legifrance_vernieuwt_verlopen_token(monkeypatch):
+    import httpx
+
+    monkeypatch.setattr(legifrance.settings, "legifrance_client_id", "id")
+    monkeypatch.setattr(legifrance.settings, "legifrance_client_secret", "geheim")
+    monkeypatch.setattr(legifrance.settings, "legifrance_sandbox", False)
+    tokens = iter(["oud", "nieuw"])
+    gezien = []
+
+    def antwoord(req: httpx.Request) -> httpx.Response:
+        if req.url.host == "oauth.piste.gouv.fr":
+            return httpx.Response(200, json={"access_token": next(tokens)})
+        auth = req.headers["Authorization"]
+        gezien.append((req.url.path.rsplit("/", 1)[-1], auth))
+        if req.url.path.endswith("tableMatieres"):
+            return httpx.Response(200, json={"title": "Code civil", "sections": [
+                {"title": "Livre III : Des différentes manières dont on acquiert la propriété", "articles": [], "sections": [
+                    {"title": "Titre III : Des sources d'obligations", "sections": [], "articles": [
+                        {"id": "LEGIARTI1", "num": "1196", "etat": "VIGUEUR"},
+                        {"id": "LEGIARTI2", "num": "1197", "etat": "ABROGE"},
+                    ]}]}]})
+        if auth == "Bearer oud":  # het eerste token is inmiddels verlopen
+            return httpx.Response(401)
+        return httpx.Response(200, json={"article": {"texteHtml": "<p>Dans les contrats ayant pour objet…</p>"}})
+
+    monkeypatch.setattr(legifrance, "client", lambda: httpx.Client(transport=httpx.MockTransport(antwoord)))
+    g = legifrance.haal_op("LEGITEXT000006070721", datum="2026-11-08")
+    assert [a.nummer for a in g.artikelen] == ["1196"]
+    assert g.artikelen[0].pad == "Livre III : Des différentes manières dont on acquiert la propriété › Titre III : Des sources d'obligations"
+    assert gezien == [("tableMatieres", "Bearer oud"), ("getArticle", "Bearer oud"), ("getArticle", "Bearer nieuw")]

@@ -54,21 +54,57 @@ def _omgeving() -> str:
     return "sandbox" if settings.legifrance_sandbox else "prod"
 
 
-def token() -> str:
+def _sleutel() -> None:
     if not settings.legifrance_client_id or not settings.legifrance_client_secret:
         raise ImportOvergeslagen("Légifrance: LEGIFRANCE_CLIENT_ID/LEGIFRANCE_CLIENT_SECRET ontbreken; import overgeslagen.")
-    with client() as c:
-        r = c.post(
-            OAUTH[_omgeving()],
-            data={
-                "grant_type": "client_credentials",
-                "client_id": settings.legifrance_client_id,
-                "client_secret": settings.legifrance_client_secret,
-                "scope": "openid",
-            },
-        )
-        r.raise_for_status()
+
+
+def token(c) -> str:
+    _sleutel()
+    r = c.post(
+        OAUTH[_omgeving()],
+        data={
+            "grant_type": "client_credentials",
+            "client_id": settings.legifrance_client_id,
+            "client_secret": settings.legifrance_client_secret,
+            "scope": "openid",
+        },
+    )
+    r.raise_for_status()
     return r.json()["access_token"]
+
+
+class Sessie:
+    """Eén verbinding en één token voor een hele import. Een PISTE-token geldt een uur; de Code de commerce
+    (±7250 artikelen, één per seconde) duurt twee. Bij een 401 wordt het token dus één keer vernieuwd."""
+
+    def __init__(self) -> None:
+        _sleutel()
+        self.c = client()
+        try:
+            self.tok = token(self.c)
+        except BaseException:
+            self.c.close()
+            raise
+
+    def post(self, pad: str, body: dict) -> dict:
+        def stuur():
+            return self.c.post(f"{API[_omgeving()]}{pad}", json=body,
+                               headers={"Authorization": f"Bearer {self.tok}", "Accept": "application/json"})
+
+        r = stuur()
+        if r.status_code == 401:  # token verlopen
+            self.tok = token(self.c)
+            r = stuur()
+        r.raise_for_status()
+        return r.json()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        self.c.close()
+        return False
 
 
 def _loop_secties(secties: list[dict], pad: list[str], uit: list[tuple[str, str, str]]):
@@ -81,46 +117,32 @@ def _loop_secties(secties: list[dict], pad: list[str], uit: list[tuple[str, str,
         _loop_secties(s.get("sections") or [], nieuw_pad, uit)
 
 
-def inhoudsopgave(textid: str, datum: str, tok: str) -> tuple[str, list[tuple[str, str, str]]]:
-    with client() as c:
-        r = c.post(
-            f"{API[_omgeving()]}/consult/code/tableMatieres",
-            json={"textId": textid, "date": datum, "sctCid": "", "nature": "CODE"},
-            headers={"Authorization": f"Bearer {tok}", "Accept": "application/json"},
-        )
-        r.raise_for_status()
-        data = r.json()
+def inhoudsopgave(textid: str, datum: str, sessie: Sessie) -> tuple[str, list[tuple[str, str, str]]]:
+    data = sessie.post("/consult/code/tableMatieres", {"textId": textid, "date": datum, "sctCid": "", "nature": "CODE"})
     titel = data.get("title") or textid
     uit: list[tuple[str, str, str]] = []
     _loop_secties(data.get("sections") or [], [], uit)
     return titel, uit
 
 
-def artikel(artikel_id: str, tok: str) -> dict:
-    with client() as c:
-        r = c.post(
-            f"{API[_omgeving()]}/consult/getArticle",
-            json={"id": artikel_id},
-            headers={"Authorization": f"Bearer {tok}", "Accept": "application/json"},
-        )
-        r.raise_for_status()
-    return r.json().get("article") or {}
+def artikel(artikel_id: str, sessie: Sessie) -> dict:
+    return sessie.post("/consult/getArticle", {"id": artikel_id}).get("article") or {}
 
 
 def haal_op(textid: str, nummers: list[str] | None = None, datum: str | None = None) -> Geparseerd:
-    tok = token()
     datum = datum or date.today().isoformat()
-    titel, lijst = inhoudsopgave(textid, datum, tok)
     gewenst = {n.strip().lower().replace("art.", "").strip() for n in (nummers or [])}
     artikelen: list[Artikel] = []
-    for art_id, num, pad in lijst:
-        if gewenst and (num or "").lower() not in gewenst:
-            continue
-        a = artikel(art_id, tok)
-        tekst = html_naar_tekst(a.get("texteHtml") or a.get("texte") or "")
-        if not tekst:
-            continue
-        artikelen.append(Artikel(nummer=num or art_id, tekst=tekst, opschrift=None, pad=pad or None))
+    with Sessie() as sessie:
+        titel, lijst = inhoudsopgave(textid, datum, sessie)
+        for art_id, num, pad in lijst:
+            if gewenst and (num or "").lower() not in gewenst:
+                continue
+            a = artikel(art_id, sessie)
+            tekst = html_naar_tekst(a.get("texteHtml") or a.get("texte") or "")
+            if not tekst:
+                continue
+            artikelen.append(Artikel(nummer=num or art_id, tekst=tekst, opschrift=None, pad=pad or None))
     return Geparseerd(
         wet_id=textid,
         titel=titel,
