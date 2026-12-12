@@ -222,6 +222,7 @@ CREATE INDEX IF NOT EXISTS ix_bron_soort ON bron (soort, stelsel_code);
 # Kolommen die later zijn bijgekomen: (tabel, kolom, type). `create_all` voegt
 # geen kolommen toe aan bestaande tabellen, dus dat doet `_migreer`.
 _NIEUWE_KOLOMMEN = [
+    ("correspondentie_artikel", "uitspraak_id", "INTEGER REFERENCES uitspraak(id) ON DELETE SET NULL"),
     ("stelsel", "familie", "VARCHAR(20)"),
     ("systematiek", "wet", "VARCHAR(60)"),
     ("wettekst", "wet", "VARCHAR(60)"),

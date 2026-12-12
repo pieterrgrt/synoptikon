@@ -956,3 +956,15 @@ p.wijziging { margin: .3rem 0 0; font-family: var(--sans); }
 .bronnentabel td:first-child { white-space: nowrap; }
 .hergebruik-nee { color: var(--accent); }
 .hergebruik-onbekend { color: var(--inkt-3); }
+
+/* Uitspraken */
+.uitspraken-zoek { display: flex; gap: .5rem; margin: .5rem 0 1rem; }
+.uitspraken-zoek input { flex: 1; min-width: 0; }
+.uitspraken-lijst { list-style: none; padding: 0; }
+.uitspraken-lijst li { padding: .5rem 0; border-bottom: 1px solid var(--lijn, #ddd); }
+.uitspraken-lijst p { margin: .25rem 0 0; }
+.netwerk { display: grid; gap: 1rem; }
+@media (min-width: 720px) { .netwerk { grid-template-columns: 1fr 1fr; } }
+.netwerk ul { padding-left: 1.1rem; }
+.uitspraak-tekst p { max-width: 70ch; }
+.bladeren { display: flex; justify-content: space-between; margin: 1rem 0; }

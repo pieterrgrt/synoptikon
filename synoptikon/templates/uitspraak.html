@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titel %}{{ u.bron_id }} · Synoptikon{% endblock %}
+{% block inhoud %}
+<div class="paginakop"><h1>{{ u.citatie }}</h1></div>
+<p class="stil klein">{{ vlag(u.stelsel_code) }}{% if gerecht %}{{ gerecht.naam }}{% endif %}{% if u.zaaknummer %} · {{ u.zaaknummer }}{% endif %}{% if u.titel %} · {{ u.titel }}{% endif %}
+  {% if u.bron_url %} · <a href="{{ u.bron_url }}" rel="noopener" target="_blank">{{ _('Bron') }}</a>{% endif %}</p>
+{% if u.samenvatting %}<h2>{{ _('Inhoudsindicatie') }}</h2><p>{{ u.samenvatting }}</p>{% endif %}
+{% if wetten %}
+<h2>{{ _('Genoemde artikelen') }}</h2>
+<p class="klein">{% for r in wetten %}{% if r.url %}<a href="{{ r.url }}">{{ r.citeer }}</a>{% else %}{{ r.citeer }}{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+{% endif %}
+<div class="netwerk">
+  <section><h2>{{ _('Verwijst naar') }} <span class="stil klein">{{ n.verwijst_naar | length }}</span></h2>
+    {% if not n.verwijst_naar %}<p class="stil klein">{{ _('Geen verwijzingen naar andere uitspraken gevonden.') }}</p>{% endif %}
+    <ul class="klein">{% for c, d in n.verwijst_naar %}<li>{% if d %}<a href="/uitspraken/{{ d.id }}">{{ d.citatie }}</a>{% else %}<span class="mono">{{ c }}</span> <span class="stil">· {{ _('nog niet ingelezen') }}</span>{% endif %}</li>{% endfor %}</ul>
+  </section>
+  <section><h2>{{ _('Geciteerd door') }} <span class="stil klein">{{ n.geciteerd_door | length }}</span></h2>
+    {% if not n.geciteerd_door %}<p class="stil klein">{{ _('Nog niet geciteerd door een ingelezen uitspraak.') }}</p>{% endif %}
+    <ul class="klein">{% for d in n.geciteerd_door %}<li><a href="/uitspraken/{{ d.id }}">{{ d.citatie }}</a></li>{% endfor %}</ul>
+  </section>
+</div>
+{% if u.tekst %}
+<details class="uitspraak-tekst"><summary>{{ _('Volledige tekst') }}</summary>
+  {% for alinea in u.tekst.split('\n\n') %}<p>{{ alinea }}</p>{% endfor %}
+</details>
+{% endif %}
+{% endblock %}
