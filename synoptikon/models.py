@@ -383,6 +383,8 @@ class CorrespondentieArtikel(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     correspondentie_id: Mapped[int] = mapped_column(ForeignKey("correspondentie.id", ondelete="CASCADE"))
     stelsel_code: Mapped[str] = mapped_column(ForeignKey("stelsel.code"))
+    # In common law is de tegenhanger vaak een uitspraak in plaats van (of naast) een artikel.
+    uitspraak_id: Mapped[int | None] = mapped_column(ForeignKey("uitspraak.id", ondelete="SET NULL"))
     wet: Mapped[str | None] = mapped_column(String(40))  # None = hoofdwet (BW, BGB, C. civ.)
     nummer: Mapped[str | None] = mapped_column(String(40))  # "3:84", "929", "1112-1"; None = geen regeling
     tot: Mapped[str | None] = mapped_column(String(40))  # einde van een bereik ("1136" bij 1132–1136)
@@ -444,6 +446,61 @@ class WettekstArtikel(Base):
     volgorde: Mapped[int] = mapped_column(Integer, default=0)
 
     wettekst: Mapped[Wettekst] = relationship(back_populates="artikelen")
+
+
+class Gerecht(Base):
+    """Een gerecht met zijn plaats in de hiërarchie van zijn stelsel (services/gerechten.py). `niveau` 1 is de hoogste
+    rechter; `boven` is het gerecht dat over dit gerecht oordeelt (in hoger beroep of cassatie). In common law bepaalt
+    dat welke uitspraak bindt (binding precedent) en welke alleen overtuigt (persuasive)."""
+
+    __tablename__ = "gerecht"
+
+    code: Mapped[str] = mapped_column(String(30), primary_key=True)  # NL-HR, EN-UKSC, US-SCOTUS …
+    stelsel_code: Mapped[str] = mapped_column(ForeignKey("stelsel.code", ondelete="CASCADE"))
+    naam: Mapped[str] = mapped_column(String(160))
+    kort: Mapped[str] = mapped_column(String(30))  # zoals men citeert: HR, UKSC, BGH
+    niveau: Mapped[int] = mapped_column(Integer, default=3)
+    boven: Mapped[str | None] = mapped_column(ForeignKey("gerecht.code", ondelete="SET NULL"))
+
+
+class Uitspraak(Base):
+    """Een uitspraak zoals de bron hem publiceert, in bulk ingelezen (importers/rechtspraak_nl.py, later Find Case Law,
+    CourtListener, Judilibre …). Los van `bron`: dat zijn eigen, geannoteerde bronnen; een Bron kan naar een Uitspraak
+    wijzen via de ECLI of citatie."""
+
+    __tablename__ = "uitspraak"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    stelsel_code: Mapped[str] = mapped_column(ForeignKey("stelsel.code", ondelete="CASCADE"), index=True)
+    gerecht_code: Mapped[str | None] = mapped_column(ForeignKey("gerecht.code", ondelete="SET NULL"), index=True)
+    bron_id: Mapped[str] = mapped_column(String(120), unique=True)  # ECLI, neutrale citatie of id van de bron
+    citatie: Mapped[str] = mapped_column(String(200))  # hoe men citeert: "HR 11 december 2026, ECLI:NL:HR:2026:2109"
+    parallel: Mapped[str | None] = mapped_column(Text)  # JSON: andere vindplaatsen (NJ 2027/1, [2020] UKSC 1 …)
+    datum: Mapped[date | None] = mapped_column(Date, index=True)
+    zaaknummer: Mapped[str | None] = mapped_column(String(120))
+    titel: Mapped[str | None] = mapped_column(String(400))  # partijen of zaaknaam (common law: Donoghue v Stevenson)
+    samenvatting: Mapped[str | None] = mapped_column(Text)  # inhoudsindicatie / headnote van de bron zelf
+    tekst: Mapped[str | None] = mapped_column(Text)
+    taal: Mapped[str | None] = mapped_column(String(5))
+    bron_url: Mapped[str | None] = mapped_column(String(500))
+    opgehaald: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
+class Verwijzing(Base):
+    """Wat een uitspraak citeert: een andere uitspraak (naar_uitspraak_id, of alleen de citatie als die nog niet is
+    ingelezen) of een wetsartikel (naar_stelsel/naar_wet/naar_nummer). Daaruit komen 'geciteerd door', leading cases
+    en de uitspraken bij een artikel."""
+
+    __tablename__ = "verwijzing"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    van_id: Mapped[int] = mapped_column(ForeignKey("uitspraak.id", ondelete="CASCADE"), index=True)
+    soort: Mapped[str] = mapped_column(String(12))  # uitspraak · wet
+    naar_citatie: Mapped[str | None] = mapped_column(String(200), index=True)
+    naar_uitspraak_id: Mapped[int | None] = mapped_column(ForeignKey("uitspraak.id", ondelete="SET NULL"), index=True)
+    naar_stelsel: Mapped[str | None] = mapped_column(String(8))
+    naar_wet: Mapped[str | None] = mapped_column(String(60))
+    naar_nummer: Mapped[str | None] = mapped_column(String(40))
 
 
 class Dekking(Base):

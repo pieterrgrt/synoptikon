@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from ..db import get_session
 from ..i18n import _
 from ..models import Correspondentie, CorrespondentieArtikel, Stelsel, Systematiek, Wettekst, WettekstArtikel
+from ..services import uitspraken
 from ..services import correspondentie as corr
 from ..auth import huidig_profiel
 from ..services import eu, leren, wetboek, zoeken
@@ -234,6 +235,7 @@ def artikel(request: Request, stelsel: str, nummer: str, wet: str | None = None,
         thema_s=thema_s,
         concordanties=corr.concordanties_voor(db, ref.stelsel, ref.nummer) if not ref.wet else [],
         gebruik=corr.gebruik(ctx, ref),
+        rechtspraak=uitspraken.bij_artikel(db, ref.stelsel, ref.nummer, ref.wet) if ref.nummer else [],
         europees=eu.omzettingen_voor_artikel(db, ref),
         buren=buren,
         buren_volledig=buren_volledig,

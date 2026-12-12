@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="utf-8"?>
+<open-rechtspraak>
+  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:ecli="https://e-justice.europa.eu/ecli" xmlns:tr="http://tuchtrecht.overheid.nl/" xmlns:eu="http://publications.europa.eu/celex/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:bwb="bwb-dl" xmlns:cvdr="http://decentrale.regelgeving.overheid.nl/cvdr/" xmlns:psi="http://psi.rechtspraak.nl/" xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#">
+    <rdf:Description>
+      <dcterms:identifier>ECLI:NL:HR:2026:2109</dcterms:identifier>
+      <dcterms:format>text/xml</dcterms:format>
+      <dcterms:accessRights>public</dcterms:accessRights>
+      <dcterms:modified>2026-12-12T00:02:03</dcterms:modified>
+      <dcterms:issued rdfs:label="Publicatiedatum">2026-12-10</dcterms:issued>
+      <dcterms:publisher resourceIdentifier="http://rechtspraak.nl/">Raad voor de Rechtspraak</dcterms:publisher>
+      <dcterms:language>nl</dcterms:language>
+      <dcterms:creator rdfs:label="Instantie" resourceIdentifier="http://standaarden.overheid.nl/owms/terms/Hoge_Raad_der_Nederlanden" scheme="overheid.RechterlijkeMacht">Hoge Raad</dcterms:creator>
+      <dcterms:date rdfs:label="Uitspraakdatum">2026-12-11</dcterms:date>
+      <psi:zaaknummer rdfs:label="Zaaknr">23/03662</psi:zaaknummer>
+      <dcterms:type rdf:language="nl" resourceIdentifier="http://psi.rechtspraak.nl/uitspraak">Uitspraak</dcterms:type>
+      <psi:procedure rdf:language="nl" rdfs:label="Procedure" resourceIdentifier="http://psi.rechtspraak.nl/procedure#cassatie">Cassatie</psi:procedure>
+      <dcterms:coverage>NL</dcterms:coverage>
+      <dcterms:subject rdfs:label="Rechtsgebied" resourceIdentifier="http://psi.rechtspraak.nl/rechtsgebied#bestuursrecht_belastingrecht">Bestuursrecht; Belastingrecht</dcterms:subject>
+      <dcterms:relation rdfs:label="Formele relatie" ecli:resourceIdentifier="ECLI:NL:GHSHE:2023:2778" psi:type="http://psi.rechtspraak.nl/cassatie" psi:aanleg="http://psi.rechtspraak.nl/eerdereAanleg">In cassatie op : ECLI:NL:GHSHE:2023:2778</dcterms:relation>
+      <dcterms:relation rdfs:label="Formele relatie" ecli:resourceIdentifier="ECLI:NL:PHR:2025:1336" psi:type="http://psi.rechtspraak.nl/conclusie" psi:aanleg="http://psi.rechtspraak.nl/eerdereAanleg">Conclusie: ECLI:NL:PHR:2025:1336</dcterms:relation>
+      <dcterms:relation rdfs:label="Formele relatie" ecli:resourceIdentifier="ECLI:NL:PHR:2025:1403" psi:type="http://psi.rechtspraak.nl/conclusie" psi:aanleg="http://psi.rechtspraak.nl/eerdereAanleg">Conclusie: ECLI:NL:PHR:2025:1403</dcterms:relation>
+      <dcterms:hasVersion rdfs:label="Vindplaatsen" resourceIdentifier="http://psi.rechtspraak.nl/vindplaats">
+        <rdf:list>
+          <rdf:li>Rechtspraak.nl</rdf:li>
+          <rdf:li>NLF 2026/2674</rdf:li>
+          <rdf:li>Viditax (FutD) 2026121114</rdf:li>
+          <rdf:li>NDFR Nieuws 2026/1960</rdf:li>
+        </rdf:list>
+      </dcterms:hasVersion>
+    </rdf:Description>
+    <rdf:Description rdf:about="http://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2026:2109">
+      <dcterms:identifier>http://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2026:2109</dcterms:identifier>
+      <dcterms:format>text/html</dcterms:format>
+      <dcterms:accessRights>public</dcterms:accessRights>
+      <dcterms:modified>2026-12-10T15:26:43</dcterms:modified>
+      <dcterms:issued rdfs:label="Publicatiedatum">2026-12-11</dcterms:issued>
+      <dcterms:publisher resourceIdentifier="http://rechtspraak.nl/">Raad voor de Rechtspraak</dcterms:publisher>
+      <dcterms:language>nl</dcterms:language>
+      <dcterms:title rdf:language="nl">ECLI:NL:HR:2026:2109 Hoge Raad , 11-12-2026 / 23/03662</dcterms:title>
+      <dcterms:abstract resourceIdentifier="../../rs:inhoudsindicatie" />
+    </rdf:Description>
+  </rdf:RDF>
+  <inhoudsindicatie id="ECLI:NL:HR:2026:2109:INH" lang="nl" xml:space="preserve" xmlns="http://www.rechtspraak.nl/schema/rechtspraak-1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+      <para>Omzetbelasting; art. 15, lid 1, Wet op de omzetbelasting 1968; art. 7:15 en art. 8:75 Awb; rechtstreeks en onmiddellijk verband tussen uitgaven voor een woning met als dakbedekking geïntegreerde zonnepanelen en de exploitatie van die zonnepanelen; Richtsnoer proceskosten van gerechtshof; recht op vergoeding van kosten voor bezwaar en beroep.</para>
+    </inhoudsindicatie>
+  <uitspraak id="ECLI:NL:HR:2026:2109:DOC" lang="nl" xml:space="preserve" xmlns="http://www.rechtspraak.nl/schema/rechtspraak-1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <uitspraak.info>
+    <para />
+    <parablock>
+      <para>HOGE RAAD DER NEDERLANDEN</para>
+    </parablock>
+    <para />
+    <parablock>
+      <para>BELASTINGKAMER</para>
+    </parablock>
+    <para />
+    <parablock>
+      <para>
+        <emphasis role="bold">Nummer </emphasis>23/03662</para>
+      <para>
+        <emphasis role="bold">Datum	</emphasis>11 december 2026</para>
+    </parablock>
+    <para />
+    <parablock>
+      <para>ARREST</para>
+    </parablock>
+    <para />
+    <parablock>
+      <para>in de zaak van</para>
+    </parablock>
+    <para />
+    <parablock>
+      <para>
+        [X] (hierna: belanghebbende)</para>
+    </parablock>
+    <para />
+    <parablock>
+      <para>tegen</para>
+    </parablock>
+    <para />
+    <parablock>
+      <para>de STAATSSECRETARIS VAN FINANCIËN</para>
+    </parablock>
+    <para />
+    <parablock>
+      <para>op het beroep in cassatie tegen de uitspraak van het Gerechtshof 's-Hertogenbosch van 30 augustus 2023, nr. 22/00305,<footnote-ref linkend="_195b54f0-4d1e-402d-a995-4a026558715f" /> op het hoger beroep van belanghebbende tegen een uitspraak van de Rechtbank Zeeland-West-Brabant (nr. BRE 20/9360) betreffende een ten aanzien van belanghebbende gegeven beschikking op een verzoek om teruggaaf van omzetbelasting.</para>
+    </parablock>
+    <para />
+  </uitspraak.info>
+  <section>
+    <title>
+      <nr>1</nr>Geding in cassatie</title>
+    <paragroup>
+      <nr>1.1</nr>
+      <para>Belanghebbende, vertegenwoordigd door J.W.F. Bouma, heeft tegen de uitspraak van het Hof beroep in cassatie ingesteld. Het beroepschrift in cassatie is aan dit arrest gehecht en maakt daarvan deel uit.<?linebreak?>De Staatssecretaris, vertegenwoordigd door [P], heeft een verweerschrift ingediend.<?linebreak?>Belanghebbende heeft een conclusie van repliek ingediend.</para>
+    </paragroup>
+    <paragroup>
+      <nr>1.2</nr>
+      <para>De Advocaat-Generaal C.M. Ettema heeft op 5 december 2025 geconcludeerd tot gegrondverklaring van het beroep in cassatie.<footnote-ref linkend="_fe004302-4180-4fa3-a20a-2347fba8f0a5" /><?linebreak?>De Staatssecretaris heeft schriftelijk op de conclusie gereageerd.</para>
+    </paragroup>
+  </section>
+  <section>
+    <title>
+      <nr>2</nr>Uitgangspunten in cassatie</title>
+    <paragroup>
+      <nr>2.1</nr>
+      <para>Belanghebbende heeft in 2019 een woning doen bouwen. Op die woning heeft hij zogenoemde geïntegreerde zonnepanelen laten installeren.<?linebreak?>Anders dan niet-geïntegreerde zonnepanelen dienen geïntegreerde zonnepanelen als dakbedekking die op het dragende skelet van het dak – de dakconstructie – van een woning worden gelegd. In dit geval gaat het om zonnepanelen in de vorm van normale dakpannen die daarom ook wel energie-opwekkende dakpannen worden genoemd.</para>
+    </paragroup>
+    <paragroup>
+      <nr>2.2</nr>
+      <para>De met de geïntegreerde zonnepanelen opgewekte stroom die belanghebbende niet voor eigen gebruik aanwendt, levert hij tegen vergoeding aan het energiebedrijf. Belanghebbende is voor die leveringen aan het energiebedrijf ondernemer in de zin van artikel 7 van de Wet op de omzetbelasting 1968 (hierna: de Wet). De woning wordt verder volledig voor privédoeleinden gebruikt.</para>
+    </paragroup>
+    <paragroup>
+      <nr>2.3</nr>
+      <para>Belanghebbende heeft de woning voor de heffing van omzetbelasting gerekend tot zijn ondernemingsvermogen. Hij heeft over het jaar 2019 aangifte voor de omzetbelasting gedaan. Bij die aangifte heeft hij verzocht om teruggaaf van omzetbelasting voor een bedrag van € 13.521, met dien verstande dat in die aangifte de verschuldigde omzetbelasting is gesteld op € 180 en bij die aangifte is verzocht om aftrek van een bedrag aan omzetbelasting van € 13.701. Deze belasting betreft zowel de omzetbelasting die aan belanghebbende in rekening is gebracht voor de levering en de montage van de geïntegreerde zonnepanelen als de omzetbelasting die aan belanghebbende in rekening is gebracht voor de bouw van de woning exclusief de kosten die samenhangen met de levering en montage van de geïntegreerde zonnepanelen (hierna: de overige bouwkosten).</para>
+    </paragroup>
+    <paragroup>
+      <nr>2.4</nr>
+      <para>Bij beschikking heeft de Inspecteur teruggaaf van omzetbelasting verleend voor een bedrag van € 2.979. Hij heeft aftrek van omzetbelasting toegestaan ter zake van de levering en de montage van de geïntegreerde zonnepanelen, maar niet ter zake van de overige bouwkosten.<?linebreak?>De Inspecteur heeft bij uitspraak op bezwaar de beschikking gehandhaafd.</para>
+    </paragroup>
+    <paragroup>
+      <nr>2.5</nr>
+      <para>De Rechtbank heeft bij uitspraak van 19 januari 2022 het tegen de uitspraak van de Inspecteur ingestelde beroep gegrond verklaard, de uitspraak op bezwaar vernietigd, en de teruggaaf vastgesteld op € 3.160. De Rechtbank heeft de Inspecteur veroordeeld in de kosten van beroepsmatig verleende rechtsbijstand ter zake van het bezwaar en het beroep voor in totaal € 704. Bij de berekening van deze vergoeding heeft de Rechtbank een wegingsfactor van 0,25 gehanteerd.</para>
+    </paragroup>
+    <paragroup>
+      <nr>2.6</nr>
+      <para>Nadat de Rechtbank de hiervoor in 2.5 bedoelde uitspraak had gedaan, heeft de Inspecteur bij beschikking van 18 februari 2022 de teruggaaf ambtshalve vastgesteld op een bedrag van € 2.980 in verband met een in het nadeel van belanghebbende gemaakte afrondingsfout van € 1.<?linebreak?>Nadat belanghebbende op 23 februari 2022 (het Hof schrijft: 2023) hoger beroep had ingesteld en het Hof de Rechtbank daarvan op 9 mei 2022 op de hoogte had gesteld, heeft de Rechtbank bij “hersteluitspraak” van 9 mei 2022, ECLI:NL:RBZWB:2022:2542, het dictum van de hiervoor in 2.5 bedoelde uitspraak gewijzigd in die zin dat het bedrag van de teruggaaf op € 2.980 is gesteld.</para>
+    </paragroup>
+  </section>
+  <section>
+    <title>
+      <nr>3</nr>De oordelen van het Hof</title>
+    <paragroup>
+      <nr>3.1</nr>
+      <para>Voor het Hof was in geschil of de hiervoor in 2.6 bedoelde teruggaaf van € 2.980 te laag is vastgesteld. Verder was in geschil of de Rechtbank de hiervoor in 2.5 bedoelde vergoeding van kosten van beroepsmatig verleende rechtsbijstand vanwege het hanteren van wegingsfactor 0,25 tot een te laag bedrag heeft vastgesteld.</para>
+      <paragroup>
+        <nr>3.2.1</nr>
+        <para>Het Hof heeft geoordeeld dat belanghebbende geen recht heeft op aftrek van de omzetbelasting die in rekening is gebracht ter zake van de overige bouwkosten, dus ook niet voor zover deze omzetbelasting de bouw van het dak van de woning betreft. Naar het oordeel van het Hof bestaat geen rechtstreeks en onmiddellijk verband tussen de overige bouwkosten en het door middel van de geïntegreerde zonnepanelen tegen vergoeding leveren van energie. Onder verwijzing naar het arrest van de Hoge Raad van 16 juli 2021, ECLI:NL:HR:2021:1158 (hierna: het arrest van 16 juli 2021), heeft het Hof aan dat oordeel ten grondslag gelegd dat het aannemelijk acht dat belanghebbende de overige bouwkosten hoe dan ook zou hebben gemaakt, ook wanneer hij de zonnepanelen niet zou hebben aangeschaft.<?linebreak?>Dat het in het onderhavige geval gaat om geïntegreerde zonnepanelen en deze zonnepanelen één investeringsgoed vormen met de woning, noopt naar het oordeel van het Hof niet tot hantering van een ander beoordelingskader dan wel een andersluidend oordeel. Ondanks deze omstandigheden betreft het immers nog steeds een situatie waarin de bouwkosten (van het dak) niet afhankelijk zijn van het al dan niet plaatsen van zonnepanelen. Daarom kan niet worden gezegd dat deze uitgaven zijn gemaakt ten behoeve van het met zonnepanelen opwekken en tegen vergoeding leveren van energie, aldus nog steeds het Hof.</para>
+      </paragroup>
+      <paragroup>
+        <nr>3.2.2</nr>
+        <para>Verder heeft het Hof geoordeeld dat belanghebbende niet aannemelijk heeft gemaakt dat de overige bouwkosten deel uitmaken van de algemene kosten van belanghebbende omdat niet aannemelijk is dat die kosten zijn opgenomen in de prijs die belanghebbende voor de levering van energie rekent. De omstandigheid dat zonder de bouw van de woning geen energie kan worden opgewekt en de omstandigheid dat het gelet op het koopcontract, dan wel de regels rondom het verlenen van een bouwvergunning niet mogelijk was om af te zien van het plaatsen van zonnepanelen, leidt volgens het Hof niet tot een andere fiscaalrechtelijke kwalificatie.</para>
+      </paragroup>
+    </paragroup>
+    <paragroup>
+      <nr>3.3</nr>
+      <para>Het Hof heeft de hiervoor in 2.5 weergegeven vergoeding van de kosten van beroepsmatig verleende rechtsbijstand ter zake van het bezwaar en het beroep gehandhaafd. Het Hof heeft tot uitgangspunt genomen dat de Rechtbank het beroep uitsluitend gegrond heeft verklaard wegens een afrondingsverschil van € 1 en dat de Rechtbank daarom terecht een wegingsfactor van 0,25 heeft gehanteerd. De geconstateerde afrondingsfout van € 1 is naar het oordeel van het Hof gelijk te stellen met een evidente tel- en rekenfout als bedoeld in onderdeel 1.2.2 van het Richtsnoer proceskostenvergoeding belastingkamers gerechtshoven (hierna: het Richtsnoer proceskostenvergoeding) dat als bijlage is opgenomen bij de uitspraak van het gerechtshof ‘s-Hertogenbosch van 11 november 2021, ECLI:NL:GHSHE:2021:3315. Dat belanghebbende in bezwaar en beroep diverse, door de Inspecteur en Rechtbank ongegrond verklaarde standpunten over de hoogte van de teruggaafbeschikking heeft aangevoerd, doet hieraan niet af, aldus nog steeds het Hof.</para>
+    </paragroup>
+  </section>
+  <section role="overwegingen">
+    <title>
+      <nr>4</nr>Beoordeling van de middelen</title>
+    <paragroup>
+      <nr>4.1</nr>
+      <para>Middel 1 is gericht tegen de hiervoor in 3.2.1 en 3.2.2 weergegeven oordelen van het Hof. Het middel voert aan dat het Hof het investeringsgoed, dat wil zeggen de woning waarvan de geïntegreerde zonnepanelen als dakbedekking deel uitmaken, niet had mogen splitsen in twee investeringsgoederen. Het Hof had voor het recht op aftrek ervan moeten uitgaan dat de woning werd gebruikt voor bedrijfsactiviteiten van belanghebbende en daarvan uitgaande moeten beoordelen in hoeverre de woning als geheel, dus met inbegrip van de geïntegreerde zonnepanelen, voor belaste prestaties wordt gebruikt.</para>
+      <paragroup>
+        <nr>4.2.1</nr>
+        <para>Bij de behandeling van middel 1 stelt de Hoge Raad het volgende voorop.</para>
+      </paragroup>
+      <paragroup>
+        <nr>4.2.2</nr>
+        <para>In deze procedure staat vast (i) dat belanghebbende de status van ondernemer heeft, (ii) dat de woning met de daarop geïnstalleerde geïntegreerde zonnepanelen voor de heffing van omzetbelasting één investeringsgoed als bedoeld in de rechtspraak van het Hof van Justitie van de Europese Unie vormt, en (iii) dat belanghebbende de woning met de daarop geïnstalleerde geïntegreerde zonnepanelen volledig heeft bestemd tot diens ondernemingsvermogen. Dan geldt dat in beginsel op de voet van artikel 15, lid 1, van de Wet een recht op aftrek van voorbelasting ontstaat, indien dat goed (mede) wordt gebruikt voor belaste handelingen.<footnote-ref linkend="_580d6ccb-54f1-41be-8c00-db1e928f900e" /><?linebreak?>Omdat de op de woning geïnstalleerde geïntegreerde zonnepanelen worden gebruikt voor belaste prestaties van belanghebbende, komt belanghebbende op grond van artikel 15, lid 1, voorlaatste volzin, van de Wet ook wat betreft de overige bouwkosten een recht op aftrek van omzetbelasting toe naar evenredigheid van het gebruik van de woning voor zijn bedrijfsactiviteiten als ondernemer.</para>
+      </paragroup>
+      <paragroup>
+        <nr>4.2.3</nr>
+        <para>In de hiervoor in 4.2.2 omschreven omstandigheden is beantwoording van de in rechtsoverweging 3.3.2 van het arrest van 16 juli 2021 bedoelde vraag of de belastingplichtige de desbetreffende uitgave hoe dan ook zou hebben gedaan wanneer hij geen belastbare economische activiteit had uitgeoefend, niet nodig.<footnote-ref linkend="_31c4afcf-2349-48eb-a289-1d429fed1150" /> Anders dan in de zaak die heeft geleid tot dat arrest, waarin twee investeringsgoederen waren aangeschaft, heeft in deze zaak de belastingplichtige één investeringsgoed (het woonhuis met de daarop geïnstalleerde geïntegreerde zonnepanelen) aangeschaft met het oog op zowel gebruik voor privédoeleinden (bewoning), als het verrichten van economische activiteiten (het opwekken van elektriciteit). Het ‘hoe-dan-ook’-criterium is van belang bij de beoordeling of de belastingplichtige een investeringsgoed dat naar zijn aard niet uitsluitend voor economische activiteiten kan worden gebruikt, heeft aangeschaft om een ander investeringsgoed te gebruiken voor het verrichten van een economische activiteit.</para>
+      </paragroup>
+    </paragroup>
+    <paragroup>
+      <nr>4.3</nr>
+      <para>Gelet op hetgeen hiervoor in 4.2.2 en 4.2.3 is overwogen, geven de hiervoor in 3.2.1 en 3.2.2 weergegeven oordelen van het Hof blijk van een onjuiste rechtsopvatting. Middel 1 slaagt.</para>
+      <paragroup>
+        <nr>4.4.1</nr>
+        <para>Middel 2 is gericht tegen het hiervoor in 3.3 weergegeven oordeel van het Hof over de door de Rechtbank aan belanghebbende toegekende vergoeding van de kosten van beroepsmatig verleende rechtsbijstand. Het middel betoogt dat op basis van het door het Hof in de onderhavige zaak gehanteerde Richtsnoer proceskostenvergoeding voor de berekening van de hoogte van die vergoeding niet van wegingsfactor 0,25 maar van wegingsfactor 1 had moeten worden uitgegaan.</para>
+      </paragroup>
+      <paragroup>
+        <nr>4.4.2</nr>
+        <para>Voor zover middel 2 betoogt dat het Hof het Richtsnoer proceskostenvergoeding onjuist heeft toegepast, faalt het. Het door het Hof gehanteerde Richtsnoer proceskostenvergoeding is niet aan te merken als recht in de zin van artikel 79 van de Wet op de rechterlijke organisatie. De Hoge Raad kan daarom niet beoordelen of het Hof het Richtsnoer proceskostenvergoeding heeft geschonden.<footnote-ref linkend="_36d5b7ab-4d9a-4823-8a68-74829a375f3a" /></para>
+      </paragroup>
+      <paragroup>
+        <nr>4.4.3</nr>
+        <para>Voor zover middel 2 betoogt dat het Hof zonder toereikende motivering de door de Rechtbank gehanteerde wegingsfactor 0,25 heeft gehandhaafd, slaagt middel 2. Gelet op hetgeen hiervoor in 4.3 is overwogen en hetgeen hierna in 4.5.2 wordt overwogen, kan voor het berekenen van de kosten van beroepsmatig verleende rechtsbijstand ter zake van het bezwaar en het beroep, niet meer tot uitgangspunt worden genomen dat het beroep bij de Rechtbank uitsluitend gegrond is verklaard wegens een afrondingsverschil van € 1.</para>
+      </paragroup>
+      <paragroup>
+        <nr>4.5.1</nr>
+        <para>Gelet op hetgeen hiervoor in 4.3 en 4.4.3 is overwogen, kan de uitspraak van het Hof niet in stand blijven. Verwijzing moet volgen.</para>
+      </paragroup>
+      <paragroup>
+        <nr>4.5.2</nr>
+        <para>Gelet op hetgeen hiervoor in 4.2.2 is overwogen, moet het verwijzingshof beoordelen tot welk bedrag belanghebbende recht heeft op aftrek van omzetbelasting die hem in rekening is gebracht ter zake van de hiervoor in 2.3 bedoelde bouwkosten van de woning. In dat kader moet het verwijzingshof in elk geval behandelen de ter zitting van het Hof door belanghebbende aangevoerde en door het Hof onbehandeld gelaten stelling dat uit het proces-verbaal van het onderzoek ter zitting van de Rechtbank moet volgen dat de Inspecteur onherroepelijk en zonder voorbehoud heeft verklaard dat het hiervoor bedoelde bedrag € 8.330 bedraagt, aangezien de Inspecteur deze stelling voor het Hof heeft bestreden.</para>
+      </paragroup>
+      <paragroup>
+        <nr>4.5.3</nr>
+        <para>Het verwijzingshof zal opnieuw de vergoeding van de kosten van beroepsmatig verleende rechtsbijstand ter zake van het bezwaar en het beroep moeten vaststellen.</para>
+      </paragroup>
+    </paragroup>
+  </section>
+  <section>
+    <title>
+      <nr>5</nr>Proceskosten</title>
+    <paragroup>
+      <nr>5.1</nr>
+      <para>De Staatssecretaris zal worden veroordeeld in de kosten van het geding in cassatie. Hierbij wordt in aanmerking genomen dat de zaak met nummer 24/02832 met deze zaak samenhangt in de zin van het Besluit proceskosten bestuursrecht.</para>
+    </paragroup>
+    <paragroup>
+      <nr>5.2</nr>
+      <para>Door het verwijzingshof zal worden beoordeeld of aan belanghebbende voor de kosten van het geding voor het Hof een vergoeding moet worden toegekend.</para>
+    </paragroup>
+  </section>
+  <section role="beslissing">
+    <title>
+      <nr>6</nr>Beslissing</title>
+    <parablock>
+      <para>De Hoge Raad:</para>
+      <para>- verklaart het beroep in cassatie gegrond,</para>
+      <para>- vernietigt de uitspraak van het Hof,</para>
+      <para>- verwijst het geding naar het Gerechtshof Arnhem-Leeuwarden ter verdere behandeling en beslissing van de zaak met inachtneming van dit arrest,</para>
+      <para>- draagt de Staatssecretaris van Financiën op aan belanghebbende te vergoeden het griffierecht van € 274 dat belanghebbende voor de behandeling van het beroep in cassatie heeft betaald, en</para>
+      <para>- veroordeelt de Staatssecretaris van Financiën in de kosten van belanghebbende voor het geding in cassatie, vastgesteld op de helft van € 5.604, oftewel € 2.802, voor beroepsmatig verleende rechtsbijstand.</para>
+    </parablock>
+    <para />
+    <parablock>
+      <para>Dit arrest is gewezen door de vice-president M.E. van Hilten als voorzitter, en de raadsheren E.N. Punt en A.J. van Doesum, in tegenwoordigheid van de waarnemend griffier E. Cichowski, en in het openbaar uitgesproken op 11 december 2026.</para>
+    </parablock>
+  </section>
+  <footnote id="_195b54f0-4d1e-402d-a995-4a026558715f" label="1">
+    <para> ECLI:NL:GHSHE:2023:2778.	</para>
+  </footnote>
+  <footnote id="_fe004302-4180-4fa3-a20a-2347fba8f0a5" label="2">
+    <para> ECLI:NL:PHR:2025:1336, met gemeenschappelijke bijlage ECLI:NL:PHR:2025:1403.</para>
+  </footnote>
+  <footnote id="_580d6ccb-54f1-41be-8c00-db1e928f900e" label="3">
+    <para> Vgl. HR 13 november 2026, ECLI:NL:HR:2026:1887, rechtsoverweging 5.2.1, tweede alinea.</para>
+  </footnote>
+  <footnote id="_31c4afcf-2349-48eb-a289-1d429fed1150" label="4">
+    <para> Vgl. HR 13 november 2026, ECLI:NL:HR:2026:1887, rechtsoverweging 5.2.2.</para>
+  </footnote>
+  <footnote id="_36d5b7ab-4d9a-4823-8a68-74829a375f3a" label="5">
+    <para> Zie HR 13 juni 2025, ECLI:NL:HR:2025:661, rechtsoverweging 4.1.5.</para>
+  </footnote>
+</uitspraak>
+</open-rechtspraak>

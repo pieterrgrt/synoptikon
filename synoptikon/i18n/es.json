@@ -1174,5 +1174,22 @@
  "hergebruik toegestaan": "reutilización permitida",
  "nog na te gaan": "por comprobar",
  "vergunning nodig": "licencia necesaria",
- "wetgeving": "legislación"
+ "wetgeving": "legislación",
+ "ECLI, zaaknummer of trefwoord": "ECLI, número de asunto o palabra clave",
+ "Geciteerd door": "Citada por",
+ "Geen uitspraken gevonden.": "No se han encontrado resoluciones.",
+ "Geen verwijzingen naar andere uitspraken gevonden.": "No se han encontrado referencias a otras resoluciones.",
+ "Genoemde artikelen": "Artículos citados",
+ "Gerechten": "Tribunales",
+ "Inhoudsindicatie": "Resumen",
+ "Meest geciteerd": "Más citadas",
+ "Nog niet geciteerd door een ingelezen uitspraak.": "Aún no citada por ninguna resolución de la base.",
+ "Rechtspraak": "Jurisprudencia",
+ "Verwijst naar": "Remite a",
+ "Volgende": "Siguiente",
+ "Volledige tekst": "Texto completo",
+ "Vorige": "Anterior",
+ "nog niet ingelezen": "aún no incorporada",
+ "{n} keer geciteerd": "citada {n} veces",
+ "{n} uitspraken": "{n} resoluciones"
 }

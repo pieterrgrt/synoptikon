@@ -1174,5 +1174,22 @@
  "hergebruik toegestaan": "reuse permitted",
  "nog na te gaan": "to be checked",
  "vergunning nodig": "licence required",
- "wetgeving": "legislation"
+ "wetgeving": "legislation",
+ "ECLI, zaaknummer of trefwoord": "ECLI, case number or keyword",
+ "Geciteerd door": "Cited by",
+ "Geen uitspraken gevonden.": "No judgments found.",
+ "Geen verwijzingen naar andere uitspraken gevonden.": "No references to other judgments found.",
+ "Genoemde artikelen": "Provisions cited",
+ "Gerechten": "Courts",
+ "Inhoudsindicatie": "Summary",
+ "Meest geciteerd": "Most cited",
+ "Nog niet geciteerd door een ingelezen uitspraak.": "Not yet cited by any judgment in the database.",
+ "Rechtspraak": "Case law",
+ "Verwijst naar": "Refers to",
+ "Volgende": "Next",
+ "Volledige tekst": "Full text",
+ "Vorige": "Previous",
+ "nog niet ingelezen": "not yet in the database",
+ "{n} keer geciteerd": "cited {n} times",
+ "{n} uitspraken": "{n} judgments"
 }

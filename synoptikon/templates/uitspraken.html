@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block titel %}{{ _('Uitspraken') }} · Synoptikon{% endblock %}
+{% block inhoud %}
+<div class="paginakop"><h1>{{ _('Uitspraken') }}</h1></div>
+<form method="get" action="/uitspraken" class="uitspraken-zoek">
+  <input type="search" name="q" value="{{ q }}" placeholder="{{ _('ECLI, zaaknummer of trefwoord') }}" aria-label="{{ _('Zoeken') }}">
+  {% if stelsel %}<input type="hidden" name="stelsel" value="{{ stelsel }}">{% endif %}
+  {% if gerecht %}<input type="hidden" name="gerecht" value="{{ gerecht }}">{% endif %}
+  <button type="submit">{{ _('Zoeken') }}</button>
+</form>
+{% if gerechten %}
+<details class="gerechten"{% if gerecht %} open{% endif %}><summary class="klein">{{ _('Gerechten') }}</summary>
+  {% for st, gs in gerechten.items() %}
+  <p class="klein">{{ vlag(st) }}<strong>{{ st }}</strong>
+    {% for g, n in gs %}{% if n %} · <a href="/uitspraken?gerecht={{ g.code }}"{% if g.code == gerecht %} aria-current="true"{% endif %}>{{ g.kort }}</a> <span class="stil">{{ '{:,}'.format(n).replace(',', '.') }}</span>{% endif %}{% endfor %}
+  </p>
+  {% endfor %}
+</details>
+{% endif %}
+{% if top %}
+<h2>{{ _('Meest geciteerd') }}</h2>
+<ol class="uitspraken-top">
+  {% for u, k in top %}<li><a href="/uitspraken/{{ u.id }}">{{ u.citatie }}</a> <span class="stil klein">{{ n_('{n} keer geciteerd', '{n} keer geciteerd', k) }}</span></li>{% endfor %}
+</ol>
+{% endif %}
+<h2>{{ _('{n} uitspraken', n='{:,}'.format(totaal).replace(',', '.')) }}</h2>
+{% if not rijen %}<p class="stil">{{ _('Geen uitspraken gevonden.') }}</p>{% endif %}
+<ul class="uitspraken-lijst">
+  {% for u in rijen %}
+  <li><a href="/uitspraken/{{ u.id }}">{{ u.citatie }}</a>
+    {% if u.titel %}<span class="stil klein"> · {{ u.titel }}</span>{% endif %}
+    {% if u.samenvatting %}<p class="klein">{{ u.samenvatting | truncate(240) }}</p>{% endif %}</li>
+  {% endfor %}
+</ul>
+{% if totaal > p * per or p > 1 %}
+<nav class="bladeren klein">
+  {% if p > 1 %}<a href="?{% if q %}q={{ q | urlencode }}&{% endif %}{% if stelsel %}stelsel={{ stelsel }}&{% endif %}{% if gerecht %}gerecht={{ gerecht }}&{% endif %}p={{ p - 1 }}">← {{ _('Vorige') }}</a>{% endif %}
+  {% if totaal > p * per %}<a href="?{% if q %}q={{ q | urlencode }}&{% endif %}{% if stelsel %}stelsel={{ stelsel }}&{% endif %}{% if gerecht %}gerecht={{ gerecht }}&{% endif %}p={{ p + 1 }}">{{ _('Volgende') }} →</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

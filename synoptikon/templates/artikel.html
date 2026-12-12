@@ -103,6 +103,10 @@
 </details>
 {% endif %}
 
+{% if rechtspraak %}
+<h2>{{ _('Rechtspraak') }}</h2>
+<ul class="klein">{% for u in rechtspraak %}<li><a href="/uitspraken/{{ u.id }}">{{ u.citatie }}</a></li>{% endfor %}</ul>
+{% endif %}
 {% if buren and not bestaat_niet %}
 <h2>{{ _('Verder in {plaats}', plaats=pad[-1].label) if buren_volledig else _('In een thema uit {plaats}', plaats=pad[-1].label) }}</h2>
 <p class="buren">{% for b, thema in buren %}<a href="{{ b.url }}"{% if thema and buren_volledig %} class="in-thema" title="{{ _('staat in een thema') }}"{% endif %}>{{ b.citeer }}</a>{% endfor %}</p>
