@@ -78,3 +78,20 @@ def test_wet_lezen(client):
     assert r.status_code == 303 and "Chapitre%20II" in r.headers["location"]
     r = client.get("/artikelen/FR/1241")
     assert "in de wettekst lezen" in r.text and "1240" in r.text and "1242" in r.text
+
+
+def test_vertaalgeheugen_laadt_na_ongeldig_ook_vlak_na_het_opstarten(monkeypatch):
+    """Een verse CI-runner kan korter dan een minuut aan staan: time.monotonic() < 60. Na `ongeldig()` moet het geheugen
+    dan toch opnieuw laden, anders ziet een nieuwe vertaling tot een minuut lang niemand (wankele test_inhoud_vertalen)."""
+    from synoptikon import db as database
+    from synoptikon.i18n import geheugen, sleutel
+    from synoptikon.models import Vraag
+    from synoptikon.services import vertalen
+
+    monkeypatch.setattr(i18n.time, "monotonic", lambda: 5.0)
+    with database.session() as s:
+        titel = s.query(Vraag).first().titel
+        vertalen.zet(s, "it", titel, "Come si trasferisce la proprietà? (vlak na opstarten)", "claude")
+    assert geheugen.get(sleutel(titel), "it") == "Come si trasferisce la proprietà? (vlak na opstarten)"
+    with database.session() as s:
+        vertalen.zet(s, "it", titel, None)

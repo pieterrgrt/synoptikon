@@ -200,6 +200,8 @@ def zet(db: Session, taal: str, brontekst: str, vertaling: str | None, herkomst:
     else:
         v.tekst, v.herkomst = vertaling.strip(), herkomst
     geheugen.ongeldig()
+    # Nog eens na de commit (_taal_na_commit): wie tussen nu en de commit laadt, ziet de nieuwe vertaling nog niet.
+    db.info["inhoud_taal"] = True
 
 
 def ontbrekend(db: Session, taal: str) -> dict[str, str]:
