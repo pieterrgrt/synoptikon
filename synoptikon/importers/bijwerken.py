@@ -20,8 +20,9 @@ place bijgewerkt (`store.werk_bij`), artikel voor artikel.
 
 `--deel 3/7` neemt een vast zevende van elke bron: de verdeling volgt uit een hash van de sleutel, dus elke wet komt
 één keer per week aan de beurt, altijd op dezelfde dag. De ronde stopt netjes bij `--max-minuten`, bij te weinig
-schijfruimte of geheugen (`ruimte.py`); wat niet aan de beurt kwam, komt de volgende week. Per bron (en stelsel) komt
-één regel in de tabel `bijwerking`.
+schijfruimte of geheugen (`ruimte.py`); wat niet aan de beurt kwam, komt de volgende week. Een wet die nog helemaal niet
+in de database staat (`Taak.ontbreekt`), is elke nacht aan de beurt: anders blijft een deel dat één keer mislukte een week
+lang (of langer) een gat in de dekking. Per bron (en stelsel) komt één regel in de tabel `bijwerking`.
 """
 from __future__ import annotations
 
@@ -56,6 +57,7 @@ class Taak:
     taal: str | None = None
     conditioneel: bool = False  # conditional GET als de wet er al is
     actueel: bool = False  # de lijst van de bron zegt al dat de opgeslagen versie de geldende is: niets ophalen
+    ontbreekt: bool = False  # nog niet in de database: aan de beurt in elk deel, niet alleen op de eigen dag
     systematiek: bool = False
 
 
@@ -182,7 +184,7 @@ class Ronde:
 
         try:
             for taak in taken:
-                if not self.wil(taak.stelsel) or not self.aan_de_beurt(taak.sleutel):
+                if not self.wil(taak.stelsel) or not (taak.ontbreekt or self.aan_de_beurt(taak.sleutel)):
                     continue
                 t = telling(taak.stelsel)
                 if taak.actueel:
@@ -348,7 +350,7 @@ def _nl(r: Ronde) -> Iterator[Taak]:
 
             yield Taak(sleutel=f"NL:{regeling.id}", stelsel="NL", wet_id=regeling.id, wet=wet,
                        ophalen=lambda regeling=regeling: bwb.haal_toestand(regeling.url, regeling.id, c),
-                       actueel=al.get(regeling.id) == regeling.versie)
+                       actueel=al.get(regeling.id) == regeling.versie, ontbreekt=regeling.id not in al)
     finally:
         c.close()
 
