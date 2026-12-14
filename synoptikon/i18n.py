@@ -143,13 +143,18 @@ class _Geheugen:
     def __init__(self) -> None:
         self.data: dict[tuple[str, str], str] = {}
         self.bron: dict[str, str] = {}
-        self.geladen = 0.0
+        # None = opnieuw laden. Niet 0.0: time.monotonic() telt vanaf het opstarten van de machine, en op een verse
+        # (CI-)machine is dat soms nog geen minuut; dan laadde een ongeldig geheugen niet opnieuw.
+        self.geladen: float | None = None
+        # Telt elke `ongeldig()`: een laadbeurt die al liep toen er iets veranderde, telt niet als vers.
+        self.generatie = 0
 
     def ongeldig(self) -> None:
-        self.geladen = 0.0
+        self.generatie += 1
+        self.geladen = None
 
     def _vers(self) -> None:
-        if time.monotonic() - self.geladen > 60:
+        if self.geladen is None or time.monotonic() - self.geladen > 60:
             self._laad()
 
     def get(self, h: str, t: str) -> str | None:
@@ -170,10 +175,12 @@ class _Geheugen:
         from .db import session_factory
         from .models import InhoudTaal, InhoudVertaling
 
+        generatie = self.generatie
         with session_factory()() as s:
             self.data = {(v.hash, v.taal): v.tekst for v in s.scalars(select(InhoudVertaling))}
             self.bron = {r.hash: r.taal for r in s.scalars(select(InhoudTaal))}
-        self.geladen = time.monotonic()
+        if generatie == self.generatie:
+            self.geladen = time.monotonic()
 
 
 geheugen = _Geheugen()
