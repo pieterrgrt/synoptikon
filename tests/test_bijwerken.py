@@ -165,3 +165,20 @@ def test_wetteksten_toont_bijhouden(client, schoon):
     r = client.get("/wetteksten")
     assert r.status_code == 200
     assert 'id="bijhouden"' in r.text and "wetX: HTTPError: 500" in r.text
+
+
+def test_ontbrekende_wet_is_in_elk_deel_aan_de_beurt(schoon, monkeypatch):
+    """Een wet die nog niet in de database staat, wacht niet op zijn eigen dag (NL-gat van 09-12-2026: deel 3 viel uit)."""
+    gehaald = []
+
+    def bron(r):
+        for i in range(30):
+            wid = f"TEST-{i}"
+            yield bijwerken.Taak(sleutel=f"NL:{wid}", stelsel="NL", wet_id=wid, ontbreekt=i < 10,
+                                 ophalen=lambda wid=wid: (gehaald.append(wid), _g(wet_id=wid))[1])
+
+    monkeypatch.setitem(bijwerken.BRON_TAKEN, "nl", bron)
+    monkeypatch.setattr(ruimte, "controleer", lambda: None)
+    t = bijwerken.Ronde(database.session_factory(), bronnen=["nl"], deel=(2, 3), melder=lambda t: None).draai()[0]
+    verwacht = [f"TEST-{i}" for i in range(30) if i < 10 or bijwerken.deel_van(f"NL:TEST-{i}", 3) == 2]
+    assert gehaald == verwacht and t.nieuw == len(verwacht)
