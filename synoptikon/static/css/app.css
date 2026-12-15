@@ -227,20 +227,32 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .omschrijving { color: var(--inkt-2); max-width: 65ch; }
 .vraagkop-acties { display: flex; gap: .4rem; flex-wrap: wrap; }
 
-.synopse-balk { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; font-size: .85rem; color: var(--inkt-2); border-top: 1px solid var(--lijn); border-bottom: 1px solid var(--lijn); padding: .5rem 0; margin-bottom: 1.2rem; }
-.synopse-balk .label { text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; color: var(--inkt-3); }
+.synopse-balk { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; font-size: .85rem; color: var(--inkt-2); border-top: 1px solid var(--lijn); padding: .5rem 0; margin-bottom: 0; }
+.synopse-balk .label { font-family: var(--mono); text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; color: var(--inkt-3); }
 .kolomschakel { display: inline-flex; align-items: center; gap: .3rem; cursor: pointer; }
 .kolomschakel select { width: auto; padding: .1rem .3rem; font-size: .85rem; }
 .scheiding { width: 1px; height: 1.2rem; background: var(--lijn); }
 .sleep-hint { margin-left: auto; }
 
-.synopse { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(20rem, 1fr); gap: 1.6rem; align-items: start; overflow-x: auto; padding-bottom: 1rem; scroll-snap-type: x proximity; }
-.kolom { scroll-snap-align: start; min-width: 0; }
+/* Stelselrij: cellen van 1 px, monospace-kapitalen; een tik springt naar het stelsel (ontwerpvoorstel #63, PR 2) */
+.stelselrij { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(20rem, 1fr); overflow-x: auto; border-top: 1px solid var(--inkt); border-bottom: 1px solid var(--inkt); margin: 0 0 1.2rem; }
+.stelselrij > a { display: block; padding: .55rem .6rem; min-height: 2.75rem; border-left: 1px solid var(--inkt); color: var(--inkt); font-family: var(--mono); font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.6; }
+.stelselrij > a:first-of-type { border-left: 0; }
+.stelselrij > a[hidden] { display: none; }
+.stelselrij > a:hover { background: var(--papier-2); text-decoration: none; }
+.stelselrij > a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.stelselrij-code { font-weight: 700; }
+
+/* Synopse als raster: kolommen zonder tussenruimte, gescheiden door een lijn van 1 px */
+.synopse { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(20rem, 1fr); gap: 0; align-items: stretch; overflow-x: auto; padding-bottom: 1rem; scroll-snap-type: x proximity; border-bottom: 1px solid var(--inkt); }
+.kolom { scroll-snap-align: start; min-width: 0; padding: 0 1rem; border-left: 1px solid var(--inkt); scroll-margin-top: 7rem; }
+.kolom:first-child { border-left: 0; padding-left: 0; }
 .kolom[hidden] { display: none; }
 .kolom.sleept { opacity: .4; }
 .kolom.doel { outline: 2px dashed var(--accent); outline-offset: 4px; }
-.kolomkop { display: flex; align-items: baseline; gap: .5rem; border-bottom: 2px solid var(--inkt); padding-bottom: .35rem; margin-bottom: .8rem; cursor: grab; }
-.kolomkop h2 { margin: 0; font-size: 1.15rem; flex: 1; }
+.kolomkop { display: flex; align-items: baseline; gap: .5rem; border-bottom: 1px solid var(--inkt); padding: .3rem 0 .35rem; margin-bottom: .8rem; cursor: grab; }
+.kolomkop h2 { margin: 0; font-family: var(--mono); font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; flex: 1; }
+.kolomkop .stelsel-code { font-family: var(--mono); font-size: .75rem; font-weight: 700; letter-spacing: .06em; }
 .greep { color: var(--inkt-3); font-size: .9rem; letter-spacing: -.2em; }
 .kern { font-family: var(--serif); font-size: 1.05rem; font-style: italic; color: var(--inkt-2); margin: 0 0 1rem; }
 .leeg { font-size: .9rem; }
@@ -251,6 +263,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 /* Bron: origineel / vertaling / annotatie, visueel onderscheiden */
 .bron { margin-bottom: 1.4rem; }
 .bron-kop { display: flex; align-items: baseline; gap: .4rem; flex-wrap: wrap; }
+.synopse .bron { padding-bottom: 1rem; border-bottom: 1px solid var(--lijn); }
+.synopse .bron:last-child { border-bottom: 0; }
+.synopse .citeertitel { font-family: var(--mono); font-size: .78rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
 .citeertitel { font-family: var(--sans); font-weight: 600; color: var(--inkt); font-size: .95rem; }
 .bron-titel { font-family: var(--sans); color: var(--inkt-3); font-size: .85rem; margin: 0 0 .3rem; }
 .bron-titel.groot { font-size: 1.1rem; }
@@ -352,7 +367,12 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
   .nav > a, .nav-meer > summary { font-size: .72rem; letter-spacing: .04em; padding-inline: .2rem; }
   main.pagina, main.synopse-pagina, main.kaart-pagina { padding: 1rem .9rem 3rem; }
   .vraagkop h1 { font-size: 1.6rem; }
-  .synopse { grid-auto-columns: minmax(85vw, 1fr); gap: 1rem; scroll-snap-type: x mandatory; }
+  /* Telefoon: stelsels onder elkaar; de stelselrij erboven springt ernaartoe */
+  .synopse { display: block; overflow: visible; border-bottom: 0; }
+  .kolom { padding: 0 0 1rem; border-left: 0; }
+  .kolom + .kolom { border-top: 1px solid var(--inkt); padding-top: .6rem; }
+  .kolom + .kolom:not([hidden]) { margin-top: .4rem; }
+  .stelselrij { margin-inline: -.9rem; grid-auto-columns: minmax(7.5rem, 1fr); }
   .sleep-hint { display: none; }
   .kolomkop { cursor: default; }
   .formulier .rij > label { flex-basis: 100%; }
@@ -408,7 +428,7 @@ h1 .vlag, h2 .vlag { height: .72em; }
 .fam-post_sovjet { --fam: var(--fam-post_sovjet); }
 .fam-islamitisch { --fam: var(--fam-islamitisch); }
 .fam-overig { --fam: var(--fam-overig); }
-.kolomkop { border-bottom-color: var(--fam, var(--inkt)); }
+
 .thema-kolom h4 { border-bottom-color: var(--fam, var(--inkt)); color: var(--inkt-2); }
 .familie-kop { color: var(--fam); border-left: 4px solid var(--fam); padding-left: .5rem; margin-bottom: .1rem; }
 .familie-blok + .familie-blok { margin-top: 1.4rem; }
