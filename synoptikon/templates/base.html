@@ -14,20 +14,11 @@
 <a class="naar-inhoud" href="#inhoud">{{ _('Naar de inhoud') }}</a>
 {% if demo %}<div class="demo-balk" role="note"><strong>{{ _('Demo') }}</strong> · {{ _('alleen lezen, zonder Claude-functies') }} · <a href="/wachtlijst">{{ _('Wachtlijst') }}</a> · <form method="post" action="/logout" class="inline"><button class="knop-tekst">{{ _('Demo verlaten') }}</button></form></div>
 {% endif %}<header class="kop">
+  {% set huidig_pad = request.url.path %}
+  {% set in_start = huidig_pad == '/' or huidig_pad.startswith('/vragen') %}
+  {% set in_vergelijk = huidig_pad.startswith('/artikelen') or huidig_pad.startswith('/concordantie') %}
+  {% set in_leren = huidig_pad.startswith('/leren') %}
   <a class="merk" href="/"><span class="merk-teken" aria-hidden="true">Σ</span> Synoptikon</a>
-  <nav class="nav" aria-label="{{ _('Hoofdmenu') }}">
-    {% set huidig_pad = request.url.path %}
-    <a href="/opzoeken" {% if huidig_pad.startswith('/opzoeken') %}aria-current="page"{% endif %}>{{ _('Opzoeken') }}</a>
-    <a href="/stelsels" {% if huidig_pad.startswith('/stelsels') or huidig_pad.startswith('/eu') or huidig_pad.startswith('/wetteksten') %}aria-current="page"{% endif %}>{{ _('Wetten') }}</a>
-    <a href="/" {% if huidig_pad == '/' or huidig_pad.startswith('/vragen') %}aria-current="page"{% endif %}>{{ _('Vragen') }}</a>
-    <a href="/bewaard" {% if huidig_pad.startswith('/bewaard') %}aria-current="page"{% endif %}>{{ _('Bewaard') }}</a>
-    <a href="/artikelen" {% if huidig_pad.startswith('/artikelen') or huidig_pad.startswith('/concordantie') %}aria-current="page"{% endif %}>{{ _('Vergelijken') }}</a>
-    <a href="/begrippen" {% if huidig_pad.startswith('/begrippen') %}aria-current="page"{% endif %}>{{ _('Begrippen') }}</a>
-    <a href="/uitspraken" {% if huidig_pad.startswith('/uitspraken') %}aria-current="page"{% endif %}>{{ _('Rechtspraak') }}</a>
-    <a href="/leren" {% if huidig_pad.startswith('/leren') %}aria-current="page"{% endif %}>{{ _('Leren') }}</a>
-    <a href="/klausur" {% if huidig_pad.startswith('/klausur') %}aria-current="page"{% endif %}>Klausur</a>
-    <a href="/gedeeld" {% if huidig_pad.startswith('/gedeeld') %}aria-current="page"{% endif %}>{{ _('Gedeeld') }}</a>
-  </nav>
   {% if not huidig_pad.startswith('/opzoeken') %}
   <form class="zoekveld" action="/opzoeken" method="get" role="search">
     <input type="search" name="q" placeholder="{{ _('Opzoeken: artikel, wet, uitspraak…') }}" aria-label="{{ _('Opzoeken') }}" enterkeyhint="search">
@@ -35,9 +26,22 @@
   {% endif %}
   <div class="kop-acties">
     <button type="button" class="knop-icoon" id="thema-knop" title="{{ _('Licht/donker') }}" aria-label="{{ _('Thema wisselen') }}">◐</button>
-    <details class="menu">
-      <summary class="knop-icoon" aria-label="{{ _('Meer') }}">⋯</summary>
+  </div>
+  <nav class="nav" aria-label="{{ _('Hoofdmenu') }}">
+    <a href="/" {% if in_start %}aria-current="page"{% endif %}>{{ _('Start') }}</a>
+    <a href="/artikelen" {% if in_vergelijk %}aria-current="page"{% endif %}>{{ _('Vergelijken') }}</a>
+    <a href="/leren" {% if in_leren %}aria-current="page"{% endif %}>{{ _('Leren') }}</a>
+    <details class="menu nav-meer">
+      <summary {% if not (in_start or in_vergelijk or in_leren) %}class="actief"{% endif %}>{{ _('Meer') }}</summary>
       <div class="menu-lijst">
+        <a href="/opzoeken" {% if huidig_pad.startswith('/opzoeken') %}aria-current="page"{% endif %}>{{ _('Opzoeken') }}</a>
+        <a href="/stelsels" {% if huidig_pad.startswith('/stelsels') or huidig_pad.startswith('/eu') or huidig_pad.startswith('/wetteksten') %}aria-current="page"{% endif %}>{{ _('Wetten') }}</a>
+        <a href="/bewaard" {% if huidig_pad.startswith('/bewaard') %}aria-current="page"{% endif %}>{{ _('Bewaard') }}</a>
+        <a href="/begrippen" {% if huidig_pad.startswith('/begrippen') %}aria-current="page"{% endif %}>{{ _('Begrippen') }}</a>
+        <a href="/uitspraken" {% if huidig_pad.startswith('/uitspraken') %}aria-current="page"{% endif %}>{{ _('Rechtspraak') }}</a>
+        <a href="/klausur" {% if huidig_pad.startswith('/klausur') %}aria-current="page"{% endif %}>Klausur</a>
+        <a href="/gedeeld" {% if huidig_pad.startswith('/gedeeld') %}aria-current="page"{% endif %}>{{ _('Gedeeld') }}</a>
+        <hr>
         {% if profiel %}<a href="/profiel"><strong>{{ profiel.naam }}</strong> <span class="stil">· {{ profiel.rol_label }}</span></a>{% endif %}
         {% if mag_bewerken %}<a href="/invoer">{{ _('Snel invoeren') }}</a>{% endif %}
         <a href="/bronnen">{{ _('Bronnen') }}</a>
@@ -59,7 +63,7 @@
         {% if auth_mode != 'none' %}<form method="post" action="/logout"><button type="submit" class="knop-tekst">{{ _('Uitloggen') }}</button></form>{% endif %}
       </div>
     </details>
-  </div>
+  </nav>
 </header>
 {% if huidige_taal() != 'nl' %}
 <form method="post" action="/taal/inhoud" class="inhoud-taal">
