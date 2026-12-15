@@ -245,8 +245,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 
 /* Synopse als raster: kolommen zonder tussenruimte, gescheiden door een lijn van 1 px */
 .synopse { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(20rem, 1fr); gap: 0; align-items: stretch; overflow-x: auto; padding-bottom: 1rem; scroll-snap-type: x proximity; border-bottom: 1px solid var(--inkt); }
-.kolom { scroll-snap-align: start; min-width: 0; padding: 0 1rem; border-left: 1px solid var(--inkt); scroll-margin-top: 7rem; }
-.kolom:first-child { border-left: 0; padding-left: 0; }
+.kolom { scroll-snap-align: start; min-width: 0; padding: 0 1rem 0 0; scroll-margin-top: 7rem; }
+/* Lijn alleen tussen zichtbare kolommen: een verborgen eerste kolom telt niet mee */
+.kolom:not([hidden]) ~ .kolom { border-left: 1px solid var(--inkt); padding-left: 1rem; }
 .kolom[hidden] { display: none; }
 .kolom.sleept { opacity: .4; }
 .kolom.doel { outline: 2px dashed var(--accent); outline-offset: 4px; }
@@ -369,9 +370,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
   .vraagkop h1 { font-size: 1.6rem; }
   /* Telefoon: stelsels onder elkaar; de stelselrij erboven springt ernaartoe */
   .synopse { display: block; overflow: visible; border-bottom: 0; }
-  .kolom { padding: 0 0 1rem; border-left: 0; }
-  .kolom + .kolom { border-top: 1px solid var(--inkt); padding-top: .6rem; }
-  .kolom + .kolom:not([hidden]) { margin-top: .4rem; }
+  .kolom, .kolom:not([hidden]) ~ .kolom { padding: 0 0 1rem; border-left: 0; }
+  .kolom:not([hidden]) ~ .kolom { border-top: 1px solid var(--inkt); padding-top: .6rem; margin-top: .4rem; }
   .stelselrij { margin-inline: -.9rem; grid-auto-columns: minmax(7.5rem, 1fr); }
   .sleep-hint { display: none; }
   .kolomkop { cursor: default; }
