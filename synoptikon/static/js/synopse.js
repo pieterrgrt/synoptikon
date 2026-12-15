@@ -42,7 +42,19 @@
     var ta = document.getElementById('toon-analyse'); if (ta) ta.checked = false;
   }
 
+  // Stelselrij boven de synopse: zelfde volgorde en zichtbaarheid als de kolommen.
+  var rij = document.getElementById('stelselrij');
+  function volgRij() {
+    if (!rij) return;
+    kolommen().forEach(function (k) {
+      var cel = rij.querySelector('a[data-kolom="' + k.dataset.kolom + '"]');
+      if (cel) { cel.hidden = k.hidden; rij.appendChild(cel); }
+    });
+  }
+  volgRij();
+
   function bewaar() {
+    volgRij();
     var s = {
       volgorde: kolommen().map(function (k) { return k.dataset.kolom; }),
       verborgen: kolommen().filter(function (k) { return k.hidden; }).map(function (k) { return k.dataset.kolom; }),

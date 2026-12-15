@@ -50,6 +50,15 @@
   <span class="hint sleep-hint">{{ _('sleep kolomkoppen om te herordenen') }}</span>
 </div>
 
+{# Stelselrij: één cel per stelsel met het eerste artikel; een tik springt naar dat stelsel (ontwerpvoorstel #63) #}
+<nav class="stelselrij" id="stelselrij" aria-label="{{ _('Stelsels in deze vergelijking') }}">
+  {% for s in stelsels %}
+  {% set a = vraag.antwoord_voor(s.code) %}
+  {% set eerste = a.bronnen[0].bron if a and a.bronnen else none %}
+  <a href="#{{ s.code }}" data-kolom="{{ s.code }}"{% if s.code in leeg_uit %} hidden{% endif %}><span class="stelselrij-code">{{ s.code }}</span> · {{ eerste.citeertitel if eerste else '—' }}</a>
+  {% endfor %}
+</nav>
+
 <section class="synopse" id="synopse">
   {% for s in stelsels %}
   {% set a = vraag.antwoord_voor(s.code) %}
