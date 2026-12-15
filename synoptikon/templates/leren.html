@@ -10,7 +10,7 @@
 <ul class="zwak-lijst">
 {% for k, z in zwak %}
   <li><span class="wk-fase fase-vastzit">{{ n_('{n} misser', '{n} missers', k.stand.missers) }}</span>
-    <a href="/leren/kaart/{{ k.id }}">{{ (z.voor | striptags | truncate(80)) if not k.nummer else k.soort_label }}</a>
+    <a href="/leren/kaart/{{ k.id }}">{{ (z.voor | platte_tekst | truncate(80)) if not k.nummer else k.soort_label }}</a>
     {% if z.url %}<a class="klein" href="{{ z.url }}">{{ _('In Synoptikon lezen') }}</a>{% endif %}
     <span class="stil klein">{{ k.lijst.naam }}</span></li>
 {% endfor %}

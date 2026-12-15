@@ -24,6 +24,13 @@ def render_inline(tekst: str | None) -> Markup:
     return Markup(_md.renderInline(tekst))
 
 
+def platte_tekst(tekst: str | None) -> str:
+    """Markdown of HTML als platte tekst, voor titels en lijsten: `**AG München**` wordt `AG München`."""
+    if not tekst:
+        return ""
+    return Markup(_md.render(tekst)).striptags()
+
+
 # --- één lid uitlichten --------------------------------------------------------------------------------------------
 # Een wettekst staat per lid als blok: "1. Hij die …" (NL), "(1) Wer …" (DE, CH, EU). Een blok zonder nummer hoort bij
 # het lid ervoor (de opsomming onder § 311 Abs. 2). Wordt een lid aangehaald ("6:162 lid 2", "§ 823 Abs. 1"), dan
