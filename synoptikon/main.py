@@ -45,6 +45,7 @@ def stelsel_code(code: str | None) -> Markup:
 templates = Jinja2Templates(directory=str(HIER / "templates"))
 templates.env.filters["md"] = md.render
 templates.env.filters["md_inline"] = md.render_inline
+templates.env.filters["platte_tekst"] = md.platte_tekst
 templates.env.filters["md_lid"] = md.render_lid
 templates.env.filters["markeer"] = markeringen.markeer_html
 templates.env.globals["verweesd"] = markeringen.verweesd
