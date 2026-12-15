@@ -34,7 +34,7 @@
   --inkt-3: #6b675f;
   --lijn: #cfcabe;
   --accent: #c42a1c;          /* rood, alleen voor wat aandacht vraagt (54231206) */
-  --accent-zacht: #f3dcd7;
+  --accent-zacht: #f9eae6;
   --vertaling: #3b4f6b;       /* vertaling: blauwgrijs */
   --vertaling-achter: #eef1f6;
   --annotatie: #5a4a1a;       /* eigen annotaties: oker */
@@ -68,7 +68,7 @@
   :root:not([data-theme="light"]) {
     --papier: #161616; --papier-2: #1f1f1e; --papier-3: #2a2a28;
     --inkt: #f3f1ea; --inkt-2: #c9c6be; --inkt-3: #8f8b83; --lijn: #3a3936;
-    --accent: #e0574a; --accent-zacht: #3a201d;
+    --accent: #e0574a; --accent-zacht: #2a1816;
     --vertaling: #9fb3d1; --vertaling-achter: #1c2230;
     --annotatie: #d7c38a; --annotatie-achter: #2a2618;
     --ok: #7fc48d; --fout: #e08a8a; --mark: #5a4a12;
@@ -82,7 +82,7 @@
 :root[data-theme="dark"] {
   --papier: #161616; --papier-2: #1f1f1e; --papier-3: #2a2a28;
   --inkt: #f3f1ea; --inkt-2: #c9c6be; --inkt-3: #8f8b83; --lijn: #3a3936;
-  --accent: #e0574a; --accent-zacht: #3a201d;
+  --accent: #e0574a; --accent-zacht: #2a1816;
   --vertaling: #9fb3d1; --vertaling-achter: #1c2230;
   --annotatie: #d7c38a; --annotatie-achter: #2a2618;
   --ok: #7fc48d; --fout: #e08a8a; --mark: #5a4a12;
@@ -349,6 +349,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
   .kop { gap: .5rem .6rem; padding: .5rem .9rem 0; }
   .nav { margin: 0 -.9rem; }
   .zoekveld { width: 100%; }
+  .nav > a, .nav-meer > summary { font-size: .72rem; letter-spacing: .04em; padding-inline: .2rem; }
   main.pagina, main.synopse-pagina, main.kaart-pagina { padding: 1rem .9rem 3rem; }
   .vraagkop h1 { font-size: 1.6rem; }
   .synopse { grid-auto-columns: minmax(85vw, 1fr); gap: 1rem; scroll-snap-type: x mandatory; }
@@ -872,7 +873,8 @@ main.pagina.breed { max-width: 90rem; }
 .wet-opschrift { font-weight: 600; margin: .3rem 0; }
 .wet-blok .wettekst { font-family: var(--serif); line-height: 1.55; }
 .wet-treffers { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
-.klausurmodus .kop .nav, .klausurmodus .kop .zoekveld, .klausurmodus .voet, .klausurmodus .inhoud-taal { display: none; }
+.klausurmodus .kop .nav > a, .klausurmodus .kop .zoekveld, .klausurmodus .voet, .klausurmodus .inhoud-taal { display: none; }
+.klausurmodus .kop .nav { grid-template-columns: 1fr; }
 @media (max-width: 900px) {
   .wb { display: block; }
   .wb-js .wb-tabs { display: flex; position: sticky; top: 2.2rem; z-index: 2; background: var(--papier); }
