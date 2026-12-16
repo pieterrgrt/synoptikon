@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 
 from synoptikon import db as database
 from synoptikon.config import settings
@@ -294,3 +295,9 @@ def test_lang_artikel_wordt_een_kaart_per_lid(client):
         s.flush()
         assert len(leren.maak_kaarten(s, hele, ["artikel"], ref=Ref("DE", "1", "LIDG"))) == 1
         assert leren.maak_kaarten(s, hele, ["artikel"], ref=Ref("DE", "1", "LIDG"), per_lid=True) == []
+
+
+def test_oordeelknoppen_verborgen_tot_omdraaien():
+    """`display: flex` wint van het hidden-attribuut: zonder eigen regel stonden Nog niet en Gekend er al vóór het omdraaien."""
+    css = (Path(__file__).parent.parent / "synoptikon/static/css/app.css").read_text()
+    assert ".oefen-knoppen[hidden] { display: none; }" in css

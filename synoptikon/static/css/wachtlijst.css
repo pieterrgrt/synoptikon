@@ -17,11 +17,6 @@
 .wl-form { display: flex; flex-direction: column; gap: .7rem; }
 .wl-veld { display: flex; flex-direction: column; gap: .3rem; }
 .wl-knoppen { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
-.wl-knoppen .knop.primair { position: relative; overflow: hidden; }
-.wl-knoppen .knop.primair::after { content: ""; position: absolute; inset: 0; transform: translateX(-120%);
-  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .35) 50%, transparent 70%); }
-.wl-knoppen .knop.primair:hover::after, .wl-knoppen .knop.primair:focus-visible::after { animation: wl-glans .9s ease; }
-@keyframes wl-glans { to { transform: translateX(120%); } }
 .wl-honing { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
 .wl-klaar { display: flex; gap: .7rem; align-items: center; font-size: 1.05rem; }
