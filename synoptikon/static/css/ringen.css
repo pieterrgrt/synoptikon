@@ -17,11 +17,11 @@
 .ring-lijn.ring-nationaal, .ring-lijn.ring-europees, .ring-lijn.ring-internationaal { stroke: var(--ring); }
 
 .ring-kaart { position: absolute; left: 0; top: 0; pointer-events: auto; width: max-content; max-width: 8rem; padding: .35rem .5rem .4rem;
-  text-align: left; font: inherit; color: var(--inkt); background: var(--papier); border: 1px solid var(--lijn);
-  border-left: 3px solid var(--ring); border-radius: 6px; box-shadow: 0 6px 18px -10px rgba(0, 0, 0, .35); cursor: pointer;
+  text-align: left; font: inherit; color: var(--inkt); background: var(--papier); border: 1px solid var(--inkt);
+  border-left: 3px solid var(--ring); cursor: pointer;
   display: flex; flex-direction: column; gap: .15rem; will-change: transform; }
 .ring-kaart:focus-visible { outline: 2px solid var(--inkt); outline-offset: 2px; }
-.ring-kaart.is-gekozen { border-color: var(--ring); box-shadow: 0 0 0 2px var(--ring); }
+.ring-kaart.is-gekozen { border-color: var(--ring); outline: 2px solid var(--ring); }
 .ring-ref { font-family: var(--sans); font-size: .72rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ring-code { font-family: var(--mono, monospace); font-size: .66rem; color: var(--inkt-3); letter-spacing: .04em; }
 .ring-regel { display: none; font-family: var(--serif); font-size: .8rem; line-height: 1.3; color: var(--inkt-2);
@@ -36,7 +36,7 @@
 .ring-legenda ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 1rem; font-family: var(--sans); font-size: .82rem; }
 .ring-legenda li::before { content: ""; display: inline-block; width: 1.1rem; height: 0; border-top: 2px solid var(--ring);
   vertical-align: middle; margin-right: .35rem; }
-.ring-paneel { border: 1px solid var(--lijn); border-left: 3px solid var(--fam-supranationaal); border-radius: 8px; background: var(--papier);
+.ring-paneel { border: 1px solid var(--inkt); border-left: 3px solid var(--fam-supranationaal); background: var(--papier);
   padding: .8rem 1rem; }
 .ring-paneel p { margin: 0 0 .5rem; }
 .ring-paneel-tekst { font-family: var(--serif); line-height: 1.55; max-height: 18rem; overflow: auto; }
