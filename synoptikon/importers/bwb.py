@@ -18,6 +18,7 @@ van Rv, Sr, Sv en WvK) telt niet: die wetten nummeren door.
 from __future__ import annotations
 
 import re
+import time
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from datetime import date
@@ -182,6 +183,43 @@ def parse_sru(xml_bytes: bytes) -> tuple[list[Regeling], int | None]:
     return uit, int(tekst) if tekst.isdigit() else None
 
 
+class OnvolledigeLijst(RuntimeError):
+    """De zoekdienst bleef een lege, te korte of herhaalde bladzijde geven."""
+
+
+_WACHT_SRU = (2.0, 10.0, 30.0)  # seconden vóór poging 2, 3 en 4
+
+
+def _tel_sru(xml_bytes: bytes) -> tuple[int, int | None]:
+    """Hoeveel records er op deze bladzijde staan, en hoeveel het er volgens de zoekdienst in totaal zijn."""
+    root = ET.fromstring(xml_bytes)
+    totaal = (root.findtext("sru:numberOfRecords", "", _SRU_NS) or "").strip()
+    return sum(1 for _ in root.iterfind(".//sru:record", _SRU_NS)), int(totaal) if totaal.isdigit() else None
+
+
+def _sru_bladzijde(c, soort: str, peil: str, start: int, per_pagina: int, gezien: set[str]) -> tuple[list[Regeling], int | None]:
+    """Eén volledige bladzijde; `gezien` zijn de id's van de vorige bladzijden van deze soort. De zoekdienst geeft soms een
+    bladzijde zonder records (met wel een totaal en een volgende positie), of een eerdere bladzijde nog eens met nieuwe
+    positienummers (beide gezien op 16-12-2026). Dan opnieuw vragen, en uiteindelijk een fout in plaats van een halve lijst.
+    Een enkel dubbel id is normaal: een regeling kan twee toestanden op één dag hebben."""
+    for wacht in (0.0, *_WACHT_SRU):
+        if wacht:
+            time.sleep(wacht)
+        # Zonder Accept-kop antwoordt de SRU-dienst met 406 (wel met de XML erbij).
+        r = c.get(SRU, headers={"Accept": "application/xml"}, params={"operation": "searchRetrieve", "version": "2.0", "x-connection": "BWB", "startRecord": start,
+                               "maximumRecords": per_pagina, "query": f"overheidbwb.geldigheidsdatum=={peil} and dcterms.type=={soort}"})
+        # De zoekdienst antwoordt met status 406 en toch een volledige, geldige respons (2026); daarom op de inhoud.
+        if r.status_code != 406 or b"searchRetrieveResponse" not in r.content[:2000]:
+            r.raise_for_status()
+        aantal, totaal = _tel_sru(r.content)
+        if totaal is not None and aantal >= min(per_pagina, totaal - start + 1):
+            regelingen, volgende = parse_sru(r.content)
+            herhaald = aantal == per_pagina and {reg.id for reg in regelingen} <= gezien
+            if not herhaald and (volgende is not None or start + aantal > totaal):
+                return regelingen, volgende
+    raise OnvolledigeLijst(f"BWB-zoekdienst: {soort} vanaf {start} leeg, te kort of herhaald ({aantal} records, totaal {totaal})")
+
+
 def geldende(c=None, peildatum: date | None = None, soorten: tuple[str, ...] = SOORTEN, per_pagina: int = 500) -> list[Regeling]:
     """Alle regelingen van deze soorten die op de peildatum gelden (±4.400 voor wet, rijkswet, AMvB, rijksAMvB)."""
     eigen = c is None
@@ -191,18 +229,12 @@ def geldende(c=None, peildatum: date | None = None, soorten: tuple[str, ...] = S
     try:
         for soort in soorten:
             start: int | None = 1
+            van_soort: set[str] = set()
             while start:
-                # Zonder Accept-kop antwoordt de SRU-dienst met 406 (wel met de XML erbij).
-                r = c.get(SRU, headers={"Accept": "application/xml"}, params={"operation": "searchRetrieve", "version": "2.0", "x-connection": "BWB", "startRecord": start,
-                                       "maximumRecords": per_pagina, "query": f"overheidbwb.geldigheidsdatum=={peil} and dcterms.type=={soort}"})
-                # De zoekdienst antwoordt met status 406 en toch een volledige, geldige respons (2026); daarom op de inhoud.
-                if r.status_code != 406 or b"searchRetrieveResponse" not in r.content[:2000]:
-                    r.raise_for_status()
-                pagina, start = parse_sru(r.content)
+                pagina, start = _sru_bladzijde(c, soort, peil, start, per_pagina, van_soort)
+                van_soort |= {reg.id for reg in pagina}
                 for reg in pagina:
                     gezien.setdefault(reg.id, reg)
-                if not pagina:
-                    break
     finally:
         if eigen:
             c.close()

@@ -146,6 +146,48 @@ def test_bwb_sru_lijst():
                                        "https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0005537/x.xml")]
 
 
+class _Sru:
+    """Een zoekdienst met `totaal` regelingen; de eerste `leeg` antwoorden vanaf positie 3 zijn een lege bladzijde,
+    de `herhaald` daarna bladzijde 1 nog eens."""
+
+    def __init__(self, totaal: int, leeg: int = 0, herhaald: int = 0) -> None:
+        self.totaal, self.leeg, self.herhaald = totaal, leeg, herhaald
+
+    def get(self, url, headers=None, params=None):
+        import httpx
+
+        start, per = params["startRecord"], params["maximumRecords"]
+        eind = min(self.totaal, start + per - 1)
+        nrs = range(start, eind + 1)
+        if start == 3 and self.leeg:
+            self.leeg -= 1
+            nrs = range(0)
+        elif start == 3 and self.herhaald:
+            self.herhaald -= 1
+            nrs = range(1, per + 1)
+        records = "".join(f"<record><recordData><gzd><meta xmlns:d='http://purl.org/dc/terms/'><d:identifier>BWBR{n}</d:identifier></meta>"
+                          f"<o:locatie_toestand xmlns:o='http://standaarden.overheid.nl/bwb/terms/'>https://x/{n}.xml</o:locatie_toestand>"
+                          "</gzd></recordData></record>" for n in nrs)
+        volgende = f"<nextRecordPosition>{eind + 1}</nextRecordPosition>" if eind < self.totaal else ""
+        return httpx.Response(200, request=httpx.Request("GET", url), text=(
+            "<searchRetrieveResponse xmlns='http://docs.oasis-open.org/ns/search-ws/sruResponse'>"
+            f"<numberOfRecords>{self.totaal}</numberOfRecords><records>{records}</records>{volgende}</searchRetrieveResponse>"))
+
+
+def test_bwb_lege_of_herhaalde_bladzijde_wordt_opnieuw_gevraagd(monkeypatch):
+    monkeypatch.setattr(bwb.time, "sleep", lambda s: None)
+    assert len(bwb.geldende(_Sru(5, leeg=2), soorten=("wet",), per_pagina=2)) == 5
+    assert len(bwb.geldende(_Sru(5, leeg=1, herhaald=2), soorten=("wet",), per_pagina=2)) == 5
+    assert bwb.geldende(_Sru(0), soorten=("wet",), per_pagina=2) == []
+
+
+def test_bwb_halve_lijst_is_een_fout(monkeypatch):
+    monkeypatch.setattr(bwb.time, "sleep", lambda s: None)
+    for dienst in (_Sru(5, leeg=99), _Sru(5, herhaald=99)):
+        with pytest.raises(bwb.OnvolledigeLijst):
+            bwb.geldende(dienst, soorten=("wet",), per_pagina=2)
+
+
 def test_legi_afkorting():
     assert legi.afkorting("Code du travail") == "C. trav."
     assert legi.afkorting("Code minier ") == "Code minier"
