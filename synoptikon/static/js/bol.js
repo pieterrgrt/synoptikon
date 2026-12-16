@@ -1,5 +1,5 @@
-// De wereldbol op de hoofdpagina (_bibliotheek.html): elk stelsel in zijn familiekleur, getint naar wat ervan is
-// opgeslagen. Orthografische projectie op een canvas; de vormen (in graden) komen uit /static/kaart/bol.json.
+// De wereldbol op de hoofdpagina (_bibliotheek.html): elk stelsel in inkt, donkerder naarmate er meer van is
+// opgeslagen; het gekozen land krijgt een rode rand. Orthografische projectie op een canvas; de vormen (in graden) komen uit /static/kaart/bol.json.
 // - slepen draait de bol (met naloop); knijpen, ctrl/⌘ + scrollen, dubbeltik en de knoppen zoomen;
 // - tikken op een land opent het paneel (wetten, artikelen, grootste wetten) en draait het land naar voren;
 // - een familie in de legenda, of een deel in de Kast (hairline:kies), licht die familie op;
@@ -29,7 +29,7 @@
   var K = {};
   function kleuren() {
     var s = getComputedStyle(fig);
-    ['papier', 'papier-2', 'papier-3', 'inkt', 'inkt-2', 'inkt-3', 'lijn'].forEach(function (n) { K[n] = s.getPropertyValue('--' + n).trim(); });
+    ['papier', 'papier-2', 'papier-3', 'inkt', 'inkt-2', 'inkt-3', 'lijn', 'accent'].forEach(function (n) { K[n] = s.getPropertyValue('--' + n).trim(); });
     K.fam = {};
     ['romaans', 'germaans', 'nordisch', 'gemengd', 'common_law', 'supranationaal', 'oost_aziatisch', 'post_sovjet', 'islamitisch', 'overig']
       .forEach(function (f) { K.fam[f] = s.getPropertyValue('--fam-' + f).trim(); });
@@ -141,13 +141,6 @@
     var fam = tijdelijkeFamilie || vasteFamilie;
 
     ctx.save();
-    // schaduw onder de bol
-    if (zoomf < 1.2) {
-      var sy = cy + R * 0.98, g0 = ctx.createRadialGradient(cx, sy, 0, cx, sy, R * 0.8);
-      g0.addColorStop(0, alfa(K.inkt, 0.18)); g0.addColorStop(1, alfa(K.inkt, 0));
-      ctx.save(); ctx.translate(cx, sy); ctx.scale(1, 0.12); ctx.translate(-cx, -sy);
-      ctx.fillStyle = g0; ctx.beginPath(); ctx.arc(cx, sy, R * 0.8, 0, 2 * Math.PI); ctx.fill(); ctx.restore();
-    }
     // de bol
     ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI);
     ctx.fillStyle = K['papier-2']; ctx.fill();
@@ -166,7 +159,7 @@
     ctx.fillStyle = land; ctx.strokeStyle = zee; ctx.lineWidth = 0.6;
     for (c in vormen) if (!data.stelsels[c] && !eu[c] && vorm(c)) { ctx.fill(); ctx.stroke(); }
     // 2. de EU als ring: een brede rand om de lidstaten, waarvan de binnenkant onder de vlakken verdwijnt. Lidstaten
-    //    die zelf geen stelsel zijn krijgen een zweem EU-blauw: daar geldt het EU-recht wel.
+    //    die zelf geen stelsel zijn blijven licht, want donker betekent opgeslagen; de rand zegt dat daar EU-recht geldt.
     var euKl = K.fam.supranationaal, euUit = fam && fam !== 'supranationaal';
     if (data.stelsels.EU) {
       ctx.strokeStyle = euKl; ctx.lineJoin = 'round';
@@ -177,10 +170,10 @@
     }
     ctx.lineWidth = 0.7;
     for (c in eu) if (!data.stelsels[c] && vorm(c)) {
-      ctx.fillStyle = euUit || !data.stelsels.EU ? land : meng(land, euKl, fam === 'supranationaal' ? 0.55 : 0.22);
+      ctx.fillStyle = data.stelsels.EU && fam === 'supranationaal' ? meng(land, euKl, 0.55) : land;
       ctx.fill(); ctx.strokeStyle = zee; ctx.stroke();
     }
-    // 3. de stelsels: hoe meer opgeslagen, hoe voller de familiekleur
+    // 3. de stelsels: hoe meer opgeslagen, hoe donkerder
     for (c in vormen) {
       var l = data.stelsels[c];
       if (!l || c === 'EU' || !vorm(c)) continue;
@@ -198,14 +191,8 @@
       if (!c2 || !vormen[c2] || !vorm(c2)) return;
       var l2 = data.stelsels[c2];
       if (l2 && l2.artikelen) { ctx.fillStyle = K.fam[l2.familie] || K.fam.overig; ctx.fill(); }
-      ctx.strokeStyle = K.inkt; ctx.lineWidth = i ? 1.8 : 1.2; ctx.stroke();
+      ctx.strokeStyle = i ? K.accent : K.inkt; ctx.lineWidth = i ? 2.4 : 1.2; ctx.stroke();
     });
-
-    // licht en schaduw over de bol: een bol, geen schijf
-    var g = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.05, cx, cy, R);
-    g.addColorStop(0, 'rgba(255,255,255,0.16)'); g.addColorStop(0.5, 'rgba(255,255,255,0)');
-    g.addColorStop(0.8, alfa(K.inkt, 0.05)); g.addColorStop(1, alfa(K.inkt, 0.3));
-    ctx.fillStyle = g; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
 
     // codes bij inzoomen, en altijd voor het gekozen land
     ctx.font = '600 ' + (zoomf > 1.8 ? 11 : 10) + 'px ui-monospace, "SF Mono", Menlo, monospace';
@@ -394,7 +381,7 @@
     if (!l) return;
     gekozen = code;
     var h = '<button type="button" class="atlas-terug" data-terug>← ' + esc(T.terug) + '</button>' +
-      '<p class="atlas-paneel-kop fam-' + esc(l.familie) + '"><span class="atlas-staal"></span>' + esc(l.familie_naam) + '</p>' +
+      '<p class="atlas-paneel-kop fam-' + esc(l.familie) + '">' + esc(l.familie_naam) + '</p>' +
       '<h3 class="atlas-land">' + esc(l.naam) + ' <span class="atlas-code">' + esc(code) + '</span></h3>';
     if (!l.artikelen) {
       h += '<p class="stil">' + esc(T.leeg) + '</p>';
