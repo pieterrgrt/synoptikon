@@ -360,3 +360,51 @@ def test_legifrance_vernieuwt_verlopen_token(monkeypatch):
     assert [a.nummer for a in g.artikelen] == ["1196"]
     assert g.artikelen[0].pad == "Livre III : Des différentes manières dont on acquiert la propriété › Titre III : Des sources d'obligations"
     assert gezien == [("tableMatieres", "Bearer oud"), ("getArticle", "Bearer oud"), ("getArticle", "Bearer nieuw")]
+
+
+def _gii_norm(bez="", titel="", tekst="", enbez="", kz="010"):
+    g = (f"<gliederungseinheit><gliederungskennzahl>{kz}</gliederungskennzahl><gliederungsbez>{bez}</gliederungsbez>"
+         f"<gliederungstitel>{titel}</gliederungstitel></gliederungseinheit>") if bez else ""
+    e = f"<enbez>{enbez}</enbez>" if enbez else ""
+    inhoud = f"<text><Content><P>{tekst}</P></Content></text>" if tekst else ""
+    return f"<norm><metadaten>{e}{g}</metadaten><textdaten>{inhoud}</textdaten></norm>"
+
+
+def _gii(*normen, kop=""):
+    k = _gii_norm(tekst=kop).replace("<metadaten>", "<metadaten><jurabk>TESTG</jurabk>")
+    return gii.parse(f'<dokumente builddate="20261216">{k}{"".join(normen)}</dokumente>'.encode(), "testg")
+
+
+def test_gii_artikelwet_met_paragrafen():
+    """EGBGB: artikelen zijn gliederingseenheden met tekst, en sommige hebben paragrafen (#65)."""
+    g = _gii(_gii_norm("Erster Teil", "Allgemeines", kz="010"),
+             _gii_norm("Art 1", "Inkrafttreten", "tekst 1", kz="010010"),
+             _gii_norm("Art 2", "", "(weggefallen)", kz="010020"),
+             _gii_norm("Art 3", "Anwendungsbereich", "tekst 3", kz="010030"),
+             _gii_norm("Art 224", "Übergang", kz="010040"),
+             _gii_norm(enbez="§ 3", tekst="tekst 224-3"))
+    assert [(a.nummer, a.tekst) for a in g.artikelen] == [("1", "tekst 1"), ("3", "tekst 3"), ("224 § 3", "tekst 224-3")]
+    assert g.stijl == "Art"
+    assert g.artikelen[1].opschrift == "Anwendungsbereich" and g.artikelen[1].pad == "Erster Teil Allgemeines"
+
+
+def test_gii_paragrafenwet_houdt_haar_nummers():
+    g = _gii(_gii_norm("Art 1", "Gesetz", kz="010"), _gii_norm(enbez="§ 1", tekst="a"), _gii_norm(enbez="§ 2", tekst="b"),
+             _gii_norm("Art 2", "Übergang", kz="020"), _gii_norm(enbez="§ 1", tekst="c"),
+             _gii_norm("Art 3", "Inkrafttreten", "d", kz="030"))
+    assert [(a.nummer, a.tekst) for a in g.artikelen] == [("1", "a"), ("2", "b"), ("Art 2 § 1", "c"), ("Art 3", "d")]
+    assert g.stijl is None
+
+
+def test_gii_paragraaf_als_eenheid_en_tekst_in_de_kop():
+    g = _gii(_gii_norm("§ 1", "Zuständigkeit", "a"), _gii_norm("§ 2", "Verarbeitung", "b", kz="020"))  # EuropolG
+    assert [a.nummer for a in g.artikelen] == ["1", "2"] and g.stijl is None
+    assert [(a.nummer, a.tekst) for a in _gii(kop="hiermit bekannt gemacht").artikelen] == [("Text", "hiermit bekannt gemacht")]
+    assert _gii().artikelen == []  # alleen een titel
+
+
+def test_paragraaf_binnen_een_artikel_lezen_en_citeren():
+    from synoptikon.services.artikelen import lees
+    r = lees("DE", "Art. 229 § 4 EGBGB")
+    assert (r.nummer, r.wet) == ("229 § 4", "EGBGB") and r.citeer == "Art. 229 § 4 EGBGB"
+    assert lees("DE", "Art. 3 EGBGB").nummer == "3"

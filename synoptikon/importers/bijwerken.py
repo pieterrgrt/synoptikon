@@ -32,12 +32,13 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import nullcontext
 from dataclasses import dataclass, field
+from datetime import datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from ..config import settings
-from ..models import Bijwerking, Wettekst, now
+from ..models import Bijwerking, Wettekst, ZonderTekst, now
 from . import Geparseerd, ImportOvergeslagen, http, register, ruimte, store
 from .ruimte import Stop
 
@@ -59,6 +60,7 @@ class Taak:
     actueel: bool = False  # de lijst van de bron zegt al dat de opgeslagen versie de geldende is: niets ophalen
     ontbreekt: bool = False  # nog niet in de database: aan de beurt in elk deel, niet alleen op de eigen dag
     systematiek: bool = False
+    titel_alleen: bool = False  # de bron geeft soms alleen een titel: dat vastleggen (ZonderTekst) in plaats van blijven missen
 
 
 @dataclass
@@ -145,7 +147,12 @@ class Ronde:
                 return "ongewijzigd"
             g, taal = uit if isinstance(uit, tuple) else (uit, taak.taal)
             if g is None or not g.artikelen:
+                if g is not None and taak.titel_alleen and bestaand is None:
+                    s.merge(ZonderTekst(stelsel_code=taak.stelsel, wet_id=taak.wet_id, titel=g.titel[:300], gezien=now()))
+                    s.commit()
                 return "leeg"
+            if taak.titel_alleen and (leeg := s.get(ZonderTekst, (taak.stelsel, taak.wet_id))):
+                s.delete(leeg)  # de bron heeft de tekst alsnog
             if g.wet_id != taak.wet_id:  # de importer bepaalt het id (bijv. normalisatie van een URN)
                 bestaand = self._bestaand(s, taak.stelsel, g.wet_id)
             uitkomst, w = vergelijk(s, taak.stelsel, g, taak.wet(g, bestaand), bestaand, kern=taak.kern, historie=taak.historie, taal=taal)
@@ -309,6 +316,10 @@ def _de(r: Ronde) -> Iterator[Taak]:
     register_ids = {w.id.lower() for w in register.WETTEN if w.stelsel == "DE"}
     if not r.wil("DE"):
         return
+    with r.fabriek() as s:
+        al = dict(s.execute(select(Wettekst.wet_id, func.max(Wettekst.gecontroleerd)).where(Wettekst.stelsel_code == "DE")
+                            .group_by(Wettekst.wet_id)).all())
+        zonder_tekst = set(s.scalars(select(ZonderTekst.wet_id).where(ZonderTekst.stelsel_code == "DE")))
     c = http.client(timeout=120.0)
     try:
         for _, kurz in gii.toc(c):
@@ -323,7 +334,9 @@ def _de(r: Ronde) -> Iterator[Taak]:
                 resp.raise_for_status()
                 return gii.parse_zip(resp.content, kurz.lower(), url)
 
-            yield Taak(sleutel=f"DE:{kurz.lower()}", stelsel="DE", wet_id=kurz.lower(), ophalen=ophalen, conditioneel=True,
+            yield Taak(sleutel=f"DE:{kurz.lower()}", stelsel="DE", wet_id=kurz.lower(), ophalen=ophalen,
+                       conditioneel=(al.get(kurz.lower()) or datetime.min) >= gii.PARSER_SINDS,
+                       ontbreekt=kurz.lower() not in al and kurz.lower() not in zonder_tekst, titel_alleen=True,
                        wet=lambda g, b, kurz=kurz: (g.afkorting or kurz.upper())[:60])
     finally:
         c.close()
