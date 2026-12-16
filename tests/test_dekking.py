@@ -69,3 +69,18 @@ def test_raster_volledig_en_zonder_bron(client):
     assert 'class="dekking-cel" href="#dekking-NL"' in html
     assert 'class="dekking-cel dekking-geen" href="#dekking-PL"' in html
     assert "0 / 0" not in html
+
+
+def test_regeling_met_alleen_een_titel_telt_niet_mee(monkeypatch):
+    from synoptikon.importers import gii
+    from synoptikon.models import ZonderTekst
+
+    monkeypatch.setattr(gii, "toc", lambda c=None: [("A", "A_2026"), ("B", "b"), ("C", "c")])
+    monkeypatch.setattr(dekking, "_aanwezig", lambda db, st: {"a_2026"})
+    with session() as s:
+        s.merge(ZonderTekst(stelsel_code="DE", wet_id="b", titel="B"))
+        s.flush()
+        r = dekking.meet(s, "DE")
+        assert (r.totaal, r.aanwezig, json.loads(r.ontbrekend)) == (2, 1, ["c"])
+        assert "1 met alleen een titel" in r.bron
+        s.rollback()

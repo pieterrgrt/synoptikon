@@ -22,7 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..config import settings
-from ..models import Dekking, EuHandeling, Stelsel, Wettekst, now
+from ..models import Dekking, EuHandeling, Stelsel, Wettekst, ZonderTekst, now
 
 _MAX_ONTBREKEND = 200
 
@@ -41,8 +41,11 @@ def _aanwezig(db: Session, stelsel: str) -> set[str]:
 def _de(db: Session) -> Meting:
     from ..importers import gii
 
-    return Meting("register", "gesetze-im-internet.de: alle Gesetze und Verordnungen des Bundes",
-                  {kurz.lower() for _, kurz in gii.toc()})
+    lijst = {kurz.lower() for _, kurz in gii.toc()}
+    # Waarvan de bron alleen de titel geeft, valt niets op te halen; hoeveel dat er zijn, staat erbij.
+    leeg = lijst & set(db.scalars(select(ZonderTekst.wet_id).where(ZonderTekst.stelsel_code == "DE"))) - _aanwezig(db, "DE")
+    bron = "gesetze-im-internet.de: alle Gesetze und Verordnungen des Bundes"
+    return Meting("register", f"{bron} ({len(leeg)} met alleen een titel tellen niet mee)" if leeg else bron, lijst - leeg)
 
 
 def _nl(db: Session) -> Meting:

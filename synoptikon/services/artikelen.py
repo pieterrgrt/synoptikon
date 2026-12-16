@@ -256,6 +256,7 @@ _IT_HOOFD = re.compile(r"(?<![\w.])c\.\s?c\.(?!\w)", re.I)
 _NL_NR = re.compile(r"(\d+[A-Za-z]?)\s*:\s*(\d+[a-z]{0,3})")
 _NL_ANDER_NR = re.compile(r"(?<![\w.:])(\d+[a-z]{0,3}(?:[:.]\d+[a-z]{0,3})*)(?![\w])")
 _DE_NR = re.compile(r"(\d+[a-z]{0,3})\b")
+_DE_ART_PAR = re.compile(r"(?<![\w.])(\d+[a-z]{0,3})\s*§\s*(\d+[a-z]{0,3})(?!\w)")
 _FR_NR = re.compile(r"\b([LRD])?\.?\s?(\d+(?:-\d+)*)\b")
 _DETAIL = re.compile(r"\b(lid|leden|onder|sub|Abs\.|S\.|Satz|Ziff\.|lit\.|Nr\.|al\.|alinéa|comma|apartado|párrafo|°)\s*.*$", re.I)
 _HAAKJES = re.compile(r"^\s*((?:\([0-9A-Za-z]{1,5}\))+)")
@@ -618,6 +619,9 @@ def lees(stelsel: str, tekst: str) -> Ref | None:
         if not nrs[0]:
             return None
         nummers = [m.group(1) for m in nrs if m]
+        # Een paragraaf binnen een artikel: "Art. 229 § 4 EGBGB" staat in de wettekst als "229 § 4" (importers/gii.py).
+        if wet in _DE_ART and (m := _DE_ART_PAR.search(rest)):
+            nummers = [f"{m.group(1)} § {m.group(2)}"]
     tot = nummers[-1] if len(nummers) > 1 and nummers[-1] != nummers[0] else None
     return Ref(stelsel, nummers[0], wet, tot, detail)
 

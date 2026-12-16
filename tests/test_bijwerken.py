@@ -224,3 +224,38 @@ def test_ontbrekende_wet_is_in_elk_deel_aan_de_beurt(schoon, monkeypatch):
     t = bijwerken.Ronde(database.session_factory(), bronnen=["nl"], deel=(2, 3), melder=lambda t: None).draai()[0]
     verwacht = [f"TEST-{i}" for i in range(30) if i < 10 or bijwerken.deel_van(f"NL:TEST-{i}", 3) == 2]
     assert gehaald == verwacht and t.nieuw == len(verwacht)
+
+
+def test_alleen_een_titel_wordt_vastgelegd_tot_er_tekst_is(schoon, monkeypatch):
+    from synoptikon.models import ZonderTekst
+
+    leeg = _g(wet_id="TEST-LEEG")
+    leeg.artikelen = []
+    antwoord = [leeg]
+    monkeypatch.setitem(bijwerken.BRON_TAKEN, "de", lambda r: iter([bijwerken.Taak(
+        sleutel="DE:TEST-LEEG", stelsel="DE", wet_id="TEST-LEEG", titel_alleen=True, ophalen=lambda: antwoord[0])]))
+    monkeypatch.setattr(ruimte, "controleer", lambda: None)
+
+    def ronde():
+        bijwerken.Ronde(database.session_factory(), bronnen=["de"], melder=lambda t: None).draai()
+        with database.session() as s:
+            return s.get(ZonderTekst, ("DE", "TEST-LEEG")) is not None
+
+    assert ronde()
+    antwoord[0] = _g(wet_id="TEST-LEEG")
+    assert not ronde()
+
+
+def test_de_haalt_wetten_van_voor_de_parserwijziging_helemaal_op(schoon, monkeypatch):
+    from datetime import timedelta
+
+    from synoptikon.importers import gii, store
+
+    with database.session() as s:
+        for wid, dagen in (("test-oud", -1), ("test-nieuw", 1)):
+            store.sla_op(s, "DE", _g(wet_id=wid), "T", kern=False).gecontroleerd = gii.PARSER_SINDS + timedelta(days=dagen)
+        s.commit()
+    monkeypatch.setattr(gii, "toc", lambda c=None: [("", "test-oud"), ("", "test-nieuw"), ("", "test-weg")])
+    r = bijwerken.Ronde(database.session_factory(), melder=lambda t: None)
+    assert [(t.wet_id, t.conditioneel, t.ontbreekt) for t in bijwerken._de(r)] == [
+        ("test-oud", False, False), ("test-nieuw", True, False), ("test-weg", False, True)]
