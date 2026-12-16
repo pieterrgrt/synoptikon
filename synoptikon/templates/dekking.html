@@ -1,25 +1,40 @@
 {% extends "base.html" %}
 {% block titel %}{{ _('Dekking') }} · Synoptikon{% endblock %}
+{% macro duizend(n) %}{{ '{:,}'.format(n).replace(',', '.') }}{% endmacro %}
 {% block inhoud %}
 <div class="paginakop"><h1>{{ _('Dekking') }}</h1></div>
 <p class="stil">{{ _('Per stelsel: hoeveel van wat het officiële register als geldend noemt, in Synoptikon staat.') }}</p>
-{% if not rijen %}<p class="stil">{{ _('Nog niet gemeten.') }}</p>{% endif %}
-<table class="dekking-tabel">
-  <thead><tr><th>{{ _('Stelsel') }}</th><th>{{ _('In Synoptikon') }}</th><th>{{ _('Dekking') }}</th><th>{{ _('Gemeten') }}</th></tr></thead>
-  <tbody>
+{% if not rijen %}<p class="stil">{{ _('Nog niet gemeten.') }}</p>{% else %}
+{# Raster: één cel per stelsel; een tik springt naar de regel eronder (ontwerpvoorstel #63) #}
+<ul class="dekking-raster" aria-label="{{ _('Dekking') }}">
   {% for r in rijen %}
-  <tr id="dekking-{{ r.stelsel_code }}" class="dekking-{{ r.methode }}">
-    <td>{{ vlag(r.stelsel_code) }}{{ r.stelsel_code }} <span class="stil">{{ vt(namen.get(r.stelsel_code, '')) }}</span></td>
-    <td class="getal">{{ '{:,}'.format(r.aanwezig).replace(',', '.') }} / {{ '{:,}'.format(r.totaal).replace(',', '.') }}</td>
-    <td>{% if r.methode == 'register' and r.procent is not none %}<span class="dekking-balk" style="--p: {{ r.procent }}%"><span></span></span> {{ r.procent }} %
-        {% else %}<span class="stil klein">{{ _('geen officiële lijst; alleen eigen selectie') }}</span>{% endif %}</td>
-    <td class="stil klein">{{ r.gemeten.strftime('%d-%m-%Y') }}{% if r.fout %} · <span title="{{ r.fout }}">{{ _('fout bij meten') }}</span>{% endif %}</td>
-  </tr>
-  {% if r.methode == 'register' and ontbrekend[r.stelsel_code] %}
-  <tr class="dekking-mist"><td colspan="4"><details><summary class="klein">{{ _('Ontbreekt ({n})', n=r.totaal - r.aanwezig) }} · <span class="stil">{{ r.bron }}</span></summary>
-    <p class="klein mono">{{ ontbrekend[r.stelsel_code][:200] | join(' · ') }}</p></details></td></tr>
-  {% endif %}
+  {% set register = r.methode == 'register' and r.procent is not none %}
+  <li><a class="dekking-cel{% if register and r.aanwezig == r.totaal %} dekking-vol{% elif not r.totaal %} dekking-geen{% endif %}" href="#dekking-{{ r.stelsel_code }}" title="{{ vt(namen.get(r.stelsel_code, '')) }}">
+    <span class="dekking-code">{{ r.stelsel_code }}</span>
+    {% if register %}<span class="dekking-getal">{{ r.procent }}<small>&nbsp;%</small></span>
+    {% elif r.totaal %}<span class="dekking-woord">{{ _('eigen keuze') }}</span>
+    {% else %}<span class="dekking-woord">{{ _('nog geen bron') }}</span>{% endif %}
+  </a></li>
   {% endfor %}
-  </tbody>
-</table>
+</ul>
+<ul class="dekking-legenda">
+  <li><i class="dekking-vol"></i>{{ _('volledig') }}</li>
+  <li><i></i>{{ _('gemeten, of alleen een eigen keuze van wetten') }}</li>
+  <li><i class="dekking-geen"></i>{{ _('nog geen bron') }}</li>
+</ul>
+<div class="dekking-lijst">
+  {% for r in rijen %}
+  {% set mist = r.totaal - r.aanwezig %}
+  <section class="dekking-rij" id="dekking-{{ r.stelsel_code }}">
+    <h2>{{ vlag(r.stelsel_code) }}{{ r.stelsel_code }} <span class="stil">{{ vt(namen.get(r.stelsel_code, '')) }}</span></h2>
+    <p class="klein">{% if r.totaal %}<span class="getal">{{ duizend(r.aanwezig) }} / {{ duizend(r.totaal) }}</span>{% if r.methode != 'register' %} · {{ _('geen officiële lijst; alleen eigen selectie') }}{% endif %}{% else %}{{ _('nog geen bron') }}{% endif %}
+      <span class="stil">· {{ _('Gemeten') }} {{ r.gemeten.strftime('%d-%m-%Y') }}</span>{% if r.fout %} · <span class="dekking-mist" title="{{ r.fout }}">{{ _('fout bij meten') }}</span>{% endif %}</p>
+    {% if r.methode == 'register' and ontbrekend[r.stelsel_code] %}
+    <details><summary class="klein"><span class="dekking-mist">{{ _('Ontbreekt ({n})', n=duizend(mist)) }}</span> · <span class="stil">{{ r.bron }}</span></summary>
+      <p class="klein mono">{{ ontbrekend[r.stelsel_code][:200] | join(' · ') }}</p></details>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>
+{% endif %}
 {% endblock %}

@@ -974,15 +974,33 @@ p.wijziging { margin: .3rem 0 0; font-family: var(--sans); }
 .wl-demo { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 1.2rem 0; }
 
 /* Dekking (/dekking, services/dekking.py) */
-.dekking-tabel { width: 100%; border-collapse: collapse; font-size: .9rem; }
-.dekking-tabel th, .dekking-tabel td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--lijn); vertical-align: top; }
-.dekking-tabel .getal { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.dekking-tabel .dekking-mist td { border-bottom: 1px solid var(--lijn); padding-top: 0; }
-.dekking-tabel .mono { font-family: var(--mono); word-break: break-word; }
-.dekking-balk { display: inline-block; width: 5rem; height: .5rem; background: var(--papier-3); border-radius: 3px; vertical-align: middle; overflow: hidden; }
-.dekking-balk span { display: block; height: 100%; width: var(--p); background: var(--inkt-2); }
+/* Raster: één gelijke cel per stelsel, lijnen van 1 px (ontwerpvoorstel #63, PR 3). De cellen tekenen rechts en onder,
+   het raster links en boven; zo klopt het ook als de laatste rij niet vol is. */
+.dekking-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); list-style: none; margin: 1.2rem 0 .6rem; padding: 0; border-top: 1px solid var(--inkt); border-left: 1px solid var(--inkt); }
+.dekking-raster li { margin: 0; border-right: 1px solid var(--inkt); border-bottom: 1px solid var(--inkt); }
+.dekking-cel { display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; height: 100%; aspect-ratio: 1; padding: .5rem; color: var(--inkt); text-decoration: none; }
+.dekking-cel:hover { background: var(--papier-2); text-decoration: none; }
+.dekking-cel:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.dekking-code, .dekking-woord { font-family: var(--mono); font-size: .75rem; letter-spacing: .04em; text-transform: uppercase; line-height: 1.3; }
+.dekking-woord { color: var(--inkt-2); overflow-wrap: anywhere; }
+.dekking-getal { font-family: var(--serif); font-size: 1.3rem; font-weight: 600; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dekking-getal small { font-size: .7em; font-weight: 400; }
+.dekking-vol, .dekking-vol:hover { background: var(--inkt); color: var(--papier); }
+.dekking-geen { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--lijn) 6px 7px); }
+.dekking-legenda { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; list-style: none; margin: 0 0 2rem; padding: 0; font-size: .85rem; color: var(--inkt-2); }
+.dekking-legenda li { display: flex; align-items: center; gap: .4rem; margin: 0; }
+.dekking-legenda i { width: .8rem; height: .8rem; border: 1px solid var(--inkt); flex: none; }
+.dekking-lijst { border-top: 1px solid var(--inkt); }
+.dekking-rij { border-bottom: 1px solid var(--lijn); padding: .7rem 0; scroll-margin-top: 7rem; }
+.dekking-rij:target { border-left: 4px solid var(--inkt); padding-left: .6rem; }
+.dekking-rij h2 { font-family: var(--sans); font-size: 1rem; margin: 0; }
+.dekking-rij p { margin: .15rem 0 0; }
+.dekking-rij summary { min-height: 1.6rem; cursor: pointer; }
+.dekking-rij .getal { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dekking-rij .mono { font-family: var(--mono); overflow-wrap: anywhere; }
+.dekking-mist { color: var(--accent); }
 .dekking-regel { margin: .2rem 0; }
-@media (max-width: 600px) { .dekking-tabel th:nth-child(4), .dekking-tabel td:nth-child(4) { display: none; } }
+@media (max-width: 720px) { .dekking-raster { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-inline: -.9rem; border-left: 0; } .dekking-raster li:nth-child(4n) { border-right: 0; } .dekking-cel { padding: .4rem; } .dekking-woord { font-size: .6875rem; letter-spacing: 0; } }
 .bronnentabel { width: 100%; border-collapse: collapse; font-size: .85rem; margin: .5rem 0 1rem; }
 .bronnentabel td { padding: .35rem .4rem; border-bottom: 1px solid var(--lijn); vertical-align: top; }
 .bronnentabel td:first-child { white-space: nowrap; }

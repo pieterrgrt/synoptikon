@@ -520,7 +520,8 @@ class Dekking(Base):
 
     @property
     def procent(self) -> float | None:
-        return round(100 * self.aanwezig / self.totaal, 1) if self.totaal else None
+        """Op één decimaal, naar beneden afgerond: 100 staat er alleen als er niets ontbreekt (2149 van 2150 is 99,9)."""
+        return (1000 * self.aanwezig // self.totaal) / 10 if self.totaal else None
 
 
 class Bijwerking(Base):
