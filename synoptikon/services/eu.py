@@ -12,12 +12,12 @@ import re
 from collections import Counter
 from datetime import date
 
-from sqlalchemy import delete, func, insert, select, text, update
+from sqlalchemy import String, cast, delete, func, insert, select, text, update
 from sqlalchemy.orm import Session, selectinload
 
 from ..importers import cellar
 from ..i18n import BRONTAAL, taal
-from ..models import EuHandeling, EuNim, EuRepertorium, EuRepertoriumLabel, EuTitel, Omzetting, now
+from ..models import EuHandeling, EuNim, EuRepertorium, EuRepertoriumLabel, EuTitel, Omzetting, Wettekst, now
 from .artikelen import Ref, ref_bevat
 
 
@@ -59,6 +59,8 @@ def werk_catalogus_bij(db: Session, nims: bool = True) -> dict[str, int]:
     for i in range(0, len(weg), 500):
         db.execute(delete(EuHandeling).where(EuHandeling.celex.in_(weg[i:i + 500])))
 
+    _herstel_versies(db)
+
     if nims:
         db.execute(delete(EuNim))
         rijen = [{"celex": n.celex, "land": n.land, "nim_id": n.nim_id, "titel": n.titel, "soort_akte": n.soort_akte, "datum": n.datum, "vindplaats": n.vindplaats}
@@ -75,6 +77,18 @@ def werk_catalogus_bij(db: Session, nims: bool = True) -> dict[str, int]:
     db.execute(text("INSERT INTO eu_handeling_fts(eu_handeling_fts) VALUES('rebuild')"))
     return {"handelingen": len(handelingen), "nieuw": len(nieuw), "vervallen": len(weg), "rubrieken": len(rep),
             "nims": db.scalar(select(func.count()).select_from(EuNim)) or 0}
+
+
+def _herstel_versies(db: Session) -> None:
+    """De versie van een niet-geconsolideerde tekst is de datum van de handeling. Verandert die datum in de catalogus, dan
+    gaat de versie mee; de tekst zelf wordt daarvoor niet opnieuw opgehaald."""
+    rijen = db.execute(select(Wettekst.id, EuHandeling.datum).join(EuHandeling, EuHandeling.celex == Wettekst.wet_id)
+                       .where(Wettekst.stelsel_code == "EU", Wettekst.versie.like("____-__-__"), EuHandeling.datum.is_not(None),
+                              Wettekst.versie != cast(EuHandeling.datum, String))).all()
+    for wid, datum in rijen:
+        w = db.get(Wettekst, wid)
+        if not db.scalar(select(Wettekst.id).where(Wettekst.stelsel_code == "EU", Wettekst.wet_id == w.wet_id, Wettekst.versie == datum.isoformat())):
+            w.versie = datum.isoformat()
 
 
 def werk_talen_bij(db: Session, talen: list[str] | None = None) -> dict[str, int]:

@@ -85,3 +85,62 @@ def test_koppeling_toevoegen_en_verifieren(client):
     with database.session() as s:
         assert s.get(Omzetting, oid).geverifieerd is False
     assert client.post("/eu/32019L0771/omzetting", data={"stelsel_code": "DE", "verwijzing": "", "wet_titel": ""}).status_code == 400
+
+
+def _cellar_handeling(celex, datum):
+    from synoptikon.importers.cellar import Handeling
+    return Handeling(celex=celex, soort="verordening", variant="basis", nummer=None, titel=celex, datum=datum, in_werking=None, toepassing=None,
+                     geldig_tot=None, omzettingstermijn=None, eer=False, eli=None)
+
+
+def test_datums_worden_als_tekst_geaggregeerd():
+    """MIN/MAX over xsd:date geeft in Cellar willekeurige datums (december 2026)."""
+    from synoptikon.importers import cellar
+    for naam in ("datum", "in", "tot", "omz"):
+        assert "STR(?v)" in cellar._EIGENSCHAPPEN[naam][1]
+    assert cellar._EIGENSCHAPPEN["tot"][1].startswith("MAX")  # 2011/83: 2021-12-31 én 9999-12-31, dus onbepaald
+
+
+def test_catalogus_met_foute_datums_wordt_geweigerd():
+    import pytest
+
+    from synoptikon.importers import cellar
+    goed = [_cellar_handeling(f"32016R{i:04}", date(2016, 4, 27)) for i in range(200)]
+    cellar.controleer_datums(goed + [_cellar_handeling("32015R0001", date(2018, 1, 1))])  # een enkele uitzondering mag
+    with pytest.raises(cellar.OnbetrouwbareDatums, match="32016R0679"):
+        cellar.controleer_datums(goed[:5] + [_cellar_handeling("32016R0679", date(2023, 10, 4))])
+
+
+def test_versie_volgt_de_herstelde_datum():
+    from synoptikon.models import Wettekst
+    from synoptikon.services.eu import _herstel_versies
+    with database.session() as s:
+        for celex in ("32018R9991", "32018R9992"):
+            s.add(EuHandeling(celex=celex, soort="verordening", variant="basis", titel="x", datum=date(2018, 11, 28)))
+        s.add(Wettekst(stelsel_code="EU", wet_id="32018R9991", titel="x", versie="2026-10-07"))
+        s.add(Wettekst(stelsel_code="EU", wet_id="32018R9992", titel="x", versie="2024-01-01 (konsolidiert)"))
+        s.flush()
+        _herstel_versies(s)
+        s.flush()
+        versies = {w.wet_id: w.versie for w in s.query(Wettekst).filter(Wettekst.wet_id.like("32018R999%"))}
+        assert versies == {"32018R9991": "2018-11-28", "32018R9992": "2024-01-01 (konsolidiert)"}
+        s.rollback()
+
+
+def test_oude_catalogus_wacht_niet_op_deel_1(monkeypatch):
+    from datetime import datetime
+
+    from synoptikon.importers import bijwerken, cellar
+    from synoptikon.services import eu
+    gedraaid = []
+    monkeypatch.setattr(eu, "werk_catalogus_bij", lambda s, nims: gedraaid.append(1) or dict(handelingen=1, nieuw=0, vervallen=0, rubrieken=0, nims=0))
+
+    def ronde():
+        bijwerken.Ronde(database.session_factory(), bronnen=["eu-catalogus"], deel=(4, 7), melder=lambda t: None).draai()
+
+    monkeypatch.setattr(cellar, "DATUMS_SINDS", datetime(2000, 1, 1))
+    ronde()
+    assert not gedraaid
+    monkeypatch.setattr(cellar, "DATUMS_SINDS", datetime(2100, 1, 1))
+    ronde()
+    assert gedraaid
