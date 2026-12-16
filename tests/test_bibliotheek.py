@@ -1,4 +1,5 @@
 """Het bibliotheekoverzicht op de hoofdpagina: de cijfers, de boekenkast en de wereldkaart."""
+import re
 import pytest
 from sqlalchemy import select
 
@@ -189,3 +190,15 @@ def test_de_hoofdpagina_laadt_de_atlas_en_de_kast(client, kast):
     assert 'id="atlas-data"' in h and 'id="kast-data"' in h
     assert 'data-hairline-host="kast"' in h and "/static/js/hairline/kast.js" in h
     assert "/static/js/bol.js" in h
+
+
+def test_de_voorkant_toont_drie_getallen_zonder_woord_achter_de_bol(client, kast):
+    h = client.get("/").text
+    getallen = re.search(r'<dl class="voorkant-getallen">(.*?)</dl>', h, re.S).group(1)
+    assert getallen.count("<dt>") == 3 and "stelsels" in getallen
+    assert "voorkant-woord" not in h
+
+
+def test_de_wachtlijst_toont_de_naam(anoniem):
+    h = anoniem.get("/wachtlijst").text
+    assert re.search(r'<h1 class="merk">.*Synoptikon</h1>', h)

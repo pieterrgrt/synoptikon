@@ -4,7 +4,7 @@
       <ul class="atlas-legenda">
         {% for sch in bib.schappen %}
         <li><button type="button" class="fam-{{ sch.sleutel }}" data-familie="{{ sch.sleutel }}" aria-pressed="false">
-          <span class="atlas-staal"></span><span>{{ sch.naam }}</span>
+          <span>{{ sch.naam }}</span>
           <span class="atlas-getal">{{ '{:,}'.format(sch.artikelen).replace(',', '.') }}</span></button></li>
         {% endfor %}
         <li class="atlas-leeg-uitleg"><span class="atlas-staal is-leeg"></span>{{ _('stippellijn: stelsel zonder opgeslagen tekst') }}</li>

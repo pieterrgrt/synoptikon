@@ -42,7 +42,8 @@
 .ring-paneel-tekst { font-family: var(--serif); line-height: 1.55; max-height: 18rem; overflow: auto; }
 .ring-paneel-voet { font-size: .85rem; margin: 0; }
 
-.wl-verborgen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wl-kop { padding: .6rem 1.2rem; border-bottom: 1px solid var(--inkt); }
+.wl-kop h1 { margin: 0; font-weight: 400; }
 .wl .bibliotheek { position: relative; z-index: 1; }
 .wl .wl-main { padding-top: 1.5rem; }
 .wl-atlas { display: block; }
