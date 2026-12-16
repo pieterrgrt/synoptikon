@@ -11,7 +11,8 @@ Loopt de bronnen af en vergelijkt per wet de bron met wat er in de database staa
   wet wordt alleen opgehaald als die datum verschilt van de opgeslagen versie.
 * `fr`: eerst de dagelijkse aanvullingen van de LEGI-dump (`legi_dump`), dan de register-codes en, als de dump met
   `--alle` is opgehaald, alle andere codes.
-* `eu-catalogus`: de catalogus uit Cellar (`eu.werk_catalogus_bij`), één keer per week (deel 1).
+* `eu-catalogus`: de catalogus uit Cellar (`eu.werk_catalogus_bij`), één keer per week (deel 1),
+  of meteen als de opgeslagen catalogus van vóór `cellar.DATUMS_SINDS` is.
 * `eu`: nieuwe handelingen en nieuwe consolidaties; ongewijzigde handelingen kosten geen verzoek.
 
 Opgeslagen wordt alleen wat echt veranderd is: niet de versie alleen, maar de hash over de artikelen
@@ -394,8 +395,8 @@ def _fr(r: Ronde) -> Iterator[Taak]:
 
 
 def _eu_catalogus(r: Ronde) -> Iterator[Taak]:
-    """Eén taak; de catalogus is geen wettekst, dus hier rechtstreeks en alleen op deel 1."""
-    if not r.wil("EU") or (r.deel and r.deel[0] != 1):
+    """Eén taak; de catalogus is geen wettekst, dus hier rechtstreeks en alleen op deel 1 (of als hij te oud is)."""
+    if not r.wil("EU") or (r.deel and r.deel[0] != 1 and not _catalogus_verouderd(r)):
         return iter(())
     t = Telling("eu-catalogus", "EU")
     if r.droog:
@@ -422,6 +423,16 @@ def _eu_catalogus(r: Ronde) -> Iterator[Taak]:
     r.tellingen.append(t)
     r.meld(f"eu-catalogus: {t.tekst()}" + (f" · {t.meldingen[0]}" if t.meldingen else ""))
     return iter(())
+
+
+def _catalogus_verouderd(r: Ronde) -> bool:
+    """Is de catalogus voor het laatst opgehaald met query's die foute datums gaven? Dan niet wachten op deel 1."""
+    from ..models import EuHandeling
+    from . import cellar
+
+    with r.fabriek() as s:
+        laatst = s.scalar(select(func.max(EuHandeling.bijgewerkt)))
+    return laatst is not None and laatst < cellar.DATUMS_SINDS
 
 
 def _eu(r: Ronde) -> Iterator[Taak]:

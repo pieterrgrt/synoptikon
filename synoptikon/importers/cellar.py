@@ -29,7 +29,7 @@ import io
 import re
 import time
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
 from .http import client
 
@@ -58,6 +58,8 @@ TYPEN: dict[str, tuple[str, str]] = {
 LANDEN: dict[str, str] = {"NLD": "NL", "BEL": "BE", "FRA": "FR", "ITA": "IT", "ESP": "ES", "DEU": "DE", "GBR": "EN"}
 
 PAGINA = 5000
+# Een catalogus van vóór dit moment is opgehaald met query's die foute datums gaven; `bijwerken` haalt hem meteen opnieuw op.
+DATUMS_SINDS = datetime(2026, 12, 16, 12)
 
 
 @dataclass
@@ -139,14 +141,31 @@ def _nummer(celex: str, titel: str) -> str | None:
 
 # Per eigenschap een aparte, lichte query: alles in één query met zeven OPTIONALs
 # laat de endpoint vastlopen (500). (eigenschap, aggregaat)
+# Datums altijd als tekst aggregeren: MIN en MAX over xsd:date geven sinds december 2026 willekeurige waarden terug
+# (de AVG kreeg datum 2023-10-04). Als JJJJ-MM-DD sorteert tekst hetzelfde.
+# "tot" is de laatste datum: handelingen hier zijn allemaal nog geldend, dus een eerdere einddatum is verlengd of
+# geldt maar voor een deel (9999-12-31 = onbepaald).
 _EIGENSCHAPPEN = {
-    "datum": ("cdm:work_date_document", "MIN"),
-    "in": ("cdm:resource_legal_date_entry-into-force", "MIN"),
-    "tot": ("cdm:resource_legal_date_end-of-validity", "MIN"),
-    "omz": ("cdm:directive_date_transposition", "MIN"),
-    "eer": ("cdm:resource_legal_eea", "MAX"),
-    "eli": ("cdm:resource_legal_eli", "SAMPLE"),
+    "datum": ("cdm:work_date_document", "MIN(STR(?v))"),
+    "in": ("cdm:resource_legal_date_entry-into-force", "MIN(STR(?v))"),
+    "tot": ("cdm:resource_legal_date_end-of-validity", "MAX(STR(?v))"),
+    "omz": ("cdm:directive_date_transposition", "MIN(STR(?v))"),
+    "eer": ("cdm:resource_legal_eea", "MAX(STR(?v))"),
+    "eli": ("cdm:resource_legal_eli", "SAMPLE(?v)"),
 }
+# Zoveel handelingen mogen een datum hebben die niet bij het jaar in hun CELEX-nummer past (in november 2026: 4 van 17.669).
+MAX_AFWIJKEND = 0.01
+
+
+class OnbetrouwbareDatums(Exception):
+    """De datums uit Cellar passen niet bij de CELEX-nummers; de catalogus blijft dan zoals hij was."""
+
+
+def controleer_datums(lijst: list[Handeling]) -> None:
+    met = [h for h in lijst if h.datum and h.celex[1:5].isdigit()]
+    fout = [h for h in met if abs(h.datum.year - int(h.celex[1:5])) > 1]
+    if len(fout) > MAX_AFWIJKEND * len(met):
+        raise OnbetrouwbareDatums(f"{len(fout)} van {len(met)} datums passen niet bij het CELEX-jaar, zoals {fout[0].celex}: {fout[0].datum}")
 
 
 def _basis(rt: str) -> str:
@@ -166,7 +185,7 @@ SELECT ?c (SAMPLE(?t) AS ?titel) WHERE {{
         for naam, (eig, agg) in _EIGENSCHAPPEN.items():
             if naam == "omz" and soort == "verordening":
                 continue
-            for r in _pagina_s(c, f"SELECT ?c ({agg}(?v) AS ?x) WHERE {{ {_basis(rt)} ?w {eig} ?v }} GROUP BY ?c ORDER BY ?c"):
+            for r in _pagina_s(c, f"SELECT ?c ({agg} AS ?x) WHERE {{ {_basis(rt)} ?w {eig} ?v }} GROUP BY ?c ORDER BY ?c"):
                 waarden.setdefault(r["c"], {})[naam] = r["x"]
         for r in titels:
             celex = r["c"]
@@ -182,6 +201,7 @@ SELECT ?c (SAMPLE(?t) AS ?titel) WHERE {{
                 geldig_tot=_datum(w.get("tot")), omzettingstermijn=_datum(w.get("omz")),
                 eer=(w.get("eer") or "").lower() in ("1", "true"), eli=w.get("eli") or None,
             )
+    controleer_datums(list(uit.values()))
     return list(uit.values())
 
 
