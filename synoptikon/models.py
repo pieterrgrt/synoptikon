@@ -524,6 +524,18 @@ class Dekking(Base):
         return (1000 * self.aanwezig // self.totaal) / 10 if self.totaal else None
 
 
+class ZonderTekst(Base):
+    """Een regeling in het officiële register waarvan de bron alleen de titel geeft (DE: 'nur mit der Überschrift
+    aufgenommen'). `bijwerken` vult dit; de dekkingsmeting telt ze niet mee, want er valt niets op te halen."""
+
+    __tablename__ = "zonder_tekst"
+
+    stelsel_code: Mapped[str] = mapped_column(String(8), ForeignKey("stelsel.code", ondelete="CASCADE"), primary_key=True)
+    wet_id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    titel: Mapped[str | None] = mapped_column(String(300))
+    gezien: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
 class Bijwerking(Base):
     """Logboek van `synoptikon bijwerken`: één regel per bron (en stelsel) per ronde."""
 
