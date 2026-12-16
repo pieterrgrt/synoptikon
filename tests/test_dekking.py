@@ -29,7 +29,7 @@ def test_meten_tegen_een_register(monkeypatch, client):
         assert (r.totaal, r.aanwezig, r.procent) == (4, 3, 75.0)
         assert json.loads(r.ontbrekend) == ["BWBR9999999"]
     html = client.get("/dekking").text
-    assert "75.0 %" in html and "BWBR9999999" in html
+    assert "75.0<small>&nbsp;%</small>" in html and "BWBR9999999" in html  # getal en teken blijven bij elkaar (#68)
     assert "75.0" in client.get("/stelsels").text
 
 
@@ -48,3 +48,24 @@ def test_zonder_register_eigen_selectie():
     with session() as s:
         r = dekking.meet(s, "IT")
         assert r.methode == "selectie"
+
+
+def test_honderd_procent_alleen_als_er_niets_ontbreekt():
+    def p(aanwezig, totaal):
+        return Dekking(stelsel_code="XX", methode="register", aanwezig=aanwezig, totaal=totaal).procent
+    assert p(2149, 2150) == 99.9
+    assert p(76, 76) == 100.0
+    assert p(0, 0) is None
+
+
+def test_raster_volledig_en_zonder_bron(client):
+    with session() as s:
+        s.merge(Dekking(stelsel_code="FR", methode="register", totaal=76, aanwezig=76))
+        s.merge(Dekking(stelsel_code="NL", methode="register", totaal=2150, aanwezig=2149))
+        s.merge(Dekking(stelsel_code="PL", methode="selectie", totaal=0, aanwezig=0))
+        s.commit()
+    html = client.get("/dekking").text
+    assert 'class="dekking-cel dekking-vol" href="#dekking-FR"' in html
+    assert 'class="dekking-cel" href="#dekking-NL"' in html
+    assert 'class="dekking-cel dekking-geen" href="#dekking-PL"' in html
+    assert "0 / 0" not in html
