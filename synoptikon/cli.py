@@ -337,6 +337,8 @@ def cmd_notities(args) -> int:
         u = notities.verwerk(s, profiel_id=args.profiel, maximum=args.max, droog=args.droog)
     print(f"{'Te verwerken' if args.droog else 'Verwerkt'}: {u.notities} notities, {u.voorstellen} voorstellen, "
           f"{u.ongewijzigd} ongewijzigd, {u.over} voor een volgende ronde, {u.fouten} fouten")
+    if u.gestopt:
+        print(f"Gestopt: {u.gestopt}; de rest komt in de volgende ronde")
     return 1 if u.fouten else 0
 
 

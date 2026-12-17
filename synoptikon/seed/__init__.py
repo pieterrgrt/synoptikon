@@ -30,7 +30,7 @@ from ..models import (
 )
 from . import data_eigendom, data_precontractueel
 from .correspondenties import CORRESPONDENTIES
-from .stelsels import CONCORDANTIES, STELSELS, SYSTEMATIEK, VERVALLEN
+from .stelsels import CONCORDANTIES, SOORT, STELSELS, SYSTEMATIEK, VERVALLEN
 from .systematiek_fr import HERNOEMD
 
 
@@ -40,7 +40,7 @@ def _stelsels(db: Session) -> None:
     for i, (code, naam, taal, toelichting, actief, familie) in enumerate(STELSELS):
         s = db.get(Stelsel, code)
         if s is None:
-            db.add(Stelsel(code=code, naam=naam, taal=taal, volgorde=(i + 1) * 10, actief=actief, toelichting=toelichting, familie=familie))
+            db.add(Stelsel(code=code, naam=naam, taal=taal, volgorde=(i + 1) * 10, actief=actief, toelichting=toelichting, familie=familie, soort=SOORT.get(code)))
         elif s.familie is None:
             s.familie, s.volgorde, s.naam, s.toelichting, s.actief = familie, (i + 1) * 10, naam, toelichting, actief
     db.flush()

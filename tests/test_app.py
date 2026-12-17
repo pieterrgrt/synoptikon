@@ -157,3 +157,22 @@ def test_synopse_lege_kolommen_standaard_uit(client):
         assert kolommen[: len(gevuld)] == [(c, "") for c in gevuld]  # gevuld eerst
         assert "zonder inhoud" in html
     assert 'class="blok onderzoek"' not in html  # geen lege balk zonder Claude en zonder onderzoek
+
+
+def test_synopse_begrippen_json(client):
+    import re
+
+    html = client.get("/vragen/eigendomsoverdracht-roerende-zaken").text
+    m = re.search(r'<script type="application/json" id="synopse-begrippen">(.*?)</script>', html, re.S)
+    assert m
+    begrippen = json.loads(m.group(1))
+    nl = [g for g in begrippen if g["stelsel"] == "NL"]
+    assert nl and any(g["tegen"] for g in nl)
+    assert all(set(t) >= {"stelsel", "term", "label"} for g in begrippen for t in g["tegen"])
+
+    r = client.post("/vragen/nieuw", data={"titel": "Testvraag zonder begrippen", "rechtsgebied": "Goederenrecht"}, follow_redirects=False)
+    slug = r.headers["location"].rsplit("/", 1)[-1]
+    html = client.get(f"/vragen/{slug}").text
+    m = re.search(r'<script type="application/json" id="synopse-begrippen">(.*?)</script>', html, re.S)
+    assert m and json.loads(m.group(1)) == []
+    client.post(f"/vragen/{slug}/verwijderen")

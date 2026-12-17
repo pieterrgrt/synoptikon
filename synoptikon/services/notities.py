@@ -16,6 +16,7 @@ Wie geen vault op de server heeft (elk ander profiel dan 1), levert notities aan
 """
 from __future__ import annotations
 
+import gc
 import hashlib
 import logging
 import re
@@ -27,6 +28,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..config import settings
+from ..importers import ruimte
 from ..models import Kaart, Leerlijst, NotitieBestand, now
 from . import claude, leren
 from .artikelen import HOOFDWET, herken
@@ -295,6 +297,7 @@ class Uitkomst:
     ongewijzigd: int = 0
     over: int = 0  # wachten op een volgende ronde (--max)
     fouten: int = 0
+    gestopt: str | None = None  # gestopt omdat het geheugen van de container te vol is
 
 
 def verwerk(db: Session, profiel_id: int = 1, maximum: int = 10, droog: bool = False) -> Uitkomst:
@@ -309,9 +312,18 @@ def verwerk(db: Session, profiel_id: int = 1, maximum: int = 10, droog: bool = F
         if n is not None and n.hash == b.hash and not n.fout:
             uit.ongewijzigd += 1
             continue
-        if uit.notities >= maximum:
+        if uit.notities >= maximum or uit.gestopt:
             uit.over += 1
             continue
+        if not droog:
+            reden = ruimte.geheugen_te_vol()
+            if reden:
+                gc.collect()
+                reden = ruimte.geheugen_te_vol()
+            if reden:
+                uit.gestopt = reden
+                uit.over += 1
+                continue
         uit.notities += 1
         if droog:
             print(f"  {b.vak:<12} {b.pad}")
