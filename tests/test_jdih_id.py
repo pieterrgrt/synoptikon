@@ -4,6 +4,7 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
+from synoptikon import cli
 from synoptikon.importers import ImportOvergeslagen, bronnen_wereld, jdih_id, register, setneg_register
 from synoptikon.importers.bijwerken import _wet_id
 from synoptikon.services import gegevensbronnen
@@ -148,3 +149,15 @@ def test_bronnen_vermelden_salinan_en_importerstatus():
     assert bronnen_wereld.status(inventaris) == "importer"
     assert "niet geconsolideerd" in inventaris.bron
     assert "UUD 1945" in inventaris.reden and "UU 37/2004" in inventaris.reden
+
+
+def test_cli_accepteert_id_voor_losse_import(monkeypatch):
+    gezien = {}
+
+    def importeer(args):
+        gezien.update(stelsel=args.stelsel, wet_id=args.id, wet=args.wet)
+        return 0
+
+    monkeypatch.setattr(cli, "cmd_import", importeer)
+    assert cli.main(["import", "id", "uu/1999/8", "--wet", "UU 8/1999"]) == 0
+    assert gezien == {"stelsel": "id", "wet_id": "uu/1999/8", "wet": "UU 8/1999"}
