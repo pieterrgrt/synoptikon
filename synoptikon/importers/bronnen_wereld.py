@@ -108,6 +108,8 @@ _BEKEND: dict[str, dict] = {
     **{c: {"status": "gepland", "reden": f"{_GOLF_1} (#76)"} for c in ("CN", "ID")},
     "RU": {"status": "geen_bron", "bron": "pravo.gov.ru",
            "reden": "pravo.gov.ru weigert verbindingen van buiten Rusland"},
+    "RVE": {"status": "geen_bron", "bron": "coe.int Treaty Office (CETS)",
+            "reden": "coe.int en rm.coe.int weigeren geautomatiseerde verzoeken (Cloudflare, 403; 17-12-2026); verdragen voor NL via de BWBV-reeks (#78)"},
 }
 
 
