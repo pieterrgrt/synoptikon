@@ -215,6 +215,7 @@ def importeer(db: Session, belang: int = 1, limiet: int | None = None, opnieuw: 
     if belang not in (1, 2, 3, 4):
         raise ValueError("belang moet 1, 2, 3 of 4 zijn")
     gerechten.zorg(db)
+    db.commit()
     res = Resultaat()
     eigen = c is None
     c = c or http.client()
@@ -239,8 +240,8 @@ def importeer(db: Session, belang: int = 1, limiet: int | None = None, opnieuw: 
                 res.fouten += 1
                 melding(f"  {g.itemid}: {e}")
                 continue
+            db.commit()  # per arrest: de rollback hierboven mag eerder bewaarde arresten niet meenemen
             if res.nieuw % 50 == 0:
-                db.commit()
                 melding(f"  {res.bekeken} bekeken, {res.nieuw} nieuw")
         db.commit()
     finally:
