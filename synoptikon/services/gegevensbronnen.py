@@ -86,6 +86,10 @@ BRONNEN: list[Gegevensbron] = [
                  "https://austlii.edu.au/copyright.html"),
     Gegevensbron("www.bailii.org", "EN", "BAILII", "rechtspraak", "bulk downloaden verboden", "nee", True,
                  "https://www.bailii.org/bailii/copyright.html"),
+    # Internationaal recht (zie ook seed/stelsels_internationaal.py); voorwaarden nog na te lezen
+    Gegevensbron("www.icj-cij.org", "UN", "Internationaal Gerechtshof (icj-cij.org)", "rechtspraak",
+                 "© ICJ; voorwaarden nog na te lezen", "onbekend",
+                 toelichting="Officiële site van het Hof. Alleen voor eigen studie tot de voorwaarden zijn nagelezen."),
 ]
 
 _PER_DOMEIN = {b.domein: b for b in BRONNEN}

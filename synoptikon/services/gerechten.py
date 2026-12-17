@@ -37,6 +37,7 @@ GERECHTEN: list[tuple[str, str, str, str, int, str | None]] = [
     ("US-SCOTUS", "US", "U.S.", "Supreme Court of the United States", 1, None),
     ("US-CA", "US", "F.", "United States Courts of Appeals", 2, "US-SCOTUS"),
     ("US-DC", "US", "F. Supp.", "United States District Courts", 3, "US-CA"),
+    ("UN-IGH", "UN", "IGH", "Internationaal Gerechtshof", 1, None),
 ]
 
 
