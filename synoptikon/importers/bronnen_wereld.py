@@ -134,7 +134,7 @@ def _alle() -> list[Stelselbron]:
         Stelselbron("HCCH", "Haagse Conferentie voor Internationaal Privaatrecht", "internationaal", status="gepland", reden="importer volgt (#78–#82)"),
         Stelselbron("UNIDROIT", "UNIDROIT", "internationaal", status="gepland", reden="importer volgt (#78–#82)"),
         Stelselbron("UNCITRAL", "UNCITRAL", "internationaal", status="gepland", reden="importer volgt (#78–#82)"),
-        Stelselbron("WTO", "Wereldhandelsorganisatie", "internationaal", status="gepland", reden="importer volgt (#78–#82)"),
+        Stelselbron("WTO", "Wereldhandelsorganisatie", "internationaal", status="importer", bron="wto.org legal texts"),
     ]
     uit = []
     for s in staten + delen:

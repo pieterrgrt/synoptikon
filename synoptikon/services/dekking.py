@@ -93,7 +93,15 @@ def _fr(db: Session) -> Meting | None:
     return Meting("register", "Légifrance (LEGI): codes en vigueur", {code for code, _ in legi.codes(settings.legi_dir)})
 
 
-REGISTERS: dict[str, Callable[[Session], Meting | None]] = {"DE": _de, "NL": _nl, "EU": _eu, "FR": _fr}
+def _wto(db: Session) -> Meting:
+    from ..importers import register
+    from ..importers.bijwerken import _wet_id
+
+    return Meting("register", "WTO: Marrakesh-akkoord en bijlagen (wto.org legal texts; zonder TRIPS en plurilaterale akkoorden behalve de GPA)",
+                  {_wet_id(w) for w in register.WETTEN if w.stelsel == "WTO"})
+
+
+REGISTERS: dict[str, Callable[[Session], Meting | None]] = {"DE": _de, "NL": _nl, "EU": _eu, "FR": _fr, "WTO": _wto}
 
 
 def _selectie(stelsel: str) -> Meting:
