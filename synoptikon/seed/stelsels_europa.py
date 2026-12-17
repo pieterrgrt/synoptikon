@@ -283,7 +283,7 @@ STELSELS = [
     ("PT", "Portugal", "pt", "Código Civil (1966, Antunes Varela): pandektensysteem naar Duits voorbeeld binnen de Romaanse traditie, opvolger van het Código de Seabra (1867); tekst via de PGDL (geconsolideerd, geen officiële bron)", True, "romaans"),
     ("CZ", "Tsjechië", "cs", "Občanský zákoník (zákon č. 89/2012 Sb.): hercodificatie naar het voorbeeld van het ABGB en de Duitstalige traditie, na het socialistische wetboek van 1964; nog geen wettekst (e-Sbírka nog niet aangesloten)", True, "germaans"),
     ("HU", "Hongarije", "hu", "Polgári Törvénykönyv (2013. évi V. törvény): monistisch wetboek met het handelsrecht erin, naar Duits en Nederlands voorbeeld, nummering per boek (6:519); nog geen wettekst", True, "germaans"),
-    ("RO", "Roemenië", "ro", "Noul Cod civil (Legea nr. 287/2009, 2011): monistisch wetboek naar het voorbeeld van de Code civil du Québec, opvolger van de Franse codificatie van 1864; nog geen wettekst", True, "romaans"),
+    ("RO", "Roemenië", "ro", "Noul Cod civil (Legea nr. 287/2009, 2011): monistisch wetboek naar het voorbeeld van de Code civil du Québec, opvolger van de Franse codificatie van 1864; geconsolideerde tekst van het Portal Legislativ", True, "romaans"),
     ("AT", "Oostenrijk", "de", "Allgemeines bürgerliches Gesetzbuch (1811): natuurrechtelijke codificatie, gemoderniseerd door de Teilnovellen (1914–1916) en latere hervormingen", True, "germaans"),
 ]
 

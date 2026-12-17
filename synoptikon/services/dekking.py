@@ -6,13 +6,17 @@ Per stelsel één methode:
 * `register` — er is een officiële lijst om tegen te meten:
   - DE: de inhoudsopgave van gesetze-im-internet.de (alle bundeswetten en -verordeningen);
   - NL: de BWB-lijst van geldende wetten, rijkswetten, AMvB's en rijks-AMvB's (`bwb.SOORTEN`);
+  - CH: de geldende Bundesgesetze in de Fedlex SR, plus de Bundesverfassung;
   - PL: de geldende ustawy in de Dziennik Ustaw uit de ELI-API van de Sejm (zonder wijzigings- en ratificatiewetten);
   - AU: de geldende principal Acts van de Commonwealth in het Federal Register of Legislation;
+  - CZ: de geldende zákony en de Ústava uit de open data van e-Sbírka (zonder wijzigingswetten);
   - EU: de catalogus van geldende handelingen uit Cellar (tabel `eu_handeling`, bijgehouden door `bijwerken`);
   - US: de titels van de US Code (laatste release point van uscode.house.gov);
   - FR: de codes uit de LEGI-dump, als die er is;
+  - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken);
+  - ES: de geldende staatswetten met rang van wet (Constitución, LO, Ley, RDL, RD-ley) en de codes uit de BOE legislación consolidada;
   - NO: alle geldende wetten in de Lovdata-dataset "Gjeldende lover";
-  - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
+  - HK: de geldende principal Ordinances uit de open data van Hong Kong e-Legislation (DoJ), zonder de ingetrokken.
 * `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke.
 * `selectie` — er is (nog) geen importer die het hele register kan lezen; de noemer is dan alleen onze eigen keuze
   uit `register.WETTEN`. Dat percentage zegt niets over het stelsel zelf en wordt ook zo getoond.
@@ -83,6 +87,19 @@ def _nl(db: Session) -> Meting:
                   {r.id for r in bwb.geldende()})
 
 
+def _es(db: Session) -> Meting:
+    from ..importers import boe_register
+
+    return Meting("register", "BOE legislación consolidada: geldende staatswetten met rang van wet (Constitución, LO, Ley, RDL, RD-ley) en de codes",
+                  boe_register.geldende_wetten())
+
+
+def _ch(db: Session) -> Meting:
+    from ..importers import fedlex
+
+    return Meting("register", "Fedlex SR: geldende Bundesgesetze en de Bundesverfassung", fedlex.geldende_bundesgesetze())
+
+
 def _pl(db: Session) -> Meting:
     from ..importers import sejm_register
 
@@ -102,6 +119,13 @@ def _au(db: Session) -> Meting:
 
     return Meting("register", "Federal Register of Legislation: geldende principal Acts (Commonwealth)",
                   legau_register.geldende_acts())
+
+
+def _cz(db: Session) -> Meting:
+    from ..importers import esbirka_register
+
+    return Meting("register", "e-Sbírka (open data): geldende zákony en de Ústava, zonder wijzigingswetten",
+                  esbirka_register.geldende_zakony())
 
 
 def _fr(db: Session) -> Meting | None:
@@ -145,10 +169,27 @@ def _wto(db: Session) -> Meting:
                   {_wet_id(w) for w in register.WETTEN if w.stelsel == "WTO"})
 
 
+def _unidroit(db: Session) -> Meting:
+    from ..importers import register
+    from ..importers.bijwerken import _wet_id
+
+    return Meting("register",
+                  "UNIDROIT: verdragen en protocollen met tekst op unidroit.org (zonder Agency 1983 en Washington 1973: geen HTML-tekst)",
+                  {_wet_id(w) for w in register.WETTEN if w.stelsel == "UNIDROIT"})
+
+
+def _hk(db: Session) -> Meting:
+    from ..importers import hkel
+
+    return Meting("register", "Hong Kong e-Legislation (open data): geldende Ordinances (principal chapters)",
+                  hkel.geldende_ordinances())
+
+
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
-    "DE": _de, "NL": _nl, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "NO": _no,
-    "PL": _pl,
+    "DE": _de, "NL": _nl, "ES": _es, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch, "CZ": _cz,
+    "NO": _no, "PL": _pl,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
+    "UNIDROIT": _unidroit, "HK": _hk,
 }
 
 

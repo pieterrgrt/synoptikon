@@ -109,6 +109,16 @@ def test_eu_alleen_scan_telt_niet_mee():
         s.rollback()
 
 
+def test_hk_dekking_tegen_register(monkeypatch):
+    from synoptikon.importers import hkel
+
+    monkeypatch.setattr(hkel, "geldende_ordinances", lambda zips=None: {"cap26", "cap71"})
+    with session() as s:
+        r = dekking.meet(s, "HK")
+        assert r.methode == "register" and r.totaal == 2
+        s.rollback()
+
+
 def test_inventaris_alle_staten_en_unieke_codes():
     from collections import Counter
 
@@ -140,6 +150,18 @@ def test_rve_geen_bron():
     with session() as s:
         r = dekking.meet(s, "RVE")
         assert r.methode == "geen_bron" and "Cloudflare" in r.reden
+
+
+def test_kz_cn_ae_geen_bron():
+    from synoptikon.importers import bronnen_wereld as bw
+
+    per_code = bw.per_code()
+    for c, woord in (("KZ", "robots.txt"), ("CN", "robots.txt"), ("AE", "Cloudflare")):
+        assert per_code[c].status == "geen_bron"
+        with session() as s:
+            r = dekking.meet(s, c)
+            assert r.methode == "geen_bron" and woord in r.reden
+    assert per_code["ID"].status == "gepland"
 
 
 def test_wereldoverzicht_per_werelddeel_en_familie(client):
