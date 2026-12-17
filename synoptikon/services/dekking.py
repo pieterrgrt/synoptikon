@@ -12,7 +12,8 @@ Per stelsel één methode:
   - US: de titels van de US Code (laatste release point van uscode.house.gov);
   - FR: de codes uit de LEGI-dump, als die er is;
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
-* `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke.
+* `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke:
+  - ID: de geldende Undang-Undang uit de JSON-API van JDIH Setneg (de lijst begint in 1983).
 * `selectie` — er is (nog) geen importer die het hele register kan lezen; de noemer is dan alleen onze eigen keuze
   uit `register.WETTEN`. Dat percentage zegt niets over het stelsel zelf en wordt ook zo getoond.
 * `geen_bron` — er is niets om tegen te meten (ook geen eigen selectie); de reden komt uit de inventaris
@@ -103,6 +104,13 @@ def _au(db: Session) -> Meting:
                   legau_register.geldende_acts())
 
 
+def _id(db: Session) -> Meting:
+    from ..importers import setneg_register
+
+    return Meting("beste_bron", "JDIH Setneg: geldende Undang-Undang sinds 1983, zonder wijzigings- en begrotingswetten",
+                  setneg_register.geldende_uu())
+
+
 def _fr(db: Session) -> Meting | None:
     from ..importers import legi, legi_dump
 
@@ -139,7 +147,7 @@ def _wto(db: Session) -> Meting:
 
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
-    "DE": _de, "NL": _nl, "PL": _pl, "AU": _au, "EU": _eu, "US": _us, "FR": _fr,
+    "DE": _de, "NL": _nl, "PL": _pl, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "ID": _id,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
 }
 
