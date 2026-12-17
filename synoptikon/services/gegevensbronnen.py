@@ -70,6 +70,7 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("www.legisquebec.gouv.qc.ca", "QC", "LégisQuébec", "wetgeving", "nog na te gaan", "onbekend"),
     Gegevensbron("rkrattsbaser.gov.se", "SE", "Rättsdatabaser (Regeringskansliet)", "wetgeving", "nog na te gaan", "onbekend"),
     Gegevensbron("data.riksdagen.se", "SE", "Riksdagens öppna data", "wetgeving", "nog na te gaan", "onbekend"),
+    Gegevensbron("uscode.house.gov", "US", "United States Code (Office of the Law Revision Counsel)", "wetgeving", "17 U.S.C. § 105 (werk van de federale overheid)", "open", True),
     Gegevensbron("www.mevzuat.gov.tr", "TR", "Mevzuat Bilgi Sistemi", "wetgeving", "nog na te gaan", "onbekend"),
     Gegevensbron("law.moj.gov.tw", "TW", "Laws & Regulations Database (MOJ)", "wetgeving", "nog na te gaan", "onbekend"),
     # Gepland (plan verrijken, 11-12-2026); nog geen importer
