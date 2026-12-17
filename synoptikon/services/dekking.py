@@ -6,6 +6,7 @@ Per stelsel één methode:
 * `register` — er is een officiële lijst om tegen te meten:
   - DE: de inhoudsopgave van gesetze-im-internet.de (alle bundeswetten en -verordeningen);
   - NL: de BWB-lijst van geldende wetten, rijkswetten, AMvB's en rijks-AMvB's (`bwb.SOORTEN`);
+  - CH: de geldende Bundesgesetze in de Fedlex SR, plus de Bundesverfassung;
   - AU: de geldende principal Acts van de Commonwealth in het Federal Register of Legislation;
   - EU: de catalogus van geldende handelingen uit Cellar (tabel `eu_handeling`, bijgehouden door `bijwerken`);
   - US: de titels van de US Code (laatste release point van uscode.house.gov);
@@ -81,6 +82,12 @@ def _nl(db: Session) -> Meting:
                   {r.id for r in bwb.geldende()})
 
 
+def _ch(db: Session) -> Meting:
+    from ..importers import fedlex
+
+    return Meting("register", "Fedlex SR: geldende Bundesgesetze en de Bundesverfassung", fedlex.geldende_bundesgesetze())
+
+
 def _eu(db: Session) -> Meting:
     lijst = {c for (c,) in db.execute(select(EuHandeling.celex))}
     leeg = _zonder_tekst(db, "EU") & lijst
@@ -131,7 +138,7 @@ def _wto(db: Session) -> Meting:
 
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
-    "DE": _de, "NL": _nl, "AU": _au, "EU": _eu, "US": _us, "FR": _fr,
+    "DE": _de, "NL": _nl, "CH": _ch, "AU": _au, "EU": _eu, "US": _us, "FR": _fr,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
 }
 
