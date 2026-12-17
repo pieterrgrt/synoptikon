@@ -6,6 +6,7 @@ Per stelsel één methode:
 * `register` — er is een officiële lijst om tegen te meten:
   - DE: de inhoudsopgave van gesetze-im-internet.de (alle bundeswetten en -verordeningen);
   - NL: de BWB-lijst van geldende wetten, rijkswetten, AMvB's en rijks-AMvB's (`bwb.SOORTEN`);
+  - CH: de geldende Bundesgesetze in de Fedlex SR, plus de Bundesverfassung;
   - PL: de geldende ustawy in de Dziennik Ustaw uit de ELI-API van de Sejm (zonder wijzigings- en ratificatiewetten);
   - AU: de geldende principal Acts van de Commonwealth in het Federal Register of Legislation;
   - CZ: de geldende zákony en de Ústava uit de open data van e-Sbírka (zonder wijzigingswetten);
@@ -82,6 +83,12 @@ def _nl(db: Session) -> Meting:
 
     return Meting("register", "BWB: geldende wetten, rijkswetten, AMvB's en rijks-AMvB's",
                   {r.id for r in bwb.geldende()})
+
+
+def _ch(db: Session) -> Meting:
+    from ..importers import fedlex
+
+    return Meting("register", "Fedlex SR: geldende Bundesgesetze en de Bundesverfassung", fedlex.geldende_bundesgesetze())
 
 
 def _pl(db: Session) -> Meting:
@@ -163,8 +170,8 @@ def _unidroit(db: Session) -> Meting:
 
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
-    "DE": _de, "NL": _nl, "AU": _au, "CZ": _cz, "EU": _eu, "US": _us, "FR": _fr,
-    "NO": _no, "PL": _pl,
+    "DE": _de, "NL": _nl, "CH": _ch, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CZ": _cz, "NO": _no,
+    "PL": _pl,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
     "UNIDROIT": _unidroit,
 }
