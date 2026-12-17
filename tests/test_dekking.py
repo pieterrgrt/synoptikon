@@ -84,3 +84,15 @@ def test_regeling_met_alleen_een_titel_telt_niet_mee(monkeypatch):
         assert (r.totaal, r.aanwezig, json.loads(r.ontbrekend)) == (2, 1, ["c"])
         assert "1 met alleen een titel" in r.bron
         s.rollback()
+
+
+def test_eu_alleen_scan_telt_niet_mee():
+    from synoptikon.models import EuHandeling, ZonderTekst
+    from synoptikon.services import dekking
+    with session() as s:
+        s.add(EuHandeling(celex="31962R9999", soort="verordening", variant="basis", titel="scan"))
+        s.merge(ZonderTekst(stelsel_code="EU", wet_id="31962R9999", titel="scan"))
+        s.flush()
+        m = dekking._eu(s)
+        assert "31962R9999" not in m.officieel and "1 die er alleen als scan zijn" in m.bron
+        s.rollback()

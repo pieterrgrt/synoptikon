@@ -128,7 +128,8 @@ def _nummer(celex: str, titel: str) -> str | None:
     Een titel noemt vaak ook andere handelingen ("tot wijziging van Verordening (EG) nr. 300/2008");
     het eigen nummer is het eerste dat jaar én volgnummer uit het CELEX-nummer bevat.
     """
-    m = re.fullmatch(r"3(\d{4})[A-Z](\d{4})(?:\(\d+\))?", celex)
+    # Met haakjes is het volgnummer een datum (32000Y1114(01): PB van 14 november) of al van een andere handeling.
+    m = re.fullmatch(r"3(\d{4})[A-Z](\d{4})", celex)
     if not m:
         return None
     jaar, volg = m.group(1), int(m.group(2))

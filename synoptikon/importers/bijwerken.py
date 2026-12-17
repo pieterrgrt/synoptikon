@@ -446,6 +446,8 @@ def _eu(r: Ronde) -> Iterator[Taak]:
         handelingen = list(s.execute(select(EuHandeling.celex, EuHandeling.soort, EuHandeling.nummer, EuHandeling.datum, EuHandeling.titel)))
         titels = dict(s.execute(select(EuTitel.celex, EuTitel.titel).where(EuTitel.taal == "de")).all())
         al = {(w, t): v for w, t, v in s.execute(select(Wettekst.wet_id, Wettekst.taal, Wettekst.versie).where(Wettekst.stelsel_code == "EU"))}
+        zonder_tekst = set(s.scalars(select(ZonderTekst.wet_id).where(ZonderTekst.stelsel_code == "EU")))
+    dit_jaar = now().year
     eunamen.laad([(h.celex, h.soort, h.nummer) for h in handelingen])
     c = cellar.verbinding()
     try:
@@ -472,14 +474,22 @@ def _eu(r: Ronde) -> Iterator[Taak]:
             actueel = opgeslagen is not None and (str(opgeslagen).startswith(eurlex.versie_van(tekst)) or not tekst.startswith("0"))
             wet = eunamen.sleutel(h.celex, h.soort, h.nummer)
 
-            def handeling(h=h, tekst=tekst):
+            # Nieuwe handelingen niet een week laten wachten op hun eigen dag. Oudere die ontbreken wel: dat zijn vooral
+            # documenten die te groot zijn, en die hoeven niet elke nacht opnieuw.
+            recent = int(h.celex[1:5]) >= dit_jaar - 1
+
+            def handeling(h=h, tekst=tekst, recent=recent):
                 uit = bulk._download_met_terugval(h.celex, tekst, "de", c, h.datum.isoformat() if h.datum else None)
+                titel = titels.get(h.celex) or h.titel
                 if uit is not None:
-                    uit[0].titel = titels.get(h.celex) or h.titel or uit[0].titel
+                    uit[0].titel = titel or uit[0].titel
+                elif not recent:  # bij een nieuwe handeling kan de tekst nog komen; bij een oude is er alleen een scan
+                    return Geparseerd(wet_id=h.celex, titel=titel or h.celex, versie="", bron_url=None), None
                 return uit
 
             yield Taak(sleutel=f"EU:{h.celex}", stelsel="EU", wet_id=h.celex, ophalen=handeling, wet=lambda g, b, wet=wet: wet,
-                       kern=wet in kern_namen, taal="de", actueel=actueel)
+                       kern=wet in kern_namen, taal="de", actueel=actueel, titel_alleen=True,
+                       ontbreekt=opgeslagen is None and recent and h.celex not in zonder_tekst)
     finally:
         c.close()
 

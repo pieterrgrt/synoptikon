@@ -38,12 +38,17 @@ def _aanwezig(db: Session, stelsel: str) -> set[str]:
     return {w for (w,) in db.execute(select(Wettekst.wet_id).where(Wettekst.stelsel_code == stelsel)) if w}
 
 
+def _zonder_tekst(db: Session, stelsel: str) -> set[str]:
+    """Wat in het register staat maar waarvan de bron geen tekst geeft (tabel `zonder_tekst`)."""
+    return set(db.scalars(select(ZonderTekst.wet_id).where(ZonderTekst.stelsel_code == stelsel))) - _aanwezig(db, stelsel)
+
+
 def _de(db: Session) -> Meting:
     from ..importers import gii
 
     lijst = {kurz.lower() for _, kurz in gii.toc()}
     # Waarvan de bron alleen de titel geeft, valt niets op te halen; hoeveel dat er zijn, staat erbij.
-    leeg = lijst & set(db.scalars(select(ZonderTekst.wet_id).where(ZonderTekst.stelsel_code == "DE"))) - _aanwezig(db, "DE")
+    leeg = lijst & _zonder_tekst(db, "DE")
     bron = "gesetze-im-internet.de: alle Gesetze und Verordnungen des Bundes"
     return Meting("register", f"{bron} ({len(leeg)} met alleen een titel tellen niet mee)" if leeg else bron, lijst - leeg)
 
@@ -56,8 +61,10 @@ def _nl(db: Session) -> Meting:
 
 
 def _eu(db: Session) -> Meting:
-    return Meting("register", "Cellar: geldende handelingen (verordeningen, richtlijnen, besluiten)",
-                  {c for (c,) in db.execute(select(EuHandeling.celex))})
+    lijst = {c for (c,) in db.execute(select(EuHandeling.celex))}
+    leeg = _zonder_tekst(db, "EU") & lijst
+    bron = "Cellar: geldende handelingen (verordeningen, richtlijnen, kaderbesluiten)"
+    return Meting("register", f"{bron} ({len(leeg)} die er alleen als scan zijn, tellen niet mee)" if leeg else bron, lijst - leeg)
 
 
 def _fr(db: Session) -> Meting | None:

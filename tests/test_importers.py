@@ -408,3 +408,34 @@ def test_paragraaf_binnen_een_artikel_lezen_en_citeren():
     r = lees("DE", "Art. 229 § 4 EGBGB")
     assert (r.nummer, r.wet) == ("229 § 4", "EGBGB") and r.citeer == "Art. 229 § 4 EGBGB"
     assert lees("DE", "Art. 3 EGBGB").nummer == "3"
+
+
+def test_eurlex_zonder_beelden_over_stukgrenzen():
+    from synoptikon.importers.eurlex import _zonder_beelden
+    doc = b'<p>Artikel 1</p><img src="data:image/jpg;base64,' + b"QUJD" * 5000 + b'"/><p>Tekst</p>' * 3
+    for maat in (1, 3, 7, 8, 9, 64, 1000):
+        stukken = [doc[i:i + maat] for i in range(0, len(doc), maat)]
+        uit = b"".join(_zonder_beelden(stukken))
+        assert b"QUJD" not in uit and uit.count(b"<p>Tekst</p>") == 3 and b'base64,"/>' in uit
+
+
+def test_eurlex_haakjes_worden_gecodeerd():
+    import httpx
+
+    from synoptikon.importers import eurlex, http
+    gezien = []
+
+    def antwoord(req):
+        gezien.append(req.url.raw_path)
+        return httpx.Response(200, content=b"<html><body><p>x</p></body></html>")
+    c = http.client(transport=httpx.MockTransport(antwoord))
+    assert eurlex.download("31958R0001(01)", "de", c)
+    assert gezien[0].endswith(b"31958R0001%2801%29")
+
+
+def test_cellar_nummer_niet_bij_haakjes():
+    from synoptikon.importers.cellar import _nummer
+    from synoptikon.services.eunamen import sleutel
+    assert _nummer("32000Y1114(01)", "Overgangsverordening") is None
+    assert sleutel("31958R0001(01)", "verordening", "1958/1") == "31958R0001(01)"
+    assert sleutel("31958R0001", "verordening", "1958/1") == "Verordening 1958/1"
