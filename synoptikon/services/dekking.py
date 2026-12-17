@@ -7,10 +7,13 @@ Per stelsel één methode:
   - DE: de inhoudsopgave van gesetze-im-internet.de (alle bundeswetten en -verordeningen);
   - NL: de BWB-lijst van geldende wetten, rijkswetten, AMvB's en rijks-AMvB's (`bwb.SOORTEN`);
   - CH: de geldende Bundesgesetze in de Fedlex SR, plus de Bundesverfassung;
+  - PL: de geldende ustawy in de Dziennik Ustaw uit de ELI-API van de Sejm (zonder wijzigings- en ratificatiewetten);
   - AU: de geldende principal Acts van de Commonwealth in het Federal Register of Legislation;
+  - CZ: de geldende zákony en de Ústava uit de open data van e-Sbírka (zonder wijzigingswetten);
   - EU: de catalogus van geldende handelingen uit Cellar (tabel `eu_handeling`, bijgehouden door `bijwerken`);
   - US: de titels van de US Code (laatste release point van uscode.house.gov);
   - FR: de codes uit de LEGI-dump, als die er is;
+  - NO: alle geldende wetten in de Lovdata-dataset "Gjeldende lover";
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
 * `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke.
 * `selectie` — er is (nog) geen importer die het hele register kan lezen; de noemer is dan alleen onze eigen keuze
@@ -88,6 +91,13 @@ def _ch(db: Session) -> Meting:
     return Meting("register", "Fedlex SR: geldende Bundesgesetze en de Bundesverfassung", fedlex.geldende_bundesgesetze())
 
 
+def _pl(db: Session) -> Meting:
+    from ..importers import sejm_register
+
+    return Meting("register", "ELI-API van de Sejm: geldende ustawy in de Dziennik Ustaw (zonder wijzigings- en ratificatiewetten)",
+                  sejm_register.geldende_ustawy())
+
+
 def _eu(db: Session) -> Meting:
     lijst = {c for (c,) in db.execute(select(EuHandeling.celex))}
     leeg = _zonder_tekst(db, "EU") & lijst
@@ -102,6 +112,13 @@ def _au(db: Session) -> Meting:
                   legau_register.geldende_acts())
 
 
+def _cz(db: Session) -> Meting:
+    from ..importers import esbirka_register
+
+    return Meting("register", "e-Sbírka (open data): geldende zákony en de Ústava, zonder wijzigingswetten",
+                  esbirka_register.geldende_zakony())
+
+
 def _fr(db: Session) -> Meting | None:
     from ..importers import legi, legi_dump
 
@@ -114,6 +131,12 @@ def _us(db: Session) -> Meting:
     from ..importers import uscode_titels
 
     return Meting("register", "US Code, titels van de laatste release point (uscode.house.gov)", uscode_titels.titels())
+
+
+def _no(db: Session) -> Meting:
+    from ..importers import lovdata
+
+    return Meting("register", "Lovdata Gjeldende lover: alle geldende wetten (NLOD 2.0)", lovdata.geldende_ids())
 
 
 def _hcch(db: Session) -> Meting:
@@ -137,9 +160,20 @@ def _wto(db: Session) -> Meting:
                   {_wet_id(w) for w in register.WETTEN if w.stelsel == "WTO"})
 
 
+def _unidroit(db: Session) -> Meting:
+    from ..importers import register
+    from ..importers.bijwerken import _wet_id
+
+    return Meting("register",
+                  "UNIDROIT: verdragen en protocollen met tekst op unidroit.org (zonder Agency 1983 en Washington 1973: geen HTML-tekst)",
+                  {_wet_id(w) for w in register.WETTEN if w.stelsel == "UNIDROIT"})
+
+
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
-    "DE": _de, "NL": _nl, "CH": _ch, "AU": _au, "EU": _eu, "US": _us, "FR": _fr,
+    "DE": _de, "NL": _nl, "CH": _ch, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CZ": _cz, "NO": _no,
+    "PL": _pl,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
+    "UNIDROIT": _unidroit,
 }
 
 
