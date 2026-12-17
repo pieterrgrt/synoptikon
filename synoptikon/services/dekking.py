@@ -20,6 +20,7 @@ Per stelsel één methode:
   - NO: alle geldende wetten in de Lovdata-dataset "Gjeldende lover";
   - HK: de geldende principal Ordinances uit de open data van Hong Kong e-Legislation (DoJ), zonder de ingetrokken.
   - SE: de geldende lagar, balkar en grundlagar in de SFST van Riksdagens öppna data;
+  - AT: de geldende Bundesgesetze (BG) en Bundesverfassungsgesetze (BVG) in het RIS (Bundesrecht konsolidiert);
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
 * `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke.
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
@@ -182,6 +183,13 @@ def _jp(db: Session) -> Meting:
     return Meting("register", "e-Gov 法令検索: geldende wetten (法律) en de grondwet", egov.geldende_wetten())
 
 
+def _at(db: Session) -> Meting:
+    from ..importers import ris_register
+
+    return Meting("register", "RIS (Bundesrecht konsolidiert): geldende Bundesgesetze (BG) en Bundesverfassungsgesetze (BVG)",
+                  ris_register.geldende_gesetze())
+
+
 def _hcch(db: Session) -> Meting:
     from ..importers import hcch
 
@@ -221,7 +229,7 @@ def _hk(db: Session) -> Meting:
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "ES": _es, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch, "CZ": _cz,
-    "NO": _no, "PL": _pl, "ID": _id, "JP": _jp, "CA": _ca, "SE": _se,
+    "NO": _no, "PL": _pl, "ID": _id, "JP": _jp, "AT": _at, "CA": _ca, "SE": _se,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
     "UNIDROIT": _unidroit, "HK": _hk,
 }
