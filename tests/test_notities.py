@@ -7,7 +7,8 @@ from sqlalchemy import func, select
 
 from synoptikon import db as database
 from synoptikon.config import settings
-from synoptikon.models import Kaart, Leerlijst, NotitieBestand
+from synoptikon.importers import ruimte
+from synoptikon.models import Kaart, Leerlijst, NotitieBestand, Profiel
 from synoptikon.services import claude, notities
 from tests.test_leren import _wettekst
 
@@ -152,6 +153,35 @@ def test_fout_wordt_later_opnieuw_geprobeerd(map_, nep, monkeypatch):
     assert u.notities == 1 and u.fouten == 0
     with database.session() as s:
         assert s.query(NotitieBestand).filter_by(pad="Kapitalmarktrecht/Sitzung.md").one().fout is None
+
+
+def test_stopt_bij_vol_geheugen(map_, nep, monkeypatch):
+    (map_ / "Metaphysik" / "Zweite.md").write_text("---\nvak: Philosophie\n---\n" + LANG, encoding="utf-8")
+    aanroepen = []
+
+    def vol():
+        aanroepen.append(1)
+        return None if len(aanroepen) == 1 else "geheugen 900 van 1000 MB in gebruik (container)"
+
+    monkeypatch.setattr(ruimte, "geheugen_te_vol", vol)
+    with database.session() as s:
+        p = Profiel(gebruikersnaam="notities-geheugen", naam="Geheugen")
+        s.add(p)
+        s.flush()
+        u = notities.verwerk(s, profiel_id=p.id)
+    assert (u.notities, u.over, u.fouten) == (1, 2, 0)
+    assert u.gestopt == "geheugen 900 van 1000 MB in gebruik (container)"
+    assert len(nep.verzoeken) == 1
+
+
+def test_droog_meet_geheugen_niet(map_, nep, monkeypatch):
+    def fout(*a, **k):
+        raise AssertionError("geheugen_te_vol hoort niet aan te roepen bij droog")
+
+    monkeypatch.setattr(ruimte, "geheugen_te_vol", fout)
+    with database.session() as s:
+        u = notities.verwerk(s, profiel_id=43, droog=True)
+    assert (u.notities, u.gestopt) == (2, None)
 
 
 def test_droog_en_maximum(map_, nep):
