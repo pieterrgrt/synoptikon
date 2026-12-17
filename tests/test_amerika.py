@@ -19,6 +19,42 @@ def test_justicelaws_sections_en_onderdelen():
     assert "\n\n    (a) to any mortgage on real property" in a.tekst
 
 
+def test_justicelaws_haal_op_via_github(monkeypatch):
+    import httpx
+
+    from synoptikon.importers import justicelaws
+
+    xml = (FIX / "justicelaws_interest.xml").read_bytes()
+    gezien = []
+
+    def antwoord(request):
+        gezien.append(str(request.url))
+        return httpx.Response(200, content=xml)
+
+    monkeypatch.setattr(justicelaws, "client",
+                        lambda **kw: httpx.Client(transport=httpx.MockTransport(antwoord), **kw))
+    g = justicelaws.haal_op("I-15")
+    assert gezien == ["https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/acts/I-15.xml"]
+    assert g.wet_id == "I-15"
+    assert g.bron_url == "https://laws-lois.justice.gc.ca/eng/acts/I-15/"
+    assert g.titel == "Interest Act" and g.artikelen
+
+
+def test_justicelaws_const_403_geeft_runtimeerror(monkeypatch):
+    import httpx
+    import pytest
+
+    from synoptikon.importers import justicelaws
+
+    def antwoord(request):
+        return httpx.Response(403)
+
+    monkeypatch.setattr(justicelaws, "client",
+                        lambda **kw: httpx.Client(transport=httpx.MockTransport(antwoord), **kw))
+    with pytest.raises(RuntimeError, match=r"403.*Constitution Acts tijdelijk niet op te halen"):
+        justicelaws.haal_op("Const/1867")
+
+
 def test_justicelaws_constitution_acts():
     from synoptikon.importers import justicelaws
 

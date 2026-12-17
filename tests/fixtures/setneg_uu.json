@@ -1,0 +1,53 @@
+{
+  "data": [
+    {
+      "idperaturan": "P19578",
+      "no_peraturan": "1",
+      "tahun": "2023",
+      "tentang": "KITAB UNDANG-UNDANG HUKUM PIDANA",
+      "jns": "UU",
+      "status_hukum": "berlaku"
+    },
+    {
+      "idperaturan": "P19999",
+      "no_peraturan": "13",
+      "tahun": "2003",
+      "tentang": "KETENAGAKERJAAN",
+      "jns": "UU",
+      "status_hukum": "sebagian"
+    },
+    {
+      "idperaturan": "P19998",
+      "no_peraturan": "25",
+      "tahun": "1997",
+      "tentang": "KETENAGAKERJAAN",
+      "jns": "UU",
+      "status_hukum": "dicabut"
+    },
+    {
+      "idperaturan": "P20000",
+      "no_peraturan": "6",
+      "tahun": "2023",
+      "tentang": "PERUBAHAN ATAS UNDANG-UNDANG NOMOR 1 TAHUN 2023",
+      "jns": "UU",
+      "status_hukum": "berlaku"
+    },
+    {
+      "idperaturan": "P20001",
+      "no_peraturan": "17",
+      "tahun": "2027",
+      "tentang": "ANGGARAN PENDAPATAN DAN BELANJA NEGARA TAHUN ANGGARAN 2027",
+      "jns": "UU",
+      "status_hukum": "berlaku"
+    },
+    {
+      "idperaturan": "P20002",
+      "no_peraturan": "28",
+      "tahun": "2026",
+      "tentang": "SATU DATA INDONESIA",
+      "jns": "UU",
+      "status_hukum": "berlaku"
+    }
+  ],
+  "jml": 6
+}
