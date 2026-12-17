@@ -133,7 +133,7 @@ def _alle() -> list[Stelselbron]:
         Stelselbron("EU", "Europese Unie", "supranationaal"),
         Stelselbron("UN", "Verenigde Naties", "internationaal", status="gepland", reden="importer volgt (#78–#82)"),
         Stelselbron("RVE", "Raad van Europa", "internationaal", status="gepland", reden="importer volgt (#78–#82)"),
-        Stelselbron("HCCH", "Haagse Conferentie voor Internationaal Privaatrecht", "internationaal", status="gepland", reden="importer volgt (#78–#82)"),
+        Stelselbron("HCCH", "Haagse Conferentie voor Internationaal Privaatrecht", "internationaal", status="importer", bron="hcch.net"),
         Stelselbron("UNIDROIT", "UNIDROIT", "internationaal", status="gepland", reden="importer volgt (#78–#82)"),
         Stelselbron("UNCITRAL", "UNCITRAL", "internationaal", status="gepland", reden="importer volgt (#78–#82)"),
         Stelselbron("WTO", "Wereldhandelsorganisatie", "internationaal", status="gepland", reden="importer volgt (#78–#82)"),

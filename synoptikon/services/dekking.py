@@ -108,7 +108,16 @@ def _us(db: Session) -> Meting:
     return Meting("register", "US Code, titels van de laatste release point (uscode.house.gov)", uscode_titels.titels())
 
 
-REGISTERS: dict[str, Callable[[Session], Meting | None]] = {"DE": _de, "NL": _nl, "AU": _au, "EU": _eu, "US": _us, "FR": _fr}
+def _hcch(db: Session) -> Meting:
+    from ..importers import hcch
+
+    return Meting("register", "hcch.net: verdragen en protocollen (zonder de verdragen van vóór 1951)", hcch.lijst())
+
+
+REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
+    "DE": _de, "NL": _nl, "AU": _au, "EU": _eu, "US": _us, "FR": _fr,
+    "HCCH": _hcch,
+}
 
 
 def _selectie(stelsel: str) -> Meting:
