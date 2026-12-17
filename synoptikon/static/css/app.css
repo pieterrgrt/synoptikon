@@ -161,6 +161,11 @@ main.synopse-pagina, main.kaart-pagina { padding: 1.5rem 1.2rem 3rem; flex: 1; }
 .kruimel a { color: inherit; }
 .kruimel .tag { text-transform: none; letter-spacing: 0; }
 .blok { margin: 1.5rem 0; }
+.partijen > summary { cursor: pointer; color: var(--accent); font-size: .9rem; }
+.partijen-tabel { table-layout: fixed; }
+.partijen-tabel td { overflow-wrap: anywhere; }
+.partijen-tabel th { letter-spacing: 0; }
+.partijen-tabel th:first-child, .partijen-tabel td:first-child { width: 44%; }
 .gebied { color: var(--inkt-3); font-size: .85rem; text-transform: uppercase; letter-spacing: .08em; font-family: var(--sans); font-weight: 600; border-bottom: 1px solid var(--lijn); padding-bottom: .3rem; }
 
 /* Knoppen en formulieren */

@@ -556,6 +556,28 @@ class Dekking(Base):
         return (1000 * self.aanwezig // self.totaal) / 10 if self.totaal else None
 
 
+class DekkingRegister(Base):
+    """Een extra dekkingsmeting naast een stelsel, zonder eigen stelselrij (bijv. NL-VDR: de verdragen naast de
+    wetten van NL). `dekking.stelsel_code` verwijst naar `stelsel`, dus voor deze meting is er een eigen tabel die
+    alleen is toegevoegd en bestaande gegevens ongemoeid laat."""
+
+    __tablename__ = "dekking_register"
+
+    sleutel: Mapped[str] = mapped_column(String(8), primary_key=True)  # bijv. NL-VDR
+    methode: Mapped[str] = mapped_column(String(20))
+    bron: Mapped[str | None] = mapped_column(String(200))
+    totaal: Mapped[int] = mapped_column(Integer, default=0)
+    aanwezig: Mapped[int] = mapped_column(Integer, default=0)
+    ontbrekend: Mapped[str | None] = mapped_column(Text)
+    gemeten: Mapped[datetime] = mapped_column(DateTime, default=now)
+    fout: Mapped[str | None] = mapped_column(Text)
+    reden: Mapped[str | None] = mapped_column(Text)
+
+    @property
+    def procent(self) -> float | None:
+        return (1000 * self.aanwezig // self.totaal) / 10 if self.totaal else None
+
+
 class ZonderTekst(Base):
     """Een regeling in het officiële register waarvan de bron alleen de titel geeft (DE: 'nur mit der Überschrift
     aufgenommen'). `bijwerken` vult dit; de dekkingsmeting telt ze niet mee, want er valt niets op te halen."""
