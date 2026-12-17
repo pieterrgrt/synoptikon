@@ -53,7 +53,8 @@ def dekking_overzicht(request: Request, per: str = "werelddeel", db: Session = D
     per = "familie" if per == "familie" else "werelddeel"
     groepen = dekking.wereld(db, per)
     return render(request, "dekking.html", groepen=groepen, per=per, gemeten=dekking.GEMETEN,
-                  ontbrekend={r.code: json.loads(r.meting.ontbrekend or "[]") for g in groepen for r in g.regels if r.meting})
+                  ontbrekend={r.code: json.loads(r.meting.ontbrekend or "[]") for g in groepen for r in g.regels if r.meting}
+                  | {r.extra.sleutel: json.loads(r.extra.ontbrekend or "[]") for g in groepen for r in g.regels if r.extra})
 
 
 @router.get("/stelsels/{code}/wetten")
