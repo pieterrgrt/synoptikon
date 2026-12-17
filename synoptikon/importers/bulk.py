@@ -10,6 +10,9 @@ al, met systematiek). Citeerafkorting = `amtabk` of `jurabk` (PatG, GG, SGB 5).
 EU: elke geldende verordening, richtlijn en elk kaderbesluit uit de catalogus (`eu-catalogus`), in het Duits, als
 geconsolideerde tekst waar die bestaat. Bestaat een handeling niet in het Duits, dan Engels of Frans. De drie
 verdragen (VEU, VWEU, Handvest) in alle zes talen van de interface.
+
+NL-verdragen: alle geldende verdragen uit het BWB (BWBV-reeks), met elke taalversie uit de toestand-XML als eigen
+Wettekst onder stelsel NL.
 """
 from __future__ import annotations
 
@@ -23,7 +26,7 @@ from sqlalchemy.orm import Session
 
 from ..models import EuHandeling, EuTitel, Wettekst
 from ..services import eunamen
-from . import Geparseerd, cellar, eurlex, gii, register, store
+from . import Geparseerd, bwb, cellar, eurlex, gii, register, store
 from .http import client
 
 Melder = Callable[[str], None]
@@ -101,6 +104,48 @@ def duitsland(sessie: Callable[[], Session], parallel: int = 4, limiet: int | No
         if n % 25 == 0:
             s.commit()
             s.expunge_all()  # expire_on_commit staat uit: zonder dit blijven alle teksten in het geheugen
+
+    try:
+        tel = _parallel(taken, werk, schrijf, parallel, melder)
+        s.commit()
+    finally:
+        s.close()
+        c.close()
+    return tel
+
+
+# --- NL: verdragen (BWBV) -----------------------------------------------------------
+
+def nl_verdragen(sessie: Callable[[], Session], parallel: int = 4, limiet: int | None = None, opnieuw: bool = False,
+                 melder: Melder = print) -> dict[str, int]:
+    """Alle geldende verdragen uit het BWB, met elke taalversie als eigen Wettekst onder stelsel NL."""
+    regelingen = bwb.geldende(soorten=("verdrag",))
+    with sessie() as s:
+        al = dict(s.execute(select(Wettekst.wet_id, Wettekst.versie).where(Wettekst.stelsel_code == "NL")).all())
+    aanwezig = sum(1 for r in regelingen if al.get(r.id) == r.versie)
+    taken = [r for r in regelingen if opnieuw or al.get(r.id) != r.versie]
+    taken = taken[:limiet] if limiet else taken
+    melder(f"NL verdragen: {len(taken)} verdragen op te halen ({aanwezig} al aanwezig)")
+    c = client(timeout=120.0)
+    s = sessie()
+
+    def werk(reg: bwb.Regeling) -> list[tuple[str, str, Geparseerd]] | None:
+        r = c.get(reg.url)
+        r.raise_for_status()
+        versies = [(taal, soort, g) for taal, soort, g in bwb.parse_verdrag(r.content, reg.id, reg.url) if g.artikelen]
+        return versies or None
+
+    n = 0
+
+    def schrijf(reg: bwb.Regeling, versies: list[tuple[str, str, Geparseerd]]) -> None:
+        nonlocal n
+        for taal, _soort, g in versies:
+            g.wet_id = reg.id if taal == "nl" else f"{reg.id}.{taal}"
+            store.sla_op(s, "NL", g, wet=None, taal=taal, kern=False, vervang=True)
+        n += 1
+        if n % 25 == 0:
+            s.commit()
+            s.expunge_all()
 
     try:
         tel = _parallel(taken, werk, schrijf, parallel, melder)

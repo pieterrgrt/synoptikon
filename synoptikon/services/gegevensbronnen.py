@@ -25,7 +25,7 @@ class Gegevensbron:
     domein: str
     stelsel: str
     naam: str
-    soort: str            # wetgeving · rechtspraak · catalogus
+    soort: str            # wetgeving · rechtspraak · catalogus · register
     licentie: str         # naam van de licentie of de wettelijke grond
     hergebruik: str       # zie HERGEBRUIK
     geverifieerd: bool = False
@@ -46,9 +46,13 @@ BRONNEN: list[Gegevensbron] = [
                  toelichting="Niet de amtliche Verkündung in het Bundesgesetzblatt."),
     Gegevensbron("www.legifrance.gouv.fr", "FR", "Légifrance (LEGI, DILA)", "wetgeving", "Licence Ouverte / Open Licence 2.0", "open", True,
                  "https://www.etalab.gouv.fr/licence-ouverte-open-licence/"),
+    Gegevensbron("treaties.un.org", "UN", "United Nations Treaty Collection (MTDSG)", "catalogus",
+                 "© Verenigde Naties; voorwaarden nog na te lezen", "onbekend",
+                 toelichting="Status en partijen van verdragen bij de Secretaris-Generaal."),
     Gegevensbron("www.legislation.gov.uk", "EN", "legislation.gov.uk", "wetgeving", "Open Government Licence v3.0", "open", True,
                  "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"),
     Gegevensbron("legislation.gov.au", "AU", "Federal Register of Legislation", "wetgeving", "CC BY 4.0 (© Commonwealth of Australia)", "open", True),
+    Gegevensbron("opendata.eselpoint.gov.cz", "CZ", "e-Sbírka, Ministerstvo vnitra ČR", "register", "open data (e-Sbírka)", "open"),
     # Overige stelsels: eerste inschatting, nog na te lezen
     Gegevensbron("ris.bka.gv.at", "AT", "Rechtsinformationssystem des Bundes", "wetgeving", "Open Government Data (vermoedelijk CC BY 4.0)", "onbekend"),
     Gegevensbron("etaamb.openjustice.be", "BE", "etaamb (OpenJustice, Belgisch Staatsblad)", "wetgeving", "ontsluiting van het Staatsblad", "onbekend",
@@ -62,6 +66,8 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("www.finlex.fi", "FI", "Finlex", "wetgeving", "nog na te gaan", "onbekend"),
     Gegevensbron("www.lawspot.gr", "GR", "Lawspot", "wetgeving", "particuliere uitgever", "nee",
                  toelichting="Geen officiële bron: vóór verkoop vervangen door het Griekse Staatsblad (et.gr) of toestemming vragen."),
+    Gegevensbron("www.hcch.net", "HCCH", "HCCH (hcch.net)", "wetgeving", "© HCCH; voorwaarden nog na te lezen", "onbekend",
+                 toelichting="Engelse tekst van de verdragen; Frans en Engels zijn authentiek."),
     Gegevensbron("www.elegislation.gov.hk", "HK", "Hong Kong e-Legislation", "wetgeving", "nog na te gaan", "onbekend"),
     Gegevensbron("www.normattiva.it", "IT", "Normattiva", "wetgeving", "nog na te gaan", "onbekend"),
     Gegevensbron("laws.e-gov.go.jp", "JP", "e-Gov 法令検索", "wetgeving", "nog na te gaan", "onbekend"),
@@ -74,6 +80,8 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("uscode.house.gov", "US", "United States Code (Office of the Law Revision Counsel)", "wetgeving", "17 U.S.C. § 105 (werk van de federale overheid)", "open", True),
     Gegevensbron("www.mevzuat.gov.tr", "TR", "Mevzuat Bilgi Sistemi", "wetgeving", "nog na te gaan", "onbekend"),
     Gegevensbron("law.moj.gov.tw", "TW", "Laws & Regulations Database (MOJ)", "wetgeving", "nog na te gaan", "onbekend"),
+    Gegevensbron("www.wto.org", "WTO", "WTO legal texts", "wetgeving", "© WTO; voorwaarden nog na te lezen", "onbekend",
+                 toelichting="Officiële Engelse tekst op de site van de WTO; de authentieke teksten staan in de UNTS."),
     # Gepland (plan verrijken, 11-12-2026); nog geen importer
     Gegevensbron("caselaw.nationalarchives.gov.uk", "EN", "Find Case Law (The National Archives)", "rechtspraak",
                  "Open Justice Licence; computationele analyse alleen met vergunning", "vergunning", True,
@@ -88,6 +96,7 @@ BRONNEN: list[Gegevensbron] = [
                  "https://austlii.edu.au/copyright.html"),
     Gegevensbron("www.bailii.org", "EN", "BAILII", "rechtspraak", "bulk downloaden verboden", "nee", True,
                  "https://www.bailii.org/bailii/copyright.html"),
+    Gegevensbron("hudoc.echr.coe.int", "RVE", "HUDOC (EHRM)", "rechtspraak", "© Raad van Europa/EHRM; voorwaarden nog na te lezen", "onbekend", toelichting="Officiële databank van het Hof. Alleen voor eigen studie tot de voorwaarden zijn nagelezen."),
     # Internationaal recht (zie ook seed/stelsels_internationaal.py); voorwaarden nog na te lezen
     Gegevensbron("www.icj-cij.org", "UN", "Internationaal Gerechtshof (icj-cij.org)", "rechtspraak",
                  "© ICJ; voorwaarden nog na te lezen", "onbekend",

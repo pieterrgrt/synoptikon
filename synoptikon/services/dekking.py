@@ -6,10 +6,14 @@ Per stelsel één methode:
 * `register` — er is een officiële lijst om tegen te meten:
   - DE: de inhoudsopgave van gesetze-im-internet.de (alle bundeswetten en -verordeningen);
   - NL: de BWB-lijst van geldende wetten, rijkswetten, AMvB's en rijks-AMvB's (`bwb.SOORTEN`);
+  - PL: de geldende ustawy in de Dziennik Ustaw uit de ELI-API van de Sejm (zonder wijzigings- en ratificatiewetten);
   - AU: de geldende principal Acts van de Commonwealth in het Federal Register of Legislation;
+  - CZ: de geldende zákony en de Ústava uit de open data van e-Sbírka (zonder wijzigingswetten);
   - EU: de catalogus van geldende handelingen uit Cellar (tabel `eu_handeling`, bijgehouden door `bijwerken`);
   - US: de titels van de US Code (laatste release point van uscode.house.gov);
-  - FR: de codes uit de LEGI-dump, als die er is.
+  - FR: de codes uit de LEGI-dump, als die er is;
+  - NO: alle geldende wetten in de Lovdata-dataset "Gjeldende lover";
+  - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
 * `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke.
 * `selectie` — er is (nog) geen importer die het hele register kan lezen; de noemer is dan alleen onze eigen keuze
   uit `register.WETTEN`. Dat percentage zegt niets over het stelsel zelf en wordt ook zo getoond.
@@ -80,6 +84,13 @@ def _nl(db: Session) -> Meting:
                   {r.id for r in bwb.geldende()})
 
 
+def _pl(db: Session) -> Meting:
+    from ..importers import sejm_register
+
+    return Meting("register", "ELI-API van de Sejm: geldende ustawy in de Dziennik Ustaw (zonder wijzigings- en ratificatiewetten)",
+                  sejm_register.geldende_ustawy())
+
+
 def _eu(db: Session) -> Meting:
     lijst = {c for (c,) in db.execute(select(EuHandeling.celex))}
     leeg = _zonder_tekst(db, "EU") & lijst
@@ -92,6 +103,13 @@ def _au(db: Session) -> Meting:
 
     return Meting("register", "Federal Register of Legislation: geldende principal Acts (Commonwealth)",
                   legau_register.geldende_acts())
+
+
+def _cz(db: Session) -> Meting:
+    from ..importers import esbirka_register
+
+    return Meting("register", "e-Sbírka (open data): geldende zákony en de Ústava, zonder wijzigingswetten",
+                  esbirka_register.geldende_zakony())
 
 
 def _fr(db: Session) -> Meting | None:
@@ -108,6 +126,33 @@ def _us(db: Session) -> Meting:
     return Meting("register", "US Code, titels van de laatste release point (uscode.house.gov)", uscode_titels.titels())
 
 
+def _no(db: Session) -> Meting:
+    from ..importers import lovdata
+
+    return Meting("register", "Lovdata Gjeldende lover: alle geldende wetten (NLOD 2.0)", lovdata.geldende_ids())
+
+
+def _hcch(db: Session) -> Meting:
+    from ..importers import hcch
+
+    return Meting("register", "hcch.net: verdragen en protocollen (zonder de verdragen van vóór 1951)", hcch.lijst())
+
+
+def _un(db: Session) -> Meting:
+    from ..importers import mtdsg
+
+    return Meting("register", "MTDSG: verdragen neergelegd bij de Secretaris-Generaal",
+                  mtdsg.hoofdstuk_nummers())
+
+
+def _wto(db: Session) -> Meting:
+    from ..importers import register
+    from ..importers.bijwerken import _wet_id
+
+    return Meting("register", "WTO: Marrakesh-akkoord en bijlagen (wto.org legal texts; zonder TRIPS en plurilaterale akkoorden behalve de GPA)",
+                  {_wet_id(w) for w in register.WETTEN if w.stelsel == "WTO"})
+
+
 def _unidroit(db: Session) -> Meting:
     from ..importers import register
     from ..importers.bijwerken import _wet_id
@@ -117,8 +162,12 @@ def _unidroit(db: Session) -> Meting:
                   {_wet_id(w) for w in register.WETTEN if w.stelsel == "UNIDROIT"})
 
 
-REGISTERS: dict[str, Callable[[Session], Meting | None]] = {"DE": _de, "NL": _nl, "AU": _au, "EU": _eu, "US": _us, "FR": _fr,
-                                                            "UNIDROIT": _unidroit}
+REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
+    "DE": _de, "NL": _nl, "AU": _au, "CZ": _cz, "EU": _eu, "US": _us, "FR": _fr,
+    "NO": _no, "PL": _pl,
+    "HCCH": _hcch, "UN": _un, "WTO": _wto,
+    "UNIDROIT": _unidroit,
+}
 
 
 def _selectie(stelsel: str) -> Meting:

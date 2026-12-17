@@ -1,0 +1,37 @@
+{
+  "items": [
+    {
+      "ELI": "DU/1997/483",
+      "title": "Konstytucja Rzeczypospolitej Polskiej z dnia 2 kwietnia 1997 r.",
+      "status": "obowiązujący",
+      "type": "Ustawa",
+      "publisher": "DU",
+      "year": 1997,
+      "pos": 483,
+      "inForce": "1997-10-17"
+    },
+    {
+      "ELI": "DU/2026/100",
+      "title": "Ustawa z dnia 15 stycznia 2026 r. o zmianie ustawy – Kodeks cywilny oraz niektórych innych ustaw",
+      "status": "obowiązujący",
+      "type": "Ustawa",
+      "publisher": "DU",
+      "year": 2026,
+      "pos": 100,
+      "inForce": "2026-03-01"
+    },
+    {
+      "ELI": "DU/1964/93",
+      "title": "Kodeks cywilny",
+      "status": "akt posiada tekst jednolity",
+      "type": "Ustawa",
+      "publisher": "DU",
+      "year": 1964,
+      "pos": 93,
+      "inForce": "1965-01-01"
+    }
+  ],
+  "totalCount": 5,
+  "limit": 3,
+  "offset": 0
+}

@@ -33,6 +33,17 @@ def test_meten_tegen_een_register(monkeypatch, client):
     assert "75.0" in client.get("/stelsels").text
 
 
+def test_meten_tegen_lovdata_register(monkeypatch):
+    from synoptikon.importers import lovdata
+
+    monkeypatch.setattr(lovdata, "geldende_ids", lambda: {"1918-05-31-4", "1814-05-17-0", "2005-06-17-90"})
+    monkeypatch.setattr(dekking, "_aanwezig", lambda db, st: {"1918-05-31-4"})
+    with session() as s:
+        r = dekking.meet(s, "NO")
+        assert r.methode == "register" and r.totaal == 3 and r.aanwezig == 1
+        s.rollback()
+
+
 def test_fout_bij_meten_houdt_oude_cijfers(monkeypatch):
     def kapot(db):
         raise OSError("bron weg")
@@ -117,7 +128,7 @@ def test_zonder_selectie_geen_bron_met_reden():
     with session() as s:
         r = dekking.meet(s, "RU")
         assert (r.methode, r.procent) == ("geen_bron", None) and "pravo.gov.ru" in r.reden
-        r = dekking.meet(s, "PL")
+        r = dekking.meet(s, "NZ")
         assert r.methode == "geen_bron" and r.reden.startswith("gepland")
 
 

@@ -201,6 +201,8 @@ def cmd_import_bulk(args) -> int:
         tel = {k: sum(getattr(t, k) for t in r.tellingen) for k in ("gecontroleerd", "gewijzigd", "nieuw", "fouten")}
     elif args.bron == "de":
         tel = bulk.duitsland(fabriek, parallel=args.parallel, limiet=args.limiet, opnieuw=args.opnieuw, melder=meld)
+    elif args.bron == "nlv":
+        tel = bulk.nl_verdragen(fabriek, parallel=args.parallel, limiet=args.limiet, opnieuw=args.opnieuw, melder=meld)
     elif args.taalversies:
         tel = {"nieuw": bulk.taalversies(fabriek, opnieuw=args.opnieuw, melder=meld)}
     else:
@@ -458,7 +460,7 @@ def cmd_bronnen(args) -> int:
 
 
 def cmd_uitspraken(args) -> int:
-    """Uitspraken inlezen (importers/rechtspraak_nl.py en importers/icj.py)."""
+    """Uitspraken inlezen uit data.rechtspraak.nl, icj-cij.org of HUDOC (EHRM)."""
     from datetime import date
 
     database.init_db()
@@ -472,13 +474,31 @@ def cmd_uitspraken(args) -> int:
         return 0
     from .importers import rechtspraak_nl
 
-    sinds = date.fromisoformat(args.sinds) if args.sinds else None
     with database.session() as s:
+        if args.bron == "hudoc":
+            from .importers import hudoc
+
+            r = hudoc.importeer(s, belang=args.belang, limiet=args.limiet, opnieuw=args.opnieuw)
+            print(f"hudoc EHRM: {r.bekeken} bekeken, {r.nieuw} nieuw, {r.overgeslagen} al aanwezig, "
+                  f"{r.fouten} fouten (bron meldt {r.totaal_bron})")
+            return 0
+        sinds = date.fromisoformat(args.sinds) if args.sinds else None
         for inst in args.instantie:
             r = rechtspraak_nl.importeer(s, inst.upper(), sinds=sinds, limiet=args.limiet, opnieuw=args.opnieuw)
             print(f"rechtspraak.nl {inst.upper()}: {r.bekeken} bekeken, {r.nieuw} nieuw, {r.overgeslagen} al aanwezig, "
                   f"{r.fouten} fouten (bron meldt {r.totaal_bron})")
     return 0
+
+
+def cmd_verdragen(args) -> int:
+    """VN-verdragen inlezen (importers/mtdsg.py)."""
+    from .importers import mtdsg
+
+    database.init_db()
+    with database.session() as s:
+        r = mtdsg.importeer(s, limiet=args.limiet)
+        print(f"MTDSG: {r.bekeken} bekeken, {r.nieuw} nieuw, {r.bijgewerkt} bijgewerkt, {r.fouten} fouten")
+    return 1 if r.fouten else 0
 
 
 def cmd_serve(args) -> int:
@@ -502,14 +522,19 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("dekking", help="meten hoe compleet elk stelsel is: officieel register tegenover wat er in Synoptikon staat")
     s.add_argument("--stelsel", nargs="*", help="alleen deze stelsels, bijv. --stelsel de nl")
     s.set_defaults(fn=cmd_dekking)
-    s = sub.add_parser("uitspraken", help="uitspraken inlezen uit data.rechtspraak.nl (standaard de Hoge Raad) of icj-cij.org")
-    s.add_argument("--bron", choices=["rechtspraak", "icj"], default="rechtspraak",
-                   help="rechtspraak (data.rechtspraak.nl, standaard) of icj (Internationaal Gerechtshof)")
-    s.add_argument("--instantie", nargs="*", default=["HR"], help="HR · PHR · RVS · CRVB · CBB")
+    s = sub.add_parser("uitspraken", help="uitspraken inlezen uit data.rechtspraak.nl (standaard de Hoge Raad), icj-cij.org of HUDOC (EHRM)")
+    s.add_argument("--bron", choices=["rechtspraak", "icj", "hudoc"], default="rechtspraak",
+                   help="rechtspraak (data.rechtspraak.nl, standaard), icj (Internationaal Gerechtshof) of hudoc (EHRM)")
+    s.add_argument("--instantie", nargs="*", default=["HR"], help="HR · PHR · RVS · CRVB · CBB (rechtspraak)")
+    s.add_argument("--belang", type=int, default=1, help="hudoc: importance 1–4 (1 = key cases)")
     s.add_argument("--sinds", help="alleen gewijzigd sinds JJJJ-MM-DD")
     s.add_argument("--limiet", type=int, help="hoogstens zoveel ECLI's per instantie (icj: zaken)")
     s.add_argument("--opnieuw", action="store_true", help="ook wat er al staat opnieuw ophalen")
     s.set_defaults(fn=cmd_uitspraken)
+    s = sub.add_parser("verdragen", help="verdragen inlezen als Wettekst onder stelsel UN: --bron mtdsg (Multilateral Treaties Deposited with the Secretary-General)")
+    s.add_argument("--bron", choices=["mtdsg"], default="mtdsg", help="mtdsg: verdragen neergelegd bij de Secretaris-Generaal")
+    s.add_argument("--limiet", type=int, help="hoogstens zoveel verdragen")
+    s.set_defaults(fn=cmd_verdragen)
     s = sub.add_parser("bronnen", help="bronnen in de database met hun licentie; meldt domeinen zonder regel in gegevensbronnen.py")
     s.set_defaults(fn=cmd_bronnen)
     s = sub.add_parser("profiel", help="profielen tonen of één profiel wijzigen (naam, rol, taal, wachtwoord, aan/uit)")
@@ -538,8 +563,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--systematiek", action="store_true", help="systematiekboom aanvullen waar het register dat aangeeft")
     s.set_defaults(fn=cmd_import_alles)
     s = sub.add_parser("import-bulk", help="alle wetten van een bron: de (gesetze-im-internet.de), eu (geldende EU-handelingen, Duits; verdragen in zes talen), "
-                       "nl (alle geldende wetten en AMvB's uit het BWB), fr (alle codes uit de LEGI-dump, na `synoptikon legi --alle`)")
-    s.add_argument("bron", choices=["de", "eu", "nl", "fr"])
+                       "nl (alle geldende wetten en AMvB's uit het BWB), nlv (alle geldende verdragen uit het BWB in elke taalversie), "
+                       "fr (alle codes uit de LEGI-dump, na `synoptikon legi --alle`)")
+    s.add_argument("bron", choices=["de", "eu", "nl", "fr", "nlv"])
     s.add_argument("--parallel", type=int, default=4, help="downloads tegelijk")
     s.add_argument("--limiet", type=int, help="hoogstens zoveel wetten (proef)")
     s.add_argument("--opnieuw", action="store_true", help="ook wat er al is opnieuw ophalen")
