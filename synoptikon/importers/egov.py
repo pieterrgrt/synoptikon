@@ -21,6 +21,7 @@ from . import Artikel, Geparseerd
 from .http import client
 
 URL = "https://laws.e-gov.go.jp/api/2/law_data/{id}?response_format=xml"
+LIJST = "https://laws.e-gov.go.jp/api/2/laws"
 WEB = "https://laws.e-gov.go.jp/law/{id}"
 _STRUCTUUR = {"Part", "Chapter", "Section", "Subsection", "Division"}
 
@@ -121,6 +122,25 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
         titel = _tekst(law.find("LawBody/LawTitle")) or wet_id
     return Geparseerd(wet_id=wet_id, titel=titel, versie=versie, bron_url=bron_url or WEB.format(id=wet_id),
                       artikelen=[a for a in artikelen if a.nummer], ruw=data, ruw_extensie="xml")
+
+
+def geldende_wetten(data: list[dict] | None = None) -> set[str]:
+    """De law_id's van alle geldende wetten (法律, law_type=Act) en de grondwet (Constitution) uit de e-Gov-lijst.
+    Elementen met repeal_status anders dan 'None' zijn opgeheven, vervallen of uitgewerkt. `data` (de samengevoegde
+    `laws`-lijsten) is voor tests: dan wordt er niets opgehaald."""
+    if data is None:
+        data = []
+        for wet_type in ("Act", "Constitution"):
+            with client() as c:
+                r = c.get(LIJST, params={"law_type": wet_type, "limit": 3000, "response_format": "json"})
+                r.raise_for_status()
+            antwoord = r.json()
+            wetten = antwoord.get("laws") or []
+            if len(wetten) != antwoord.get("total_count"):
+                raise RuntimeError(f"e-Gov-lijst {wet_type}: {len(wetten)} van {antwoord.get('total_count')} wetten")
+            data.extend(wetten)
+    return {w["law_info"]["law_id"] for w in data
+            if (w.get("revision_info") or {}).get("repeal_status") == "None"}
 
 
 def haal_op(id: str, titel: str | None = None) -> Geparseerd:

@@ -8,6 +8,7 @@ Per stelsel één methode:
   - NL: de BWB-lijst van geldende wetten, rijkswetten, AMvB's en rijks-AMvB's (`bwb.SOORTEN`);
   - CH: de geldende Bundesgesetze in de Fedlex SR, plus de Bundesverfassung;
   - PL: de geldende ustawy in de Dziennik Ustaw uit de ELI-API van de Sejm (zonder wijzigings- en ratificatiewetten);
+  - JP: de geldende wetten (法律) en de grondwet uit de e-Gov 法令検索 (API v2);
   - AU: de geldende principal Acts van de Commonwealth in het Federal Register of Legislation;
   - CZ: de geldende zákony en de Ústava uit de open data van e-Sbírka (zonder wijzigingswetten);
   - EU: de catalogus van geldende handelingen uit Cellar (tabel `eu_handeling`, bijgehouden door `bijwerken`);
@@ -158,6 +159,12 @@ def _no(db: Session) -> Meting:
     return Meting("register", "Lovdata Gjeldende lover: alle geldende wetten (NLOD 2.0)", lovdata.geldende_ids())
 
 
+def _jp(db: Session) -> Meting:
+    from ..importers import egov
+
+    return Meting("register", "e-Gov 法令検索: geldende wetten (法律) en de grondwet", egov.geldende_wetten())
+
+
 def _hcch(db: Session) -> Meting:
     from ..importers import hcch
 
@@ -197,7 +204,7 @@ def _hk(db: Session) -> Meting:
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "ES": _es, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch, "CZ": _cz,
-    "NO": _no, "PL": _pl, "ID": _id,
+    "NO": _no, "PL": _pl, "ID": _id, "JP": _jp,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
     "UNIDROIT": _unidroit, "HK": _hk,
 }

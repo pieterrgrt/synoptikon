@@ -44,6 +44,17 @@ def test_meten_tegen_lovdata_register(monkeypatch):
         s.rollback()
 
 
+def test_meten_tegen_egov_register(monkeypatch):
+    from synoptikon.importers import egov
+
+    monkeypatch.setattr(egov, "geldende_wetten", lambda: {"129AC0000000089", "132AC0000000048", "321CONSTITUTION"})
+    monkeypatch.setattr(dekking, "_aanwezig", lambda db, st: {"129AC0000000089"})
+    with session() as s:
+        r = dekking.meet(s, "JP")
+        assert r.methode == "register" and r.totaal == 3 and r.aanwezig == 1
+        s.rollback()
+
+
 def test_fout_bij_meten_houdt_oude_cijfers(monkeypatch):
     def kapot(db):
         raise OSError("bron weg")
