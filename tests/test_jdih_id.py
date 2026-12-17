@@ -4,7 +4,9 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from synoptikon.importers import ImportOvergeslagen, jdih_id, setneg_register
+from synoptikon.importers import ImportOvergeslagen, bronnen_wereld, jdih_id, register, setneg_register
+from synoptikon.importers.bijwerken import _wet_id
+from synoptikon.services import gegevensbronnen
 
 FIX = Path(__file__).parent / "fixtures"
 
@@ -124,3 +126,25 @@ def test_haal_op_koppelt_metadata_download_en_parser(monkeypatch):
     assert g.versie == "1999-04-20"
     assert [(a.nummer, a.tekst) for a in g.artikelen] == [("1", "Tekst.")]
     assert gezien == ["uu/1999/8", g.bron_url]
+
+
+def test_register_heeft_zeven_verifieerbare_indonesische_kernwetten():
+    id_wetten = [w for w in register.WETTEN if w.stelsel == "ID"]
+    assert [w.id for w in id_wetten] == [
+        "uu/2023/1", "uu/2007/40", "uu/1999/8", "uu/2022/27",
+        "uu/1999/30", "uu/2003/13", "uu/2008/11",
+    ]
+    assert all(w.importer == "jdih_id" for w in id_wetten)
+    assert all(w.wet == f"UU {w.id.rsplit('/', 1)[1]}/{w.id.split('/')[1]}" for w in id_wetten)
+    assert all(_wet_id(w) == w.id for w in id_wetten)
+    assert "uu/2004/37" not in {w.id for w in id_wetten}
+
+
+def test_bronnen_vermelden_salinan_en_importerstatus():
+    bron = gegevensbronnen.van("https://jdih.setneg.go.id/api/hukumproduk/pdf?l=uploads")
+    assert bron.soort == "wetgeving"
+    assert "salinan" in bron.naam and "niet geconsolideerd" in bron.naam
+    inventaris = bronnen_wereld.per_code()["ID"]
+    assert bronnen_wereld.status(inventaris) == "importer"
+    assert "niet geconsolideerd" in inventaris.bron
+    assert "UUD 1945" in inventaris.reden and "UU 37/2004" in inventaris.reden
