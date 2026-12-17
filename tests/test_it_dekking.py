@@ -45,3 +45,22 @@ def test_geldende_atti_combineert(monkeypatch):
     monkeypatch.setattr(normattiva_register, "geldende_wetten", lambda *a, **k: {"urn:legge"})
     monkeypatch.setattr(normattiva_register, "geldende_codici", lambda *a, **k: {"urn:codice"})
     assert normattiva_register.geldende_atti() == {"urn:legge", "urn:codice"}
+
+
+def test_dekking_it_tegen_register(monkeypatch):
+    monkeypatch.setattr(normattiva_register, "geldende_atti", lambda: {
+        "urn:nir:stato:legge:1970-05-20;300",
+        "urn:nir:stato:decreto.legislativo:2005-09-06;206",
+        "urn:nir:stato:regio.decreto:1942-03-16;262",
+    })
+    monkeypatch.setattr(dekking, "_aanwezig", lambda db, st: {"urn:nir:stato:regio.decreto:1942-03-16;262"})
+    with session() as s:
+        r = dekking.meet(s, "IT")
+        assert r.methode == "register"
+        assert r.bron == "Normattiva Open Data (dati.normattiva.it): geldende leggi, decreti legislativi en de Codici"
+        assert (r.totaal, r.aanwezig) == (3, 1)
+        assert json.loads(r.ontbrekend) == [
+            "urn:nir:stato:decreto.legislativo:2005-09-06;206",
+            "urn:nir:stato:legge:1970-05-20;300",
+        ]
+        s.rollback()
