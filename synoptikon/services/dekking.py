@@ -10,6 +10,7 @@ Per stelsel één methode:
   - EU: de catalogus van geldende handelingen uit Cellar (tabel `eu_handeling`, bijgehouden door `bijwerken`);
   - US: de titels van de US Code (laatste release point van uscode.house.gov);
   - FR: de codes uit de LEGI-dump, als die er is;
+  - NO: alle geldende wetten in de Lovdata-dataset "Gjeldende lover";
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
 * `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke.
 * `selectie` — er is (nog) geen importer die het hele register kan lezen; de noemer is dan alleen onze eigen keuze
@@ -109,6 +110,12 @@ def _us(db: Session) -> Meting:
     return Meting("register", "US Code, titels van de laatste release point (uscode.house.gov)", uscode_titels.titels())
 
 
+def _no(db: Session) -> Meting:
+    from ..importers import lovdata
+
+    return Meting("register", "Lovdata Gjeldende lover: alle geldende wetten (NLOD 2.0)", lovdata.geldende_ids())
+
+
 def _hcch(db: Session) -> Meting:
     from ..importers import hcch
 
@@ -131,7 +138,7 @@ def _wto(db: Session) -> Meting:
 
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
-    "DE": _de, "NL": _nl, "AU": _au, "EU": _eu, "US": _us, "FR": _fr,
+    "DE": _de, "NL": _nl, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "NO": _no,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
 }
 
