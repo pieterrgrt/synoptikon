@@ -128,12 +128,12 @@ def test_een_klein_stelsel_blijft_zichtbaar_naast_een_groot():
 
 
 def test_de_wereldbol_is_gebouwd_en_dekt_elk_stelsel():
-    """`scripts/bouw_wereldbol.py` schrijft static/kaart/bol.json; elk stelsel hoort een vorm te hebben (de EU via haar lidstaten)."""
+    """`scripts/bouw_wereldbol.py` schrijft static/kaart/bol.json; elk stelsel hoort een vorm te hebben (de EU via haar lidstaten; internationale organisaties hebben geen gebied)."""
     b = bibliotheek.bol()
     assert b["landen"], "bol.json ontbreekt of is leeg"
     with database.session() as s:
-        codes = [c for (c,) in s.execute(select(Stelsel.code)).all()]
-    zonder = [c for c in codes if c != "EU" and not b["landen"].get(c)]
+        rijen = s.execute(select(Stelsel.code, Stelsel.familie)).all()
+    zonder = [c for c, familie in rijen if c != "EU" and familie != "internationaal" and not b["landen"].get(c)]
     assert zonder == [], f"stelsels zonder vorm op de bol: {zonder}"
     assert len(b["eu"]) == 27
 

@@ -34,6 +34,10 @@ STELSELS = [
     ("EU", "Europese Unie", "en", "Primair en secundair Unierecht, HvJ EU; soft law (DCFR, PECL) als vergelijkingsmateriaal", True, "supranationaal"),
 ]
 
+# Soort in de wereldindeling (bronnen_wereld.SOORTEN) voor nieuwe rijen uit deze seed en de uitbreidingen; bestaande
+# rijen blijven ongemoeid (dat is een migratie van bestaande gegevens: aparte PR).
+SOORT: dict[str, str] = {}
+
 # Per stelsel: lijst van (code, label, bereik, kinderen[, wet]). Een knoop met
 # een wet (en alles eronder) hoort bij die wet in plaats van bij de
 # hoofdcodificatie: zo hebben het OR, de UCC en de Sale of Goods Act een eigen
@@ -120,6 +124,7 @@ def _uitbreidingen() -> None:
     for m in modules(__package__, "stelsels_"):
         STELSELS.extend(m.STELSELS)
         SYSTEMATIEK.update(m.SYSTEMATIEK)
+        SOORT.update(getattr(m, "SOORT", {}))
 
 
 _uitbreidingen()
