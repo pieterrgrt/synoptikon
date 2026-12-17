@@ -1,7 +1,7 @@
 """Indeling van de stelsels naar werelddeel en regio, voor de stelselkiezer op /profiel en het overzicht op /stelsels.
 
 Per ISO 3166-1-code (alle 249, ook die nog geen stelsel in de database hebben) plus de eigen codes van Synoptikon:
-EN (Engeland & Wales), SC (Schotland; daarmee valt de Seychellen-code weg), QC (Québec), EU en de verdragen en soft
+EN (Engeland & Wales), SC (Schotland; de Seychellen zijn daarom SYC), QC (Québec), EU en de verdragen en soft
 law. Een onbekende code met een streepje (`US-LA`, `CA-ON`) volgt het land ervoor; verder valt hij onder Overig.
 
 De indeling is praktisch, niet de VN-geoschema's: de Baltische staten bij Noord-Europa (EU, eigen burgerlijk wetboek),
@@ -39,7 +39,7 @@ _LEDEN: dict[str, str] = {
     "latijns_amerika": "MX GT BZ SV HN NI CR PA CU DO HT JM PR BS BB TT AG DM GD KN LC VC AW CW SX BQ KY TC VG VI AI MS "
                        "GP MQ BL MF CO VE EC PE BO CL AR UY PY BR GY SR GF FK GS",
     "mona": "MA DZ TN LY EG EH SD MR IL PS JO LB SY IQ IR SA AE QA BH KW OM YE TR",
-    "afrika": "SN GM GW GN SL LR CI ML BF NE NG GH TG BJ CV ST GQ GA CG CD CM CF TD SS ET ER DJ SO KE UG RW BI TZ "
+    "afrika": "SYC SN GM GW GN SL LR CI ML BF NE NG GH TG BJ CV ST GQ GA CG CD CM CF TD SS ET ER DJ SO KE UG RW BI TZ "
               "MZ MW ZM ZW AO NA BW ZA LS SZ MG MU KM RE YT SH",
     "azie_oost": "CN JP KR KP TW HK MO MN",
     "azie_zuid": "IN PK BD LK NP BT MV AF IO",

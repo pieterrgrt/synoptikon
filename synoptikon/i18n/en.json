@@ -1196,5 +1196,18 @@
  "eigen keuze": "own selection",
  "nog geen bron": "no source yet",
  "volledig": "complete",
- "gemeten, of alleen een eigen keuze van wetten": "measured, or only our own selection of acts"
+ "gemeten, of alleen een eigen keuze van wetten": "measured, or only our own selection of acts",
+ "Indeling": "Grouping",
+ "Nog niet ingedeeld": "Not yet classified",
+ "geen bron": "no source",
+ "geen bron of gepland": "no source or planned",
+ "geen officieel register; gemeten tegen {bron}": "no official register; measured against {bron}",
+ "gepland": "planned",
+ "niet gemeten": "not measured",
+ "nog niet onderzocht": "not yet examined",
+ "rechtsfamilie": "legal family",
+ "tekst {mb} MB": "text {mb} MB",
+ "werelddeel": "world region",
+ "{n} stelsels, {m} gemeten": "{n} legal systems, {m} measured",
+ "Zonder officieel register: de beste openbare bron of een eigen keuze van wetten.": "Without an official register: the best public source or our own selection of statutes."
 }

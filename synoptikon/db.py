@@ -253,6 +253,10 @@ _NIEUWE_KOLOMMEN = [
     ("profiel", "llm_grens_usd", "FLOAT"),
     ("llm_gebruik", "profiel_id", "INTEGER REFERENCES profiel(id) ON DELETE SET NULL"),
     ("onderzoek", "profiel_id", "INTEGER REFERENCES profiel(id) ON DELETE SET NULL"),
+    ("stelsel", "soort", "VARCHAR(16)"),
+    ("stelsel", "ouder", "VARCHAR(8)"),
+    ("stelsel", "iso", "VARCHAR(8)"),
+    ("dekking", "reden", "TEXT"),
 ]
 
 

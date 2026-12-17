@@ -96,3 +96,42 @@ def test_eu_alleen_scan_telt_niet_mee():
         m = dekking._eu(s)
         assert "31962R9999" not in m.officieel and "1 die er alleen als scan zijn" in m.bron
         s.rollback()
+
+
+def test_inventaris_alle_staten_en_unieke_codes():
+    from collections import Counter
+
+    from synoptikon.importers import bronnen_wereld as bw
+    from synoptikon.seed.regios import regio
+
+    codes = Counter(s.code for s in bw.INVENTARIS)
+    assert not [c for c, n in codes.items() if n > 1]
+    assert sum(1 for s in bw.INVENTARIS if s.soort == "staat") == 193 + 4  # VN, waarnemers, Taiwan en Kosovo
+    assert all(s.status in bw.STATUSSEN and s.soort in bw.SOORTEN and len(s.code) <= 8 for s in bw.INVENTARIS)
+    assert all(regio(s.code) != "overig" for s in bw.INVENTARIS)
+    assert {"US-LA", "QC", "SC", "GB-NIR", "HK", "MO", "ES-CT", "JE"} <= set(codes)
+    assert bw.status(bw.per_code()["DE"]) == "importer" and bw.status(bw.per_code()["RU"]) == "geen_bron"
+
+
+def test_zonder_selectie_geen_bron_met_reden():
+    with session() as s:
+        r = dekking.meet(s, "RU")
+        assert (r.methode, r.procent) == ("geen_bron", None) and "pravo.gov.ru" in r.reden
+        r = dekking.meet(s, "PL")
+        assert r.methode == "geen_bron" and r.reden.startswith("gepland")
+
+
+def test_wereldoverzicht_per_werelddeel_en_familie(client):
+    with session() as s:
+        s.merge(Dekking(stelsel_code="RU", methode="geen_bron", totaal=0, aanwezig=0, reden="pravo.gov.ru weigert"))
+        s.commit()
+        groepen = {g.sleutel: g for g in dekking.wereld(s)}
+        assert sum(len(g.regels) for g in groepen.values()) >= 280
+        assert "US-CA" in {r.code for r in groepen["noord_amerika"].regels}
+        assert "SYC" in {r.code for r in groepen["afrika"].regels}
+    html = client.get("/dekking").text
+    assert 'class="dekking-cel dekking-geen" href="#dekking-RU"' in html and "pravo.gov.ru weigert" in html
+    assert 'class="dekking-cel dekking-open" title="Bhutan"' in html  # nog niet onderzocht: geen link, geen regel
+    assert 'id="dekking-BT"' not in html
+    familie = client.get("/dekking?per=familie").text
+    assert "Nog niet ingedeeld" in familie and "Post-Sovjet" in familie

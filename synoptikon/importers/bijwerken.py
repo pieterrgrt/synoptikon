@@ -23,12 +23,23 @@ place bijgewerkt (`store.werk_bij`), artikel voor artikel.
 één keer per week aan de beurt, altijd op dezelfde dag. De ronde stopt netjes bij `--max-minuten`, bij te weinig
 schijfruimte of geheugen (`ruimte.py`); wat niet aan de beurt kwam, komt de volgende week. Een wet die nog helemaal niet
 in de database staat (`Taak.ontbreekt`), is elke nacht aan de beurt: anders blijft een deel dat één keer mislukte een week
-lang (of langer) een gat in de dekking. Per bron (en stelsel) komt één regel in de tabel `bijwerking`.
+lang (of langer) een gat in de dekking. Per bron (en stelsel) komt één regel in de tabel `bijwerking`, met de duur.
+
+Met `apart` (zo draait `synoptikon bijwerken` als er meer dan één bron is) loopt elke bron in een eigen subproces met
+een eigen geheugengrens (`SYNOPTIKON_GEHEUGEN_PER_BRON_MB`, standaard 1536). Een bron die volloopt of afbreekt kost
+dan alleen zichzelf; de ronde gaat verder met de volgende bron (#70, na de ronde van 09-12-2026).
+
+Plafond: staat er meer dan `SYNOPTIKON_PLAFOND_GB` (standaard 40) in de datamap, dan worden er geen nieuwe wetten uit
+volledige registers meer opgehaald (kern en bestaande wetten wel); daarvoor is eerst een besluit nodig (S-004).
 """
 from __future__ import annotations
 
 import fcntl
 import hashlib
+import multiprocessing
+import os
+import resource
+import sys
 import time
 from collections.abc import Callable, Iterator
 from contextlib import nullcontext
@@ -101,7 +112,7 @@ def lees_deel(tekst: str | None) -> tuple[int, int] | None:
 class Ronde:
     def __init__(self, fabriek: sessionmaker[Session], *, bronnen: list[str] | None = None, stelsels: list[str] | None = None,
                  deel: tuple[int, int] | None = None, droog: bool = False, max_minuten: float | None = None,
-                 limiet: int | None = None, melder: Melder = print) -> None:
+                 limiet: int | None = None, melder: Melder = print, apart: bool = False) -> None:
         self.fabriek = fabriek
         self.bronnen = [b for b in BRONNEN if not bronnen or b in bronnen]
         self.stelsels = {s.upper() for s in stelsels} if stelsels else None
@@ -112,6 +123,8 @@ class Ronde:
         self.meld = melder
         self.tellingen: list[Telling] = []
         self.gestopt: str | None = None
+        self.apart = apart
+        self.boven_plafond = False
 
     # --- verdeling en bewaking ------------------------------------------------------------
 
@@ -199,6 +212,9 @@ class Ronde:
                     t.gecontroleerd += 1
                     actueel.setdefault(taak.stelsel, []).append(taak.wet_id)
                     continue
+                if taak.ontbreekt and not taak.kern and self.boven_plafond:
+                    t.meldingen.append(f"plafond: {taak.wet_id} niet opgehaald")
+                    continue
                 if self.limiet and n >= self.limiet:
                     break
                 self.bewaak()
@@ -258,13 +274,76 @@ class Ronde:
                 return []
             try:
                 ruimte.controleer()
+                gb = ruimte.data_gb()
+                self.boven_plafond = gb > settings.plafond_gb
+                if self.boven_plafond:
+                    self.meld(f"plafond: {gb:.1f} GB in de datamap, boven {settings.plafond_gb:g} GB; geen nieuwe wetten uit volledige registers")
                 for naam in self.bronnen:
                     self.meld(f"— {naam}" + (f" (deel {self.deel[0]}/{self.deel[1]})" if self.deel else ""))
-                    self._bron(naam, BRON_TAKEN[naam](self))
+                    if self.apart:
+                        self.bewaak()  # tijd en schijf; het geheugen van de vorige bron is met haar proces vrijgegeven
+                        self._bron_apart(naam)
+                    else:
+                        self._bron(naam, BRON_TAKEN[naam](self))
             except Stop as e:
                 self.gestopt = str(e)
                 self.meld(f"gestopt: {e}")
         return self.tellingen
+
+
+    def _bron_apart(self, naam: str) -> None:
+        """Eén bron in een eigen proces (fork) met een eigen geheugengrens. Wat het kind telt, komt via een pipe terug;
+        stopt het kind zonder antwoord (geheugen, crash), dan komt dat als fout van deze bron in `bijwerking`."""
+        ctx = multiprocessing.get_context("fork")
+        lezer, schrijver = ctx.Pipe(duplex=False)
+        begin = time.time()
+        p = ctx.Process(target=self._kind, args=(naam, schrijver), name=f"bijwerken-{naam}")
+        p.start()
+        schrijver.close()
+        uit = None
+        try:
+            uit = lezer.recv()
+        except EOFError:
+            pass
+        p.join()
+        if uit is None:  # geen antwoord: hard gestopt (OOM-killer, crash)
+            reden = f"proces gestopt zonder uitkomst (exitcode {p.exitcode}), waarschijnlijk geheugen"
+            self.meld(f"FOUT {naam}: {reden}")
+            self.tellingen.append(Telling(naam, None, fouten=1, meldingen=[reden]))
+            if not self.droog:
+                with self.fabriek() as s:
+                    s.add(Bijwerking(bron=naam, fouten=1, duur=round(time.time() - begin, 1), melding=reden))
+                    s.commit()
+            return
+        tellingen, gestopt = uit
+        self.tellingen.extend(tellingen)
+        if gestopt and "geheugen" not in gestopt:
+            raise Stop(gestopt)  # tijd of schijf: dat geldt ook voor de volgende bronnen
+
+    def _kind(self, naam: str, schrijver) -> None:
+        """In het subproces: geheugengrens zetten, eigen databaseverbindingen, de bron draaien, tellingen terugsturen."""
+        try:
+            grens = settings.geheugen_per_bron_mb * 1024 * 1024
+            resource.setrlimit(resource.RLIMIT_DATA, (grens, grens))
+            if (bind := self.fabriek.kw.get("bind")) is not None:
+                bind.dispose(close=False)  # de verbindingen van de ouder niet delen
+            self.tellingen = []
+            gestopt = None
+            try:
+                self._bron(naam, BRON_TAKEN[naam](self))  # een MemoryError telt daar als fout van één wet
+            except Stop as e:
+                gestopt = str(e)
+            except Exception as e:  # buiten _bron (bijv. bij het maken van de taken): als fout van deze bron melden
+                self.meld(f"FOUT {naam}: {_kort(e)}")
+                self.tellingen.append(Telling(naam, None, fouten=1, meldingen=[_kort(e)]))
+                if not self.droog:
+                    with self.fabriek() as s:
+                        s.add(Bijwerking(bron=naam, fouten=1, melding=_kort(e)))
+                        s.commit()
+            schrijver.send((self.tellingen, gestopt))
+        finally:
+            sys.stdout.flush()
+            os._exit(0)  # geen atexit-handlers of pytest-afsluiting van de ouder in het kind
 
 
 def vergelijk(s: Session, stelsel: str, g: Geparseerd, wet: str | None, bestaand: Wettekst | None, *, kern: bool, historie: bool,
@@ -284,17 +363,27 @@ def vergelijk(s: Session, stelsel: str, g: Geparseerd, wet: str | None, bestaand
 
 # --- de bronnen ---------------------------------------------------------------------------
 
+def _aanwezig(r: Ronde, stelsel: str | None = None) -> set[tuple[str, str]]:
+    """(stelsel, wet_id) van wat er al staat, om ontbrekende wetten elke nacht aan de beurt te laten komen."""
+    q = select(Wettekst.stelsel_code, Wettekst.wet_id)
+    with r.fabriek() as s:
+        return set(s.execute(q.where(Wettekst.stelsel_code == stelsel) if stelsel else q).all())
+
+
 def _register(r: Ronde) -> Iterator[Taak]:
+    al = _aanwezig(r)
     for w in register.WETTEN:
         if w.importer == "legi":
             continue  # met de LEGI-dump, bij fr
-        yield _register_taak(w)
+        yield _register_taak(w, al)
 
 
-def _register_taak(w: register.Wet) -> Taak:
+def _register_taak(w: register.Wet, al: set[tuple[str, str]] | None = None) -> Taak:
     legi = str(settings.legi_dir) if w.importer == "legi" else None
-    return Taak(sleutel=f"{w.stelsel}:{w.id}", stelsel=w.stelsel, wet_id=_wet_id(w), ophalen=lambda: register.haal_op(w, legi),
-                wet=lambda g, b: w.wet, kern=True, historie=True, systematiek=w.systematiek)
+    wid = _wet_id(w)
+    return Taak(sleutel=f"{w.stelsel}:{w.id}", stelsel=w.stelsel, wet_id=wid, ophalen=lambda: register.haal_op(w, legi),
+                wet=lambda g, b: w.wet, kern=True, historie=True, systematiek=w.systematiek,
+                ontbreekt=al is not None and (w.stelsel, wid) not in al)
 
 
 def _wet_id(w: register.Wet) -> str:
@@ -381,9 +470,10 @@ def _fr(r: Ronde) -> Iterator[Taak]:
         except ImportOvergeslagen as e:  # nog geen dump: geen fout, FR blijft zoals het is
             r.meld(f"fr: {e}")
             return
+    al = _aanwezig(r, "FR")
     for w in register.WETTEN:
         if w.importer == "legi":
-            yield _register_taak(w)
+            yield _register_taak(w, al)
     if not legi_dump.alle(basis):
         return
     register_ids = {w.id for w in register.WETTEN if w.stelsel == "FR"}
@@ -391,7 +481,7 @@ def _fr(r: Ronde) -> Iterator[Taak]:
         if code in register_ids:
             continue
         yield Taak(sleutel=f"FR:{code}", stelsel="FR", wet_id=code, ophalen=lambda code=code, titel=titel: legi.parse_map(basis, code, titel=titel),
-                   wet=lambda g, b, titel=titel: legi.afkorting(titel)[:60])
+                   wet=lambda g, b, titel=titel: legi.afkorting(titel)[:60], ontbreekt=("FR", code) not in al)
 
 
 def _eu_catalogus(r: Ronde) -> Iterator[Taak]:

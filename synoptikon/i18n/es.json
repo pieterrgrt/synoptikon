@@ -1196,5 +1196,18 @@
  "eigen keuze": "selección propia",
  "nog geen bron": "aún sin fuente",
  "volledig": "completo",
- "gemeten, of alleen een eigen keuze van wetten": "medido, o solo una selección propia de leyes"
+ "gemeten, of alleen een eigen keuze van wetten": "medido, o solo una selección propia de leyes",
+ "Indeling": "Agrupación",
+ "Nog niet ingedeeld": "Aún sin clasificar",
+ "geen bron": "sin fuente",
+ "geen bron of gepland": "sin fuente o previsto",
+ "geen officieel register; gemeten tegen {bron}": "sin registro oficial; medido frente a {bron}",
+ "gepland": "previsto",
+ "niet gemeten": "sin medir",
+ "nog niet onderzocht": "aún sin examinar",
+ "rechtsfamilie": "familia jurídica",
+ "tekst {mb} MB": "texto {mb} MB",
+ "werelddeel": "región del mundo",
+ "{n} stelsels, {m} gemeten": "{n} ordenamientos, {m} medidos",
+ "Zonder officieel register: de beste openbare bron of een eigen keuze van wetten.": "Sin registro oficial: la mejor fuente pública o una selección propia de leyes."
 }

@@ -8,17 +8,23 @@ Per stelsel één methode:
   - NL: de BWB-lijst van geldende wetten, rijkswetten, AMvB's en rijks-AMvB's (`bwb.SOORTEN`);
   - EU: de catalogus van geldende handelingen uit Cellar (tabel `eu_handeling`, bijgehouden door `bijwerken`);
   - FR: de codes uit de LEGI-dump, als die er is.
+* `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke.
 * `selectie` — er is (nog) geen importer die het hele register kan lezen; de noemer is dan alleen onze eigen keuze
   uit `register.WETTEN`. Dat percentage zegt niets over het stelsel zelf en wordt ook zo getoond.
+* `geen_bron` — er is niets om tegen te meten (ook geen eigen selectie); de reden komt uit de inventaris
+  (`importers/bronnen_wereld.py`) en er staat geen percentage, niet 0/0.
+
+`wereld()` zet daar de hele inventaris naast, per werelddeel of per rechtsfamilie, zodat ook de stelsels zonder
+meting in het overzicht staan.
 
 `synoptikon dekking` meet en schrijft één rij per stelsel in `dekking`; de pagina /dekking toont ze."""
 from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..config import settings
@@ -30,8 +36,20 @@ _MAX_ONTBREKEND = 200
 @dataclass
 class Meting:
     methode: str
-    bron: str
+    bron: str | None
     officieel: set[str]
+    reden: str | None = None
+
+
+def _geen_bron(stelsel: str) -> Meting:
+    """Niets om tegen te meten: wat de inventaris over het stelsel weet (gepland, of waarom er geen bron is)."""
+    from ..importers import bronnen_wereld
+
+    inv = bronnen_wereld.per_code().get(stelsel)
+    reden = inv and inv.reden
+    if inv and inv.status == "gepland":
+        reden = f"gepland: {reden}" if reden else "gepland"
+    return Meting("geen_bron", inv and inv.bron, set(), reden or "nog niet onderzocht")
 
 
 def _aanwezig(db: Session, stelsel: str) -> set[str]:
@@ -99,8 +117,10 @@ def meet(db: Session, stelsel: str) -> Dekking:
     # EU-teksten in andere talen dragen een achtervoegsel (32016R0679.fr); die tellen voor de handeling zelf.
     if stelsel == "EU":
         al = {w.split(".")[0] for w in al}
+    if m.methode == "selectie" and not m.officieel:
+        m = _geen_bron(stelsel)
     mist = sorted(m.officieel - al)
-    rij.methode, rij.bron, rij.totaal = m.methode, m.bron, len(m.officieel)
+    rij.methode, rij.bron, rij.reden, rij.totaal = m.methode, m.bron, m.reden, len(m.officieel)
     rij.aanwezig = len(m.officieel & al)
     rij.ontbrekend = json.dumps(mist[:_MAX_ONTBREKEND])
     rij.gemeten, rij.fout = now(), None
@@ -121,4 +141,64 @@ def meet_alles(db: Session, stelsels: list[str] | None = None, melder: Callable[
 def overzicht(db: Session) -> list[Dekking]:
     """Alle metingen: eerst de officiële registers (laagste dekking eerst), dan de eigen selecties."""
     rijen = list(db.scalars(select(Dekking)))
-    return sorted(rijen, key=lambda r: (r.methode != "register", r.procent if r.procent is not None else 101, r.stelsel_code))
+    return sorted(rijen, key=lambda r: (r.methode not in GEMETEN, r.procent if r.procent is not None else 101, r.stelsel_code))
+
+
+GEMETEN = ("register", "beste_bron")  # methoden met een percentage dat iets over het stelsel zegt
+
+
+@dataclass
+class Regel:
+    """Eén stelsel in het wereldoverzicht: uit de inventaris, de database of beide."""
+    code: str
+    naam: str
+    status: str  # importer · gepland · geen_bron · onbekend (bronnen_wereld)
+    soort: str = "staat"
+    familie: str | None = None
+    meting: Dekking | None = None
+    tekens: int = 0  # opslag: tekens wettekst in de database (Wettekst.grootte)
+    reden: str | None = None
+
+
+@dataclass
+class Groep:
+    sleutel: str
+    naam: str
+    regels: list[Regel] = field(default_factory=list)
+
+    @property
+    def gemeten(self) -> int:
+        return sum(1 for r in self.regels if r.meting is not None and r.meting.methode != "geen_bron")
+
+
+def wereld(db: Session, per: str = "werelddeel") -> list[Groep]:
+    """Alle stelsels ter wereld (inventaris plus wat er in de database staat), gegroepeerd per werelddeel of familie.
+    Binnen een groep: eerst wat gemeten is, dan geplande, dan zonder bron, dan nog niet onderzocht."""
+    from ..i18n import _
+    from ..importers import bronnen_wereld
+    from ..models import RECHTSFAMILIES
+    from ..seed.regios import REGIOS, regio
+
+    metingen = {d.stelsel_code: d for d in db.scalars(select(Dekking))}
+    stelsels = {s.code: s for s in db.scalars(select(Stelsel))}
+    tekens = dict(db.execute(select(Wettekst.stelsel_code, func.sum(Wettekst.grootte)).group_by(Wettekst.stelsel_code)).all())
+    inventaris = bronnen_wereld.per_code()
+    regels = []
+    for code in [*inventaris, *(c for c in stelsels if c not in inventaris)]:
+        inv, st = inventaris.get(code), stelsels.get(code)
+        status = bronnen_wereld.status(inv) if inv else "importer"
+        regels.append(Regel(code, st.naam if st else inv.naam, status, (st and st.soort) or (inv.soort if inv else "staat"),
+                            st and st.familie, metingen.get(code), tekens.get(code) or 0, inv and inv.reden))
+    if per == "familie":
+        namen = {k: _(v[0]) for k, v in RECHTSFAMILIES.items()} | {"": _("Nog niet ingedeeld")}
+        sleutel = lambda r: r.familie if r.familie in RECHTSFAMILIES else ""  # noqa: E731
+    else:
+        namen = {k: _(v) for k, v in REGIOS.items()}
+        sleutel = lambda r: regio(r.code)  # noqa: E731
+    groepen = {k: Groep(k, n) for k, n in namen.items()}
+    for r in regels:
+        groepen[sleutel(r)].regels.append(r)
+    rang = {"importer": 0, "gepland": 1, "geen_bron": 2, "onbekend": 3}
+    for g in groepen.values():
+        g.regels.sort(key=lambda r: (r.meting is None, rang.get(r.status, 9), r.soort != "staat", r.code))
+    return [g for g in groepen.values() if g.regels]

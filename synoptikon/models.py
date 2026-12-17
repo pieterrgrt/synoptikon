@@ -108,6 +108,13 @@ class Stelsel(Base):
     volgorde: Mapped[int] = mapped_column(Integer, default=0)
     actief: Mapped[bool] = mapped_column(default=True)
     toelichting: Mapped[str | None] = mapped_column(Text)
+    # Plaats in de wereld (#70): staat · deelstaat · gebied · supranationaal · internationaal; de ouder is de code van
+    # de staat (QC → CA, EN → GB, ook als die zelf geen rij heeft); iso is ISO 3166 als die van de code afwijkt.
+    # Nog leeg voor de bestaande rijen (vullen is een migratie van bestaande gegevens: aparte PR); tot dan geeft
+    # importers/bronnen_wereld.py ze.
+    soort: Mapped[str | None] = mapped_column(String(16))
+    ouder: Mapped[str | None] = mapped_column(String(8))
+    iso: Mapped[str | None] = mapped_column(String(8))
 
     bronnen: Mapped[list["Bron"]] = relationship(back_populates="stelsel")
     begrippen: Mapped[list["Begrip"]] = relationship(back_populates="stelsel")
@@ -510,13 +517,16 @@ class Dekking(Base):
     __tablename__ = "dekking"
 
     stelsel_code: Mapped[str] = mapped_column(String(8), ForeignKey("stelsel.code", ondelete="CASCADE"), primary_key=True)
-    methode: Mapped[str] = mapped_column(String(20))  # register (officiële lijst) · selectie (alleen onze eigen keuze)
+    # register (officiële lijst) · beste_bron (geen officiële lijst; de beste openbare, zie `bron`) · selectie (alleen
+    # onze eigen keuze) · geen_bron (niets om tegen te meten; waarom staat in `reden`, en er is geen percentage)
+    methode: Mapped[str] = mapped_column(String(20))
     bron: Mapped[str | None] = mapped_column(String(200))  # wat als noemer telt, in woorden
     totaal: Mapped[int] = mapped_column(Integer, default=0)
     aanwezig: Mapped[int] = mapped_column(Integer, default=0)
     ontbrekend: Mapped[str | None] = mapped_column(Text)  # JSON: tot 200 id's die ontbreken
     gemeten: Mapped[datetime] = mapped_column(DateTime, default=now)
     fout: Mapped[str | None] = mapped_column(Text)
+    reden: Mapped[str | None] = mapped_column(Text)
 
     @property
     def procent(self) -> float | None:

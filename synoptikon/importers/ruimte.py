@@ -34,6 +34,18 @@ def mappen() -> list[Path]:
     return [settings.data_dir, settings.archief_dir, settings.legi_dir]
 
 
+def data_gb() -> float:
+    """Hoeveel er in de datamap staat (met de LEGI-map en het archief als die erin liggen), in GB."""
+    totaal = 0
+    for wortel, _mappen, bestanden in os.walk(settings.data_dir):
+        for b in bestanden:
+            try:
+                totaal += os.lstat(os.path.join(wortel, b)).st_size
+            except OSError:
+                pass
+    return totaal / 1e9
+
+
 def controleer_schijf() -> None:
     for m in mappen():
         vrij = vrij_gb(m)
