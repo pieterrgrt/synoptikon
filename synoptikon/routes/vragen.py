@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..db import get_session
 from ..models import Antwoord, AntwoordBron, Begrip, Bron, Concordantie, Notitie, Stelsel, Vraag, VraagBegrip
-from ..services import bibliotheek, claude, export, onderzoek, wijzigingen
+from ..auth import huidig_profiel
+from ..services import bibliotheek, claude, export, gelezen, onderzoek, wijzigingen
 from ..services.helpers import actieve_stelsels, leeg_naar_none, unieke_slug
 from ..services.stelselkeuze import ook_uit, stelselkeuze
 from . import render
@@ -52,7 +53,9 @@ def index(request: Request, db: Session = Depends(get_session)):
     gebieden: dict[str, list[Vraag]] = {}
     for v in vragen:
         gebieden.setdefault(v.rechtsgebied or "Overig", []).append(v)
+    p = huidig_profiel(request)
     return render(request, "index.html", gebieden=gebieden, aantal=len(vragen),
+                  gelezen=gelezen.laatste(db, p.id) if p is not None else [],
                   bib=bibliotheek.overzicht(db), bol=bibliotheek.bol_aanwezig())
 
 
