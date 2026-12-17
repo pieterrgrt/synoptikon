@@ -173,7 +173,12 @@ def _parse_xml(stream, n: int) -> tuple[dict[str, str], list[Artikel]]:
                         opschrift = _norm("".join(kop.itertext())) if kop is not None else None
                         artikelen.append(Artikel(nummer=nummer, tekst=tekst, opschrift=opschrift or None,
                                                  pad=" › ".join(pad_koppen) or None))
+            # clear() alleen laat het lege element aan de ouder hangen. Verwijder de sectie ook uit die ouder,
+            # zodat de XML-boom niet met duizenden lege secties groeit terwijl de artikelen al zijn omgezet.
+            ouder = stack[-2] if len(stack) > 1 else None
             elem.clear()
+            if ouder is not None:
+                ouder.remove(elem)
         elif tag in ("toc", "notes", "note", "sourceCredit"):
             staart = elem.tail  # clear() wist ook de tekst na een noot midden in een zin
             elem.clear()

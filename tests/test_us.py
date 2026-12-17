@@ -52,10 +52,16 @@ def test_usciteerregels():
 def test_uscode_register():
     from synoptikon.importers import register
 
-    ids = [w.id for w in register.WETTEN if w.importer == "uscode"]
-    assert set(ids) == {"usc9", "usc11", "usc15", "usc17", "usc28", "usc35"}
-    assert len(ids) == 6
-    assert all(w.stelsel == "US" for w in register.WETTEN if w.importer == "uscode")
+    wetten = [w for w in register.WETTEN if w.importer == "uscode"]
+    ids = [w.id for w in wetten]
+    assert set(ids) == {f"usc{n}" for n in (*range(1, 53), 54)}
+    assert len(ids) == 53  # titel 53 is gereserveerd en heeft geen XML-download
+    assert all(w.stelsel == "US" for w in wetten)
+    assert {w.id for w in wetten if w.systematiek} == {"usc9", "usc11", "usc15", "usc17", "usc28", "usc35"}
+    per_id = {w.id: w for w in wetten}
+    assert per_id["usc17"].titel == "Title 17 — Copyrights"
+    assert per_id["usc34"].titel == "Title 34 — Crime Control and Law Enforcement"
+    assert per_id["usc54"].titel == "Title 54 — National Park Service and Related Programs"
 
 
 def test_uscode_gegevensbron():
@@ -72,3 +78,30 @@ def test_tekst_na_een_voetnoot_blijft():
            '<num value="2">§ 2.</num><content>before <note type="footnote">n</note> after the note</content>'
            '</section></uscDoc>')
     assert uscode.parse(xml, "usc15").artikelen[0].tekst == "before after the note"
+
+
+def test_verwerkte_secties_worden_uit_de_xml_boom_verwijderd(monkeypatch):
+    """Een lege sectie die aan de root blijft hangen, houdt bij grote titels alsnog geheugen vast."""
+    import gc
+    import weakref
+
+    from synoptikon.importers import uscode
+
+    xml = ('<uscDoc xmlns="http://xml.house.gov/schemas/uslm/1.0">'
+           '<section identifier="/us/usc/t15/s1"><num value="1">§ 1.</num><content>Een.</content></section>'
+           '<section identifier="/us/usc/t15/s2"><num value="2">§ 2.</num><content>Twee.</content></section>'
+           '</uscDoc>')
+    origineel = uscode._tekst
+    vorige = None
+
+    def controleer_vorige_vrij(section):
+        nonlocal vorige
+        if vorige is not None:
+            gc.collect()
+            assert vorige() is None, "de vorige sectie hangt nog aan de XML-boom"
+        vorige = weakref.ref(section)
+        return origineel(section)
+
+    monkeypatch.setattr(uscode, "_tekst", controleer_vorige_vrij)
+    _meta, artikelen = uscode._parse_xml(io.BytesIO(xml.encode()), 15)
+    assert [a.nummer for a in artikelen] == ["1", "2"]
