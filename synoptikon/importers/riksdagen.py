@@ -20,12 +20,16 @@ Nummering: begint de paragraafnummering per hoofdstuk opnieuw (de balkar, aktieb
 from __future__ import annotations
 
 import html
+import json
 import re
+from datetime import date
 
 from . import Artikel, Geparseerd
 from .http import client
 
 URL = "https://data.riksdagen.se/dokument/{id}.json"
+LISTA = "https://data.riksdagen.se/dokumentlista/"
+_GRONDLAGAR = {"Regeringsform", "Tryckfrihetsförordning", "Successionsordning", "Riksdagsordning"}
 WEB = "https://rkrattsbaser.gov.se/sfst?bet={bet}"  # de bron die het document zelf noemt
 
 _TOKEN = re.compile(
@@ -118,6 +122,56 @@ def parse(data: bytes | dict, id: str, bron_url: str | None = None, titel: str |
     ruw = data if isinstance(data, bytes) else json.dumps(data, ensure_ascii=False).encode()
     return Geparseerd(wet_id=id, titel=titel, versie=versie, bron_url=bron_url or WEB.format(bet=doc.get("beteckning") or id), artikelen=artikelen,
                       ruw=ruw, ruw_extensie="json")
+
+
+def is_wet(titel: str, beteckning: str) -> bool:
+    """Is dit een lag, balk of grondwet (en geen förordning, kungörelse of wijzigingswet)?"""
+    if beteckning[:1].isalpha():
+        return False
+    if "om ändring i" in titel:
+        return False
+    kop = titel.split("(", 1)[0].strip()
+    return (titel.startswith("Lag ") or titel.startswith("Lag(")
+            or kop.endswith("lag") or kop.endswith("balk") or kop in _GRONDLAGAR)
+
+
+def _lijst(c, jaar: int, p: int) -> dict:
+    r = c.get(LISTA, params={"doktyp": "sfs", "utformat": "json", "sz": "500", "rm": str(jaar), "p": str(p)})
+    r.raise_for_status()
+    return json.loads(r.content.decode("utf-8-sig"))
+
+
+def geldende_wetten(per_jaar: dict[int, list[dict]] | None = None) -> set[str]:
+    """De dok_id's van alle geldende lagar, balkar en grundlagar; `per_jaar` (jaar → dokumenten) is er voor tests."""
+    uit: set[str] = set()
+    if per_jaar is not None:
+        for docs in per_jaar.values():
+            for doc in docs:
+                if is_wet(doc.get("titel") or "", doc.get("beteckning") or ""):
+                    uit.add(doc["dok_id"])
+        return uit
+    with client() as c:
+        for jaar in range(1700, date.today().year + 1):
+            gezien: set[str] = set()
+            p = 1
+            while True:
+                dl = _lijst(c, jaar, p).get("dokumentlista") or {}
+                traffar = int(dl.get("@traffar") or 0)
+                sidor = int(dl.get("@sidor") or 0)
+                sida = int(dl.get("@sida") or p)
+                docs = dl.get("dokument") or []
+                if isinstance(docs, dict):
+                    docs = [docs]
+                for doc in docs:
+                    gezien.add(doc["dok_id"])
+                    if is_wet(doc.get("titel") or "", doc.get("beteckning") or ""):
+                        uit.add(doc["dok_id"])
+                if sida >= sidor or not docs:
+                    break
+                p += 1
+            if len(gezien) < traffar:
+                raise RuntimeError(f"rm={jaar}: {len(gezien)} unieke dok_id's van {traffar} treffers")
+    return uit
 
 
 def haal_op(id: str, titel: str | None = None) -> Geparseerd:
