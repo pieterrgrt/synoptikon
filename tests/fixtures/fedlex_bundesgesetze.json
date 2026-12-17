@@ -1,0 +1,10 @@
+{
+  "head": {"vars": ["ca"]},
+  "results": {
+    "bindings": [
+      {"ca": {"type": "uri", "value": "https://fedlex.data.admin.ch/eli/cc/24/233_245_233"}},
+      {"ca": {"type": "uri", "value": "https://fedlex.data.admin.ch/eli/cc/27/317_321_377"}},
+      {"ca": {"type": "uri", "value": "https://fedlex.data.admin.ch/eli/cc/1988/1776_1776_1776"}}
+    ]
+  }
+}
