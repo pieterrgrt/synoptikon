@@ -74,6 +74,12 @@
   <div class="acties"><button class="knop primair">{{ _('Wachtwoord wijzigen') }}</button></div>
 </form>
 
+<h2 id="gelezen">{{ _('Laatst gelezen') }}</h2>
+<p class="hint">{{ _('De startpagina toont de artikelen die u het laatst opende. De lijst staat alleen bij uw profiel.') }}</p>
+<form method="post" action="/profiel/gelezen/wissen" class="formulier">
+  <div class="acties"><button class="knop">{{ _('Lijst wissen') }}</button></div>
+</form>
+
 {% if not p.is_beheerder %}
 <h2 id="verwijderen">{{ _('Profiel verwijderen') }}</h2>
 <p class="hint">{{ _('Wist je profiel en alles wat je bijhoudt: leerlijsten en kaarten, markeringen, leessets, Klausuren en opzoekingen. Dat is niet terug te draaien.') }}</p>
