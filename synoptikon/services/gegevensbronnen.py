@@ -92,6 +92,8 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("www.icj-cij.org", "UN", "Internationaal Gerechtshof (icj-cij.org)", "rechtspraak",
                  "© ICJ; voorwaarden nog na te lezen", "onbekend",
                  toelichting="Officiële site van het Hof. Alleen voor eigen studie tot de voorwaarden zijn nagelezen."),
+    Gegevensbron("www.unidroit.org", "UNIDROIT", "UNIDROIT instruments", "wetgeving", "© UNIDROIT; voorwaarden nog na te lezen",
+                 "onbekend", toelichting="Engelse tekst op de site van UNIDROIT; de authentieke teksten liggen bij de depositaris."),
 ]
 
 _PER_DOMEIN = {b.domein: b for b in BRONNEN}

@@ -108,7 +108,17 @@ def _us(db: Session) -> Meting:
     return Meting("register", "US Code, titels van de laatste release point (uscode.house.gov)", uscode_titels.titels())
 
 
-REGISTERS: dict[str, Callable[[Session], Meting | None]] = {"DE": _de, "NL": _nl, "AU": _au, "EU": _eu, "US": _us, "FR": _fr}
+def _unidroit(db: Session) -> Meting:
+    from ..importers import register
+    from ..importers.bijwerken import _wet_id
+
+    return Meting("register",
+                  "UNIDROIT: verdragen en protocollen met tekst op unidroit.org (zonder Agency 1983 en Washington 1973: geen HTML-tekst)",
+                  {_wet_id(w) for w in register.WETTEN if w.stelsel == "UNIDROIT"})
+
+
+REGISTERS: dict[str, Callable[[Session], Meting | None]] = {"DE": _de, "NL": _nl, "AU": _au, "EU": _eu, "US": _us, "FR": _fr,
+                                                            "UNIDROIT": _unidroit}
 
 
 def _selectie(stelsel: str) -> Meting:
