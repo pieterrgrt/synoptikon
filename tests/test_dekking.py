@@ -131,6 +131,18 @@ def test_rve_geen_bron():
         assert r.methode == "geen_bron" and "Cloudflare" in r.reden
 
 
+def test_kz_cn_ae_geen_bron():
+    from synoptikon.importers import bronnen_wereld as bw
+
+    per_code = bw.per_code()
+    for c, woord in (("KZ", "robots.txt"), ("CN", "robots.txt"), ("AE", "Cloudflare")):
+        assert per_code[c].status == "geen_bron"
+        with session() as s:
+            r = dekking.meet(s, c)
+            assert r.methode == "geen_bron" and woord in r.reden
+    assert per_code["ID"].status == "gepland"
+
+
 def test_wereldoverzicht_per_werelddeel_en_familie(client):
     with session() as s:
         s.merge(Dekking(stelsel_code="RU", methode="geen_bron", totaal=0, aanwezig=0, reden="pravo.gov.ru weigert"))
