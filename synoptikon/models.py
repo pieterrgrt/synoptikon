@@ -111,8 +111,7 @@ class Stelsel(Base):
     toelichting: Mapped[str | None] = mapped_column(Text)
     # Plaats in de wereld (#70): staat · deelstaat · gebied · supranationaal · internationaal; de ouder is de code van
     # de staat (QC → CA, EN → GB, ook als die zelf geen rij heeft); iso is ISO 3166 als die van de code afwijkt.
-    # Nog leeg voor de bestaande rijen (vullen is een migratie van bestaande gegevens: aparte PR); tot dan geeft
-    # importers/bronnen_wereld.py ze.
+    # Bij het starten vult `db._stelsel_wereld` lege velden uit importers/bronnen_wereld.py.
     soort: Mapped[str | None] = mapped_column(String(16))
     ouder: Mapped[str | None] = mapped_column(String(8))
     iso: Mapped[str | None] = mapped_column(String(8))

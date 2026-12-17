@@ -23,9 +23,12 @@ def test_zes_stelsels_internationaal():
             assert (st.familie, st.soort) == ("internationaal", "internationaal"), code
 
 
-def test_bestaand_stelsel_houdt_lege_soort():
+def test_bestaand_stelsel_krijgt_lege_soort_gevuld():
     with database.session() as s:
-        assert s.get(Stelsel, "NL").soort is None
+        s.get(Stelsel, "NL").soort = None
+    with database.session() as s:
+        database._stelsel_wereld(s)
+        assert s.get(Stelsel, "NL").soort == "staat"
 
 
 def test_partij_verwijnt_met_wettekst():
