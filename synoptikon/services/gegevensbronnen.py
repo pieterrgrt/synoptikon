@@ -71,6 +71,7 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("www.normattiva.it", "IT", "Normattiva", "wetgeving", "nog na te gaan", "onbekend"),
     Gegevensbron("laws.e-gov.go.jp", "JP", "e-Gov 法令検索", "wetgeving", "nog na te gaan", "onbekend"),
     Gegevensbron("lovdata.no", "NO", "Lovdata", "wetgeving", "vermoedelijk NLOD 2.0 (gjeldende lover)", "onbekend"),
+    Gegevensbron("isap.sejm.gov.pl", "PL", "ISAP / ELI-API van de Sejm", "wetgeving", "officiële wetgeving; voorwaarden nog na te lezen", "onbekend"),
     Gegevensbron("www.pgdlisboa.pt", "PT", "Procuradoria-Geral Distrital de Lisboa", "wetgeving", "nog na te gaan", "onbekend",
                  toelichting="Geen officiële publicatie; vervangen door het Diário da República."),
     Gegevensbron("www.legisquebec.gouv.qc.ca", "QC", "LégisQuébec", "wetgeving", "nog na te gaan", "onbekend"),

@@ -21,8 +21,6 @@ Bronnen per stelsel en waarom:
 * SE: Riksdagens öppna data (data.riksdagen.se), SFS in de geconsolideerde stand van Regeringskansliet
   (SFST), als JSON met HTML; versie is de ondertitel "t.o.m. SFS …". Geen burgerlijk wetboek; de balkar
   (rättegångsbalken, brottsbalken) zijn de resten van het Rijkswetboek van 1734 en zijn opvolgers.
-* PL: geen importer. De ELI-API van de Sejm (api.sejm.gov.pl) geeft HTML alleen van de oorspronkelijke tekst;
-  de geconsolideerde teksten (tekst jednolity, ook ISAP) alleen als PDF, en een PDF-parser is geen afhankelijkheid.
 * PT: Procuradoria-Geral Distrital de Lisboa (pgdlisboa.pt), versão actualizada als HTML, 100 artikelen per
   pagina; geconsolideerd, maar geen officiële bron. Het Diário da República heeft geconsolideerde wetgeving
   alleen in een JavaScript-toepassing zonder open API. Het Código Civil is 24 pagina's (±12 MB verkeer).
