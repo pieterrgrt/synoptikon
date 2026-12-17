@@ -3,11 +3,26 @@ from pathlib import Path
 
 import httpx
 import pytest
+from sqlalchemy import delete
 
-from synoptikon.importers import http, register, sejm
+from synoptikon import db as database
+from synoptikon.importers import Artikel, Geparseerd, bulk, http, register, sejm, sejm_register
 from synoptikon.importers.bijwerken import _wet_id
+from synoptikon.models import Wettekst, ZonderTekst
 
 FIX = Path(__file__).parent / "fixtures"
+
+
+@pytest.fixture
+def pl_schoon():
+    def opruimen():
+        with database.session() as s:
+            s.execute(delete(Wettekst).where(Wettekst.wet_id.like("DU/2099/%")))
+            s.execute(delete(ZonderTekst).where(ZonderTekst.wet_id.like("DU/2099/%")))
+            s.commit()
+    opruimen()
+    yield
+    opruimen()
 
 
 @pytest.fixture(scope="module")
@@ -152,6 +167,42 @@ def test_pdf_zonder_tekstlaag_of_artikelen_blijft_leeg(monkeypatch):
     monkeypatch.setattr(sejm.pdftekst, "regels", lambda data: [["", "Alleen een titel"], []])
     g = sejm.parse(b"pdf", "DU/2020/123", titel="Ustawa testowa", versie="2020-01-01")
     assert g.artikelen == [] and g.titel == "Ustawa testowa" and g.versie == "2020-01-01"
+
+
+def test_bulk_polen_slaat_dezelfde_versie_en_eerdere_lege_pdfs_over(pl_schoon, monkeypatch):
+    regelingen = [sejm_register.Ustawa(f"DU/2099/{i}", f"Ustawa {i}") for i in (1, 2, 3)]
+    monkeypatch.setattr(sejm_register, "geldende", lambda: regelingen)
+    gezien = []
+    meldingen = []
+
+    def haal(wet_id, titel=None, *, bestaande_versie=None):
+        gezien.append((wet_id, bestaande_versie))
+        if bestaande_versie:
+            raise http.Ongewijzigd(wet_id)
+        if wet_id == "DU/2099/3":
+            raise sejm.PdfTeGroot("pdf 31,0 MB (maximaal 30 MB)")
+        return Geparseerd(
+            wet_id=wet_id,
+            titel=titel or wet_id,
+            versie="2026-01-01",
+            bron_url=None,
+            artikelen=[] if wet_id == "DU/2099/2" else [Artikel("1", "Tekst.")],
+        )
+
+    monkeypatch.setattr(sejm, "haal_op", haal)
+    tel = bulk.polen(database.session, limiet=3, melder=meldingen.append)
+    assert tel == {"nieuw": 1, "overgeslagen": 0, "fout": 0, "zonder_tekst": 2}
+    assert gezien == [("DU/2099/1", None), ("DU/2099/2", None), ("DU/2099/3", None)]
+    assert any("overgeslagen" in m for m in meldingen)
+    with database.session() as s:
+        assert s.get(ZonderTekst, ("PL", "DU/2099/2")) is not None
+        assert s.get(ZonderTekst, ("PL", "DU/2099/3")) is not None
+        assert s.get(ZonderTekst, ("PL", "DU/2099/1")) is None
+
+    gezien.clear()
+    tel = bulk.polen(database.session, limiet=3, melder=meldingen.append)
+    assert tel == {"nieuw": 0, "overgeslagen": 1, "fout": 0, "zonder_tekst": 0}
+    assert gezien == [("DU/2099/1", "2026-01-01")]
 
 
 def test_parse_zonder_bijlage_gebruikt_metadataversie(monkeypatch):
