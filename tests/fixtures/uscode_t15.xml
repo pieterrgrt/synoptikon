@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<uscDoc xmlns="http://xml.house.gov/schemas/uslm/1.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<meta>
+  <dc:title>Title 15</dc:title>
+  <dc:type>USCTitle</dc:type>
+  <docNumber>15</docNumber>
+  <docPublicationName>Online@119-154</docPublicationName>
+  <dc:publisher>OLRC</dc:publisher>
+</meta>
+<main>
+<title identifier="/us/usc/t15"><num value="15">Title 15—</num><heading>COMMERCE AND TRADE</heading>
+<chapter identifier="/us/usc/t15/ch1"><num value="1">CHAPTER 1—</num><heading>MONOPOLIES AND COMBINATIONS IN RESTRAINT OF TRADE</heading>
+<toc role="twoColumnTOC">
+<layout>
+<tocItem><column><ref href="/us/usc/t15/s1">1</ref></column><column>Trusts, etc., in restraint of trade illegal; penalty</column></tocItem>
+</layout>
+</toc>
+<section style="-uslm-lc:I80" identifier="/us/usc/t15/s1"><num value="1">§ 1.</num><heading> Trusts, etc., in restraint of trade illegal; penalty</heading><content>
+<p style="-uslm-lc:I11" class="indent0">Every contract, combination in the form of trust or otherwise, or conspiracy, in restraint of trade or commerce among the several States, or with foreign nations, is declared to be illegal. Every person who shall make any contract or engage in any combination or conspiracy hereby declared to be illegal shall be deemed guilty of a felony.</p>
+</content><sourceCredit id="id1">(<ref href="/us/act/1890-07-02/ch647/s1">July 2, 1890, ch. 647, § 1</ref>, <ref href="/us/stat/26/209">26 Stat. 209</ref>; <ref href="/us/pl/93/528/s3">Pub. L. 93–528, § 3</ref>, <date date="1974-12-21">Dec. 21, 1974</date>, <ref href="/us/stat/88/1708">88 Stat. 1708</ref>.)</sourceCredit>
+<notes type="uscNote" id="id2">
+<note role="crossHeading" topic="editorialNotes" id="id3"><heading class="centered"><b>Editorial Notes</b></heading></note>
+<note topic="amendments" id="id4"><heading class="centered smallCaps">Amendments</heading><p style="-uslm-lc:I21" class="indent0">1974—<ref href="/us/pl/93/528">Pub. L. 93–528</ref> substituted “$100,000,000” for “$10,000,000”.</p>
+</note>
+</notes>
+</section>
+<section style="-uslm-lc:I80" identifier="/us/usc/t15/s1681a"><num value="1681a">§ 1681a.</num><heading> Definitions; rules of construction</heading><subsection style="-uslm-lc:I11" class="indent0" identifier="/us/usc/t15/s1681a/a"><num value="a">(a)</num><content> Definitions and rules of construction set forth in this section are applicable for the purposes of this subchapter.</content>
+</subsection>
+<subsection style="-uslm-lc:I11" class="indent0" identifier="/us/usc/t15/s1681a/b"><num value="b">(b)</num><content> The term “person” means any individual, partnership, corporation, trust, estate, cooperative, association, government or governmental subdivision or agency, or other entity.</content>
+</subsection>
+<subsection style="-uslm-lc:I11" class="indent0" identifier="/us/usc/t15/s1681a/c"><num value="c">(c)</num><content> The term “consumer” means an individual.</content>
+</subsection>
+<subsection style="-uslm-lc:I11" class="indent0" identifier="/us/usc/t15/s1681a/d"><num value="d">(d)</num><heading> <inline class="small-caps">Consumer Report.—</inline></heading><paragraph style="-uslm-lc:I12" class="indent1" identifier="/us/usc/t15/s1681a/d/1"><num value="1">(1)</num><chapeau>The term “consumer report” means any written, oral, or other communication of any information by a consumer reporting agency bearing on a consumer’s credit worthiness for—</chapeau><subparagraph style="-uslm-lc:I13" class="indent2" identifier="/us/usc/t15/s1681a/d/1/A"><num value="A">(A)</num><content> credit or insurance to be used primarily for personal, family, or household purposes; or</content>
+</subparagraph>
+</paragraph>
+</subsection>
+<sourceCredit id="id5">(<ref href="/us/pl/90/321/tVI/s603">Pub. L. 90–321, title VI, § 603</ref>, as added <ref href="/us/pl/91/508/tVI/s601">Pub. L. 91–508, title VI, § 601</ref>, <date date="1970-10-26">Oct. 26, 1970</date>, <ref href="/us/stat/84/1128">84 Stat. 1128</ref>.)</sourceCredit>
+<notes type="uscNote" id="id6">
+<note topic="amendments" id="id7"><heading class="centered smallCaps">Amendments</heading><p style="-uslm-lc:I21" class="indent0">2010—<ref href="/us/pl/111/203">Pub. L. 111–203</ref> struck out “or” at the end.</p>
+</note>
+</notes>
+</section>
+<section status="repealed" style="-uslm-lc:I80" identifier="/us/usc/t15/s19a"><num value="19a">§ 19a.</num><heading> Repealed. <ref href="/us/act/1935-08-23/ch614/s329">Aug. 23, 1935, ch. 614, § 329</ref>, <ref href="/us/stat/49/717">49 Stat. 717</ref></heading><notes type="uscNote" id="id8">
+<note topic="removalDescription" id="id9"><p style="-uslm-lc:I21" class="indent0">Section related to interlocking corporations or partnerships making loans on securities.</p>
+</note>
+</notes>
+</section>
+</chapter>
+</title>
+</main>
+</uscDoc>

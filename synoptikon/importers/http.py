@@ -1,8 +1,9 @@
 """Eén HTTP-client voor alle importers, beleefd tegenover de bronnen.
 
 * Throttle per host: tussen twee verzoeken aan dezelfde host minstens `SYNOPTIKON_HTTP_TUSSENTIJD` seconden
-  (standaard 1), over alle clients en threads heen. Een bulkimport met vier threads haalt dus nog steeds één document
-  per seconde per host; parallel loont alleen over verschillende hosts.
+  (standaard 1; per host hoger waar robots.txt om een `Crawl-delay` vraagt, zie `HOST_TUSSENTIJD`), over alle
+  clients en threads heen. Een bulkimport met vier threads haalt dus nog steeds één document per seconde per host;
+  parallel loont alleen over verschillende hosts.
 * Opnieuw bij 429 en 5xx (`SYNOPTIKON_HTTP_POGINGEN`, standaard 4), met oplopende wachttijd; een `Retry-After` van de
   server gaat voor (tot vijf minuten; langer = opgeven).
 * Conditional GET, alleen binnen `with conditioneel() as c:`: dan gaan `If-None-Match`/`If-Modified-Since` mee uit
@@ -35,8 +36,15 @@ class Ongewijzigd(Exception):
     """304: de bron is niet veranderd sinds de vorige keer (alleen binnen `conditioneel()`)."""
 
 
-def _tussentijd() -> float:
-    return float(os.environ.get("SYNOPTIKON_HTTP_TUSSENTIJD") or 1.0)
+# Sommige bronnen vragen in robots.txt om een langere pauze (Crawl-delay): seconds per host.
+HOST_TUSSENTIJD = {"treaties.un.org": 2.0}
+
+
+def _tussentijd(host: str = "") -> float:
+    env = os.environ.get("SYNOPTIKON_HTTP_TUSSENTIJD")
+    if env:
+        return float(env)
+    return HOST_TUSSENTIJD.get(host, 1.0)
 
 
 def _pogingen() -> int:
@@ -54,7 +62,7 @@ def _wacht_op(host: str) -> None:
     with _slot:
         nu = time.monotonic()
         moment = max(nu, _volgende.get(host, 0.0))
-        _volgende[host] = moment + _tussentijd()
+        _volgende[host] = moment + _tussentijd(host)
     if moment > nu:
         time.sleep(moment - nu)
 
