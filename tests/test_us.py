@@ -63,3 +63,12 @@ def test_uscode_gegevensbron():
 
     b = gb.van("https://uscode.house.gov/browse/prelim@title15")
     assert b is not None and b.stelsel == "US" and b.hergebruik == "open" and b.geverifieerd
+
+
+def test_tekst_na_een_voetnoot_blijft():
+    from synoptikon.importers import uscode
+
+    xml = ('<uscDoc xmlns="http://xml.house.gov/schemas/uslm/1.0"><section identifier="/us/usc/t15/s2">'
+           '<num value="2">§ 2.</num><content>before <note type="footnote">n</note> after the note</content>'
+           '</section></uscDoc>')
+    assert uscode.parse(xml, "usc15").artikelen[0].tekst == "before after the note"

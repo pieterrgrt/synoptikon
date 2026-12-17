@@ -175,7 +175,9 @@ def _parse_xml(stream, n: int) -> tuple[dict[str, str], list[Artikel]]:
                                                  pad=" › ".join(pad_koppen) or None))
             elem.clear()
         elif tag in ("toc", "notes", "note", "sourceCredit"):
+            staart = elem.tail  # clear() wist ook de tekst na een noot midden in een zin
             elem.clear()
+            elem.tail = staart
         if stack and stack[-1] is elem:
             stack.pop()
     return meta, artikelen
