@@ -145,3 +145,31 @@ def haal_op(eli: str, titel: str | None = None, taal: str = "de") -> Geparseerd:
         x = c.get(url)
         x.raise_for_status()
     return parse(x.content, f"eli/{eli}", WEB.format(eli=eli, taal=taal), titel, datum)
+
+
+_BUNDESGESETZE = """PREFIX jolux: <http://data.legilux.public.lu/resource/ontology/jolux#>
+SELECT DISTINCT ?ca WHERE {
+  ?ca a jolux:ConsolidationAbstract ;
+      jolux:inForceStatus <https://fedlex.data.admin.ch/vocabulary/enforcement-status/0> ;
+      jolux:typeDocument <https://fedlex.data.admin.ch/vocabulary/resource-type/21> .
+}"""
+
+
+def geldende_bundesgesetze(haal=None) -> set[str]:
+    """Alle geldende Bundesgesetze uit de Fedlex SR, plus de Bundesverfassung (type Bundesbeschluss).
+
+    `haal`: optionele functie `() -> dict` die het SPARQL-JSON-antwoord geeft (voor tests)."""
+    if haal is None:
+        with client(timeout=300.0) as c:
+            r = c.post(SPARQL, data={"query": _BUNDESGESETZE},
+                       headers={"Accept": "application/sparql-results+json", "User-Agent": "Synoptikon/0.1"})
+            r.raise_for_status()
+            antwoord = r.json()
+    else:
+        antwoord = haal()
+    uit = set()
+    for b in antwoord["results"]["bindings"]:
+        eli = b["ca"]["value"].split("/eli/", 1)[-1].strip("/")
+        uit.add(f"eli/{eli}")
+    uit.add("eli/cc/1999/404")
+    return uit

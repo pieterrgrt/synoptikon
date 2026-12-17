@@ -33,6 +33,17 @@ def test_meten_tegen_een_register(monkeypatch, client):
     assert "75.0" in client.get("/stelsels").text
 
 
+def test_meten_tegen_lovdata_register(monkeypatch):
+    from synoptikon.importers import lovdata
+
+    monkeypatch.setattr(lovdata, "geldende_ids", lambda: {"1918-05-31-4", "1814-05-17-0", "2005-06-17-90"})
+    monkeypatch.setattr(dekking, "_aanwezig", lambda db, st: {"1918-05-31-4"})
+    with session() as s:
+        r = dekking.meet(s, "NO")
+        assert r.methode == "register" and r.totaal == 3 and r.aanwezig == 1
+        s.rollback()
+
+
 def test_fout_bij_meten_houdt_oude_cijfers(monkeypatch):
     def kapot(db):
         raise OSError("bron weg")
@@ -127,7 +138,7 @@ def test_zonder_selectie_geen_bron_met_reden():
     with session() as s:
         r = dekking.meet(s, "RU")
         assert (r.methode, r.procent) == ("geen_bron", None) and "pravo.gov.ru" in r.reden
-        r = dekking.meet(s, "PL")
+        r = dekking.meet(s, "NZ")
         assert r.methode == "geen_bron" and r.reden.startswith("gepland")
 
 
@@ -139,6 +150,18 @@ def test_rve_geen_bron():
     with session() as s:
         r = dekking.meet(s, "RVE")
         assert r.methode == "geen_bron" and "Cloudflare" in r.reden
+
+
+def test_kz_cn_ae_geen_bron():
+    from synoptikon.importers import bronnen_wereld as bw
+
+    per_code = bw.per_code()
+    for c, woord in (("KZ", "robots.txt"), ("CN", "robots.txt"), ("AE", "Cloudflare")):
+        assert per_code[c].status == "geen_bron"
+        with session() as s:
+            r = dekking.meet(s, c)
+            assert r.methode == "geen_bron" and woord in r.reden
+    assert per_code["ID"].status == "gepland"
 
 
 def test_wereldoverzicht_per_werelddeel_en_familie(client):
