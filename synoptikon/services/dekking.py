@@ -11,6 +11,7 @@ Per stelsel één methode:
   - JP: de geldende wetten (法律) en de grondwet uit de e-Gov 法令検索 (API v2);
   - AU: de geldende principal Acts van de Commonwealth in het Federal Register of Legislation;
   - CZ: de geldende zákony en de Ústava uit de open data van e-Sbírka (zonder wijzigingswetten);
+  - CA: de geconsolideerde federale Acts uit `lookup/lookup.xml` van justicecanada/laws-lois-xml (zonder de Constitution Acts);
   - EU: de catalogus van geldende handelingen uit Cellar (tabel `eu_handeling`, bijgehouden door `bijwerken`);
   - US: de titels van de US Code (laatste release point van uscode.house.gov);
   - FR: de codes uit de LEGI-dump, als die er is;
@@ -125,6 +126,13 @@ def _au(db: Session) -> Meting:
                   legau_register.geldende_acts())
 
 
+def _ca(db: Session) -> Meting:
+    from ..importers import justicelaws_register
+
+    return Meting("register", "Justice Laws (laws-lois-xml): geconsolideerde federale Acts; zonder de Constitution Acts",
+                  justicelaws_register.geldende_acts())
+
+
 def _id(db: Session) -> Meting:
     from ..importers import setneg_register
 
@@ -204,7 +212,7 @@ def _hk(db: Session) -> Meting:
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "ES": _es, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch, "CZ": _cz,
-    "NO": _no, "PL": _pl, "ID": _id, "JP": _jp,
+    "NO": _no, "PL": _pl, "ID": _id, "JP": _jp, "CA": _ca,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
     "UNIDROIT": _unidroit, "HK": _hk,
 }
