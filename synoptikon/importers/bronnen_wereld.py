@@ -1,0 +1,156 @@
+"""Inventaris van alle rechtsstelsels ter wereld (#62, golf 0): welke bron er per stelsel is, of welke niet.
+
+Uitgangspunt: de 193 lidstaten van de VN, de twee waarnemers (Heilige Stoel, Palestina), Taiwan en Kosovo, plus de
+deelstaten en gebieden met een eigen privaatrecht (Amerikaanse staten, Canadese provincies, Australische staten,
+Schotland, Noord-Ierland, Hongkong, Macau, Catalonië, de Kanaaleilanden en Man). Duitse Länder en Zwitserse kantons
+komen later (S-004).
+
+Codes: de bestaande codes van Synoptikon blijven (EN voor Engeland en Wales, SC voor Schotland, QC voor Québec), de
+rest volgt ISO 3166-1 of 3166-2 (`US-CA`, `GB-NIR`). Omdat SC Schotland is, krijgen de Seychellen de alfa-3-code SYC.
+
+Status:
+
+* `importer` — er is een importer (een regel in `register.WETTEN`); dat wordt afgeleid, niet hier ingevuld;
+* `gepland` — bron gevonden, licentie en robots.txt nagekeken; er staat een issue voor;
+* `geen_bron` — geen bruikbare bron; `reden` zegt waarom;
+* `onbekend` — nog niet onderzocht (de meeste regels: het bronnenonderzoek gaat per golf).
+
+Een regel wordt pas `gepland` als licentie en robots.txt bekeken zijn, net als in de registers.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from functools import cache
+
+STATUSSEN = ("importer", "gepland", "geen_bron", "onbekend")
+SOORTEN = ("staat", "deelstaat", "gebied", "supranationaal", "internationaal")
+
+
+@dataclass(frozen=True)
+class Stelselbron:
+    code: str
+    naam: str
+    soort: str = "staat"
+    ouder: str | None = None
+    iso: str | None = None  # ISO 3166, als die van de code afwijkt (EN → GB-ENG)
+    status: str = "onbekend"
+    bron: str | None = None
+    reden: str | None = None
+
+
+# VN-lidstaten (193), "code naam" per regel.
+_VN = """
+AF Afghanistan|AL Albanië|DZ Algerije|AD Andorra|AO Angola|AG Antigua en Barbuda|AR Argentinië|AM Armenië|AU Australië
+AT Oostenrijk|AZ Azerbeidzjan|BS Bahama's|BH Bahrein|BD Bangladesh|BB Barbados|BY Belarus|BE België|BZ Belize|BJ Benin
+BT Bhutan|BO Bolivia|BA Bosnië en Herzegovina|BW Botswana|BR Brazilië|BN Brunei|BG Bulgarije|BF Burkina Faso|BI Burundi
+CV Kaapverdië|KH Cambodja|CM Kameroen|CA Canada|CF Centraal-Afrikaanse Republiek|TD Tsjaad|CL Chili|CN China
+CO Colombia|KM Comoren|CG Congo-Brazzaville|CR Costa Rica|CI Ivoorkust|HR Kroatië|CU Cuba|CY Cyprus|CZ Tsjechië
+KP Noord-Korea|CD Congo-Kinshasa|DK Denemarken|DJ Djibouti|DM Dominica|DO Dominicaanse Republiek|EC Ecuador|EG Egypte
+SV El Salvador|GQ Equatoriaal-Guinea|ER Eritrea|EE Estland|SZ Eswatini|ET Ethiopië|FJ Fiji|FI Finland|FR Frankrijk
+GA Gabon|GM Gambia|GE Georgië|DE Duitsland|GH Ghana|GR Griekenland|GD Grenada|GT Guatemala|GN Guinee|GW Guinee-Bissau
+GY Guyana|HT Haïti|HN Honduras|HU Hongarije|IS IJsland|IN India|ID Indonesië|IR Iran|IQ Irak|IE Ierland|IL Israël
+IT Italië|JM Jamaica|JP Japan|JO Jordanië|KZ Kazachstan|KE Kenia|KI Kiribati|KW Koeweit|KG Kirgizië|LA Laos|LV Letland
+LB Libanon|LS Lesotho|LR Liberia|LY Libië|LI Liechtenstein|LT Litouwen|LU Luxemburg|MG Madagaskar|MW Malawi|MY Maleisië
+MV Maldiven|ML Mali|MT Malta|MH Marshalleilanden|MR Mauritanië|MU Mauritius|MX Mexico|FM Micronesia|MC Monaco
+MN Mongolië|ME Montenegro|MA Marokko|MZ Mozambique|MM Myanmar|NA Namibië|NR Nauru|NP Nepal|NL Nederland
+NZ Nieuw-Zeeland|NI Nicaragua|NE Niger|NG Nigeria|MK Noord-Macedonië|NO Noorwegen|OM Oman|PK Pakistan|PW Palau
+PA Panama|PG Papoea-Nieuw-Guinea|PY Paraguay|PE Peru|PH Filipijnen|PL Polen|PT Portugal|QA Qatar|KR Zuid-Korea
+MD Moldavië|RO Roemenië|RU Rusland|RW Rwanda|KN Saint Kitts en Nevis|LC Saint Lucia|VC Saint Vincent en de Grenadines
+WS Samoa|SM San Marino|ST Sao Tomé en Principe|SA Saoedi-Arabië|SN Senegal|RS Servië|SYC Seychellen|SL Sierra Leone
+SG Singapore|SK Slowakije|SI Slovenië|SB Salomonseilanden|SO Somalië|ZA Zuid-Afrika|SS Zuid-Soedan|ES Spanje
+LK Sri Lanka|SD Soedan|SR Suriname|SE Zweden|CH Zwitserland|SY Syrië|TJ Tadzjikistan|TH Thailand|TL Oost-Timor|TG Togo
+TO Tonga|TT Trinidad en Tobago|TN Tunesië|TR Turkije|TM Turkmenistan|TV Tuvalu|UG Oeganda|UA Oekraïne
+AE Verenigde Arabische Emiraten|GB Verenigd Koninkrijk|TZ Tanzania|US Verenigde Staten|UY Uruguay|UZ Oezbekistan
+VU Vanuatu|VE Venezuela|VN Vietnam|YE Jemen|ZM Zambia|ZW Zimbabwe
+"""
+
+# Waarnemers bij de VN en staten buiten de VN.
+_OVERIGE_STATEN = "VA Heilige Stoel (Vaticaanstad)|PS Palestina|TW Taiwan|XK Kosovo"
+
+_US = """
+AL Alabama|AK Alaska|AZ Arizona|AR Arkansas|CA Californië|CO Colorado|CT Connecticut|DE Delaware|FL Florida|GA Georgia
+HI Hawaï|ID Idaho|IL Illinois|IN Indiana|IA Iowa|KS Kansas|KY Kentucky|LA Louisiana|ME Maine|MD Maryland
+MA Massachusetts|MI Michigan|MN Minnesota|MS Mississippi|MO Missouri|MT Montana|NE Nebraska|NV Nevada|NH New Hampshire
+NJ New Jersey|NM New Mexico|NY New York|NC North Carolina|ND North Dakota|OH Ohio|OK Oklahoma|OR Oregon|PA Pennsylvania
+RI Rhode Island|SC South Carolina|SD South Dakota|TN Tennessee|TX Texas|UT Utah|VT Vermont|VA Virginia|WA Washington
+WV West Virginia|WI Wisconsin|WY Wyoming|DC District of Columbia
+"""
+_CA = ("AB Alberta|BC British Columbia|MB Manitoba|NB New Brunswick|NL Newfoundland en Labrador|NS Nova Scotia|"
+       "ON Ontario|PE Prince Edward Island|SK Saskatchewan|NT Northwest Territories|NU Nunavut|YT Yukon")
+_AU = ("NSW New South Wales|VIC Victoria|QLD Queensland|SA South Australia|WA Western Australia|TAS Tasmanië|"
+       "ACT Australian Capital Territory|NT Northern Territory")
+
+
+def _regels(tekst: str) -> list[tuple[str, str]]:
+    return [tuple(d.strip().split(" ", 1)) for d in tekst.replace("\n", "|").split("|") if d.strip()]
+
+
+def _deel(ouder: str, tekst: str) -> list[Stelselbron]:
+    return [Stelselbron(f"{ouder}-{c}", n, "deelstaat", ouder) for c, n in _regels(tekst)]
+
+
+_GOLF_1 = "golf 1 van #62; bron nog na te kijken"
+
+# Wat over een regel bekend is; de rest van de regel komt uit de lijsten hierboven.
+_BEKEND: dict[str, dict] = {
+    "SYC": {"iso": "SC"},
+    "EU": {"status": "importer", "bron": "EUR-Lex en Cellar"},
+    "GB": {"reden": "privaatrecht per deelgebied: EN, SC en GB-NIR"},
+    "US": {"status": "gepland", "bron": "US Code (uscode.house.gov)", "reden": f"{_GOLF_1} (#74)"},
+    "AU": {"status": "gepland", "reden": f"{_GOLF_1} (#73)"},
+    "NZ": {"status": "gepland", "reden": f"{_GOLF_1} (#73)"},
+    "PL": {"status": "gepland", "bron": "ISAP / ELI-API van de Sejm",
+           "reden": "geconsolideerde teksten alleen als pdf; pdf-parser nodig (#71)"},
+    **{c: {"status": "gepland", "reden": f"{_GOLF_1} (#72)"} for c in ("CZ", "HU", "RO")},
+    "ZA": {"status": "gepland", "reden": "SAFLII en lawlibrary.org.za staan achter een Cloudflare-controle; andere bron zoeken (#75)"},
+    "KZ": {"status": "gepland", "reden": "adilet.zan.kz laadt de tekst via een API die robots.txt uitsluit (#76)"},
+    "AE": {"status": "gepland", "reden": "uaelegislation.gov.ae blokkeert geautomatiseerde toegang via Cloudflare (#76)"},
+    **{c: {"status": "gepland", "reden": f"{_GOLF_1} (#76)"} for c in ("CN", "ID")},
+    "RU": {"status": "geen_bron", "bron": "pravo.gov.ru",
+           "reden": "pravo.gov.ru weigert verbindingen van buiten Rusland"},
+}
+
+
+def _alle() -> list[Stelselbron]:
+    staten = [Stelselbron(c, n) for c, n in _regels(_VN) + _regels(_OVERIGE_STATEN)]
+    delen = [
+        *_deel("US", _US),
+        Stelselbron("US-PR", "Puerto Rico", "gebied", "US", "PR"),
+        *_deel("CA", _CA),
+        Stelselbron("QC", "Québec", "deelstaat", "CA", "CA-QC"),
+        *_deel("AU", _AU),
+        Stelselbron("EN", "Engeland en Wales", "deelstaat", "GB", "GB-ENG"),
+        Stelselbron("SC", "Schotland", "deelstaat", "GB", "GB-SCT"),
+        Stelselbron("GB-NIR", "Noord-Ierland", "deelstaat", "GB"),
+        Stelselbron("JE", "Jersey", "gebied", "GB"),
+        Stelselbron("GG", "Guernsey", "gebied", "GB"),
+        Stelselbron("IM", "Man", "gebied", "GB"),
+        Stelselbron("HK", "Hongkong", "gebied", "CN"),
+        Stelselbron("MO", "Macau", "gebied", "CN"),
+        Stelselbron("ES-CT", "Catalonië", "deelstaat", "ES"),
+        Stelselbron("EU", "Europese Unie", "supranationaal"),
+    ]
+    uit = []
+    for s in staten + delen:
+        extra = _BEKEND.get(s.code, {})
+        uit.append(Stelselbron(**{**s.__dict__, **extra}))
+    return uit
+
+
+INVENTARIS: list[Stelselbron] = _alle()
+
+
+@cache
+def _met_importer() -> frozenset[str]:
+    from .register import WETTEN
+
+    return frozenset(w.stelsel for w in WETTEN)
+
+
+def status(s: Stelselbron) -> str:
+    """`importer` als er een registerregel voor het stelsel is; anders wat de inventaris zegt."""
+    return "importer" if s.code in _met_importer() else s.status
+
+
+def per_code() -> dict[str, Stelselbron]:
+    return {s.code: s for s in INVENTARIS}

@@ -259,3 +259,56 @@ def test_de_haalt_wetten_van_voor_de_parserwijziging_helemaal_op(schoon, monkeyp
     r = bijwerken.Ronde(database.session_factory(), melder=lambda t: None)
     assert [(t.wet_id, t.conditioneel, t.ontbreekt) for t in bijwerken._de(r)] == [
         ("test-oud", False, False), ("test-nieuw", True, False), ("test-weg", False, True)]
+
+
+def test_elke_bron_apart_een_afgebroken_bron_kost_alleen_zichzelf(schoon, monkeypatch):
+    """#70: een bron die zonder uitkomst stopt (OOM-killer, crash) staat als fout in het logboek; de volgende bron loopt."""
+    import os
+
+    def kapot(r):
+        os._exit(9)
+        yield  # pragma: no cover
+
+    def goed(r):
+        yield bijwerken.Taak(sleutel="NL:TEST-apart", stelsel="NL", wet_id="TEST-apart", ophalen=lambda: _g(wet_id="TEST-apart"))
+
+    monkeypatch.setitem(bijwerken.BRON_TAKEN, "de", kapot)
+    monkeypatch.setitem(bijwerken.BRON_TAKEN, "nl", goed)
+    monkeypatch.setattr(ruimte, "controleer", lambda: None)
+    r = bijwerken.Ronde(database.session_factory(), bronnen=["de", "nl"], melder=lambda t: None, apart=True)
+    tellingen = r.draai()
+    assert r.gestopt is None
+    assert [(t.bron, t.fouten, t.nieuw) for t in tellingen] == [("de", 1, 0), ("nl", 0, 1)]
+    with database.session() as s:
+        log = {b.bron: b for b in s.scalars(select(Bijwerking))}
+        assert "exitcode 9" in log["de"].melding and log["nl"].nieuw == 1
+        assert s.scalars(select(Wettekst).where(Wettekst.wet_id == "TEST-apart")).first() is not None
+
+
+def test_tijd_op_in_een_subproces_stopt_de_hele_ronde(schoon, monkeypatch):
+    def traag(r):
+        raise ruimte.Stop("tijd op (--max-minuten)")
+        yield  # pragma: no cover
+
+    gehaald = []
+    monkeypatch.setitem(bijwerken.BRON_TAKEN, "de", traag)
+    monkeypatch.setitem(bijwerken.BRON_TAKEN, "nl", lambda r: iter(gehaald.append("nl") or ()))
+    monkeypatch.setattr(ruimte, "controleer", lambda: None)
+    r = bijwerken.Ronde(database.session_factory(), bronnen=["de", "nl"], melder=lambda t: None, apart=True)
+    r.draai()
+    assert "tijd op" in r.gestopt and gehaald == []
+
+
+def test_boven_het_plafond_geen_nieuwe_wetten_uit_volledige_registers(schoon, monkeypatch):
+    gehaald = []
+
+    def bron(r):
+        for wid, kern in [("TEST-kern", True), ("TEST-bulk", False)]:
+            yield bijwerken.Taak(sleutel=f"NL:{wid}", stelsel="NL", wet_id=wid, kern=kern, ontbreekt=True,
+                                 ophalen=lambda wid=wid: (gehaald.append(wid), _g(wet_id=wid))[1])
+
+    monkeypatch.setitem(bijwerken.BRON_TAKEN, "nl", bron)
+    monkeypatch.setattr(ruimte, "controleer", lambda: None)
+    monkeypatch.setattr(ruimte, "data_gb", lambda: 41.0)
+    t = bijwerken.Ronde(database.session_factory(), bronnen=["nl"], melder=lambda t: None).draai()[0]
+    assert gehaald == ["TEST-kern"] and any("plafond" in m for m in t.meldingen)

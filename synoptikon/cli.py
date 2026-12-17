@@ -236,7 +236,8 @@ def cmd_bijwerken(args) -> int:
 
     database.init_db()
     ronde = bijwerken.Ronde(database.session_factory(), bronnen=args.bron, stelsels=args.stelsel, deel=bijwerken.lees_deel(args.deel),
-                            droog=args.droog, max_minuten=args.max_minuten, limiet=args.limiet, melder=lambda t: print(t, flush=True))
+                            droog=args.droog, max_minuten=args.max_minuten, limiet=args.limiet, melder=lambda t: print(t, flush=True),
+                            apart=not args.droog and (not args.bron or len(args.bron) > 1))
     tellingen = ronde.draai()
     tot = {k: sum(getattr(t, k) for t in tellingen) for k in ("gecontroleerd", "gewijzigd", "nieuw", "fouten")}
     print(f"{'droog: ' if args.droog else ''}klaar: {tot}" + (f" · gestopt: {ronde.gestopt}" if ronde.gestopt else ""), flush=True)
@@ -422,6 +423,11 @@ def cmd_dekking(args) -> int:
     database.init_db()
     with database.session() as s:
         rijen = dekking.meet_alles(s, [c.upper() for c in args.stelsel] if args.stelsel else None)
+        if not args.stelsel:  # daarna de hele wereld per werelddeel, ook wat (nog) geen bron heeft
+            for g in dekking.wereld(s):
+                status = {k: sum(1 for r in g.regels if r.status == k) for k in ("importer", "gepland", "geen_bron", "onbekend")}
+                print(f"{g.naam}: {len(g.regels)} stelsels, {g.gemeten} gemeten · "
+                      + ", ".join(f"{n} {k.replace('_', ' ')}" for k, n in status.items() if n))
     return 1 if any(r.fout for r in rijen) else 0
 
 

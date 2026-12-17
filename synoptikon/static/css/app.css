@@ -997,13 +997,19 @@ p.wijziging { margin: .3rem 0 0; font-family: var(--sans); }
 .dekking-getal small { font-size: .7em; font-weight: 400; }
 .dekking-vol, .dekking-vol:hover { background: var(--inkt); color: var(--papier); }
 .dekking-geen { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--lijn) 6px 7px); }
+.dekking-open { color: var(--inkt-2); }
+.dekking-legenda i.dekking-open { border-style: dotted; }
+.dekking-groep { border-top: 1px solid var(--inkt); padding: .6rem 0; }
+.dekking-groep > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .8rem; min-height: 2.75rem; cursor: pointer; }
+.dekking-groep > summary h2 { display: inline; font-family: var(--sans); font-size: 1.05rem; margin: 0; }
+.dekking-per a, .dekking-per strong { display: inline-block; min-height: 1.5rem; }
 .dekking-legenda { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; list-style: none; margin: 0 0 2rem; padding: 0; font-size: .85rem; color: var(--inkt-2); }
 .dekking-legenda li { display: flex; align-items: center; gap: .4rem; margin: 0; }
 .dekking-legenda i { width: .8rem; height: .8rem; border: 1px solid var(--inkt); flex: none; }
 .dekking-lijst { border-top: 1px solid var(--inkt); }
 .dekking-rij { border-bottom: 1px solid var(--lijn); padding: .7rem 0; scroll-margin-top: 7rem; }
 .dekking-rij:target { border-left: 4px solid var(--inkt); padding-left: .6rem; }
-.dekking-rij h2 { font-family: var(--sans); font-size: 1rem; margin: 0; }
+.dekking-rij h3 { font-family: var(--sans); font-size: 1rem; margin: 0; }
 .dekking-rij p { margin: .15rem 0 0; }
 .dekking-rij summary { min-height: 1.6rem; cursor: pointer; }
 .dekking-rij .getal { font-variant-numeric: tabular-nums; white-space: nowrap; }

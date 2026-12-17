@@ -253,6 +253,10 @@ _NIEUWE_KOLOMMEN = [
     ("profiel", "llm_grens_usd", "FLOAT"),
     ("llm_gebruik", "profiel_id", "INTEGER REFERENCES profiel(id) ON DELETE SET NULL"),
     ("onderzoek", "profiel_id", "INTEGER REFERENCES profiel(id) ON DELETE SET NULL"),
+    ("stelsel", "soort", "VARCHAR(16)"),
+    ("stelsel", "ouder", "VARCHAR(8)"),
+    ("stelsel", "iso", "VARCHAR(8)"),
+    ("dekking", "reden", "TEXT"),
 ]
 
 
@@ -310,6 +314,15 @@ def _vindplaats_typen(conn) -> None:
             conn.execute(text("UPDATE bron SET vindplaats_type = :s WHERE id = :i"), {"s": s, "i": bid})
 
 
+def _stelselvelden(conn) -> None:
+    """Soort, ouder en iso van elk stelsel uit de inventaris (importers/bronnen_wereld.py), alleen waar ze nog leeg zijn."""
+    from .importers.bronnen_wereld import INVENTARIS
+
+    for s in INVENTARIS:
+        conn.execute(text("UPDATE stelsel SET soort = :soort, ouder = :ouder, iso = :iso WHERE code = :code AND soort IS NULL"),
+                     {"soort": s.soort, "ouder": s.ouder, "iso": s.iso or s.code, "code": s.code})
+
+
 def init_db() -> None:
     """Maakt tabellen, FTS-tabellen en triggers aan, voegt nieuwe kolommen toe en zorgt voor de profielplekken (idempotent)."""
     eng = engine()
@@ -317,6 +330,7 @@ def init_db() -> None:
     with eng.begin() as conn:
         _migreer(conn)
         _vindplaats_typen(conn)
+        _stelselvelden(conn)
         for stmt in _splits_ddl(_FTS_DDL + _INDEXEN):
             conn.execute(text(stmt))
     _profielen()

@@ -123,6 +123,9 @@ class Settings:
     legi_env: str | None = field(default_factory=lambda: _env("SYNOPTIKON_LEGI_DIR"))
     # Bijwerken stopt netjes als er minder vrij is op de schijf van de datamap, het archief of de LEGI-map.
     min_vrij_gb: float = field(default_factory=lambda: float(_env("SYNOPTIKON_MIN_VRIJ_GB", "4")))
+    # Bijwerkronde (#70): geheugengrens per bron-subproces, en het plafond voor volledige registers (S-004).
+    geheugen_per_bron_mb: int = field(default_factory=lambda: int(_env("SYNOPTIKON_GEHEUGEN_PER_BRON_MB", "1536")))
+    plafond_gb: float = field(default_factory=lambda: float(_env("SYNOPTIKON_PLAFOND_GB", "40")))
 
     @property
     def archief_dir(self) -> Path:

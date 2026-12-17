@@ -43,16 +43,17 @@ def overzicht(request: Request, db: Session = Depends(get_session)):
 
 
 @router.get("/dekking")
-def dekking_overzicht(request: Request, db: Session = Depends(get_session)):
-    """Hoe compleet elk stelsel is: officieel register tegenover wat er in Synoptikon staat (services/dekking.py)."""
+def dekking_overzicht(request: Request, per: str = "werelddeel", db: Session = Depends(get_session)):
+    """Hoe compleet elk stelsel is: officieel register tegenover wat er in Synoptikon staat, voor alle stelsels ter
+    wereld uit de inventaris, per werelddeel of per rechtsfamilie (services/dekking.py)."""
     import json
 
     from ..services import dekking
 
-    rijen = dekking.overzicht(db)
-    namen = {s.code: s.naam for s in db.scalars(select(Stelsel))}
-    return render(request, "dekking.html", rijen=rijen, namen=namen,
-                  ontbrekend={r.stelsel_code: json.loads(r.ontbrekend or "[]") for r in rijen})
+    per = "familie" if per == "familie" else "werelddeel"
+    groepen = dekking.wereld(db, per)
+    return render(request, "dekking.html", groepen=groepen, per=per, gemeten=dekking.GEMETEN,
+                  ontbrekend={r.code: json.loads(r.meting.ontbrekend or "[]") for g in groepen for r in g.regels if r.meting})
 
 
 @router.get("/stelsels/{code}/wetten")
