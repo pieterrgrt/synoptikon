@@ -26,6 +26,18 @@ def test_egov_parse():
     assert "。 " not in vier.tekst
 
 
+def test_egov_geldende_wetten():
+    """JP: alleen law_id's met repeal_status 'None' (de string), opgeheven of uitgewerkt valt af."""
+    from synoptikon.importers import egov
+
+    data = [
+        {"law_info": {"law_id": "129AC0000000089"}, "revision_info": {"repeal_status": "None"}},
+        {"law_info": {"law_id": "132AC0000000048"}, "revision_info": {"repeal_status": "Repeal"}},
+        {"law_info": {"law_id": "140AC0000000045"}, "revision_info": {"repeal_status": "Expire"}},
+    ]
+    assert egov.geldende_wetten(data) == {"129AC0000000089"}
+
+
 def test_lawmoj_parse():
     """TW: 章/節 als pad uit de char-N-koppen, 7-1 voor 第七條之一, leden en onderdelen, versie uit 修正日期 (民國)."""
     from synoptikon.importers import lawmoj
