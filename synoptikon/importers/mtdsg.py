@@ -1,0 +1,249 @@
+"""VN: multilaterale verdragen neergelegd bij de Secretaris-Generaal (MTDSG, deel 1 van #82).
+
+1. Lijst per hoofdstuk (I–XXIX):
+   `https://treaties.un.org/Pages/Treaties.aspx?id=<id>&subid=A&clang=_en`. Elk verdrag is een link naar
+   `ViewDetails.aspx?src=TREATY&mtdsg_no=<nr>&chapter=<id>&clang=_en` met de titel en plaats/datum als linktekst.
+2. Per verdrag de XML (ISO-8859-1):
+   `https://treaties.un.org/doc/Publication/MTDSG/Volume%20I/Chapter%20<Romeins>/<nr>.en.xml`.
+   Daaruit de titel, conclusie (plaats, datum), inwerkingtreding, aantal ondertekenaars en aantal partijen.
+   Ontbreekt de XML (302/404), dan blijft het bij wat de lijst gaf.
+
+Elk verdrag wordt als `Wettekst` onder stelsel `UN` opgeslagen (zonder artikelen; partijen volgen apart). De site
+van treaties.un.org vraagt `Crawl-delay: 2`; `http.py` wacht daarom voor deze host minstens twee seconden.
+"""
+from __future__ import annotations
+
+import re
+import xml.etree.ElementTree as ET
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date
+from html.parser import HTMLParser
+from urllib.parse import parse_qs, urlparse
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..models import Wettekst
+from . import http
+
+LIJST = "https://treaties.un.org/Pages/Treaties.aspx?id={id}&subid=A&clang=_en"
+XML = "https://treaties.un.org/doc/Publication/MTDSG/Volume%20I/Chapter%20{romeins}/{nr}.en.xml"
+WEB = "https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no={nr}&chapter={id}&clang=_en"
+ROMEINS = (
+    "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
+    "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX",
+    "XXI", "XXII", "XXIII", "XXIV", "XXV", "XXVI", "XXVII", "XXVIII", "XXIX",
+)
+
+_MAANDEN = {
+    "january": 1, "jan": 1, "february": 2, "feb": 2, "march": 3, "mar": 3,
+    "april": 4, "apr": 4, "may": 5, "june": 6, "jun": 6, "july": 7, "jul": 7,
+    "august": 8, "aug": 8, "september": 9, "sep": 9, "sept": 9,
+    "october": 10, "oct": 10, "november": 11, "nov": 11, "december": 12, "dec": 12,
+}
+
+
+class _Links(HTMLParser):
+    """De links naar ViewDetails.aspx met hun mtdsg-nummer en linktekst."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.links: list[tuple[str, str]] = []
+        self._nr: str | None = None
+        self._tekst: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "a":
+            return
+        href = dict(attrs).get("href") or ""
+        if "ViewDetails.aspx" not in href:
+            return
+        nrs = parse_qs(urlparse(href).query).get("mtdsg_no") or []
+        if nrs:
+            self._nr = nrs[0]
+            self._tekst = []
+
+    def handle_data(self, data):
+        if self._nr is not None:
+            self._tekst.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self._nr is not None:
+            self.links.append((self._nr, "".join(self._tekst)))
+            self._nr, self._tekst = None, []
+
+
+def _splits_linktekst(tekst: str) -> tuple[str, str]:
+    """'<titel>. &nbsp;&nbsp;<plaats>, <d Month jjjj>' → (titel, plaats_datum)."""
+    t = tekst.replace("\xa0", " ").strip()
+    m = re.match(r"^(.*?)\.\s{2,}(.*)$", t, re.S)
+    if m:
+        titel, plaats_datum = m.group(1), m.group(2)
+    else:
+        titel, plaats_datum = t.rstrip("."), ""
+    return re.sub(r"\s+", " ", titel).strip(), re.sub(r"\s+", " ", plaats_datum).strip()
+
+
+def lijst_html(html: str) -> list[tuple[str, str, str]]:
+    """Unieke (nr, titel, plaats_datum) uit één hoofdstuklijst."""
+    p = _Links()
+    p.feed(html)
+    p.close()
+    uit: list[tuple[str, str, str]] = []
+    gezien: set[str] = set()
+    for nr, tekst in p.links:
+        if nr in gezien:
+            continue
+        gezien.add(nr)
+        titel, plaats_datum = _splits_linktekst(tekst)
+        uit.append((nr, titel, plaats_datum))
+    return uit
+
+
+@dataclass(frozen=True)
+class Verdrag:
+    titel: str
+    conclusie: date | None
+    inwerkingtreding: str | None
+    ondertekenaars: int | None
+    partijen: int | None
+
+
+def _datum(tekst: str | None) -> date | None:
+    if not tekst:
+        return None
+    m = re.search(r"(\d{1,2})\s+([A-Za-z]+)\.?\s+(\d{4})", tekst)
+    if not m or m.group(2).lower() not in _MAANDEN:
+        return None
+    try:
+        return date(int(m.group(3)), _MAANDEN[m.group(2).lower()], int(m.group(1)))
+    except ValueError:
+        return None
+
+
+def _getal(tekst: str | None) -> int | None:
+    if not tekst:
+        return None
+    m = re.search(r"\d[\d,. ]*", tekst)
+    if not m:
+        return None
+    try:
+        return int(re.sub(r"[^\d]", "", m.group(0)))
+    except ValueError:
+        return None
+
+
+def lees_xml(xml: bytes) -> Verdrag:
+    """Leest Document/Treaty/Header/ExternalData uit een MTDSG-XML."""
+    root = ET.fromstring(xml)
+    ext = root.find("./Treaty/Header/ExternalData")
+    if ext is None:
+        raise ValueError("geen Treaty/Header/ExternalData in de MTDSG-XML")
+
+    def veld(pad: str) -> str | None:
+        el = ext.find(pad)
+        if el is None:
+            return None
+        tekst = re.sub(r"\s+", " ", "".join(el.itertext())).strip()
+        return tekst or None
+
+    return Verdrag(
+        titel=veld("Titlesect") or "",
+        conclusie=_datum(veld("Conclusion")),
+        inwerkingtreding=veld("EIF/Labeltext"),
+        ondertekenaars=_getal(veld("Status/Signatories")),
+        partijen=_getal(veld("Status/Parties")),
+    )
+
+
+def _hoofdstuk(c, id: int) -> list[tuple[str, str, str]]:
+    r = c.get(LIJST.format(id=id))
+    r.raise_for_status()
+    return lijst_html(r.content.decode("utf-8", errors="replace"))
+
+
+def hoofdstuk_nummers(c=None) -> set[str]:
+    """Alle mtdsg-nummers uit de 29 hoofdstuklijsten (voor de dekkingsmeting)."""
+    eigen = c is None
+    c = c or http.client()
+    try:
+        nummers: set[str] = set()
+        for i in range(1, len(ROMEINS) + 1):
+            nummers.update(nr for nr, _, _ in _hoofdstuk(c, i))
+        return nummers
+    finally:
+        if eigen:
+            c.close()
+
+
+def _xml_verdrag(c, nr: str, hoofdstuk: int) -> Verdrag | None:
+    r = c.get(XML.format(romeins=ROMEINS[hoofdstuk - 1], nr=nr), follow_redirects=False)
+    if 300 <= r.status_code < 400 or r.status_code == 404:
+        return None
+    r.raise_for_status()
+    return lees_xml(r.content)
+
+
+@dataclass
+class Resultaat:
+    bekeken: int = 0
+    nieuw: int = 0
+    bijgewerkt: int = 0
+    fouten: int = 0
+
+
+def importeer(db: Session, limiet: int | None = None, melding: Callable[[str], None] = print, c=None) -> Resultaat:
+    """Leest de MTDSG-hoofdstukken en slaat elk verdrag als `Wettekst` (stelsel UN) op.
+
+    Geen `mag_importeren`: treaties.un.org staat in services/gegevensbronnen.py als `onbekend` (de voorwaarden zijn
+    nog niet nagelezen) en die controle zegt bij `onbekend` alleen iets over commercieel gebruik; hier komen
+    bovendien alleen titel en status binnen, geen verdragsteksten. `limiet` begrenst het aantal verdragen.
+    """
+    res = Resultaat()
+    eigen = c is None
+    c = c or http.client()
+    gezien: set[str] = set()
+    try:
+        for h in range(1, len(ROMEINS) + 1):
+            if limiet and res.bekeken >= limiet:
+                break
+            try:
+                verdragen = _hoofdstuk(c, h)
+            except Exception as e:  # noqa: BLE001 — één kapot hoofdstuk mag de rest niet tegenhouden
+                res.fouten += 1
+                melding(f"  hoofdstuk {ROMEINS[h - 1]}: {e}")
+                continue
+            for nr, titel_lijst, _plaats_datum in verdragen:
+                if nr in gezien:
+                    continue
+                if limiet and res.bekeken >= limiet:
+                    break
+                gezien.add(nr)
+                res.bekeken += 1
+                try:
+                    v = _xml_verdrag(c, nr, h)
+                    titel = (v.titel if v and v.titel else titel_lijst)
+                    versie = v.conclusie.isoformat() if v and v.conclusie else "onbekend"
+                    bron_url = WEB.format(nr=nr, id=h)
+                    bestaand = db.scalar(select(Wettekst).where(
+                        Wettekst.stelsel_code == "UN", Wettekst.wet_id == nr))
+                    if bestaand is None:
+                        db.add(Wettekst(
+                            stelsel_code="UN", wet_id=nr, wet=None, titel=titel, versie=versie,
+                            bron_url=bron_url, bestand=None, aantal=0, kern=False, taal="en",
+                        ))
+                        res.nieuw += 1
+                    else:
+                        bestaand.titel, bestaand.versie = titel, versie
+                        res.bijgewerkt += 1
+                    db.commit()
+                except Exception as e:  # noqa: BLE001 — één kapot verdrag mag de rest niet tegenhouden
+                    db.rollback()
+                    res.fouten += 1
+                    melding(f"  {nr}: {e}")
+                    continue
+    finally:
+        if eigen:
+            c.close()
+    return res
