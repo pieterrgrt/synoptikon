@@ -8,6 +8,7 @@ Per stelsel één methode:
   - NL: de BWB-lijst van geldende wetten, rijkswetten, AMvB's en rijks-AMvB's (`bwb.SOORTEN`);
   - PL: de geldende ustawy in de Dziennik Ustaw uit de ELI-API van de Sejm (zonder wijzigings- en ratificatiewetten);
   - AU: de geldende principal Acts van de Commonwealth in het Federal Register of Legislation;
+  - CZ: de geldende zákony en de Ústava uit de open data van e-Sbírka (zonder wijzigingswetten);
   - EU: de catalogus van geldende handelingen uit Cellar (tabel `eu_handeling`, bijgehouden door `bijwerken`);
   - US: de titels van de US Code (laatste release point van uscode.house.gov);
   - FR: de codes uit de LEGI-dump, als die er is;
@@ -104,6 +105,13 @@ def _au(db: Session) -> Meting:
                   legau_register.geldende_acts())
 
 
+def _cz(db: Session) -> Meting:
+    from ..importers import esbirka_register
+
+    return Meting("register", "e-Sbírka (open data): geldende zákony en de Ústava, zonder wijzigingswetten",
+                  esbirka_register.geldende_zakony())
+
+
 def _fr(db: Session) -> Meting | None:
     from ..importers import legi, legi_dump
 
@@ -146,8 +154,8 @@ def _wto(db: Session) -> Meting:
 
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
-    "DE": _de, "NL": _nl, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "NO": _no,
-    "PL": _pl,
+    "DE": _de, "NL": _nl, "AU": _au, "CZ": _cz, "EU": _eu, "US": _us, "FR": _fr,
+    "NO": _no, "PL": _pl,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
 }
 

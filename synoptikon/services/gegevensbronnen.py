@@ -25,7 +25,7 @@ class Gegevensbron:
     domein: str
     stelsel: str
     naam: str
-    soort: str            # wetgeving · rechtspraak · catalogus
+    soort: str            # wetgeving · rechtspraak · catalogus · register
     licentie: str         # naam van de licentie of de wettelijke grond
     hergebruik: str       # zie HERGEBRUIK
     geverifieerd: bool = False
@@ -52,6 +52,7 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("www.legislation.gov.uk", "EN", "legislation.gov.uk", "wetgeving", "Open Government Licence v3.0", "open", True,
                  "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"),
     Gegevensbron("legislation.gov.au", "AU", "Federal Register of Legislation", "wetgeving", "CC BY 4.0 (© Commonwealth of Australia)", "open", True),
+    Gegevensbron("opendata.eselpoint.gov.cz", "CZ", "e-Sbírka, Ministerstvo vnitra ČR", "register", "open data (e-Sbírka)", "open"),
     # Overige stelsels: eerste inschatting, nog na te lezen
     Gegevensbron("ris.bka.gv.at", "AT", "Rechtsinformationssystem des Bundes", "wetgeving", "Open Government Data (vermoedelijk CC BY 4.0)", "onbekend"),
     Gegevensbron("etaamb.openjustice.be", "BE", "etaamb (OpenJustice, Belgisch Staatsblad)", "wetgeving", "ontsluiting van het Staatsblad", "onbekend",
