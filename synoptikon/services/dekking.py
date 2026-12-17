@@ -93,7 +93,15 @@ def _fr(db: Session) -> Meting | None:
     return Meting("register", "Légifrance (LEGI): codes en vigueur", {code for code, _ in legi.codes(settings.legi_dir)})
 
 
-REGISTERS: dict[str, Callable[[Session], Meting | None]] = {"DE": _de, "NL": _nl, "EU": _eu, "FR": _fr}
+def _hcch(db: Session) -> Meting:
+    from ..importers import hcch
+
+    return Meting("register", "hcch.net: verdragen en protocollen (zonder de verdragen van vóór 1951)", hcch.lijst())
+
+
+REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
+    "DE": _de, "NL": _nl, "EU": _eu, "FR": _fr, "HCCH": _hcch,
+}
 
 
 def _selectie(stelsel: str) -> Meting:
