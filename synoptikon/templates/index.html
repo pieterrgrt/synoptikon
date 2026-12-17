@@ -6,6 +6,16 @@
   <h1>{{ _('Vragen') }}</h1>
   <a class="knop" href="/vragen/nieuw">{{ _('+ Nieuwe vraag') }}</a>
 </div>
+{% if gelezen %}
+<section class="blok">
+  <h2 class="gebied">{{ _('Laatst gelezen') }}</h2>
+  <ul class="vraaglijst">
+    {% for g in gelezen %}
+    <li><a class="vraag-titel" href="{{ g.url }}">{{ g.titel }}</a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
 {% if not aantal %}
 <p class="stil">{{ _('Nog geen vragen. Begin met een rechtsvraag of sociaal probleem: het tertium comparationis.') }}</p>
 {% endif %}
