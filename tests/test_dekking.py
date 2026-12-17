@@ -109,6 +109,16 @@ def test_eu_alleen_scan_telt_niet_mee():
         s.rollback()
 
 
+def test_hk_dekking_tegen_register(monkeypatch):
+    from synoptikon.importers import hkel
+
+    monkeypatch.setattr(hkel, "geldende_ordinances", lambda zips=None: {"cap26", "cap71"})
+    with session() as s:
+        r = dekking.meet(s, "HK")
+        assert r.methode == "register" and r.totaal == 2
+        s.rollback()
+
+
 def test_inventaris_alle_staten_en_unieke_codes():
     from collections import Counter
 
