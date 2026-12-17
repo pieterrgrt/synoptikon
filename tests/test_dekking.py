@@ -117,7 +117,7 @@ def test_zonder_selectie_geen_bron_met_reden():
     with session() as s:
         r = dekking.meet(s, "RU")
         assert (r.methode, r.procent) == ("geen_bron", None) and "pravo.gov.ru" in r.reden
-        r = dekking.meet(s, "PL")
+        r = dekking.meet(s, "CZ")
         assert r.methode == "geen_bron" and r.reden.startswith("gepland")
 
 
