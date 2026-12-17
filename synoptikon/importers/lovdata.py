@@ -144,6 +144,16 @@ def _dataset() -> dict[str, bytes]:
     return _cache
 
 
+def geldende_ids() -> set[str]:
+    """Alle geldende wetten in de dataset als id: 'nl/nl-19180531-004.xml' → '1918-05-31-4'."""
+    ids = set()
+    for naam in _dataset():
+        m = re.fullmatch(r"nl/nl-(\d{4})(\d{2})(\d{2})-(\d+)\.xml", naam)
+        if m:
+            ids.add(f"{m.group(1)}-{m.group(2)}-{m.group(3)}-{int(m.group(4))}")
+    return ids
+
+
 def haal_op(id: str, titel: str | None = None) -> Geparseerd:
     """`id`: de datumcode zonder 'LOV-', bijv. '1918-05-31-4' (avtaleloven)."""
     id = id.removeprefix("LOV-").removeprefix("lov/")
