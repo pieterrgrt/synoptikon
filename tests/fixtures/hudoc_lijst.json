@@ -1,0 +1,32 @@
+{
+ "resultcount": 1115,
+ "results": [
+  {
+   "columns": {
+    "respondent": "TUR",
+    "languageisocode": "ENG",
+    "importance": "1",
+    "ecli": "ECLI:CE:ECHR:2026:0825JUD000217024",
+    "conclusion": "Violation of Article 10 - Freedom of expression; Violation of Article 11 - Freedom of assembly and association.",
+    "itemid": "001-252214",
+    "appno": "2170/24",
+    "docname": "CASE OF KAVALA v. TÜRKİYE (No. 2)",
+    "kpdate": "2026-08-25T00:00:00"
+   }
+  },
+  {
+   "columns": {
+    "importance": "1",
+    "itemid": "001-251808",
+    "conclusion": "Violation of Article 8 - Right to respect for private and family life.",
+    "appno": "30915/23",
+    "kpdate": "2026-08-25T00:00:00",
+    "languageisocode": "ENG",
+    "respondent": "BGR",
+    "docname": "CASE OF ALEKSIEVA AND OTHERS v. BULGARIA",
+    "ecli": "ECLI:CE:ECHR:2026:0825JUD003091523"
+   }
+  }
+ ],
+ "message": null
+}
