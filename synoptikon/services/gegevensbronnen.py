@@ -48,6 +48,7 @@ BRONNEN: list[Gegevensbron] = [
                  "https://www.etalab.gouv.fr/licence-ouverte-open-licence/"),
     Gegevensbron("www.legislation.gov.uk", "EN", "legislation.gov.uk", "wetgeving", "Open Government Licence v3.0", "open", True,
                  "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"),
+    Gegevensbron("legislation.gov.au", "AU", "Federal Register of Legislation", "wetgeving", "CC BY 4.0 (© Commonwealth of Australia)", "open", True),
     # Overige stelsels: eerste inschatting, nog na te lezen
     Gegevensbron("ris.bka.gv.at", "AT", "Rechtsinformationssystem des Bundes", "wetgeving", "Open Government Data (vermoedelijk CC BY 4.0)", "onbekend"),
     Gegevensbron("etaamb.openjustice.be", "BE", "etaamb (OpenJustice, Belgisch Staatsblad)", "wetgeving", "ontsluiting van het Staatsblad", "onbekend",

@@ -158,6 +158,7 @@ REGELS: dict[str, Regels] = {
     "AU": Regels(
         None,
         ("ACL", "CCA 2010 (Cth)", "Corporations Act 2001 (Cth)", "PPSA 2009 (Cth)", "Family Law Act 1975 (Cth)", "Bankruptcy Act 1966 (Cth)",
+         "Insurance Contracts Act 1984 (Cth)", "Copyright Act 1968 (Cth)",
          "Sale of Goods Act 1923 (NSW)", "Civil Liability Act 2002 (NSW)", "Limitation Act 1969 (NSW)", "Succession Act 2006 (NSW)",
          "Conveyancing Act 1919 (NSW)", "Real Property Act 1900 (NSW)", "Frustrated Contracts Act 1978 (NSW)",
          "Minors (Property and Contracts) Act 1970 (NSW)", "Law Reform (Miscellaneous Provisions) Act 1965 (NSW)", "Adoption Act 2000 (NSW)"),
