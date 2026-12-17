@@ -122,3 +122,172 @@
     kolommen().forEach(function (k) { k.classList.remove('doel', 'sleept'); }); gesleept = null;
   });
 })();
+
+// Begrippen onderstreept in de kern en analyse van hun eigen stelsel; een tik opent direct
+// onder de alinea een kader met de tegenhangers in de andere stelsels.
+(function () {
+  var dataEl = document.getElementById('synopse-begrippen');
+  var synopse = document.getElementById('synopse');
+  if (!dataEl || !synopse) return;
+  var begrippen = [];
+  try { begrippen = JSON.parse(dataEl.textContent) || []; } catch (e) { return; }
+  if (!begrippen.length) return;
+  var T = {};
+  var i18nEl = document.getElementById('synopse-begrippen-i18n');
+  if (i18nEl) { try { T = JSON.parse(i18nEl.textContent) || {}; } catch (e) {} }
+  function t(s) { return T[s] || s; }
+
+  var openPerKolom = [];
+
+  function escapeRe(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  // Een term met '/ ' of ' (' valt in de tekst vaak uiteen: probeer eerst de hele term,
+  // daarna het deel vóór ' / ' of ' ('.
+  function varianten(term) {
+    var lijst = [term];
+    [' / ', ' ('].forEach(function (scheiding) {
+      var i = term.indexOf(scheiding);
+      if (i > 0) {
+        var deel = term.slice(0, i).trim();
+        if (deel && lijst.indexOf(deel) < 0) lijst.push(deel);
+      }
+    });
+    return lijst;
+  }
+
+  function tekstKnopen(el) {
+    var uit = [];
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
+    var n;
+    while ((n = walker.nextNode())) {
+      if (!n.nodeValue || !/\S/.test(n.nodeValue)) continue;
+      var ouder = n.parentElement;
+      if (ouder && ouder.closest('a, button, code, h3')) continue;
+      uit.push(n);
+    }
+    return uit;
+  }
+
+  function maakKader(g) {
+    var kader = document.createElement('div');
+    kader.className = 'begrip-kader';
+    kader.setAttribute('role', 'region');
+    kader.setAttribute('aria-label', g.term);
+    if (!g.tegen || !g.tegen.length) {
+      var leeg = document.createElement('span');
+      leeg.className = 'stil';
+      leeg.textContent = t('geen');
+      kader.appendChild(leeg);
+    } else {
+      g.tegen.forEach(function (tegen) {
+        var regel = document.createElement('div');
+        var code = document.createElement('span');
+        code.className = 'stelsel-code';
+        code.textContent = tegen.stelsel;
+        regel.appendChild(code);
+        regel.appendChild(document.createTextNode(' '));
+        var a = document.createElement('a');
+        a.setAttribute('href', '/begrippen/' + tegen.id);
+        a.setAttribute('lang', tegen.taal || '');
+        a.textContent = tegen.term;
+        regel.appendChild(a);
+        regel.appendChild(document.createTextNode(' '));
+        var label = document.createElement('span');
+        label.className = 'stil';
+        label.textContent = tegen.label || '';
+        regel.appendChild(label);
+        if (tegen.toelichting) {
+          regel.appendChild(document.createTextNode(' '));
+          var toe = document.createElement('span');
+          toe.className = 'stil';
+          toe.textContent = tegen.toelichting;
+          regel.appendChild(toe);
+        }
+        kader.appendChild(regel);
+      });
+    }
+    var sluit = document.createElement('button');
+    sluit.type = 'button';
+    sluit.className = 'knop-tekst';
+    sluit.textContent = t('sluiten');
+    kader.appendChild(sluit);
+    return { kader: kader, sluit: sluit };
+  }
+
+  function sluitEntry(entry, focusTerug) {
+    if (entry.kader.parentNode) entry.kader.parentNode.removeChild(entry.kader);
+    entry.knop.setAttribute('aria-expanded', 'false');
+    openPerKolom = openPerKolom.filter(function (e) { return e !== entry; });
+    if (focusTerug) { try { entry.knop.focus(); } catch (e) {} }
+  }
+
+  function sluitKolom(kolom) {
+    openPerKolom.slice().forEach(function (e) {
+      if (e.kolom === kolom) sluitEntry(e, false);
+    });
+  }
+
+  function zetKnop(knoop, m, g, kolom) {
+    var start = m.index + m[1].length;
+    var rest = knoop.splitText(start);
+    rest.splitText(m[2].length);
+    var knop = document.createElement('button');
+    knop.type = 'button';
+    knop.className = 'begrip-term';
+    knop.setAttribute('aria-expanded', 'false');
+    knop.setAttribute('data-begrip', String(g.id));
+    knop.setAttribute('lang', g.taal || '');
+    knop.setAttribute('aria-label', t('open') + ': ' + g.term);
+    knop.textContent = rest.nodeValue;
+    rest.parentNode.replaceChild(knop, rest);
+
+    knop.addEventListener('click', function () {
+      var open = null;
+      openPerKolom.forEach(function (e) { if (e.knop === knop) open = e; });
+      if (open) { sluitEntry(open, true); return; }
+      sluitKolom(kolom);
+      var blok = knop.closest('p, li, .kern') || knop.closest('.analyse') || kolom;
+      var gebouwd = maakKader(g);
+      if (blok && blok.parentNode && blok !== kolom) blok.parentNode.insertBefore(gebouwd.kader, blok.nextSibling);
+      else kolom.appendChild(gebouwd.kader);
+      knop.setAttribute('aria-expanded', 'true');
+      var entry = { kolom: kolom, kader: gebouwd.kader, knop: knop };
+      openPerKolom.push(entry);
+      gebouwd.sluit.addEventListener('click', function () { sluitEntry(entry, true); });
+    });
+  }
+
+  begrippen.forEach(function (g) {
+    var kolom = synopse.querySelector('.kolom[data-kolom="' + g.stelsel + '"]');
+    if (!kolom) return;
+    var blokken = kolom.querySelectorAll('.kern, .analyse');
+    if (!blokken.length) return;
+    var knopen = [];
+    Array.prototype.forEach.call(blokken, function (b) { knopen = knopen.concat(tekstKnopen(b)); });
+    if (!knopen.length) return;
+    var vars = varianten(g.term);
+    for (var vi = 0; vi < vars.length; vi++) {
+      var term = vars[vi];
+      if (!term) continue;
+      var re = new RegExp('(^|[^\\p{L}])(' + escapeRe(term) + ')(?![\\p{L}])', 'iu');
+      for (var ki = 0; ki < knopen.length; ki++) {
+        var knoop = knopen[ki];
+        if (!knoop.parentNode) continue;
+        var m = re.exec(knoop.nodeValue);
+        if (!m) continue;
+        zetKnop(knoop, m, g, kolom);
+        return;
+      }
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' && e.key !== 'Esc' && e.keyCode !== 27) return;
+    if (!openPerKolom.length) return;
+    var laatste = openPerKolom[openPerKolom.length - 1];
+    openPerKolom.slice().forEach(function (entry) { sluitEntry(entry, false); });
+    try { laatste.knop.focus(); } catch (err) {}
+  });
+})();
