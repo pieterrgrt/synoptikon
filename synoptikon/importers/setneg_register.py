@@ -45,6 +45,15 @@ def geldende_uu(data: bytes | None = None) -> set[str]:
     return uit
 
 
+def vind_uu(wet_id: str, data: bytes | None = None) -> dict | None:
+    """Metadatarij voor `uu/<tahun>/<no_peraturan>`; `data` is een JSON-antwoord voor tests."""
+    rijen = json.loads(data).get("data") or [] if data is not None else _alle_uu()
+    for rij in rijen:
+        if f"uu/{rij.get('tahun')}/{rij.get('no_peraturan')}" == wet_id.lower():
+            return rij
+    return None
+
+
 def _alle_uu() -> list[dict]:
     rijen: list[dict] = []
     start = 0
