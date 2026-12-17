@@ -7,7 +7,8 @@ Per stelsel één methode:
   - DE: de inhoudsopgave van gesetze-im-internet.de (alle bundeswetten en -verordeningen);
   - NL: de BWB-lijst van geldende wetten, rijkswetten, AMvB's en rijks-AMvB's (`bwb.SOORTEN`);
   - EU: de catalogus van geldende handelingen uit Cellar (tabel `eu_handeling`, bijgehouden door `bijwerken`);
-  - FR: de codes uit de LEGI-dump, als die er is.
+  - FR: de codes uit de LEGI-dump, als die er is;
+  - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
 * `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke.
 * `selectie` — er is (nog) geen importer die het hele register kan lezen; de noemer is dan alleen onze eigen keuze
   uit `register.WETTEN`. Dat percentage zegt niets over het stelsel zelf en wordt ook zo getoond.
@@ -93,7 +94,14 @@ def _fr(db: Session) -> Meting | None:
     return Meting("register", "Légifrance (LEGI): codes en vigueur", {code for code, _ in legi.codes(settings.legi_dir)})
 
 
-REGISTERS: dict[str, Callable[[Session], Meting | None]] = {"DE": _de, "NL": _nl, "EU": _eu, "FR": _fr}
+def _un(db: Session) -> Meting:
+    from ..importers import mtdsg
+
+    return Meting("register", "MTDSG: verdragen neergelegd bij de Secretaris-Generaal",
+                  mtdsg.hoofdstuk_nummers())
+
+
+REGISTERS: dict[str, Callable[[Session], Meting | None]] = {"DE": _de, "NL": _nl, "EU": _eu, "FR": _fr, "UN": _un}
 
 
 def _selectie(stelsel: str) -> Meting:
