@@ -6,7 +6,9 @@ Per stelsel één methode:
 * `register` — er is een officiële lijst om tegen te meten:
   - DE: de inhoudsopgave van gesetze-im-internet.de (alle bundeswetten en -verordeningen);
   - NL: de BWB-lijst van geldende wetten, rijkswetten, AMvB's en rijks-AMvB's (`bwb.SOORTEN`);
+  - AU: de geldende principal Acts van de Commonwealth in het Federal Register of Legislation;
   - EU: de catalogus van geldende handelingen uit Cellar (tabel `eu_handeling`, bijgehouden door `bijwerken`);
+  - US: de titels van de US Code (laatste release point van uscode.house.gov);
   - FR: de codes uit de LEGI-dump, als die er is;
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
 * `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke.
@@ -86,12 +88,31 @@ def _eu(db: Session) -> Meting:
     return Meting("register", f"{bron} ({len(leeg)} die er alleen als scan zijn, tellen niet mee)" if leeg else bron, lijst - leeg)
 
 
+def _au(db: Session) -> Meting:
+    from ..importers import legau_register
+
+    return Meting("register", "Federal Register of Legislation: geldende principal Acts (Commonwealth)",
+                  legau_register.geldende_acts())
+
+
 def _fr(db: Session) -> Meting | None:
     from ..importers import legi, legi_dump
 
     if not legi_dump.alle(settings.legi_dir):
         return None
     return Meting("register", "Légifrance (LEGI): codes en vigueur", {code for code, _ in legi.codes(settings.legi_dir)})
+
+
+def _us(db: Session) -> Meting:
+    from ..importers import uscode_titels
+
+    return Meting("register", "US Code, titels van de laatste release point (uscode.house.gov)", uscode_titels.titels())
+
+
+def _hcch(db: Session) -> Meting:
+    from ..importers import hcch
+
+    return Meting("register", "hcch.net: verdragen en protocollen (zonder de verdragen van vóór 1951)", hcch.lijst())
 
 
 def _un(db: Session) -> Meting:
@@ -101,7 +122,10 @@ def _un(db: Session) -> Meting:
                   mtdsg.hoofdstuk_nummers())
 
 
-REGISTERS: dict[str, Callable[[Session], Meting | None]] = {"DE": _de, "NL": _nl, "EU": _eu, "FR": _fr, "UN": _un}
+REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
+    "DE": _de, "NL": _nl, "AU": _au, "EU": _eu, "US": _us, "FR": _fr,
+    "HCCH": _hcch, "UN": _un,
+}
 
 
 def _selectie(stelsel: str) -> Meting:

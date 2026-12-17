@@ -22,8 +22,8 @@ Bronnen per stelsel en waarom:
 * EN: legislation.gov.uk (CLML), geconsolideerd ("latest available").
 * GR: lawspot.gr, geconsolideerd (de enige open bron met verwerkte wijzigingen; het Staatsblad geeft alleen de
   oorspronkelijke ΦΕΚ als pdf). ΚΠολΔ en ΚΠΔ staan daar achter een login en ontbreken dus.
-* US en AU: geen open, machineleesbare bron voor UCC, Restatements of ACL
-  die zonder scraping werkt; alleen de systematiek.
+* US: geen open, machineleesbare bron voor UCC en Restatements die zonder
+  scraping werkt; alleen de systematiek.
 """
 from __future__ import annotations
 

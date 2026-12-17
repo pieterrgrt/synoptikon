@@ -1,0 +1,7 @@
+{
+  "value": [
+    {"id": "C2024A00001", "status": "InForce", "isPrincipal": true},
+    {"id": "C2024A00002", "status": "InForce", "isPrincipal": false},
+    {"id": "C2024A00003", "status": "Repealed", "isPrincipal": true}
+  ]
+}

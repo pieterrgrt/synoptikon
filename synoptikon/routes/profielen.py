@@ -17,7 +17,7 @@ from ..config import settings
 from ..db import get_session, lege_plek
 from ..i18n import BRONTAAL, TALEN, _
 from ..models import AANTAL_PROFIELEN, ROLLEN, Profiel
-from ..services import claude, stelselkeuze
+from ..services import claude, gelezen, stelselkeuze
 from ..services.helpers import actieve_stelsels
 from . import render
 
@@ -168,6 +168,13 @@ def profiel_wunderkammer(request: Request, aan: str = Form(""), db: Session = De
 
         wk.meld()  # Wunderkammer meteen laten ophalen
     return RedirectResponse("/profiel?klaar=wunderkammer#wunderkammer", status_code=303)
+
+
+@router.post("/profiel/gelezen/wissen")
+def profiel_gelezen_wissen(request: Request, db: Session = Depends(get_session)):
+    p = _mijn(request, db)
+    gelezen.wis(db, p.id)
+    return RedirectResponse("/profiel?klaar=gelezen", status_code=303)
 
 
 @router.post("/profiel/wachtwoord")

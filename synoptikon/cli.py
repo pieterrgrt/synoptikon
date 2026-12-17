@@ -458,14 +458,29 @@ def cmd_bronnen(args) -> int:
 
 
 def cmd_uitspraken(args) -> int:
-    """Uitspraken inlezen (importers/rechtspraak_nl.py; later meer bronnen)."""
+    """Uitspraken inlezen uit data.rechtspraak.nl, icj-cij.org of HUDOC (EHRM)."""
     from datetime import date
 
+    database.init_db()
+    if getattr(args, "bron", "rechtspraak") == "icj":
+        from .importers import icj
+
+        with database.session() as s:
+            r = icj.importeer(s, limiet=args.limiet, opnieuw=args.opnieuw)
+        print(f"icj-cij.org: {r.bekeken} bekeken, {r.nieuw} nieuw, {r.overgeslagen} al aanwezig, "
+              f"{r.fouten} fouten (bron meldt {r.totaal_bron})")
+        return 0
     from .importers import rechtspraak_nl
 
-    database.init_db()
-    sinds = date.fromisoformat(args.sinds) if args.sinds else None
     with database.session() as s:
+        if args.bron == "hudoc":
+            from .importers import hudoc
+
+            r = hudoc.importeer(s, belang=args.belang, limiet=args.limiet, opnieuw=args.opnieuw)
+            print(f"hudoc EHRM: {r.bekeken} bekeken, {r.nieuw} nieuw, {r.overgeslagen} al aanwezig, "
+                  f"{r.fouten} fouten (bron meldt {r.totaal_bron})")
+            return 0
+        sinds = date.fromisoformat(args.sinds) if args.sinds else None
         for inst in args.instantie:
             r = rechtspraak_nl.importeer(s, inst.upper(), sinds=sinds, limiet=args.limiet, opnieuw=args.opnieuw)
             print(f"rechtspraak.nl {inst.upper()}: {r.bekeken} bekeken, {r.nieuw} nieuw, {r.overgeslagen} al aanwezig, "
@@ -505,10 +520,13 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("dekking", help="meten hoe compleet elk stelsel is: officieel register tegenover wat er in Synoptikon staat")
     s.add_argument("--stelsel", nargs="*", help="alleen deze stelsels, bijv. --stelsel de nl")
     s.set_defaults(fn=cmd_dekking)
-    s = sub.add_parser("uitspraken", help="uitspraken inlezen uit data.rechtspraak.nl (standaard de Hoge Raad)")
-    s.add_argument("--instantie", nargs="*", default=["HR"], help="HR · PHR · RVS · CRVB · CBB")
+    s = sub.add_parser("uitspraken", help="uitspraken inlezen uit data.rechtspraak.nl (standaard de Hoge Raad), icj-cij.org of HUDOC (EHRM)")
+    s.add_argument("--bron", choices=["rechtspraak", "icj", "hudoc"], default="rechtspraak",
+                   help="rechtspraak (data.rechtspraak.nl, standaard), icj (Internationaal Gerechtshof) of hudoc (EHRM)")
+    s.add_argument("--instantie", nargs="*", default=["HR"], help="HR · PHR · RVS · CRVB · CBB (rechtspraak)")
+    s.add_argument("--belang", type=int, default=1, help="hudoc: importance 1–4 (1 = key cases)")
     s.add_argument("--sinds", help="alleen gewijzigd sinds JJJJ-MM-DD")
-    s.add_argument("--limiet", type=int, help="hoogstens zoveel ECLI's per instantie")
+    s.add_argument("--limiet", type=int, help="hoogstens zoveel ECLI's per instantie (icj: zaken)")
     s.add_argument("--opnieuw", action="store_true", help="ook wat er al staat opnieuw ophalen")
     s.set_defaults(fn=cmd_uitspraken)
     s = sub.add_parser("verdragen", help="verdragen inlezen als Wettekst onder stelsel UN: --bron mtdsg (Multilateral Treaties Deposited with the Secretary-General)")
