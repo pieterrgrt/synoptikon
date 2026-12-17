@@ -39,7 +39,7 @@
     <section class="dekking-rij" id="dekking-{{ r.code }}">
       <h3>{{ vlag(r.code) }}{{ r.code }} <span class="stil">{{ vt(r.naam) }}</span></h3>
       {% if m is not none and m.methode != 'geen_bron' %}
-      <p class="klein">{% if m.totaal %}<span class="getal">{{ duizend(m.aanwezig) }} / {{ duizend(m.totaal) }}</span>{% if m.methode == 'selectie' %} · {{ _('geen officiële lijst; alleen eigen selectie') }}{% elif m.methode == 'beste_bron' %} · {{ _('geen officieel register; gemeten tegen {bron}', bron=m.bron) }}{% endif %}{% else %}{{ _('geen bron') }}{% endif %}
+      <p class="klein">{% if m.totaal %}<span class="getal">{{ duizend(m.aanwezig) }} / {{ duizend(m.totaal) }}</span>{% if m.methode == 'selectie' %} · {{ _('geen officiële lijst; alleen eigen selectie') }}{% elif m.methode == 'beste_bron' %} · {{ _('geen officieel register; gemeten tegen {bron}', bron=m.bron) }}{% endif %}{% else %}{{ _('geen bron') }}{% if r.reden %} · <span class="stil">{{ r.reden }}</span>{% endif %}{% endif %}
         {% if r.tekens %}<span class="stil">· {{ _('tekst {mb} MB', mb=(r.tekens / 1000000)|round(1)) }}</span>{% endif %}
         <span class="stil">· {{ _('Gemeten') }} {{ m.gemeten.strftime('%d-%m-%Y') }}</span>{% if m.fout %} · <span class="dekking-mist" title="{{ m.fout }}">{{ _('fout bij meten') }}</span>{% endif %}</p>
       {% if m.methode in gemeten and ontbrekend[r.code] %}
