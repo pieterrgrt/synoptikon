@@ -64,6 +64,19 @@ def test_uscode_register():
     assert per_id["usc54"].titel == "Title 54 — National Park Service and Related Programs"
 
 
+def test_uscode_release_vergelijking():
+    from synoptikon.importers import uscode
+
+    html = (FIX / "uscode_download.html").read_text()
+    pad = uscode._releasepad(html, 42)
+    assert uscode.release_versie(pad) == "Public Law 119-21"
+    assert uscode.release_nieuwer(pad, "Public Law 119-20")
+    assert uscode.release_nieuwer(pad, "Public Law 119-9")  # numeriek, niet alfabetisch
+    assert uscode.release_nieuwer(pad, "onbekend")
+    assert not uscode.release_nieuwer(pad, "Public Law 119-21")
+    assert not uscode.release_nieuwer(pad, "Public Law 119-22")
+
+
 def test_uscode_gegevensbron():
     from synoptikon.services import gegevensbronnen as gb
 

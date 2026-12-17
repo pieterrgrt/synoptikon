@@ -370,12 +370,47 @@ def _aanwezig(r: Ronde, stelsel: str | None = None) -> set[tuple[str, str]]:
         return set(s.execute(q.where(Wettekst.stelsel_code == stelsel) if stelsel else q).all())
 
 
+def _laatste_versies(r: Ronde, stelsel: str) -> dict[str, str]:
+    """De versie van de nieuwste opgeslagen wettekst per wet, zoals `_bestaand` die ook kiest."""
+    with r.fabriek() as s:
+        rijen = s.execute(select(Wettekst.wet_id, Wettekst.versie).where(Wettekst.stelsel_code == stelsel)
+                          .order_by(Wettekst.opgehaald.desc(), Wettekst.id.desc())).all()
+    uit: dict[str, str] = {}
+    for wet_id, versie in rijen:
+        uit.setdefault(wet_id, versie)
+    return uit
+
+
+def _register_us_taak(w: register.Wet, al: set[tuple[str, str]], pagina: str, opgeslagen: str | None) -> Taak:
+    """Een US-taak tegen een al opgehaalde downloadpagina; geen zip als de release niet nieuwer is."""
+    from . import uscode
+
+    pad = uscode._releasepad(pagina, uscode._titelnummer(w.id))
+    taak = _register_taak(w, al)
+    taak.actueel = opgeslagen is not None and not uscode.release_nieuwer(pad, opgeslagen)
+    taak.ophalen = lambda w=w, pad=pad: uscode.haal_op(w.id, titel=w.titel, releasepad=pad)
+    return taak
+
+
 def _register(r: Ronde) -> Iterator[Taak]:
     al = _aanwezig(r)
+    us_pagina: str | None = None
+    us_versies: dict[str, str] = {}
     for w in register.WETTEN:
         if w.importer == "legi":
             continue  # met de LEGI-dump, bij fr
-        yield _register_taak(w, al)
+        if w.importer == "uscode" and r.wil("US") and not r.droog:
+            if us_pagina is None:
+                from . import uscode
+
+                with http.client(timeout=60.0) as c:
+                    resp = c.get(uscode.PAGINA)
+                    resp.raise_for_status()
+                    us_pagina = resp.text
+                us_versies = _laatste_versies(r, "US")
+            yield _register_us_taak(w, al, us_pagina, us_versies.get(w.id))
+        else:
+            yield _register_taak(w, al)
 
 
 def _register_taak(w: register.Wet, al: set[tuple[str, str]] | None = None) -> Taak:

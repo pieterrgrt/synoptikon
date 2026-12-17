@@ -224,13 +224,34 @@ def _releasepad(pagina: str, n: int) -> str:
     return m.group(0)
 
 
-def haal_op(id: str, titel: str | None = None) -> Geparseerd:
-    """`id` als 'usc15' (titelnummer zonder voorloopnul)."""
+def release_versie(pad: str) -> str:
+    """Het versielabel dat `parse` ook uit de XML haalt, bijvoorbeeld 'Public Law 119-154'."""
+    m = re.search(r"@(\d+)-(\d+)\.zip$", pad)
+    if not m:
+        raise ValueError(f"Geen Public Law-release in {pad!r}")
+    return f"Public Law {m.group(1)}-{m.group(2)}"
+
+
+def release_nieuwer(pad: str, opgeslagen: str) -> bool:
+    """Alleen een latere Public Law-release is nieuw; een gelijke of oudere bronrelease niet opnieuw downloaden."""
+    def nummer(versie: str) -> tuple[int, int] | None:
+        m = re.fullmatch(r"(?:Public Law\s+)?(\d+)-(\d+)", versie.strip())
+        return (int(m.group(1)), int(m.group(2))) if m else None
+
+    huidig = nummer(release_versie(pad))
+    bestaand = nummer(opgeslagen)
+    return bestaand is None or (huidig is not None and huidig > bestaand)
+
+
+def haal_op(id: str, titel: str | None = None, releasepad: str | None = None) -> Geparseerd:
+    """`id` als 'usc15' (titelnummer zonder voorloopnul). Een bekend releasepad voorkomt een extra paginaverzoek."""
     n = _titelnummer(id)
     with client(timeout=300.0) as c:
-        r = c.get(PAGINA)
-        r.raise_for_status()
-        pad = _releasepad(r.text, n)
+        pad = releasepad
+        if pad is None:
+            r = c.get(PAGINA)
+            r.raise_for_status()
+            pad = _releasepad(r.text, n)
         z = c.get(DOWNLOAD + pad)
         z.raise_for_status()
     return parse(z.content, id, None, titel)

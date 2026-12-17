@@ -209,6 +209,37 @@ def test_wetteksten_toont_bijhouden(client, schoon):
     assert 'id="bijhouden"' in r.text and "wetX: HTTPError: 500" in r.text
 
 
+def test_uscode_release_bepaalt_ophalen_en_gebruikt_bekend_pad(monkeypatch):
+    from synoptikon.importers import register, uscode
+
+    w = register.Wet("US", "42 U.S.C.", "uscode", "usc42", "Title 42 — The Public Health and Welfare")
+    pagina = "releasepoints/us/pl/119/21/xml_usc42@119-21.zip"
+    aanwezig = {("US", "usc42")}
+    assert bijwerken._register_us_taak(w, aanwezig, pagina, "Public Law 119-21").actueel
+    assert bijwerken._register_us_taak(w, aanwezig, pagina, "Public Law 119-22").actueel
+
+    taak = bijwerken._register_us_taak(w, aanwezig, pagina, "Public Law 119-20")
+    assert not taak.actueel and not taak.ontbreekt
+    assert bijwerken._register_us_taak(w, set(), pagina, None).ontbreekt
+    ophalen = []
+    monkeypatch.setattr(uscode, "haal_op", lambda *args, **kwargs: ophalen.append((args, kwargs)) or _g(wet_id="usc42"))
+    assert taak.ophalen().wet_id == "usc42"
+    assert ophalen == [(("usc42",), {"titel": w.titel, "releasepad": pagina})]
+
+
+def test_actuele_titel_wordt_zonder_download_gecontroleerd(schoon, monkeypatch):
+    with database.session() as s:
+        store.sla_op(s, "US", _g(wet_id="TEST-ACTUEEL"), "42 U.S.C.", kern=True)
+        s.commit()
+    gehaald = []
+    taak = bijwerken.Taak(sleutel="US:TEST-ACTUEEL", stelsel="US", wet_id="TEST-ACTUEEL", actueel=True,
+                          ophalen=lambda: gehaald.append("opgehaald"))
+    monkeypatch.setitem(bijwerken.BRON_TAKEN, "register", lambda r: iter([taak]))
+    monkeypatch.setattr(ruimte, "controleer", lambda: None)
+    t = bijwerken.Ronde(database.session_factory(), bronnen=["register"], melder=lambda t: None).draai()[0]
+    assert gehaald == [] and t.gecontroleerd == 1 and t.nieuw == t.gewijzigd == 0
+
+
 def test_ontbrekende_wet_is_in_elk_deel_aan_de_beurt(schoon, monkeypatch):
     """Een wet die nog niet in de database staat, wacht niet op zijn eigen dag (NL-gat van 09-12-2026: deel 3 viel uit)."""
     gehaald = []
