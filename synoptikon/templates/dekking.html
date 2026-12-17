@@ -4,7 +4,7 @@
 {% set woorden = {'importer': _('niet gemeten'), 'gepland': _('gepland'), 'geen_bron': _('geen bron'), 'onbekend': _('onbekend')} %}
 {% block inhoud %}
 <div class="paginakop"><h1>{{ _('Dekking') }}</h1></div>
-<p class="stil">{{ _('Per stelsel: hoeveel van wat het officiële register als geldend noemt, in Synoptikon staat.') }}</p>
+<p class="stil">{{ _('Per stelsel: hoeveel van wat het officiële register als geldend noemt, in Synoptikon staat.') }} {{ _('Zonder officieel register: de beste openbare bron of een eigen keuze van wetten.') }}</p>
 <p class="klein dekking-per">{{ _('Indeling') }}:
   {% if per == 'familie' %}<a href="/dekking">{{ _('werelddeel') }}</a> · <strong>{{ _('rechtsfamilie') }}</strong>
   {% else %}<strong>{{ _('werelddeel') }}</strong> · <a href="/dekking?per=familie">{{ _('rechtsfamilie') }}</a>{% endif %}</p>

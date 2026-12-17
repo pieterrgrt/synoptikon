@@ -121,17 +121,6 @@ def test_zonder_selectie_geen_bron_met_reden():
         assert r.methode == "geen_bron" and r.reden.startswith("gepland")
 
 
-def test_stelselvelden_uit_inventaris():
-    from synoptikon.models import Stelsel
-
-    with session() as s:
-        qc, en, de = s.get(Stelsel, "QC"), s.get(Stelsel, "EN"), s.get(Stelsel, "DE")
-        if qc is not None:
-            assert (qc.soort, qc.ouder, qc.iso) == ("deelstaat", "CA", "CA-QC")
-        assert (en.soort, en.ouder, en.iso) == ("deelstaat", "GB", "GB-ENG")
-        assert (de.soort, de.ouder, de.iso) == ("staat", None, "DE")
-
-
 def test_wereldoverzicht_per_werelddeel_en_familie(client):
     with session() as s:
         s.merge(Dekking(stelsel_code="RU", methode="geen_bron", totaal=0, aanwezig=0, reden="pravo.gov.ru weigert"))

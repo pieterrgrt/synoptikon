@@ -333,6 +333,13 @@ class Ronde:
                 self._bron(naam, BRON_TAKEN[naam](self))  # een MemoryError telt daar als fout van één wet
             except Stop as e:
                 gestopt = str(e)
+            except Exception as e:  # buiten _bron (bijv. bij het maken van de taken): als fout van deze bron melden
+                self.meld(f"FOUT {naam}: {_kort(e)}")
+                self.tellingen.append(Telling(naam, None, fouten=1, meldingen=[_kort(e)]))
+                if not self.droog:
+                    with self.fabriek() as s:
+                        s.add(Bijwerking(bron=naam, fouten=1, melding=_kort(e)))
+                        s.commit()
             schrijver.send((self.tellingen, gestopt))
         finally:
             sys.stdout.flush()
