@@ -6,7 +6,7 @@ def test_elke_bron_heeft_een_geldige_stand():
     domeinen = [b.domein for b in gb.BRONNEN]
     assert len(domeinen) == len(set(domeinen))
     for b in gb.BRONNEN:
-        assert b.hergebruik in gb.HERGEBRUIK and b.licentie and b.soort in ("wetgeving", "rechtspraak", "catalogus")
+        assert b.hergebruik in gb.HERGEBRUIK and b.licentie and b.soort in ("wetgeving", "rechtspraak", "catalogus", "register")
         if b.geverifieerd:
             assert b.hergebruik != "onbekend"
 
