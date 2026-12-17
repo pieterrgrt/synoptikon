@@ -1,0 +1,17 @@
+{# Partijen bij een verdrag (tabel Partij), alleen als er rijen zijn. De stelsels van het profiel staan bovenaan. #}
+{% macro blok(w) -%}
+{% set rijen = partijregels(w.partijen, mijn) if w and w.partijen else [] %}
+{% if rijen %}
+<details class="blok partijen" id="partijen">
+  <summary>{{ _('Partijen') }} <span class="stil">({{ rijen | length }})</span></summary>
+  <table class="tabel partijen-tabel">
+    <thead><tr><th>{{ _('Staat') }}</th><th>{{ _('Ondertekend') }}</th><th>{{ _('In werking') }}</th></tr></thead>
+    <tbody>
+    {% for r in rijen %}
+      <tr><td>{{ vlag(r.code) }}{{ vt(r.naam) }}</td><td>{{ toon_datum(r.ondertekend) if r.ondertekend else '—' }}</td><td>{{ toon_datum(r.in_werking) if r.in_werking else '—' }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</details>
+{% endif %}
+{%- endmacro %}
