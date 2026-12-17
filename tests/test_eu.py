@@ -127,6 +127,32 @@ def test_versie_volgt_de_herstelde_datum():
         s.rollback()
 
 
+def test_catalogusimport_wist_oude_nummers_bij_haakjes(monkeypatch):
+    """Een bestaande rij met een CELEX met haakjes houdt geen oud nummer na de catalogusimport (review #66)."""
+    from contextlib import nullcontext
+
+    from sqlalchemy import select
+
+    from synoptikon.importers import cellar
+    from synoptikon.services.eu import werk_catalogus_bij
+
+    with database.session() as s:
+        s.add(EuHandeling(celex="31958R0001(01)", soort="verordening", variant="basis", nummer="1958/1", titel="oud"))
+        s.add(EuHandeling(celex="32000Y1114(01)", soort="verordening", variant="basis", nummer="2000/1114", titel="oud"))
+        s.add(Omzetting(celex="32000Y1114(01)", stelsel_code="DE", wet="BGB", nummer="1"))
+        s.flush()
+        monkeypatch.setattr(cellar, "verbinding", lambda: nullcontext(object()))
+        monkeypatch.setattr(cellar, "repertorium", lambda c: [("13.30", "x", None)])
+        monkeypatch.setattr(cellar, "rubrieken", lambda c: {})
+        monkeypatch.setattr(cellar, "handelingen", lambda c: [_cellar_handeling("31958R0001(01)", date(1958, 1, 1))])
+        werk_catalogus_bij(s, nims=False)
+        over = s.execute(select(EuHandeling.celex, EuHandeling.nummer).where(EuHandeling.celex.like("%(%"), EuHandeling.nummer.is_not(None))).all()
+        assert over == []
+        assert s.get(EuHandeling, "31958R0001(01)").nummer is None
+        assert s.get(EuHandeling, "32000Y1114(01)").nummer is None
+        s.rollback()
+
+
 def test_oude_catalogus_wacht_niet_op_deel_1(monkeypatch):
     from datetime import datetime
 
