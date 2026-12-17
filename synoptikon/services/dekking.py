@@ -153,10 +153,20 @@ def _wto(db: Session) -> Meting:
                   {_wet_id(w) for w in register.WETTEN if w.stelsel == "WTO"})
 
 
+def _unidroit(db: Session) -> Meting:
+    from ..importers import register
+    from ..importers.bijwerken import _wet_id
+
+    return Meting("register",
+                  "UNIDROIT: verdragen en protocollen met tekst op unidroit.org (zonder Agency 1983 en Washington 1973: geen HTML-tekst)",
+                  {_wet_id(w) for w in register.WETTEN if w.stelsel == "UNIDROIT"})
+
+
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "AU": _au, "CZ": _cz, "EU": _eu, "US": _us, "FR": _fr,
     "NO": _no, "PL": _pl,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
+    "UNIDROIT": _unidroit,
 }
 
 
