@@ -108,6 +108,10 @@ BRONNEN: list[Gegevensbron] = [
                  toelichting="Officiële site van het Hof. Alleen voor eigen studie tot de voorwaarden zijn nagelezen."),
     Gegevensbron("www.unidroit.org", "UNIDROIT", "UNIDROIT instruments", "wetgeving", "© UNIDROIT; voorwaarden nog na te lezen",
                  "onbekend", toelichting="Engelse tekst op de site van UNIDROIT; de authentieke teksten liggen bij de depositaris."),
+    Gegevensbron("uncitral.un.org", "UNCITRAL", "UNCITRAL texts", "wetgeving",
+                 "VN-voorwaarden: persoonlijk, niet-commercieel gebruik; geen wederverkoop of herdistributie", "nee", True,
+                 "https://www.un.org/en/about-us/terms-of-use",
+                 "Engelse tekst op de UNCITRAL-site; robots.txt sluit de tekst- en pdf-paden niet uit (17-12-2026)."),
 ]
 
 _PER_DOMEIN = {b.domein: b for b in BRONNEN}
