@@ -48,6 +48,7 @@ BRONNEN: list[Gegevensbron] = [
                  "https://www.etalab.gouv.fr/licence-ouverte-open-licence/"),
     Gegevensbron("www.legislation.gov.uk", "EN", "legislation.gov.uk", "wetgeving", "Open Government Licence v3.0", "open", True,
                  "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"),
+    Gegevensbron("legislation.gov.au", "AU", "Federal Register of Legislation", "wetgeving", "CC BY 4.0 (© Commonwealth of Australia)", "open", True),
     # Overige stelsels: eerste inschatting, nog na te lezen
     Gegevensbron("ris.bka.gv.at", "AT", "Rechtsinformationssystem des Bundes", "wetgeving", "Open Government Data (vermoedelijk CC BY 4.0)", "onbekend"),
     Gegevensbron("etaamb.openjustice.be", "BE", "etaamb (OpenJustice, Belgisch Staatsblad)", "wetgeving", "ontsluiting van het Staatsblad", "onbekend",
@@ -70,6 +71,7 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("www.legisquebec.gouv.qc.ca", "QC", "LégisQuébec", "wetgeving", "nog na te gaan", "onbekend"),
     Gegevensbron("rkrattsbaser.gov.se", "SE", "Rättsdatabaser (Regeringskansliet)", "wetgeving", "nog na te gaan", "onbekend"),
     Gegevensbron("data.riksdagen.se", "SE", "Riksdagens öppna data", "wetgeving", "nog na te gaan", "onbekend"),
+    Gegevensbron("uscode.house.gov", "US", "United States Code (Office of the Law Revision Counsel)", "wetgeving", "17 U.S.C. § 105 (werk van de federale overheid)", "open", True),
     Gegevensbron("www.mevzuat.gov.tr", "TR", "Mevzuat Bilgi Sistemi", "wetgeving", "nog na te gaan", "onbekend"),
     Gegevensbron("law.moj.gov.tw", "TW", "Laws & Regulations Database (MOJ)", "wetgeving", "nog na te gaan", "onbekend"),
     # Gepland (plan verrijken, 11-12-2026); nog geen importer
@@ -86,6 +88,10 @@ BRONNEN: list[Gegevensbron] = [
                  "https://austlii.edu.au/copyright.html"),
     Gegevensbron("www.bailii.org", "EN", "BAILII", "rechtspraak", "bulk downloaden verboden", "nee", True,
                  "https://www.bailii.org/bailii/copyright.html"),
+    # Internationaal recht (zie ook seed/stelsels_internationaal.py); voorwaarden nog na te lezen
+    Gegevensbron("www.icj-cij.org", "UN", "Internationaal Gerechtshof (icj-cij.org)", "rechtspraak",
+                 "© ICJ; voorwaarden nog na te lezen", "onbekend",
+                 toelichting="Officiële site van het Hof. Alleen voor eigen studie tot de voorwaarden zijn nagelezen."),
 ]
 
 _PER_DOMEIN = {b.domein: b for b in BRONNEN}

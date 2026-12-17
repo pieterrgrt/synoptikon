@@ -45,7 +45,7 @@ _LEDEN: dict[str, str] = {
     "azie_zuid": "IN PK BD LK NP BT MV AF IO",
     "azie_zuidoost": "ID MY SG TH VN PH MM KH LA BN TL",
     "oceanie": "AU NZ PG FJ SB VU NC PF WS TO KI TV NR MH FM PW CK NU TK WF AS GU MP UM PN NF CC CX AQ BV HM TF",
-    "supranationaal": "EU INT EVRM EHRM CISG PECL DCFR UNIDROIT OHADA UN",
+    "supranationaal": "EU INT EVRM EHRM CISG PECL DCFR UNIDROIT OHADA UN RVE HCCH UNCITRAL WTO",
 }
 
 REGIO: dict[str, str] = {code: sleutel for sleutel, codes in _LEDEN.items() for code in codes.split()}

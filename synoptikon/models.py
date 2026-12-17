@@ -95,6 +95,7 @@ RECHTSFAMILIES: dict[str, tuple[str, str]] = {
     "islamitisch": ("Islamitisch en gemengd-islamitisch recht", "Sharia als bron naast een Frans of Egyptisch geïnspireerd burgerlijk wetboek"),
     "oost_aziatisch": ("Oost-Aziatische stelsels", "Receptie van Duits en Frans civil law (Japan, Korea, Taiwan) en het Chinese socialistische recht"),
     "supranationaal": ("Europees en eenvormig recht", "EU-recht, verdragen en soft law (CISG, PECL, DCFR) als gemeenschappelijke maatstaf"),
+    "internationaal": ("Internationaal recht", "Verdragen tussen staten en het recht van internationale organisaties; geldt in een staat na ondertekening en ratificatie, soms met voorbehouden"),
 }
 
 
@@ -438,6 +439,7 @@ class Wettekst(Base):
     artikelen: Mapped[list["WettekstArtikel"]] = relationship(
         back_populates="wettekst", cascade="all, delete-orphan", order_by="WettekstArtikel.volgorde"
     )
+    partijen: Mapped[list["Partij"]] = relationship(back_populates="wettekst", cascade="all, delete-orphan")
 
 
 class WettekstArtikel(Base):
@@ -453,6 +455,27 @@ class WettekstArtikel(Base):
     volgorde: Mapped[int] = mapped_column(Integer, default=0)
 
     wettekst: Mapped[Wettekst] = relationship(back_populates="artikelen")
+
+
+class Partij(Base):
+    """Eén staat die partij is bij een verdrag (wettekst), met de data uit de statustabel van de depositaris."""
+
+    __tablename__ = "partij"
+    __table_args__ = (UniqueConstraint("wettekst_id", "stelsel_code"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    wettekst_id: Mapped[int] = mapped_column(ForeignKey("wettekst.id", ondelete="CASCADE"), index=True)
+    # De staat, als code uit bronnen_wereld.INVENTARIS; geen FK: de meeste staten hebben nog geen stelsel-rij.
+    stelsel_code: Mapped[str] = mapped_column(String(8), index=True)
+    ondertekend: Mapped[date | None] = mapped_column(Date)
+    geratificeerd: Mapped[date | None] = mapped_column(Date)
+    in_werking: Mapped[date | None] = mapped_column(Date)
+    handeling: Mapped[str | None] = mapped_column(String(30))  # ratificatie, toetreding, aanvaarding, goedkeuring, opvolging
+    voorbehouden: Mapped[str | None] = mapped_column(Text)
+    bron_url: Mapped[str | None] = mapped_column(String(400))
+    bijgewerkt: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+    wettekst: Mapped[Wettekst] = relationship(back_populates="partijen")
 
 
 class Gerecht(Base):
@@ -1028,6 +1051,27 @@ class Opzoeking(Base):
     aangemaakt: Mapped[datetime] = mapped_column(DateTime, default=now, index=True)
 
     kaart: Mapped["Kaart | None"] = relationship()
+
+
+class Gelezen(Base):
+    """De artikelen die dit profiel het laatst opende, voor het blok Laatst gelezen op de startpagina (services/gelezen.py)."""
+
+    __tablename__ = "gelezen"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profiel_id: Mapped[int] = mapped_column(ForeignKey("profiel.id", ondelete="CASCADE"), index=True)
+    stelsel: Mapped[str] = mapped_column(String(8))
+    nummer: Mapped[str] = mapped_column(String(40))
+    wet: Mapped[str | None] = mapped_column(String(60))
+    titel: Mapped[str] = mapped_column(String(200))
+    aangemaakt: Mapped[datetime] = mapped_column(DateTime, default=now, index=True)
+
+    @property
+    def url(self) -> str:
+        from urllib.parse import quote
+
+        u = f"/artikelen/{self.stelsel}/{quote(self.nummer, safe=':-')}"
+        return u + (f"?wet={quote(self.wet)}" if self.wet else "")
 
 
 class Leesset(Base):

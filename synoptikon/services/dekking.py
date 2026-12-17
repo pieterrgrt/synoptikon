@@ -8,6 +8,7 @@ Per stelsel één methode:
   - NL: de BWB-lijst van geldende wetten, rijkswetten, AMvB's en rijks-AMvB's (`bwb.SOORTEN`);
   - AU: de geldende principal Acts van de Commonwealth in het Federal Register of Legislation;
   - EU: de catalogus van geldende handelingen uit Cellar (tabel `eu_handeling`, bijgehouden door `bijwerken`);
+  - US: de titels van de US Code (laatste release point van uscode.house.gov);
   - FR: de codes uit de LEGI-dump, als die er is.
 * `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke.
 * `selectie` — er is (nog) geen importer die het hele register kan lezen; de noemer is dan alleen onze eigen keuze
@@ -101,7 +102,13 @@ def _fr(db: Session) -> Meting | None:
     return Meting("register", "Légifrance (LEGI): codes en vigueur", {code for code, _ in legi.codes(settings.legi_dir)})
 
 
-REGISTERS: dict[str, Callable[[Session], Meting | None]] = {"DE": _de, "NL": _nl, "AU": _au, "EU": _eu, "FR": _fr}
+def _us(db: Session) -> Meting:
+    from ..importers import uscode_titels
+
+    return Meting("register", "US Code, titels van de laatste release point (uscode.house.gov)", uscode_titels.titels())
+
+
+REGISTERS: dict[str, Callable[[Session], Meting | None]] = {"DE": _de, "NL": _nl, "AU": _au, "EU": _eu, "US": _us, "FR": _fr}
 
 
 def _selectie(stelsel: str) -> Meting:
