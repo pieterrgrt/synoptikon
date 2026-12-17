@@ -129,6 +129,12 @@ def _alle() -> list[Stelselbron]:
         Stelselbron("MO", "Macau", "gebied", "CN"),
         Stelselbron("ES-CT", "Catalonië", "deelstaat", "ES"),
         Stelselbron("EU", "Europese Unie", "supranationaal"),
+        Stelselbron("UN", "Verenigde Naties", "internationaal", status="gepland", reden="importer volgt (#78–#82)"),
+        Stelselbron("RVE", "Raad van Europa", "internationaal", status="gepland", reden="importer volgt (#78–#82)"),
+        Stelselbron("HCCH", "Haagse Conferentie voor Internationaal Privaatrecht", "internationaal", status="gepland", reden="importer volgt (#78–#82)"),
+        Stelselbron("UNIDROIT", "UNIDROIT", "internationaal", status="gepland", reden="importer volgt (#78–#82)"),
+        Stelselbron("UNCITRAL", "UNCITRAL", "internationaal", status="gepland", reden="importer volgt (#78–#82)"),
+        Stelselbron("WTO", "Wereldhandelsorganisatie", "internationaal", status="gepland", reden="importer volgt (#78–#82)"),
     ]
     uit = []
     for s in staten + delen:
