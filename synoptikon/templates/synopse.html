@@ -160,5 +160,7 @@
     </form>
   </div>
 </section>
+<script type="application/json" id="synopse-begrippen">{{ begrippen_synopsis | tojson }}</script>
+<script type="application/json" id="synopse-begrippen-i18n">{{ {'sluiten': _('Sluiten'), 'open': _('Open begrip'), 'geen': _('Geen relaties.')} | tojson }}</script>
 {% endblock %}
 {% block scripts %}<script src="/static/js/synopse.js?v={{ sv }}"></script><script src="/static/js/bezig.js?v={{ sv }}"></script>{% endblock %}
