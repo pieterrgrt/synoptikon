@@ -10,7 +10,8 @@ Per stelsel één methode:
   - EU: de catalogus van geldende handelingen uit Cellar (tabel `eu_handeling`, bijgehouden door `bijwerken`);
   - US: de titels van de US Code (laatste release point van uscode.house.gov);
   - FR: de codes uit de LEGI-dump, als die er is;
-  - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
+  - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken);
+  - HK: de geldende principal Ordinances uit de open data van Hong Kong e-Legislation (DoJ), zonder de ingetrokken.
 * `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke.
 * `selectie` — er is (nog) geen importer die het hele register kan lezen; de noemer is dan alleen onze eigen keuze
   uit `register.WETTEN`. Dat percentage zegt niets over het stelsel zelf en wordt ook zo getoond.
@@ -130,9 +131,16 @@ def _wto(db: Session) -> Meting:
                   {_wet_id(w) for w in register.WETTEN if w.stelsel == "WTO"})
 
 
+def _hk(db: Session) -> Meting:
+    from ..importers import hkel
+
+    return Meting("register", "Hong Kong e-Legislation (open data): geldende Ordinances (principal chapters)",
+                  hkel.geldende_ordinances())
+
+
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "AU": _au, "EU": _eu, "US": _us, "FR": _fr,
-    "HCCH": _hcch, "UN": _un, "WTO": _wto,
+    "HCCH": _hcch, "UN": _un, "WTO": _wto, "HK": _hk,
 }
 
 
