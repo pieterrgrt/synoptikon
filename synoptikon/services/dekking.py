@@ -13,6 +13,8 @@ Per stelsel één methode:
   - EU: de catalogus van geldende handelingen uit Cellar (tabel `eu_handeling`, bijgehouden door `bijwerken`);
   - US: de titels van de US Code (laatste release point van uscode.house.gov);
   - FR: de codes uit de LEGI-dump, als die er is;
+  - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken);
+  - ES: de geldende staatswetten met rang van wet (Constitución, LO, Ley, RDL, RD-ley) en de codes uit de BOE legislación consolidada.
   - NO: alle geldende wetten in de Lovdata-dataset "Gjeldende lover";
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
 * `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke.
@@ -83,6 +85,13 @@ def _nl(db: Session) -> Meting:
 
     return Meting("register", "BWB: geldende wetten, rijkswetten, AMvB's en rijks-AMvB's",
                   {r.id for r in bwb.geldende()})
+
+
+def _es(db: Session) -> Meting:
+    from ..importers import boe_register
+
+    return Meting("register", "BOE legislación consolidada: geldende staatswetten met rang van wet (Constitución, LO, Ley, RDL, RD-ley) en de codes",
+                  boe_register.geldende_wetten())
 
 
 def _ch(db: Session) -> Meting:
@@ -170,8 +179,8 @@ def _unidroit(db: Session) -> Meting:
 
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
-    "DE": _de, "NL": _nl, "CH": _ch, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CZ": _cz, "NO": _no,
-    "PL": _pl,
+    "DE": _de, "NL": _nl, "ES": _es, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch, "CZ": _cz,
+    "NO": _no, "PL": _pl,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
     "UNIDROIT": _unidroit,
 }
