@@ -86,6 +86,7 @@ BRONNEN: list[Gegevensbron] = [
                  "https://austlii.edu.au/copyright.html"),
     Gegevensbron("www.bailii.org", "EN", "BAILII", "rechtspraak", "bulk downloaden verboden", "nee", True,
                  "https://www.bailii.org/bailii/copyright.html"),
+    Gegevensbron("hudoc.echr.coe.int", "RVE", "HUDOC (EHRM)", "rechtspraak", "© Raad van Europa/EHRM; voorwaarden nog na te lezen", "onbekend", toelichting="Officiële databank van het Hof. Alleen voor eigen studie tot de voorwaarden zijn nagelezen."),
 ]
 
 _PER_DOMEIN = {b.domein: b for b in BRONNEN}

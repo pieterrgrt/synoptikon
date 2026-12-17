@@ -19,6 +19,7 @@ GERECHTEN: list[tuple[str, str, str, str, int, str | None]] = [
     ("NL-RB", "NL", "Rb.", "Rechtbank", 3, "NL-HOF"),
     ("EU-HVJ", "EU", "HvJ", "Hof van Justitie van de Europese Unie", 1, None),
     ("EU-GER", "EU", "Gerecht", "Gerecht van de Europese Unie", 2, "EU-HVJ"),
+    ("RVE-EHRM", "RVE", "EHRM", "Europees Hof voor de Rechten van de Mens", 1, None),
     ("DE-BVERFG", "DE", "BVerfG", "Bundesverfassungsgericht", 1, None),
     ("DE-BGH", "DE", "BGH", "Bundesgerichtshof", 1, None),
     ("DE-BAG", "DE", "BAG", "Bundesarbeitsgericht", 1, None),
@@ -61,7 +62,8 @@ _ECLI_NL = {"HR": "NL-HR", "PHR": "NL-PHR", "RVS": "NL-RVS", "CRVB": "NL-CRVB", 
 
 
 def uit_ecli(ecli: str) -> str | None:
-    """ECLI:NL:HR:2026:2109 → NL-HR; ECLI:NL:GHSHE:… → NL-HOF; ECLI:NL:RBAMS:… → NL-RB; ECLI:EU:C:… → EU-HVJ."""
+    """ECLI:NL:HR:2026:2109 → NL-HR; ECLI:NL:GHSHE:… → NL-HOF; ECLI:NL:RBAMS:… → NL-RB; ECLI:EU:C:… → EU-HVJ;
+    ECLI:CE:ECHR:… → RVE-EHRM."""
     delen = ecli.upper().split(":")
     if len(delen) < 5 or delen[0] != "ECLI":
         return None
@@ -76,6 +78,8 @@ def uit_ecli(ecli: str) -> str | None:
         return None
     if land == "EU":
         return {"C": "EU-HVJ", "T": "EU-GER"}.get(g)
+    if land == "CE":
+        return "RVE-EHRM" if g == "ECHR" else None
     if land == "DE":
         return {"BVERFG": "DE-BVERFG", "BGH": "DE-BGH", "BAG": "DE-BAG", "BFH": "DE-BFH", "BVERWG": "DE-BVERWG"}.get(g)
     if land == "FR":
