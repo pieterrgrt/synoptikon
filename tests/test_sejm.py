@@ -1,9 +1,10 @@
 import json
 from pathlib import Path
 
+import httpx
 import pytest
 
-from synoptikon.importers import register, sejm
+from synoptikon.importers import http, register, sejm
 from synoptikon.importers.bijwerken import _wet_id
 
 FIX = Path(__file__).parent / "fixtures"
@@ -92,6 +93,65 @@ def test_haal_op_gebruikt_metadata_en_behoudt_oorspronkelijke_eli(monkeypatch):
     assert g.versie == "2026-05-19"  # de peildatum in de pdf gaat vóór announcementDate
     assert g.bron_url.endswith("WDU20260000795")
     assert gezien == [sejm.ZOEK, f"{sejm.API}/DU/2026/795", f"{sejm.API}/DU/2026/795/text.pdf"]
+
+
+def test_haal_op_gebruikt_actmetadata_en_slaat_dezelfde_versie_voor_de_pdf_over(monkeypatch):
+    basis = {
+        "address": "WDU20200000123",
+        "announcementDate": "2020-01-01",
+        "title": "Ustawa testowa",
+        "references": {"Inf. o tekście jednolitym": [{"id": "DU/2025/900"}, {"id": "DU/2026/100"}]},
+    }
+    consolidatie = {
+        "address": "WDU20260000100",
+        "announcementDate": "2026-02-01",
+        "legalStatusDate": "2026-01-15",
+        "title": "Obwieszczenie w sprawie ustawy testowej",
+        "textPDF": True,
+    }
+    gezien = []
+
+    def haal(url, **params):
+        gezien.append(url)
+        if url == f"{sejm.API}/DU/2020/123":
+            return json.dumps(basis).encode()
+        if url == f"{sejm.API}/DU/2026/100":
+            return json.dumps(consolidatie).encode()
+        if url == f"{sejm.API}/DU/2026/100/text.pdf":
+            return b"pdf"
+        raise AssertionError(url)
+
+    monkeypatch.setattr(sejm, "_haal", haal)
+    with pytest.raises(http.Ongewijzigd):
+        sejm.haal_op("DU/2020/123", titel="Ustawa testowa", bestaande_versie="2026-01-15")
+    assert gezien == [f"{sejm.API}/DU/2020/123", f"{sejm.API}/DU/2026/100"]
+
+    monkeypatch.setattr(sejm.pdftekst, "regels", lambda data: [["Art. 1. Tekst."]])
+    g = sejm.haal_op("DU/2020/123", titel="Ustawa testowa", bestaande_versie="2025-01-01")
+    assert (g.wet_id, g.titel, g.versie) == ("DU/2020/123", "Ustawa testowa", "2026-01-15")
+    assert g.bron_url.endswith("WDU20260000100") and len(g.artikelen) == 1
+    assert gezien[-1] == f"{sejm.API}/DU/2026/100/text.pdf"
+
+
+def test_pdf_grenswachter_controleert_header_en_gestreamde_omvang(monkeypatch):
+    def dienst(verzoek):
+        if str(verzoek.url).endswith("header.pdf"):
+            return httpx.Response(200, headers={"Content-Length": str(sejm.MAX_PDF_BYTES + 1)})
+        antwoord = httpx.Response(200, content=b"123456")
+        del antwoord.headers["Content-Length"]  # forceer de aftak zonder bekende omvang
+        return antwoord
+
+    monkeypatch.setattr(sejm, "client", lambda **kw: httpx.Client(transport=httpx.MockTransport(dienst)))
+    with pytest.raises(sejm.PdfTeGroot, match="maximaal 30 MB"):
+        sejm._haal("https://api.sejm.gov.pl/header.pdf", max_bytes=sejm.MAX_PDF_BYTES)
+    with pytest.raises(sejm.PdfTeGroot, match="groter dan"):
+        sejm._haal("https://api.sejm.gov.pl/stroom.pdf", max_bytes=5)
+
+
+def test_pdf_zonder_tekstlaag_of_artikelen_blijft_leeg(monkeypatch):
+    monkeypatch.setattr(sejm.pdftekst, "regels", lambda data: [["", "Alleen een titel"], []])
+    g = sejm.parse(b"pdf", "DU/2020/123", titel="Ustawa testowa", versie="2020-01-01")
+    assert g.artikelen == [] and g.titel == "Ustawa testowa" and g.versie == "2020-01-01"
 
 
 def test_parse_zonder_bijlage_gebruikt_metadataversie(monkeypatch):
