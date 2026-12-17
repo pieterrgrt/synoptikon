@@ -82,3 +82,17 @@ def test_profiel_verwijderen_wist_de_lijst():
 def test_profielpagina_heeft_het_blok_en_het_formulier(client):
     html = client.get("/profiel").text
     assert 'id="gelezen"' in html and "Lijst wissen" in html and "/profiel/gelezen/wissen" in html
+
+
+def test_demo_onthoudt_niets(anoniem):
+    from sqlalchemy import func, select
+
+    from synoptikon.db import session
+    from synoptikon.models import Gelezen
+
+    with session() as s:
+        voor = s.scalar(select(func.count(Gelezen.id)))
+    anoniem.get("/demo")
+    assert anoniem.get("/artikelen/NL/6:162").status_code == 200
+    with session() as s:
+        assert s.scalar(select(func.count(Gelezen.id))) == voor
