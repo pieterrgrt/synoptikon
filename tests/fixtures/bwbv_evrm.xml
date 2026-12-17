@@ -1,0 +1,515 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<toestand xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" bwb-ng-vast-deel="http://wetten.overheid.nl/id/BWBV0001000/2021-08-01/0" xsi:noNamespaceSchemaLocation="https://repository.officiele-overheidspublicaties.nl/Schema/BWB-toestand/2016-1/xsd/toestand_2016-1.xsd" bwb-id="BWBV0001000" inwerkingtreding="2021-08-01">
+  <bwb-inputbestand>BWBV0001000_2010-06-10_0</bwb-inputbestand>
+  <bwb-wijzigingen />
+  <redactionele-correcties>
+    <redactionele-correctie label-id="10002355544" oud-revisie-id="10009666361" nieuw-revisie-id="10010054601" />
+  </redactionele-correcties>
+  <wetgeving dtdversie="2.0" soort="verdrag" verdragnummer="005132" stam-id="10002360503" versie-id="10002364922" id="C10006978041" label-id="10002350834" inwerkingtredingsdatum="1954-08-31">
+    <intitule bwb-ng-variabel-deel="/Intitule" stam-id="10002360523" versie-id="10002364152" id="C10003093981" label-id="10002350064" inwerking="1954-08-31" bron="Trb.1951-154" effect="nieuwe-regeling" ondertekening_bron="1954-08-31" publicatie_bron="1951-12-17" publicatie_iwt="1954-10-20" status="goed">Verdrag tot bescherming van de rechten van de mens en de fundamentele vrijheden<meta-data>
+        <brondata>
+          <oorspronkelijk>
+            <publicatie effect="nieuwe-regeling" soort="Trb" urlidentifier="trb-1951-154">
+              <publicatiejaar>1951</publicatiejaar>
+              <publicatienr>154</publicatienr>
+              <uitgiftedatum isodatum="1951-12-17">17-12-1951</uitgiftedatum>
+              <ondertekeningsdatum isodatum="1954-08-31">31-08-1954</ondertekeningsdatum>
+            </publicatie>
+          </oorspronkelijk>
+          <inwerkingtreding>
+            <publicatie effect="nieuwe-regeling" soort="Trb" urlidentifier="trb-1954-151">
+              <publicatiejaar>1954</publicatiejaar>
+              <publicatienr>151</publicatienr>
+              <uitgiftedatum isodatum="1954-10-20">20-10-1954</uitgiftedatum>
+            </publicatie>
+            <inwerkingtreding.datum isodatum="1954-08-31">31-08-1954</inwerkingtreding.datum>
+          </inwerkingtreding>
+        </brondata>
+      </meta-data>
+    </intitule>
+    <citeertitel bwb-ng-variabel-deel="/Citeertitel" status="redactioneel" stam-id="10002360533" versie-id="10002364162" id="C10003093991" label-id="10002350074" inwerking="1954-08-31" bron="Trb.1951-154" effect="nieuwe-regeling" ondertekening_bron="1954-08-31" publicatie_bron="1951-12-17" publicatie_iwt="1954-10-20">Verdrag tot bescherming van de rechten van de mens en de fundamentele vrijheden<meta-data>
+        <brondata>
+          <oorspronkelijk>
+            <publicatie effect="nieuwe-regeling" soort="Trb" urlidentifier="trb-1951-154">
+              <publicatiejaar>1951</publicatiejaar>
+              <publicatienr>154</publicatienr>
+              <uitgiftedatum isodatum="1951-12-17">17-12-1951</uitgiftedatum>
+              <ondertekeningsdatum isodatum="1954-08-31">31-08-1954</ondertekeningsdatum>
+            </publicatie>
+          </oorspronkelijk>
+          <inwerkingtreding>
+            <publicatie effect="nieuwe-regeling" soort="Trb" urlidentifier="trb-1954-151">
+              <publicatiejaar>1954</publicatiejaar>
+              <publicatienr>151</publicatienr>
+              <uitgiftedatum isodatum="1954-10-20">20-10-1954</uitgiftedatum>
+            </publicatie>
+            <inwerkingtreding.datum isodatum="1954-08-31">31-08-1954</inwerkingtreding.datum>
+          </inwerkingtreding>
+        </brondata>
+      </meta-data>
+    </citeertitel>
+    <verdrag bwb-ng-variabel-deel="/Verdrag_1" tekst="authentiek" xml:lang="en" stam-id="10002361283" versie-id="10002364912" id="C10003094741" label-id="10002350824" inwerking="1954-08-31" status="goed">
+      <verdragtekst bwb-ng-variabel-deel="/Verdrag_1/Verdragtekst" cms-nr="B1" stam-id="10002361273" versie-id="10002409982" id="C10008589581" label-id="10002350814" inwerking="1998-11-01" label="[B1]" bron="Trb.1994-141" effect="structuurwijziging" ondertekening_bron="1997-01-21" publicatie_bron="1994-07-01" publicatie_iwt="1998-04-17" status="goed">
+        <kop>
+          <titel status="officieel">Convention for the Protection of Human Rights and Fundamental Freedoms</titel>
+        </kop>
+        <aanhef bwb-ng-variabel-deel="/Verdrag_1/Verdragtekst/Aanhef" stam-id="10002360543" versie-id="10005447032" id="C10009834561" label-id="10002350084" inwerking="2021-08-01" bron="Trb.2013-130" effect="wijziging" publicatie_bron="2013-08-09" publicatie_iwt="2021-07-13" status="goed">
+          <preambule>
+            <al>The Governments signatory hereto, being Members of the Council of Europe,</al>
+            <al>Considering the <extref doc="jci1.3:c:BWBV0001008" label-id="10002363734" verwijzing-id="10000026203" bwb-id="BWBV0001008">Universal Declaration of Human Rights</extref> proclaimed by the General Assembly of the United Nations on 10th December 1948;</al>
+            <al>Considering that this <extref doc="jci1.3:c:BWBV0001008" label-id="10002363734" verwijzing-id="10000027744" bwb-id="BWBV0001008">Declaration</extref> aims at securing the universal and effective recognition and observance of the Rights therein declared;</al>
+            <al>Considering that the aim of the Council of Europe is the achievement of greater unity between its Members and that one of the methods by which that aim is to be pursued is the maintenance and further realisation of Human Rights and Fundamental Freedoms;</al>
+            <al>Reaffirming their profound belief in those Fundamental Freedoms which are the foundation of justice and peace in the world and are best maintained on the one hand by an effective political democracy and on the other by a common understanding and observance of the Human Rights upon which they depend;</al>
+            <al>Being resolved, as the Governments of European countries which are likeminded and have a common heritage of political traditions, ideals, freedom and the rule of law, to take the first steps for the collective enforcement of certain of the Rights stated in the <extref doc="jci1.3:c:BWBV0001008" label-id="10002363734" verwijzing-id="10000027738" bwb-id="BWBV0001008">Universal Declaration</extref>;</al>
+            <al>Affirming that the High Contracting Parties, in accordance with the principle of subsidiarity, have the primary responsibility to secure the rights and freedoms defined in this Convention and the Protocols thereto, and that in doing so they enjoy a margin of appreciation, subject to the supervisory jurisdiction of the European Court of Human Rights established by this Convention,</al>
+            <al>Have agreed as follows:</al>
+          </preambule>
+          <meta-data>
+            <brondata>
+              <oorspronkelijk>
+                <publicatie effect="wijziging" soort="Trb" urlidentifier="trb-2013-130">
+                  <publicatiejaar>2013</publicatiejaar>
+                  <publicatienr>130</publicatienr>
+                  <uitgiftedatum isodatum="2013-08-09">09-08-2013</uitgiftedatum>
+                </publicatie>
+              </oorspronkelijk>
+              <inwerkingtreding>
+                <publicatie effect="wijziging" soort="Trb" urlidentifier="trb-2021-97">
+                  <publicatiejaar>2021</publicatiejaar>
+                  <publicatienr>97</publicatienr>
+                  <uitgiftedatum isodatum="2021-07-13">13-07-2021</uitgiftedatum>
+                </publicatie>
+                <inwerkingtreding.datum isodatum="2021-08-01">01-08-2021</inwerkingtreding.datum>
+              </inwerkingtreding>
+            </brondata>
+          </meta-data>
+        </aanhef>
+        <wettekst>
+          <artikel bwb-ng-variabel-deel="/Verdrag_1/Verdragtekst/Artikel1" stam-id="10002360553" versie-id="10002410442" id="C10003180261" label-id="10002350094" inwerking="1998-11-01" label="Article 1" bron="Trb.1994-141" effect="wijziging" ondertekening_bron="1997-01-21" publicatie_bron="1994-07-01" publicatie_iwt="1998-04-17" status="goed">
+            <kop>
+              <label>Article</label>
+              <nr status="officieel">1</nr>
+              <titel status="officieel">- Obligation to respect human rights</titel>
+            </kop>
+            <al>The High Contracting Parties shall secure to everyone within their jurisdiction the rights and freedoms defined in Section I of this Convention.</al>
+            <meta-data>
+              <brondata>
+                <oorspronkelijk>
+                  <publicatie effect="wijziging" soort="Trb" urlidentifier="trb-1994-141">
+                    <publicatiejaar>1994</publicatiejaar>
+                    <publicatienr>141</publicatienr>
+                    <uitgiftedatum isodatum="1994-07-01">01-07-1994</uitgiftedatum>
+                    <ondertekeningsdatum isodatum="1997-01-21">21-01-1997</ondertekeningsdatum>
+                  </publicatie>
+                </oorspronkelijk>
+                <inwerkingtreding>
+                  <publicatie effect="wijziging" soort="Trb" urlidentifier="trb-1998-95">
+                    <publicatiejaar>1998</publicatiejaar>
+                    <publicatienr>95</publicatienr>
+                    <uitgiftedatum isodatum="1998-04-17">17-04-1998</uitgiftedatum>
+                  </publicatie>
+                  <inwerkingtreding.datum isodatum="1998-11-01">01-11-1998</inwerkingtreding.datum>
+                </inwerkingtreding>
+              </brondata>
+              <jcis>
+                <jci versie="1.0" verwijzing="1.0:c:BWBV0001000&amp;artikel=1&amp;g=2021-08-01" onderdeel="artikel=1" korte-verwijzing="1.0:c:BWBV0001000&amp;artikel=1" />
+              </jcis>
+            </meta-data>
+          </artikel>
+          <afdeling bwb-ng-variabel-deel="/Verdrag_1/Verdragtekst/AfdelingI" stam-id="10002360733" versie-id="10002410432" id="C10003180251" label-id="10002350274" inwerking="1998-11-01" label="SECTION I" bron="Trb.1994-141" effect="wijziging" ondertekening_bron="1997-01-21" publicatie_bron="1994-07-01" publicatie_iwt="1998-04-17" status="goed">
+            <kop>
+              <label>SECTION</label>
+              <nr status="officieel">I</nr>
+              <titel status="officieel">Rights and freedoms</titel>
+            </kop>
+            <artikel bwb-ng-variabel-deel="/Verdrag_1/Verdragtekst/AfdelingI/Artikel2" stam-id="10002360563" versie-id="10002410452" id="C10003180271" label-id="10002350104" inwerking="1998-11-01" label="Article 2" bron="Trb.1994-141" effect="wijziging" ondertekening_bron="1997-01-21" publicatie_bron="1994-07-01" publicatie_iwt="1998-04-17" status="goed">
+              <kop>
+                <label>Article</label>
+                <nr status="officieel">2</nr>
+                <titel status="officieel">- Right to life</titel>
+              </kop>
+              <lid bwb-ng-variabel-deel="/Verdrag_1/Verdragtekst/AfdelingI/Artikel2/Lid1" label-id="10002350104L1">
+                <lidnr status="officieel">1</lidnr>
+                <al>Everyone's right to life shall be protected by law. No one shall be deprived of his life intentionally save in the execution of a sentence of a court following his conviction of a crime for which this penalty is provided by law.</al>
+              </lid>
+              <lid bwb-ng-variabel-deel="/Verdrag_1/Verdragtekst/AfdelingI/Artikel2/Lid2" label-id="10002350104L2">
+                <lidnr status="officieel">2</lidnr>
+                <al>Deprivation of life shall not be regarded as inflicted in contravention of this Article when it results from the use of force which is no more than absolutely necessary:</al>
+                <lijst level="single" nr-sluiting="." start="1" type="expliciet">
+                  <li bwb-ng-variabel-deel="/Verdrag_1/Verdragtekst/AfdelingI/Artikel2/Lid2/Onderdeela">
+                    <li.nr>(a)</li.nr>
+                    <al>in defence of any person from unlawful violence;</al>
+                  </li>
+                  <li bwb-ng-variabel-deel="/Verdrag_1/Verdragtekst/AfdelingI/Artikel2/Lid2/Onderdeelb">
+                    <li.nr>(b)</li.nr>
+                    <al>in order to effect a lawful arrest or to prevent the escape of a person lawfully detained;</al>
+                  </li>
+                  <li bwb-ng-variabel-deel="/Verdrag_1/Verdragtekst/AfdelingI/Artikel2/Lid2/Onderdeelc">
+                    <li.nr>(c)</li.nr>
+                    <al>in action lawfully taken for the purpose of quelling a riot or insurrection.</al>
+                  </li>
+                </lijst>
+              </lid>
+              <meta-data>
+                <brondata>
+                  <oorspronkelijk>
+                    <publicatie effect="wijziging" soort="Trb" urlidentifier="trb-1994-141">
+                      <publicatiejaar>1994</publicatiejaar>
+                      <publicatienr>141</publicatienr>
+                      <uitgiftedatum isodatum="1994-07-01">01-07-1994</uitgiftedatum>
+                      <ondertekeningsdatum isodatum="1997-01-21">21-01-1997</ondertekeningsdatum>
+                    </publicatie>
+                  </oorspronkelijk>
+                  <inwerkingtreding>
+                    <publicatie effect="wijziging" soort="Trb" urlidentifier="trb-1998-95">
+                      <publicatiejaar>1998</publicatiejaar>
+                      <publicatienr>95</publicatienr>
+                      <uitgiftedatum isodatum="1998-04-17">17-04-1998</uitgiftedatum>
+                    </publicatie>
+                    <inwerkingtreding.datum isodatum="1998-11-01">01-11-1998</inwerkingtreding.datum>
+                  </inwerkingtreding>
+                </brondata>
+                <jcis>
+                  <jci versie="1.0" verwijzing="1.0:c:BWBV0001000&amp;artikel=2&amp;g=2021-08-01" onderdeel="artikel=2" korte-verwijzing="1.0:c:BWBV0001000&amp;artikel=2" />
+                </jcis>
+              </meta-data>
+            </artikel>
+            <artikel bwb-ng-variabel-deel="/Verdrag_1/Verdragtekst/AfdelingI/Artikel3" stam-id="10002360573" versie-id="10002410462" id="C10003180281" label-id="10002350114" inwerking="1998-11-01" label="Article 3" bron="Trb.1994-141" effect="wijziging" ondertekening_bron="1997-01-21" publicatie_bron="1994-07-01" publicatie_iwt="1998-04-17" status="goed">
+              <kop>
+                <label>Article</label>
+                <nr status="officieel">3</nr>
+                <titel status="officieel">- Prohibition of torture</titel>
+              </kop>
+              <al>No one shall be subjected to torture or to inhuman or degrading treatment or punishment.</al>
+              <meta-data>
+                <brondata>
+                  <oorspronkelijk>
+                    <publicatie effect="wijziging" soort="Trb" urlidentifier="trb-1994-141">
+                      <publicatiejaar>1994</publicatiejaar>
+                      <publicatienr>141</publicatienr>
+                      <uitgiftedatum isodatum="1994-07-01">01-07-1994</uitgiftedatum>
+                      <ondertekeningsdatum isodatum="1997-01-21">21-01-1997</ondertekeningsdatum>
+                    </publicatie>
+                  </oorspronkelijk>
+                  <inwerkingtreding>
+                    <publicatie effect="wijziging" soort="Trb" urlidentifier="trb-1998-95">
+                      <publicatiejaar>1998</publicatiejaar>
+                      <publicatienr>95</publicatienr>
+                      <uitgiftedatum isodatum="1998-04-17">17-04-1998</uitgiftedatum>
+                    </publicatie>
+                    <inwerkingtreding.datum isodatum="1998-11-01">01-11-1998</inwerkingtreding.datum>
+                  </inwerkingtreding>
+                </brondata>
+                <jcis>
+                  <jci versie="1.0" verwijzing="1.0:c:BWBV0001000&amp;artikel=3&amp;g=2021-08-01" onderdeel="artikel=3" korte-verwijzing="1.0:c:BWBV0001000&amp;artikel=3" />
+                </jcis>
+              </meta-data>
+            </artikel>
+          </afdeling>
+        </wettekst>
+        <wetsluiting bwb-ng-variabel-deel="/Verdrag_1/Verdragtekst/SlotformulierEnOndertekening" stam-id="10005180073" versie-id="10005557232" id="C10008589591" label-id="10005162734" inwerking="2010-06-10" bron="Trb.1990-156" effect="nieuw" ondertekening_bron="1954-08-31" publicatie_bron="1990-11-16" publicatie_iwt="1954-10-20" status="goed">
+          <slotformulering>
+            <al>Done at Rome this 4th day of November 1950 in English and French, both texts being equally authentic, in a single copy which shall remain deposited in the archives of the Council of Europe. The Secretary-General shall transmit certified copies to each of the signatories.</al>
+          </slotformulering>
+          <meta-data>
+            <brondata>
+              <oorspronkelijk>
+                <publicatie effect="nieuw" soort="Trb" urlidentifier="trb-1990-156">
+                  <publicatiejaar>1990</publicatiejaar>
+                  <publicatienr>156</publicatienr>
+                  <uitgiftedatum isodatum="1990-11-16">16-11-1990</uitgiftedatum>
+                  <ondertekeningsdatum isodatum="1954-08-31">31-08-1954</ondertekeningsdatum>
+                </publicatie>
+              </oorspronkelijk>
+              <inwerkingtreding>
+                <publicatie effect="nieuw" soort="Trb" urlidentifier="trb-1954-151">
+                  <publicatiejaar>1954</publicatiejaar>
+                  <publicatienr>151</publicatienr>
+                  <uitgiftedatum isodatum="1954-10-20">20-10-1954</uitgiftedatum>
+                </publicatie>
+                <inwerkingtreding.datum isodatum="2010-06-10">10-06-2010</inwerkingtreding.datum>
+              </inwerkingtreding>
+            </brondata>
+          </meta-data>
+        </wetsluiting>
+        <meta-data>
+          <brondata>
+            <oorspronkelijk>
+              <publicatie effect="structuurwijziging" soort="Trb" urlidentifier="trb-1994-141">
+                <publicatiejaar>1994</publicatiejaar>
+                <publicatienr>141</publicatienr>
+                <uitgiftedatum isodatum="1994-07-01">01-07-1994</uitgiftedatum>
+                <ondertekeningsdatum isodatum="1997-01-21">21-01-1997</ondertekeningsdatum>
+              </publicatie>
+            </oorspronkelijk>
+            <inwerkingtreding>
+              <publicatie effect="structuurwijziging" soort="Trb" urlidentifier="trb-1998-95">
+                <publicatiejaar>1998</publicatiejaar>
+                <publicatienr>95</publicatienr>
+                <uitgiftedatum isodatum="1998-04-17">17-04-1998</uitgiftedatum>
+              </publicatie>
+              <inwerkingtreding.datum isodatum="1998-11-01">01-11-1998</inwerkingtreding.datum>
+            </inwerkingtreding>
+          </brondata>
+        </meta-data>
+      </verdragtekst>
+    </verdrag>
+    <verdrag bwb-ng-variabel-deel="/Verdrag_2" tekst="vertaling" xml:lang="nl" stam-id="10002366243" versie-id="10002370362" id="C10003095501" label-id="10002355784" inwerking="1954-08-31" status="goed">
+      <verdragtekst bwb-ng-variabel-deel="/Verdrag_2/Verdragtekst" cms-nr="C1" stam-id="10002366233" versie-id="10003379462" id="C10004827611" label-id="10002355774" inwerking="1998-11-01" label="[C1]" bron="Trb.1994-165" effect="structuurwijziging" ondertekening_bron="1997-01-21" publicatie_bron="1994-08-11" publicatie_iwt="1998-04-17" status="goed">
+        <kop>
+          <titel status="officieel">Verdrag tot bescherming van de rechten van de mens en de fundamentele vrijheden</titel>
+        </kop>
+        <aanhef bwb-ng-variabel-deel="/Verdrag_2/Verdragtekst/Aanhef" stam-id="10002365503" versie-id="10005509952" id="C10009834601" label-id="10002355044" inwerking="2021-08-01" bron="Trb.2013-233" effect="wijziging" publicatie_bron="2013-11-20" publicatie_iwt="2021-07-13" status="goed">
+          <preambule>
+            <al>De Regeringen die dit Verdrag hebben ondertekend, Leden van de Raad van Europa,</al>
+            <al>Gelet op de <extref doc="jci1.3:c:BWBV0001008" label-id="10002363734" verwijzing-id="10000027755" bwb-id="BWBV0001008">Universele Verklaring van de Rechten van de Mens</extref> die op 10 december 1948 door de Algemene Vergadering van de Verenigde Naties is afgekondigd;</al>
+            <al>Overwegende, dat deze <extref doc="jci1.3:c:BWBV0001008" label-id="10002363734" verwijzing-id="10000027756" bwb-id="BWBV0001008">Verklaring</extref> ten doel heeft de universele en daadwerkelijke erkenning en toepassing van de rechten die daarin zijn nedergelegd te verzekeren;</al>
+            <al>Overwegende, dat het doel van de Raad van Europa is het bereiken van een grotere eenheid tussen zijn Leden en dat een van de middelen om dit doel te bereiken is de handhaving en de verdere verwezenlijking van de rechten van de mens en de fundamentele vrijheden;</al>
+            <al>Opnieuw haar diep geloof bevestigende in deze fundamentele vrijheden die de grondslag vormen voor gerechtigheid en vrede in de wereld en welker handhaving vooral steunt, enerzijds op een waarlijk democratische regeringsvorm, anderzijds op het gemeenschappelijk begrip en de gemeenschappelijke eerbiediging van de rechten van de mens waarvan die vrijheden afhankelijk zijn;</al>
+            <al>Vastbesloten om, als Regeringen van gelijkgestemde Europese staten, die een gemeenschappelijk erfdeel bezitten van politieke tradities, idealen, vrijheid en heerschappij van het recht, de eerste stappen te doen voor de collectieve handhaving van sommige der in de <extref doc="jci1.3:c:BWBV0001008" label-id="10002363734" verwijzing-id="10000027757" bwb-id="BWBV0001008">Universele Verklaring</extref> vermelde rechten;</al>
+            <al>Bevestigend dat de Hoge Verdragsluitende Partijen, in overeenstemming met het beginsel van subsidiariteit, de primaire verantwoordelijkheid hebben de rechten en vrijheden die in dit Verdrag en de Protocollen daarbij zijn omschreven te waarborgen en dat zij daarbij over een beoordelingsmarge beschikken, die onderworpen is aan het toezicht door het Europees Hof voor de Rechten van de Mens zoals opgericht in dit Verdrag,</al>
+          </preambule>
+          <afkondiging>
+            <al>Zijn het volgende overeengekomen:</al>
+          </afkondiging>
+          <meta-data>
+            <brondata>
+              <oorspronkelijk>
+                <publicatie effect="wijziging" soort="Trb" urlidentifier="trb-2013-233">
+                  <publicatiejaar>2013</publicatiejaar>
+                  <publicatienr>233</publicatienr>
+                  <uitgiftedatum isodatum="2013-11-20">20-11-2013</uitgiftedatum>
+                </publicatie>
+              </oorspronkelijk>
+              <inwerkingtreding>
+                <publicatie effect="wijziging" soort="Trb" urlidentifier="trb-2021-97">
+                  <publicatiejaar>2021</publicatiejaar>
+                  <publicatienr>97</publicatienr>
+                  <uitgiftedatum isodatum="2021-07-13">13-07-2021</uitgiftedatum>
+                </publicatie>
+                <inwerkingtreding.datum isodatum="2021-08-01">01-08-2021</inwerkingtreding.datum>
+              </inwerkingtreding>
+            </brondata>
+          </meta-data>
+        </aanhef>
+        <wettekst>
+          <artikel bwb-ng-variabel-deel="/Verdrag_2/Verdragtekst/Artikel1" stam-id="10002365513" versie-id="10003379982" id="C10007708821" label-id="10002355054" inwerking="1998-11-01" label="Artikel 1" bron="Trb.1994-165" effect="wijziging" ondertekening_bron="1997-01-21" publicatie_bron="1994-08-11" publicatie_iwt="1998-04-17" status="goed">
+            <kop>
+              <label>Artikel</label>
+              <nr status="officieel">1</nr>
+              <titel status="officieel">Verplichting tot eerbiediging van de rechten van de mens</titel>
+            </kop>
+            <al>De Hoge Verdragsluitende Partijen verzekeren een ieder die ressorteert onder haar rechtsmacht de rechten en vrijheden die zijn vastgesteld in de Eerste Titel van dit Verdrag.</al>
+            <meta-data>
+              <brondata>
+                <oorspronkelijk>
+                  <publicatie effect="wijziging" soort="Trb" urlidentifier="trb-1994-165">
+                    <publicatiejaar>1994</publicatiejaar>
+                    <publicatienr>165</publicatienr>
+                    <uitgiftedatum isodatum="1994-08-11">11-08-1994</uitgiftedatum>
+                    <ondertekeningsdatum isodatum="1997-01-21">21-01-1997</ondertekeningsdatum>
+                  </publicatie>
+                </oorspronkelijk>
+                <inwerkingtreding>
+                  <publicatie effect="wijziging" soort="Trb" urlidentifier="trb-1998-95">
+                    <publicatiejaar>1998</publicatiejaar>
+                    <publicatienr>95</publicatienr>
+                    <uitgiftedatum isodatum="1998-04-17">17-04-1998</uitgiftedatum>
+                  </publicatie>
+                  <inwerkingtreding.datum isodatum="1998-11-01">01-11-1998</inwerkingtreding.datum>
+                </inwerkingtreding>
+              </brondata>
+              <jcis>
+                <jci versie="1.3" verwijzing="jci1.3:c:BWBV0001000&amp;artikel=1&amp;z=2021-08-01&amp;g=2021-08-01" onderdeel="artikel=1" korte-verwijzing="jci1.3:c:BWBV0001000&amp;artikel=1" />
+              </jcis>
+            </meta-data>
+          </artikel>
+          <titeldeel bwb-ng-variabel-deel="/Verdrag_2/Verdragtekst/TiteldeelI" stam-id="10002365693" versie-id="10003379972" id="C10004827631" label-id="10002355234" inwerking="1998-11-01" label="TITEL I" bron="Trb.1994-165" effect="wijziging" ondertekening_bron="1997-01-21" publicatie_bron="1994-08-11" publicatie_iwt="1998-04-17" status="goed">
+            <kop>
+              <label>TITEL</label>
+              <nr status="officieel">I</nr>
+              <titel status="officieel">RECHTEN EN VRIJHEDEN</titel>
+            </kop>
+            <artikel bwb-ng-variabel-deel="/Verdrag_2/Verdragtekst/TiteldeelI/Artikel2" stam-id="10002365523" versie-id="10003379992" id="C10007708841" label-id="10002355064" inwerking="1998-11-01" label="Artikel 2" bron="Trb.1994-165" effect="wijziging" ondertekening_bron="1997-01-21" publicatie_bron="1994-08-11" publicatie_iwt="1998-04-17" status="goed">
+              <kop>
+                <label>Artikel</label>
+                <nr status="officieel">2</nr>
+                <titel status="officieel">Recht op leven</titel>
+              </kop>
+              <lid bwb-ng-variabel-deel="/Verdrag_2/Verdragtekst/TiteldeelI/Artikel2/Lid1" label-id="10002355064L1">
+                <lidnr status="officieel">1</lidnr>
+                <al>Het recht van een ieder op leven wordt beschermd door de wet. Niemand mag opzettelijk van het leven worden beroofd, behoudens door de tenuitvoerlegging van een gerechtelijk vonnis wegens een misdrijf waarvoor de wet in de doodstraf voorziet.</al>
+                <meta-data>
+                  <jcis>
+                    <jci versie="1.3" verwijzing="jci1.3:c:BWBV0001000&amp;titeldeel=I&amp;artikel=2&amp;lid=1&amp;z=2021-08-01&amp;g=2021-08-01" onderdeel="lid=1" />
+                  </jcis>
+                </meta-data>
+              </lid>
+              <lid bwb-ng-variabel-deel="/Verdrag_2/Verdragtekst/TiteldeelI/Artikel2/Lid2" label-id="10002355064L2">
+                <lidnr status="officieel">2</lidnr>
+                <al>De beroving van het leven wordt niet geacht in strijd met dit artikel te zijn geschied ingeval zij het gevolg is van het gebruik van geweld, dat absoluut noodzakelijk is:</al>
+                <lijst level="single" nr-sluiting="." start="1" type="expliciet">
+                  <li bwb-ng-variabel-deel="/Verdrag_2/Verdragtekst/TiteldeelI/Artikel2/Lid2/Onderdeela">
+                    <li.nr>a.</li.nr>
+                    <al>ter verdediging van wie dan ook tegen onrechtmatig geweld;</al>
+                    <meta-data>
+                      <jcis>
+                        <jci versie="1.3" verwijzing="jci1.3:c:BWBV0001000&amp;titeldeel=I&amp;artikel=2&amp;lid=2&amp;o=a&amp;z=2021-08-01&amp;g=2021-08-01" onderdeel="o=a" />
+                      </jcis>
+                    </meta-data>
+                  </li>
+                  <li bwb-ng-variabel-deel="/Verdrag_2/Verdragtekst/TiteldeelI/Artikel2/Lid2/Onderdeelb">
+                    <li.nr>b.</li.nr>
+                    <al>teneinde een rechtmatige arrestatie te bewerkstelligen of het ontsnappen van iemand die op rechtmatige wijze is gedetineerd, te voorkomen;</al>
+                    <meta-data>
+                      <jcis>
+                        <jci versie="1.3" verwijzing="jci1.3:c:BWBV0001000&amp;titeldeel=I&amp;artikel=2&amp;lid=2&amp;o=b&amp;z=2021-08-01&amp;g=2021-08-01" onderdeel="o=b" />
+                      </jcis>
+                    </meta-data>
+                  </li>
+                  <li bwb-ng-variabel-deel="/Verdrag_2/Verdragtekst/TiteldeelI/Artikel2/Lid2/Onderdeelc">
+                    <li.nr>c.</li.nr>
+                    <al>teneinde in overeenstemming met de wet een oproer of opstand te onderdrukken.</al>
+                    <meta-data>
+                      <jcis>
+                        <jci versie="1.3" verwijzing="jci1.3:c:BWBV0001000&amp;titeldeel=I&amp;artikel=2&amp;lid=2&amp;o=c&amp;z=2021-08-01&amp;g=2021-08-01" onderdeel="o=c" />
+                      </jcis>
+                    </meta-data>
+                  </li>
+                </lijst>
+                <meta-data>
+                  <jcis>
+                    <jci versie="1.3" verwijzing="jci1.3:c:BWBV0001000&amp;titeldeel=I&amp;artikel=2&amp;lid=2&amp;z=2021-08-01&amp;g=2021-08-01" onderdeel="lid=2" />
+                  </jcis>
+                </meta-data>
+              </lid>
+              <meta-data>
+                <brondata>
+                  <oorspronkelijk>
+                    <publicatie effect="wijziging" soort="Trb" urlidentifier="trb-1994-165">
+                      <publicatiejaar>1994</publicatiejaar>
+                      <publicatienr>165</publicatienr>
+                      <uitgiftedatum isodatum="1994-08-11">11-08-1994</uitgiftedatum>
+                      <ondertekeningsdatum isodatum="1997-01-21">21-01-1997</ondertekeningsdatum>
+                    </publicatie>
+                  </oorspronkelijk>
+                  <inwerkingtreding>
+                    <publicatie effect="wijziging" soort="Trb" urlidentifier="trb-1998-95">
+                      <publicatiejaar>1998</publicatiejaar>
+                      <publicatienr>95</publicatienr>
+                      <uitgiftedatum isodatum="1998-04-17">17-04-1998</uitgiftedatum>
+                    </publicatie>
+                    <inwerkingtreding.datum isodatum="1998-11-01">01-11-1998</inwerkingtreding.datum>
+                  </inwerkingtreding>
+                </brondata>
+                <jcis>
+                  <jci versie="1.3" verwijzing="jci1.3:c:BWBV0001000&amp;titeldeel=I&amp;artikel=2&amp;z=2021-08-01&amp;g=2021-08-01" onderdeel="artikel=2" korte-verwijzing="jci1.3:c:BWBV0001000&amp;artikel=2" />
+                </jcis>
+              </meta-data>
+            </artikel>
+            <artikel bwb-ng-variabel-deel="/Verdrag_2/Verdragtekst/TiteldeelI/Artikel3" stam-id="10002365533" versie-id="10003380002" id="C10007708851" label-id="10002355074" inwerking="1998-11-01" label="Artikel 3" bron="Trb.1994-165" effect="wijziging" ondertekening_bron="1997-01-21" publicatie_bron="1994-08-11" publicatie_iwt="1998-04-17" status="goed">
+              <kop>
+                <label>Artikel</label>
+                <nr status="officieel">3</nr>
+                <titel status="officieel">Verbod van foltering</titel>
+              </kop>
+              <al>Niemand mag worden onderworpen aan folteringen of aan onmenselijke of vernederende behandelingen of bestraffingen.</al>
+              <meta-data>
+                <brondata>
+                  <oorspronkelijk>
+                    <publicatie effect="wijziging" soort="Trb" urlidentifier="trb-1994-165">
+                      <publicatiejaar>1994</publicatiejaar>
+                      <publicatienr>165</publicatienr>
+                      <uitgiftedatum isodatum="1994-08-11">11-08-1994</uitgiftedatum>
+                      <ondertekeningsdatum isodatum="1997-01-21">21-01-1997</ondertekeningsdatum>
+                    </publicatie>
+                  </oorspronkelijk>
+                  <inwerkingtreding>
+                    <publicatie effect="wijziging" soort="Trb" urlidentifier="trb-1998-95">
+                      <publicatiejaar>1998</publicatiejaar>
+                      <publicatienr>95</publicatienr>
+                      <uitgiftedatum isodatum="1998-04-17">17-04-1998</uitgiftedatum>
+                    </publicatie>
+                    <inwerkingtreding.datum isodatum="1998-11-01">01-11-1998</inwerkingtreding.datum>
+                  </inwerkingtreding>
+                </brondata>
+                <jcis>
+                  <jci versie="1.3" verwijzing="jci1.3:c:BWBV0001000&amp;titeldeel=I&amp;artikel=3&amp;z=2021-08-01&amp;g=2021-08-01" onderdeel="artikel=3" korte-verwijzing="jci1.3:c:BWBV0001000&amp;artikel=3" />
+                </jcis>
+              </meta-data>
+            </artikel>
+          </titeldeel>
+        </wettekst>
+        <wetsluiting bwb-ng-variabel-deel="/Verdrag_2/Verdragtekst/SlotformulierEnOndertekening" stam-id="10002366223" versie-id="10002370342" id="C10003095481" label-id="10002355764" inwerking="1954-08-31" bron="Trb.1990-156" effect="vertaling" ondertekening_bron="1954-08-31" publicatie_bron="1990-11-16" publicatie_iwt="1954-10-20" status="goed">
+          <slotformulering>
+            <al>GEDAAN te Rome, de 4e November 1950, in de Engelse en de Franse taal, zijnde beide teksten gelijkelijk authentiek, in een enkel exemplaar hetwelk zal worden nedergelegd in het archief van de Raad van Europa. De Secretaris-Generaal zal gewaarmerkte afschriften doen toekomen aan alle ondertekenaars.</al>
+          </slotformulering>
+          <meta-data>
+            <brondata>
+              <oorspronkelijk>
+                <publicatie effect="vertaling" soort="Trb" urlidentifier="trb-1990-156">
+                  <publicatiejaar>1990</publicatiejaar>
+                  <publicatienr>156</publicatienr>
+                  <uitgiftedatum isodatum="1990-11-16">16-11-1990</uitgiftedatum>
+                  <ondertekeningsdatum isodatum="1954-08-31">31-08-1954</ondertekeningsdatum>
+                </publicatie>
+              </oorspronkelijk>
+              <inwerkingtreding>
+                <publicatie effect="vertaling" soort="Trb" urlidentifier="trb-1954-151">
+                  <publicatiejaar>1954</publicatiejaar>
+                  <publicatienr>151</publicatienr>
+                  <uitgiftedatum isodatum="1954-10-20">20-10-1954</uitgiftedatum>
+                </publicatie>
+                <inwerkingtreding.datum isodatum="1954-08-31">31-08-1954</inwerkingtreding.datum>
+              </inwerkingtreding>
+            </brondata>
+          </meta-data>
+        </wetsluiting>
+        <meta-data>
+          <brondata>
+            <oorspronkelijk>
+              <publicatie effect="structuurwijziging" soort="Trb" urlidentifier="trb-1994-165">
+                <publicatiejaar>1994</publicatiejaar>
+                <publicatienr>165</publicatienr>
+                <uitgiftedatum isodatum="1994-08-11">11-08-1994</uitgiftedatum>
+                <ondertekeningsdatum isodatum="1997-01-21">21-01-1997</ondertekeningsdatum>
+              </publicatie>
+            </oorspronkelijk>
+            <inwerkingtreding>
+              <publicatie effect="structuurwijziging" soort="Trb" urlidentifier="trb-1998-95">
+                <publicatiejaar>1998</publicatiejaar>
+                <publicatienr>95</publicatienr>
+                <uitgiftedatum isodatum="1998-04-17">17-04-1998</uitgiftedatum>
+              </publicatie>
+              <inwerkingtreding.datum isodatum="1998-11-01">01-11-1998</inwerkingtreding.datum>
+            </inwerkingtreding>
+          </brondata>
+        </meta-data>
+      </verdragtekst>
+    </verdrag>
+    <meta-data>
+      <brondata>
+        <oorspronkelijk>
+          <publicatie effect="nieuwe-regeling" soort="Trb" urlidentifier="trb-1951-154">
+            <publicatiejaar>1951</publicatiejaar>
+            <publicatienr>154</publicatienr>
+            <uitgiftedatum isodatum="1951-12-17">17-12-1951</uitgiftedatum>
+            <ondertekeningsdatum isodatum="1954-08-31">31-08-1954</ondertekeningsdatum>
+          </publicatie>
+        </oorspronkelijk>
+        <inwerkingtreding>
+          <publicatie effect="nieuwe-regeling" soort="Trb" urlidentifier="trb-1954-151">
+            <publicatiejaar>1954</publicatiejaar>
+            <publicatienr>151</publicatienr>
+            <uitgiftedatum isodatum="1954-10-20">20-10-1954</uitgiftedatum>
+          </publicatie>
+          <inwerkingtreding.datum isodatum="1954-08-31">31-08-1954</inwerkingtreding.datum>
+        </inwerkingtreding>
+      </brondata>
+      <jcis>
+        <jci versie="1.0" verwijzing="1.0:c:BWBV0001000&amp;g=2021-08-01" onderdeel="wetgeving" korte-verwijzing="1.0:c:BWBV0001000" />
+        <jci versie="1.3" verwijzing="jci1.3:c:BWBV0001000&amp;z=2021-08-01&amp;g=2021-08-01" onderdeel="wetgeving" korte-verwijzing="jci1.3:c:BWBV0001000" />
+      </jcis>
+    </meta-data>
+  </wetgeving>
+</toestand>

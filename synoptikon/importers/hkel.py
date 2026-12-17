@@ -205,6 +205,48 @@ class _Bereik(io.RawIOBase):
         return uit
 
 
+_DELEN = ("leg_cap_1_cap_300", "leg_cap_301_cap_600", "leg_cap_601_cap_end")
+_NIET_GELDEND = {"Repealed", "Expired", "Omitted", "Spent"}
+
+
+def _datum(info: zipfile.ZipInfo) -> str:
+    """De stand uit de bestandsnaam (cap_100_19970630000000_en_c.xml → 19970630000000)."""
+    m = re.search(r"_(\d{14})_", re.split(r"[\\/]", info.filename)[-1])
+    return m.group(1) if m else ""
+
+
+def geldende_ordinances(zips: dict[str, zipfile.ZipFile] | None = None) -> set[str]:
+    """De geldende principal Ordinances (`cap26`) uit de inhoudsopgave van de drie chapter-zips.
+
+    Alleen mappen zonder letter achter het nummer (`cap_26_en_c`) zijn principal chapters; subsidiaire wetgeving
+    (`cap_101A_en_c`) valt weg. Ingetrokken chapters staan er als klein bestand met een `<docStatus>` (Repealed,
+    Expired, Omitted of Spent) in, dus alleen die kleine leden lezen we. `zips` is voor tests: deel → ZipFile.
+    """
+    if zips is None:
+        with client(timeout=180.0) as c:
+            return geldende_ordinances({d: zipfile.ZipFile(_Bereik(c, ZIP.format(deel=d))) for d in _DELEN})
+    uit: set[str] = set()
+    for deel in _DELEN:
+        z = zips.get(deel)
+        if z is None:
+            continue
+        per_chapter: dict[str, list[zipfile.ZipInfo]] = {}
+        for info in z.infolist():
+            if info.is_dir():
+                continue
+            m = re.fullmatch(r"cap_(\d+)_en_c", re.split(r"[\\/]", info.filename)[0])
+            if m:
+                per_chapter.setdefault(m.group(1), []).append(info)
+        for nr, leden in per_chapter.items():
+            info = max(leden, key=lambda i: (_datum(i), i.filename))
+            if info.file_size < 4000:
+                m = re.search(rb"<docStatus>\s*([^<]+?)\s*</docStatus>", z.open(info).read(2000))
+                if m and m.group(1).decode() in _NIET_GELDEND:
+                    continue
+            uit.add(f"cap{nr}")
+    return uit
+
+
 def haal_op(id: str, titel: str | None = None) -> Geparseerd:
     """`id`: 'cap26' (Sale of Goods Ordinance), 'cap622' (Companies Ordinance) of 'A101' (Basic Law)."""
     naam = id[3:] if id.startswith("cap") else id

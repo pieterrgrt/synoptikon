@@ -1,0 +1,27 @@
+{
+  "items": [
+    {
+      "ELI": "DU/2026/200",
+      "title": "Ustawa z dnia 4 lutego 2026 r. o ratyfikacji Umowy międzynarodowej",
+      "status": "akt objęty tekstem jednolitym",
+      "type": "Ustawa",
+      "publisher": "DU",
+      "year": 2026,
+      "pos": 200,
+      "inForce": "2026-04-01"
+    },
+    {
+      "ELI": "DU/2026/300",
+      "title": "Ustawa z dnia 20 lutego 2026 r. o niektórych stosunkach gospodarczych",
+      "status": "akt jednorazowy",
+      "type": "Ustawa",
+      "publisher": "DU",
+      "year": 2026,
+      "pos": 300,
+      "inForce": "2026-05-01"
+    }
+  ],
+  "totalCount": 5,
+  "limit": 3,
+  "offset": 3
+}
