@@ -9,6 +9,8 @@ Loopt de bronnen af en vergelijkt per wet de bron met wat er in de database staa
   304 en geen download.
 * `nl`: alle geldende wetten, rijkswetten en AMvB's uit het BWB (SRU-lijst met de datum van de geldende toestand); een
   wet wordt alleen opgehaald als die datum verschilt van de opgeslagen versie.
+* `nl-verdragen`: de geldende verdragen uit de BWBV-reeks, met elke taalversie als eigen Wettekst onder stelsel NL,
+  op dezelfde dag als de NL-wetten (`--deel`).
 * `fr`: eerst de dagelijkse aanvullingen van de LEGI-dump (`legi_dump`), dan de register-codes en, als de dump met
   `--alle` is opgehaald, alle andere codes.
 * `eu-catalogus`: de catalogus uit Cellar (`eu.werk_catalogus_bij`), één keer per week (deel 1),
@@ -55,7 +57,7 @@ from . import Geparseerd, ImportOvergeslagen, http, register, ruimte, store
 from .ruimte import Stop
 
 Melder = Callable[[str], None]
-BRONNEN = ("register", "fr", "de", "nl", "eu-catalogus", "eu")
+BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "eu-catalogus", "eu")
 
 
 @dataclass
@@ -63,7 +65,8 @@ class Taak:
     sleutel: str  # voor de verdeling over de week, bijv. "DE:bgb"
     stelsel: str
     wet_id: str
-    ophalen: Callable[[], Geparseerd | tuple[Geparseerd, str] | None]  # (g, taal) als de taal pas bij het ophalen blijkt
+    # (g, taal) als de taal pas bij het ophalen blijkt; een lijst als één ophaalactie meerdere versies tegelijk geeft (verdragen)
+    ophalen: Callable[[], Geparseerd | tuple[Geparseerd, str] | list[tuple[Geparseerd, str]] | None]
     wet: Callable[[Geparseerd, Wettekst | None], str | None] = lambda g, b: None
     kern: bool = False
     historie: bool = False  # nieuwe stand = nieuwe rij (register) in plaats van in place (bulk)
@@ -159,6 +162,8 @@ class Ronde:
                 bestaand.gecontroleerd = now()
                 s.commit()
                 return "ongewijzigd"
+            if isinstance(uit, list):
+                return self._verwerk_meerdere(s, taak, uit)
             g, taal = uit if isinstance(uit, tuple) else (uit, taak.taal)
             if g is None or not g.artikelen:
                 if g is not None and taak.titel_alleen and bestaand is None:
@@ -179,6 +184,23 @@ class Ronde:
             if uitkomst != "ongewijzigd":
                 self.meld(f"  {taak.stelsel} {taak.wet_id}: {uitkomst} ({g.versie}, {len(g.artikelen)} artikelen)")
             return uitkomst
+
+    def _verwerk_meerdere(self, s: Session, taak: Taak, versies: list[tuple[Geparseerd, str]]) -> str:
+        """Meerdere taalversies uit één ophaalactie (verdragen): elk opslaan met eigen wet_id en taal."""
+        uitkomsten = []
+        for g, taal in versies:
+            if not g.artikelen:
+                continue
+            bestaand = self._bestaand(s, taak.stelsel, g.wet_id)
+            uitkomst, _w = vergelijk(s, taak.stelsel, g, taak.wet(g, bestaand), bestaand, kern=taak.kern,
+                                     historie=taak.historie, taal=taal)
+            uitkomsten.append(uitkomst)
+            if uitkomst != "ongewijzigd":
+                self.meld(f"  {taak.stelsel} {g.wet_id}: {uitkomst} ({g.versie}, {len(g.artikelen)} artikelen)")
+        if not uitkomsten:
+            return "leeg"
+        s.commit()
+        return "nieuw" if "nieuw" in uitkomsten else "gewijzigd" if "gewijzigd" in uitkomsten else "ongewijzigd"
 
     def _markeer_actueel(self, stelsel: str, wet_ids: list[str]) -> None:
         if self.droog or not wet_ids:
@@ -458,6 +480,34 @@ def _nl(r: Ronde) -> Iterator[Taak]:
         c.close()
 
 
+def _nl_verdragen(r: Ronde) -> Iterator[Taak]:
+    from . import bwb
+
+    if not r.wil("NL"):
+        return
+    with r.fabriek() as s:
+        al = dict(s.execute(select(Wettekst.wet_id, Wettekst.versie).where(Wettekst.stelsel_code == "NL")).all())
+    c = http.client(timeout=120.0)
+    try:
+        for regeling in bwb.geldende(c, soorten=("verdrag",)):
+            def ophalen(regeling=regeling):
+                resp = c.get(regeling.url)
+                resp.raise_for_status()
+                versies = []
+                for taal, _soort, g in bwb.parse_verdrag(resp.content, regeling.id, regeling.url):
+                    if not g.artikelen:
+                        continue
+                    g.wet_id = regeling.id if taal == "nl" else f"{regeling.id}.{taal}"
+                    versies.append((g, taal))
+                return versies or None
+
+            # Zelfde sleutel als de NL-wetten, zodat een verdrag op dezelfde dag aan de beurt is in --deel.
+            yield Taak(sleutel=f"NL:{regeling.id}", stelsel="NL", wet_id=regeling.id, ophalen=ophalen, kern=False,
+                       actueel=al.get(regeling.id) == regeling.versie, ontbreekt=regeling.id not in al)
+    finally:
+        c.close()
+
+
 def _fr(r: Ronde) -> Iterator[Taak]:
     from . import legi, legi_dump
 
@@ -585,5 +635,6 @@ def _eu(r: Ronde) -> Iterator[Taak]:
 
 
 BRON_TAKEN: dict[str, Callable[[Ronde], Iterator[Taak]]] = {
-    "register": _register, "fr": _fr, "de": _de, "nl": _nl, "eu-catalogus": _eu_catalogus, "eu": _eu,
+    "register": _register, "fr": _fr, "de": _de, "nl": _nl, "nl-verdragen": _nl_verdragen,
+    "eu-catalogus": _eu_catalogus, "eu": _eu,
 }

@@ -226,6 +226,55 @@ def test_ontbrekende_wet_is_in_elk_deel_aan_de_beurt(schoon, monkeypatch):
     assert gehaald == verwacht and t.nieuw == len(verwacht)
 
 
+def test_nl_verdragen_bron_met_taalversies_en_deel(schoon, monkeypatch):
+    """De nachtronde houdt de BWBV-verdragen bij op dezelfde dag als nl, met elke taalversie als Wettekst."""
+    from pathlib import Path
+
+    fix = Path(__file__).parent / "fixtures" / "bwbv_evrm.xml"
+    url = "https://repository.officiele-overheidspublicaties.nl/bwb/BWBV0009999/2021-08-01_0/xml/BWBV0009999_2021-08-01_0.xml"
+    gevraagd = []
+    monkeypatch.setattr(bwb, "geldende", lambda c=None, soorten=bwb.SOORTEN: (
+        gevraagd.append(soorten) or [bwb.Regeling("BWBV0009999", "EVRM", "verdrag", "2021-08-01", url)]))
+    opgehaald = []
+
+    class NepClient:
+        def get(self, link):
+            opgehaald.append(link)
+            return httpx.Response(200, request=httpx.Request("GET", link), content=fix.read_bytes())
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(bijwerken.http, "client", lambda **kw: NepClient())
+    monkeypatch.setattr(ruimte, "controleer", lambda: None)
+    assert "nl-verdragen" in bijwerken.BRONNEN and "nl-verdragen" in bijwerken.BRON_TAKEN
+
+    k = bijwerken.deel_van("NL:BWBV0009999", 7)
+    try:
+        t = bijwerken.Ronde(database.session_factory(), bronnen=["nl-verdragen"], deel=(k, 7), melder=lambda t: None).draai()[0]
+        assert gevraagd == [("verdrag",)]
+        assert (t.bron, t.stelsel, t.gecontroleerd, t.nieuw, t.fouten) == ("nl-verdragen", "NL", 1, 1, 0)
+        with database.session() as s:
+            rijen = {w.wet_id: w for w in s.scalars(
+                select(Wettekst).where(Wettekst.stelsel_code == "NL", Wettekst.wet_id.like("BWBV0009999%")))}
+        assert set(rijen) == {"BWBV0009999", "BWBV0009999.en"}
+        assert rijen["BWBV0009999"].taal == "nl" and rijen["BWBV0009999.en"].taal == "en"
+        assert all(w.versie == "2021-08-01" and w.kern is False for w in rijen.values())
+        assert opgehaald == [url]
+
+        # Tweede ronde: ongewijzigde versie kost geen download; op een ander deel is het verdrag niet aan de beurt.
+        t = bijwerken.Ronde(database.session_factory(), bronnen=["nl-verdragen"], deel=(k, 7), melder=lambda t: None).draai()[0]
+        assert (t.gecontroleerd, t.nieuw, t.fouten) == (1, 0, 0) and opgehaald == [url]
+        opgehaald.clear()
+        ander = k % 7 + 1
+        r = bijwerken.Ronde(database.session_factory(), bronnen=["nl-verdragen"], deel=(ander, 7), melder=lambda t: None)
+        assert r.draai() == [] and opgehaald == []
+    finally:
+        with database.session() as s:
+            s.execute(delete(Wettekst).where(Wettekst.wet_id.like("BWBV0009999%")))
+            s.commit()
+
+
 def test_alleen_een_titel_wordt_vastgelegd_tot_er_tekst_is(schoon, monkeypatch):
     from synoptikon.models import ZonderTekst
 
