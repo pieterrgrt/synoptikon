@@ -122,9 +122,17 @@ def _un(db: Session) -> Meting:
                   mtdsg.hoofdstuk_nummers())
 
 
+def _wto(db: Session) -> Meting:
+    from ..importers import register
+    from ..importers.bijwerken import _wet_id
+
+    return Meting("register", "WTO: Marrakesh-akkoord en bijlagen (wto.org legal texts; zonder TRIPS en plurilaterale akkoorden behalve de GPA)",
+                  {_wet_id(w) for w in register.WETTEN if w.stelsel == "WTO"})
+
+
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "AU": _au, "EU": _eu, "US": _us, "FR": _fr,
-    "HCCH": _hcch, "UN": _un,
+    "HCCH": _hcch, "UN": _un, "WTO": _wto,
 }
 
 

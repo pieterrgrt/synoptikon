@@ -79,6 +79,8 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("uscode.house.gov", "US", "United States Code (Office of the Law Revision Counsel)", "wetgeving", "17 U.S.C. § 105 (werk van de federale overheid)", "open", True),
     Gegevensbron("www.mevzuat.gov.tr", "TR", "Mevzuat Bilgi Sistemi", "wetgeving", "nog na te gaan", "onbekend"),
     Gegevensbron("law.moj.gov.tw", "TW", "Laws & Regulations Database (MOJ)", "wetgeving", "nog na te gaan", "onbekend"),
+    Gegevensbron("www.wto.org", "WTO", "WTO legal texts", "wetgeving", "© WTO; voorwaarden nog na te lezen", "onbekend",
+                 toelichting="Officiële Engelse tekst op de site van de WTO; de authentieke teksten staan in de UNTS."),
     # Gepland (plan verrijken, 11-12-2026); nog geen importer
     Gegevensbron("caselaw.nationalarchives.gov.uk", "EN", "Find Case Law (The National Archives)", "rechtspraak",
                  "Open Justice Licence; computationele analyse alleen met vergunning", "vergunning", True,
