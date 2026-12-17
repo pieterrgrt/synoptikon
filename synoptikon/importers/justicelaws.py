@@ -1,17 +1,20 @@
 """CA: Justice Laws Website van het Department of Justice, geconsolideerde federale wetten als XML.
 
-`https://laws-lois.justice.gc.ca/eng/XML/{id}.xml` (id = het geconsolideerde nummer: C-46 Criminal Code, D-3.4
-Divorce Act, B-3 Bankruptcy and Insolvency Act, C-44 CBCA, I-15 Interest Act). Dezelfde bestanden staan als bulk op
-GitHub (justicecanada/laws-lois-xml); beide onder de Open Government Licence – Canada. Geen robots.txt.
+De XML komt van de officiële GitHub-spiegel van het Department of Justice
+(`https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/acts/{id}.xml`), want de site
+laws-lois.justice.gc.ca geeft sinds 17-12-2026 een beveiligingscontrole (HTTP 403). Id = het geconsolideerde nummer:
+C-46 Criminal Code, D-3.4 Divorce Act, B-3 Bankruptcy and Insolvency Act, C-44 CBCA, I-15 Interest Act. Zowel de
+spiegel als de site staan onder de Open Government Licence – Canada.
 
 Opbouw: <Body> met afwisselend <Heading level="1|2|3"> (Label + TitleText; samen het pad) en <Section> met
 <MarginalNote> (het opschrift), <Label> (het nummer, ook "83.01") en daaronder <Text>, <Subsection>, <Paragraph>,
 <Definition>. Historische noten (<HistoricalNote>) vallen weg; de bijlagen (<Schedule>) ook, want die hebben geen
 section-nummering. `versie` is `lims:pit-date`, de stand van de consolidatie.
 
-De Constitution Acts staan niet als XML op de site, alleen als HTML ("Const", één pagina met de Constitution Act,
-1867 en de Canada Act 1982 met de Constitution Act, 1982). `haal_op("Const/1867")` en `haal_op("Const/1982")`
-lezen die pagina en houden alleen het gevraagde deel.
+De Constitution Acts staan niet in de GitHub-spiegel en niet als XML op de site, alleen als HTML ("Const", één
+pagina met de Constitution Act, 1867 en de Canada Act 1982 met de Constitution Act, 1982). `haal_op("Const/1867")`
+en `haal_op("Const/1982")` lezen die pagina en houden alleen het gevraagde deel. De site blokkeert ook die pagina
+sinds 17-12-2026 (403); dat pad geeft dan een RuntimeError met uitleg.
 
 Wetten zijn tweetalig; we nemen de Engelse tekst (de Franse staat onder /fra/XML/, met hetzelfde formaat).
 """
@@ -25,7 +28,7 @@ from html.parser import HTMLParser
 from . import Artikel, Geparseerd
 from .http import client
 
-URL = "https://laws-lois.justice.gc.ca/eng/XML/{id}.xml"
+URL = "https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/acts/{id}.xml"
 WEB = "https://laws-lois.justice.gc.ca/eng/acts/{id}/"
 CONST = "https://laws-lois.justice.gc.ca/eng/Const/FullText.html"
 LIMS = "{http://justice.gc.ca/lims}"
@@ -233,6 +236,9 @@ def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     with client(timeout=180.0) as c:
         if wet_id.startswith("Const/"):
             r = c.get(CONST)
+            if r.status_code == 403:
+                raise RuntimeError("laws-lois.justice.gc.ca blokkeert geautomatiseerde verzoeken (403); "
+                                   "Constitution Acts tijdelijk niet op te halen")
             r.raise_for_status()
             g = parse_const(r.text, wet_id.split("/", 1)[1])
             g.titel = titel or g.titel
