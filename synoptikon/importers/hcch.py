@@ -425,6 +425,11 @@ def importeer_partijen(db: Session, limiet: int | None = None, melding: Callable
                         melding(f"  {cid}: onbekende staat {regel.staat!r}")
                         continue
                     gezien.setdefault(regel.stelsel_code, regel)
+                if not gezien:
+                    # Geen leesbare tabel (andere opmaak, foutpagina): bestaande partijen niet weggooien.
+                    res.fouten += 1
+                    melding(f"  {cid}: geen partijen in de statustabel; niets gewijzigd")
+                    continue
                 for w in per_cid[cid]:
                     bestaand = {p.stelsel_code: p for p in db.scalars(select(Partij).where(Partij.wettekst_id == w.id))}
                     for code, regel in gezien.items():
