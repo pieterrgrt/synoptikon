@@ -1209,5 +1209,8 @@
  "tekst {mb} MB": "texte {mb} Mo",
  "werelddeel": "continent",
  "{n} stelsels, {m} gemeten": "{n} systèmes, {m} mesurés",
- "Zonder officieel register: de beste openbare bron of een eigen keuze van wetten.": "Sans registre officiel : la meilleure source publique ou une sélection propre de lois."
+ "Zonder officieel register: de beste openbare bron of een eigen keuze van wetten.": "Sans registre officiel : la meilleure source publique ou une sélection propre de lois.",
+ "Laatst gelezen": "Lu récemment",
+ "De startpagina toont de artikelen die u het laatst opende. De lijst staat alleen bij uw profiel.": "La page d’accueil affiche les articles que vous avez ouverts le plus récemment. La liste n’est conservée qu’avec votre profil.",
+ "Lijst wissen": "Effacer la liste"
 }

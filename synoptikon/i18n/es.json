@@ -1209,5 +1209,8 @@
  "tekst {mb} MB": "texto {mb} MB",
  "werelddeel": "región del mundo",
  "{n} stelsels, {m} gemeten": "{n} ordenamientos, {m} medidos",
- "Zonder officieel register: de beste openbare bron of een eigen keuze van wetten.": "Sin registro oficial: la mejor fuente pública o una selección propia de leyes."
+ "Zonder officieel register: de beste openbare bron of een eigen keuze van wetten.": "Sin registro oficial: la mejor fuente pública o una selección propia de leyes.",
+ "Laatst gelezen": "Leído recientemente",
+ "De startpagina toont de artikelen die u het laatst opende. De lijst staat alleen bij uw profiel.": "La página de inicio muestra los artículos que abrió más recientemente. La lista se guarda solo con su perfil.",
+ "Lijst wissen": "Borrar la lista"
 }
