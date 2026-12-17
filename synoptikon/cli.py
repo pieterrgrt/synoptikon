@@ -473,6 +473,17 @@ def cmd_uitspraken(args) -> int:
     return 0
 
 
+def cmd_verdragen(args) -> int:
+    """VN-verdragen inlezen (importers/mtdsg.py)."""
+    from .importers import mtdsg
+
+    database.init_db()
+    with database.session() as s:
+        r = mtdsg.importeer(s, limiet=args.limiet)
+        print(f"MTDSG: {r.bekeken} bekeken, {r.nieuw} nieuw, {r.bijgewerkt} bijgewerkt, {r.fouten} fouten")
+    return 1 if r.fouten else 0
+
+
 def cmd_serve(args) -> int:
     import uvicorn
 
@@ -500,6 +511,10 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--limiet", type=int, help="hoogstens zoveel ECLI's per instantie")
     s.add_argument("--opnieuw", action="store_true", help="ook wat er al staat opnieuw ophalen")
     s.set_defaults(fn=cmd_uitspraken)
+    s = sub.add_parser("verdragen", help="verdragen inlezen als Wettekst onder stelsel UN: --bron mtdsg (Multilateral Treaties Deposited with the Secretary-General)")
+    s.add_argument("--bron", choices=["mtdsg"], default="mtdsg", help="mtdsg: verdragen neergelegd bij de Secretaris-Generaal")
+    s.add_argument("--limiet", type=int, help="hoogstens zoveel verdragen")
+    s.set_defaults(fn=cmd_verdragen)
     s = sub.add_parser("bronnen", help="bronnen in de database met hun licentie; meldt domeinen zonder regel in gegevensbronnen.py")
     s.set_defaults(fn=cmd_bronnen)
     s = sub.add_parser("profiel", help="profielen tonen of één profiel wijzigen (naam, rol, taal, wachtwoord, aan/uit)")
