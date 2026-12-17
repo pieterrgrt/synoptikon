@@ -18,6 +18,9 @@ Per stelsel één methode:
   - NO: alle geldende wetten in de Lovdata-dataset "Gjeldende lover";
   - HK: de geldende principal Ordinances uit de open data van Hong Kong e-Legislation (DoJ), zonder de ingetrokken.
 * `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke.
+  - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
+* `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke:
+  - ID: de geldende Undang-Undang uit de JSON-API van JDIH Setneg (de lijst begint in 1983).
 * `selectie` — er is (nog) geen importer die het hele register kan lezen; de noemer is dan alleen onze eigen keuze
   uit `register.WETTEN`. Dat percentage zegt niets over het stelsel zelf en wordt ook zo getoond.
 * `geen_bron` — er is niets om tegen te meten (ook geen eigen selectie); de reden komt uit de inventaris
@@ -121,6 +124,13 @@ def _au(db: Session) -> Meting:
                   legau_register.geldende_acts())
 
 
+def _id(db: Session) -> Meting:
+    from ..importers import setneg_register
+
+    return Meting("beste_bron", "JDIH Setneg: geldende Undang-Undang sinds 1983, zonder wijzigings- en begrotingswetten",
+                  setneg_register.geldende_uu())
+
+
 def _cz(db: Session) -> Meting:
     from ..importers import esbirka_register
 
@@ -187,7 +197,7 @@ def _hk(db: Session) -> Meting:
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "ES": _es, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch, "CZ": _cz,
-    "NO": _no, "PL": _pl,
+    "NO": _no, "PL": _pl, "ID": _id,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
     "UNIDROIT": _unidroit, "HK": _hk,
 }
