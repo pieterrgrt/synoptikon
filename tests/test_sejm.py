@@ -190,7 +190,7 @@ def test_bulk_polen_slaat_dezelfde_versie_en_eerdere_lege_pdfs_over(pl_schoon, m
         )
 
     monkeypatch.setattr(sejm, "haal_op", haal)
-    tel = bulk.polen(database.session, limiet=3, melder=meldingen.append)
+    tel = bulk.polen(database.session_factory(), limiet=3, melder=meldingen.append)
     assert tel == {"nieuw": 1, "overgeslagen": 0, "fout": 0, "zonder_tekst": 2}
     assert gezien == [("DU/2099/1", None), ("DU/2099/2", None), ("DU/2099/3", None)]
     assert any("overgeslagen" in m for m in meldingen)
@@ -200,7 +200,7 @@ def test_bulk_polen_slaat_dezelfde_versie_en_eerdere_lege_pdfs_over(pl_schoon, m
         assert s.get(ZonderTekst, ("PL", "DU/2099/1")) is None
 
     gezien.clear()
-    tel = bulk.polen(database.session, limiet=3, melder=meldingen.append)
+    tel = bulk.polen(database.session_factory(), limiet=3, melder=meldingen.append)
     assert tel == {"nieuw": 0, "overgeslagen": 1, "fout": 0, "zonder_tekst": 0}
     assert gezien == [("DU/2099/1", "2026-01-01")]
 
