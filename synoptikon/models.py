@@ -1053,6 +1053,27 @@ class Opzoeking(Base):
     kaart: Mapped["Kaart | None"] = relationship()
 
 
+class Gelezen(Base):
+    """De artikelen die dit profiel het laatst opende, voor het blok Laatst gelezen op de startpagina (services/gelezen.py)."""
+
+    __tablename__ = "gelezen"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profiel_id: Mapped[int] = mapped_column(ForeignKey("profiel.id", ondelete="CASCADE"), index=True)
+    stelsel: Mapped[str] = mapped_column(String(8))
+    nummer: Mapped[str] = mapped_column(String(40))
+    wet: Mapped[str | None] = mapped_column(String(60))
+    titel: Mapped[str] = mapped_column(String(200))
+    aangemaakt: Mapped[datetime] = mapped_column(DateTime, default=now, index=True)
+
+    @property
+    def url(self) -> str:
+        from urllib.parse import quote
+
+        u = f"/artikelen/{self.stelsel}/{quote(self.nummer, safe=':-')}"
+        return u + (f"?wet={quote(self.wet)}" if self.wet else "")
+
+
 class Leesset(Base):
     """Artikelen, uitspraken en eigen notities die je samen leest voor één onderwerp (services/leessets.py).
 

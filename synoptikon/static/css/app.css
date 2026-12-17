@@ -295,6 +295,14 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .analyse h1, .analyse h2, .analyse h3:not(.label) { font-family: var(--sans); font-size: 1rem; font-weight: 600; margin-top: 1rem; }
 .analyse ul, .analyse ol { padding-left: 1.2rem; }
 .analyse blockquote { margin: .5rem 0; padding-left: .8rem; border-left: 2px solid var(--lijn); color: var(--inkt-2); font-family: var(--serif); }
+.begrip-term { all: unset; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; text-decoration-color: var(--inkt-3); }
+.begrip-term:focus-visible { outline: 1px solid var(--inkt); }
+.begrip-term[aria-expanded="true"] { text-decoration-color: var(--inkt); }
+.begrip-kader { border: 1px solid var(--lijn); border-radius: 0; padding: .5rem .7rem; margin: .4rem 0 .8rem; font-family: var(--sans); font-size: .85rem; display: grid; gap: .3rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .begrip-kader { animation: begrip-open 300ms ease-out; }
+  @keyframes begrip-open { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+}
 .inline-bewerk form { margin-top: .5rem; }
 .definitie { font-size: 1.05rem; max-width: 65ch; }
 

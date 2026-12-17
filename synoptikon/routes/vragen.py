@@ -6,8 +6,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from ..db import get_session
+from ..i18n import vt
 from ..models import Antwoord, AntwoordBron, Begrip, Bron, Concordantie, Notitie, Stelsel, Vraag, VraagBegrip
-from ..services import bibliotheek, claude, export, onderzoek, wijzigingen
+from ..auth import huidig_profiel
+from ..services import bibliotheek, claude, export, gelezen, onderzoek, wijzigingen
 from ..services.helpers import actieve_stelsels, leeg_naar_none, unieke_slug
 from ..services.stelselkeuze import ook_uit, stelselkeuze
 from . import render
@@ -52,7 +54,9 @@ def index(request: Request, db: Session = Depends(get_session)):
     gebieden: dict[str, list[Vraag]] = {}
     for v in vragen:
         gebieden.setdefault(v.rechtsgebied or "Overig", []).append(v)
+    p = huidig_profiel(request)
     return render(request, "index.html", gebieden=gebieden, aantal=len(vragen),
+                  gelezen=gelezen.laatste(db, p.id) if p is not None else [],
                   bib=bibliotheek.overzicht(db), bol=bibliotheek.bol_aanwezig())
 
 
@@ -143,6 +147,29 @@ def synopse(request: Request, slug: str, vertaling: str | None = None, db: Sessi
     gekoppeld = {ab.bron_id for a in vraag.antwoorden for ab in a.bronnen}
     alle_begrippen = db.scalars(select(Begrip).order_by(Begrip.stelsel_code, Begrip.term)).all()
     gekoppelde_begrippen = {vb.begrip_id for vb in vraag.begrippen}
+    # Begrippen in de synopsis: per gekoppeld begrip de tegenhangers uit de andere stelsels (synopse.js).
+    begrippen_synopsis = []
+    for vb in sorted(vraag.begrippen, key=lambda vb: (vb.begrip.stelsel_code, vb.begrip.term)):
+        g = vb.begrip
+        tegen = []
+        for r in g.relaties:
+            ander = r.andere(g)
+            tegen.append({
+                "id": ander.id,
+                "stelsel": ander.stelsel_code,
+                "term": ander.term,
+                "taal": ander.taal,
+                "type": r.type,
+                "label": r.type_label,
+                "toelichting": vt(r.toelichting) or "",
+            })
+        begrippen_synopsis.append({
+            "id": g.id,
+            "stelsel": g.stelsel_code,
+            "term": g.term,
+            "taal": g.taal,
+            "tegen": tegen,
+        })
     return render(
         request,
         "synopse.html",
@@ -155,6 +182,7 @@ def synopse(request: Request, slug: str, vertaling: str | None = None, db: Sessi
         vertaal_taal=vertaling,
         alle_bronnen=[b for b in alle_bronnen if b.id not in gekoppeld],
         alle_begrippen=[g for g in alle_begrippen if g.id not in gekoppelde_begrippen],
+        begrippen_synopsis=begrippen_synopsis,
         concordanties=_concordanties_voor(db, vraag),
         # wie wat het laatst wijzigde (services/wijzigingen.py)
         laatst=wijzigingen.laatste(db, "antwoord", [a.id for a in vraag.antwoorden]),

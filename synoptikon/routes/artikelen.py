@@ -19,8 +19,9 @@ from ..i18n import _
 from ..models import Correspondentie, CorrespondentieArtikel, Stelsel, Systematiek, Wettekst, WettekstArtikel
 from ..services import uitspraken
 from ..services import correspondentie as corr
-from ..auth import huidig_profiel
+from ..auth import huidig_profiel, is_demo
 from ..services import eu, leren, wetboek, zoeken
+from ..services import gelezen as gelezen_service
 from ..services.artikelen import Ref, herken, lees, sleutel
 from ..models import RECHTSFAMILIES
 from ..services.helpers import actieve_stelsels, leeg_naar_none, stelsels_per_code
@@ -209,6 +210,9 @@ def artikel(request: Request, stelsel: str, nummer: str, wet: str | None = None,
         ref = Ref(st.code, gelezen.nummer, wet or None, detail=ref.detail or gelezen.detail)
         if ref.nummer != nummer:
             return RedirectResponse(ref.url, status_code=303)
+    p = huidig_profiel(request)
+    if p is not None and not is_demo(p):  # het demoprofiel is gedeeld: niemands lijst
+        gelezen_service.onthoud(db, p.id, ref, ref.citeer)
     ctx = corr.Context(db)
     codes = _codes(db, request)
     thema_s = []

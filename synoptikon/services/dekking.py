@@ -6,7 +6,9 @@ Per stelsel één methode:
 * `register` — er is een officiële lijst om tegen te meten:
   - DE: de inhoudsopgave van gesetze-im-internet.de (alle bundeswetten en -verordeningen);
   - NL: de BWB-lijst van geldende wetten, rijkswetten, AMvB's en rijks-AMvB's (`bwb.SOORTEN`);
+  - AU: de geldende principal Acts van de Commonwealth in het Federal Register of Legislation;
   - EU: de catalogus van geldende handelingen uit Cellar (tabel `eu_handeling`, bijgehouden door `bijwerken`);
+  - US: de titels van de US Code (laatste release point van uscode.house.gov);
   - FR: de codes uit de LEGI-dump, als die er is.
 * `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke.
 * `selectie` — er is (nog) geen importer die het hele register kan lezen; de noemer is dan alleen onze eigen keuze
@@ -85,6 +87,13 @@ def _eu(db: Session) -> Meting:
     return Meting("register", f"{bron} ({len(leeg)} die er alleen als scan zijn, tellen niet mee)" if leeg else bron, lijst - leeg)
 
 
+def _au(db: Session) -> Meting:
+    from ..importers import legau_register
+
+    return Meting("register", "Federal Register of Legislation: geldende principal Acts (Commonwealth)",
+                  legau_register.geldende_acts())
+
+
 def _fr(db: Session) -> Meting | None:
     from ..importers import legi, legi_dump
 
@@ -93,7 +102,13 @@ def _fr(db: Session) -> Meting | None:
     return Meting("register", "Légifrance (LEGI): codes en vigueur", {code for code, _ in legi.codes(settings.legi_dir)})
 
 
-REGISTERS: dict[str, Callable[[Session], Meting | None]] = {"DE": _de, "NL": _nl, "EU": _eu, "FR": _fr}
+def _us(db: Session) -> Meting:
+    from ..importers import uscode_titels
+
+    return Meting("register", "US Code, titels van de laatste release point (uscode.house.gov)", uscode_titels.titels())
+
+
+REGISTERS: dict[str, Callable[[Session], Meting | None]] = {"DE": _de, "NL": _nl, "AU": _au, "EU": _eu, "US": _us, "FR": _fr}
 
 
 def _selectie(stelsel: str) -> Meting:
