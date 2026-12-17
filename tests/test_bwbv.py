@@ -97,3 +97,63 @@ def test_nl_verdragen_bulk(monkeypatch, schoon):
     assert verzoeken.count(URL) == 1
     with database.session() as s:
         assert len(s.scalars(select(Wettekst).where(Wettekst.stelsel_code == "NL", Wettekst.wet_id.like("BWBV0001000%"))).all()) == 2
+
+
+def test_dekking_nl_verdragen_als_extra_meting(monkeypatch, client):
+    """NL-VDR staat naast NL (geen eigen stelselrij): taalversies tellen voor het verdrag zelf."""
+    from synoptikon.models import Dekking, DekkingRegister
+    from synoptikon.services import dekking
+
+    gevraagd = {}
+
+    def geldende(c=None, peildatum=None, soorten=bwb.SOORTEN, per_pagina=500):
+        gevraagd["soorten"] = soorten
+        return [bwb.Regeling("BWBV0009001", "Verdrag A", "verdrag", "2021-08-01", URL),
+                bwb.Regeling("BWBV0009002", "Verdrag B", "verdrag", "2021-08-01", URL)]
+
+    monkeypatch.setattr(bwb, "geldende", geldende)
+    try:
+        with database.session() as s:
+            s.add_all([Wettekst(stelsel_code="NL", wet_id="BWBV0009001", titel="Verdrag A", versie="2021-08-01", taal="nl"),
+                       Wettekst(stelsel_code="NL", wet_id="BWBV0009001.en", titel="Verdrag A", versie="2021-08-01", taal="en")])
+            s.flush()
+            r = dekking.meet(s, "NL-VDR")
+            s.commit()
+            assert gevraagd["soorten"] == ("verdrag",)
+            assert (r.methode, r.bron, r.totaal, r.aanwezig, r.procent) == (
+                "register", "BWB: geldende verdragen (BWBV-reeks)", 2, 1, 50.0)
+            assert r.sleutel == "NL-VDR"
+            assert s.get(Dekking, "NL-VDR") is None  # geen nepstelsel
+            assert s.get(DekkingRegister, "NL-VDR") is r
+        html = client.get("/dekking").text
+        assert "Nederland · verdragen" in html and "1 / 2" in html
+        with database.session() as s:
+            assert "NL-VDR" in [getattr(d, "sleutel", None) for d in dekking.overzicht(s)]
+    finally:
+        with database.session() as s:
+            s.execute(delete(Wettekst).where(Wettekst.wet_id.like("BWBV0009001%")))
+            s.execute(delete(Wettekst).where(Wettekst.wet_id.like("BWBV0009002%")))
+            s.commit()
+            rij = s.get(DekkingRegister, "NL-VDR")
+            if rij is not None:
+                s.delete(rij)
+                s.commit()
+
+
+def test_meet_alles_neemt_nl_verdragen_mee(monkeypatch):
+    from synoptikon.models import DekkingRegister
+    from synoptikon.services import dekking
+
+    monkeypatch.setitem(dekking.REGISTERS, "NL", lambda db: dekking.Meting("register", "test", {"BWBR0000001"}))
+    monkeypatch.setitem(dekking.REGISTERS, "NL-VDR", lambda db: dekking.Meting("register", "test vdr", {"BWBV0009003"}))
+    try:
+        with database.session() as s:
+            rijen = dekking.meet_alles(s, ["NL"], melder=lambda _: None)
+        assert [getattr(r, "stelsel_code", None) or r.sleutel for r in rijen] == ["NL", "NL-VDR"]
+        assert any(isinstance(r, DekkingRegister) for r in rijen)
+    finally:
+        with database.session() as s:
+            rij = s.get(DekkingRegister, "NL-VDR")
+            if rij is not None:
+                s.delete(rij)
+                s.commit()
