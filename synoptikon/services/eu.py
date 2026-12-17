@@ -55,6 +55,9 @@ def werk_catalogus_bij(db: Session, nims: bool = True) -> dict[str, int]:
         db.execute(insert(EuHandeling), nieuw)
     for rij in bij:
         db.execute(update(EuHandeling).where(EuHandeling.celex == rij["celex"]).values(**rij))
+    # Een CELEX-nummer met haakjes (31958R0001(01)) heeft geen eigen nummer. Rijen die de catalogus nog teruggeeft
+    # krijgen None via de bijwerkronde hierboven; rijen die alleen om een omzetting bewaard blijven, hier.
+    db.execute(update(EuHandeling).where(EuHandeling.celex.like("%(%"), EuHandeling.nummer.is_not(None)).values(nummer=None))
     weg = [c for c in bestaand if c not in geldig and c not in met_koppeling]
     for i in range(0, len(weg), 500):
         db.execute(delete(EuHandeling).where(EuHandeling.celex.in_(weg[i:i + 500])))
