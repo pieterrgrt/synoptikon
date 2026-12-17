@@ -72,8 +72,10 @@ def _lijst(parent: ET.Element) -> str:
     return "\n".join(items)
 
 
-def parse(xml_bytes: bytes, wet_id: str, bron_url: str | None = None) -> Geparseerd:
-    root = ET.fromstring(xml_bytes)
+_XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
+
+
+def _schoon(root: ET.Element) -> None:
     # Namespaces strippen vereenvoudigt het zoeken aanzienlijk.
     for el in root.iter():
         if "}" in el.tag:
@@ -83,19 +85,23 @@ def parse(xml_bytes: bytes, wet_id: str, bron_url: str | None = None) -> Geparse
         for kind in [k for k in ouder if k.tag == "meta-data"]:
             ouder.remove(kind)
 
+
+def _titel_en_versie(root: ET.Element, wet_id: str) -> tuple[str, str]:
     titel = _tekst(root.find(".//citeertitel")) or _tekst(root.find(".//intitule")) or wet_id
     versie = root.get("inwerkingtreding") or root.get("inwerkingtredingsdatum") or root.get("geldigheidsdatum") or ""
     meta = root.find(".//meta-data")
     if not versie and meta is not None:
         versie = _tekst(meta.find(".//inwerkingtredingsdatum")) or _tekst(meta.find(".//geldigheidsdatum"))
-    versie = versie[:10] or date.today().isoformat()
+    return titel, versie[:10] or date.today().isoformat()
 
+
+def _artikelen(el: ET.Element) -> list[Artikel]:
     artikelen: list[Artikel] = []
     volgorde = 0
 
-    def loop(el: ET.Element, pad: list[str], boek: str | None):
+    def loop(deel: ET.Element, pad: list[str], boek: str | None):
         nonlocal volgorde
-        for kind in el:
+        for kind in deel:
             tag = kind.tag
             if tag in _STRUCTUUR:
                 label, nr, kop_titel = _kop(kind)
@@ -118,9 +124,36 @@ def parse(xml_bytes: bytes, wet_id: str, bron_url: str | None = None) -> Geparse
             else:
                 loop(kind, pad, boek)
 
+    loop(el, [], None)
+    return artikelen
+
+
+def parse(xml_bytes: bytes, wet_id: str, bron_url: str | None = None) -> Geparseerd:
+    root = ET.fromstring(xml_bytes)
+    _schoon(root)
+    titel, versie = _titel_en_versie(root, wet_id)
     wettekst = root.find(".//wettekst")
-    loop(wettekst if wettekst is not None else root, [], None)
+    artikelen = _artikelen(wettekst if wettekst is not None else root)
     return Geparseerd(wet_id=wet_id, titel=titel, versie=versie, bron_url=bron_url, artikelen=artikelen, ruw=xml_bytes, ruw_extensie="xml")
+
+
+def parse_verdrag(xml_bytes: bytes, wet_id: str, bron_url: str | None = None) -> list[tuple[str, str, Geparseerd]]:
+    """Verdragen hebben per taalversie een eigen `<verdrag>` met een `<verdragtekst>`: (taal, soort, Geparseerd) per versie."""
+    root = ET.fromstring(xml_bytes)
+    _schoon(root)
+    verdragen = list(root.iter("verdrag"))
+    if not verdragen:
+        return [("nl", "authentiek", parse(xml_bytes, wet_id, bron_url))]
+    titel, versie = _titel_en_versie(root, wet_id)
+    uit: list[tuple[str, str, Geparseerd]] = []
+    for verdrag in verdragen:
+        taal = verdrag.get(_XML_LANG, "")
+        soort = verdrag.get("tekst", "")
+        wettekst = verdrag.find(".//wettekst")
+        artikelen = _artikelen(wettekst if wettekst is not None else verdrag)
+        g = Geparseerd(wet_id=wet_id, titel=titel, versie=versie, bron_url=bron_url, artikelen=artikelen, ruw=xml_bytes, ruw_extensie="xml")
+        uit.append((taal, soort, g))
+    return uit
 
 
 def haal_op(wet_id: str) -> Geparseerd:
