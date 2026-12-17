@@ -12,6 +12,7 @@ Per stelsel één methode:
   - US: de titels van de US Code (laatste release point van uscode.house.gov);
   - FR: de codes uit de LEGI-dump, als die er is;
   - NO: alle geldende wetten in de Lovdata-dataset "Gjeldende lover";
+  - SE: de geldende lagar, balkar en grundlagar in de SFST van Riksdagens öppna data;
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
 * `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke.
 * `selectie` — er is (nog) geen importer die het hele register kan lezen; de noemer is dan alleen onze eigen keuze
@@ -124,6 +125,13 @@ def _no(db: Session) -> Meting:
     return Meting("register", "Lovdata Gjeldende lover: alle geldende wetten (NLOD 2.0)", lovdata.geldende_ids())
 
 
+def _se(db: Session) -> Meting:
+    from ..importers import riksdagen
+
+    return Meting("register", "Riksdagens öppna data (SFST): geldende lagar, balkar en grundlagar",
+                  riksdagen.geldende_wetten())
+
+
 def _hcch(db: Session) -> Meting:
     from ..importers import hcch
 
@@ -147,7 +155,7 @@ def _wto(db: Session) -> Meting:
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "NO": _no,
-    "PL": _pl,
+    "PL": _pl, "SE": _se,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
 }
 
