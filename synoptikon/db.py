@@ -314,6 +314,30 @@ def _vindplaats_typen(conn) -> None:
             conn.execute(text("UPDATE bron SET vindplaats_type = :s WHERE id = :i"), {"s": s, "i": bid})
 
 
+def _stelsel_wereld(conn) -> None:
+    """Vult lege wereldvelden (soort, ouder, iso) van bestaande stelsels uit de inventaris (idempotent).
+
+    Alleen lege velden; wat al gevuld is blijft staan. Voegt geen rijen toe en raakt geen andere kolommen aan.
+    """
+    from .importers import bronnen_wereld
+
+    inventaris = bronnen_wereld.per_code()
+    for code, soort, ouder, iso in conn.execute(text("SELECT code, soort, ouder, iso FROM stelsel")).all():
+        inv = inventaris.get(code)
+        if inv is None:
+            continue
+        nieuw: dict[str, str] = {}
+        if not soort:
+            nieuw["soort"] = inv.soort
+        if not ouder and inv.ouder:
+            nieuw["ouder"] = inv.ouder
+        if not iso and inv.iso:
+            nieuw["iso"] = inv.iso
+        if nieuw:
+            sets = ", ".join(f"{k} = :{k}" for k in nieuw)
+            conn.execute(text(f"UPDATE stelsel SET {sets} WHERE code = :code"), {**nieuw, "code": code})
+
+
 def init_db() -> None:
     """Maakt tabellen, FTS-tabellen en triggers aan, voegt nieuwe kolommen toe en zorgt voor de profielplekken (idempotent)."""
     eng = engine()
@@ -321,6 +345,7 @@ def init_db() -> None:
     with eng.begin() as conn:
         _migreer(conn)
         _vindplaats_typen(conn)
+        _stelsel_wereld(conn)
         for stmt in _splits_ddl(_FTS_DDL + _INDEXEN):
             conn.execute(text(stmt))
     _profielen()
