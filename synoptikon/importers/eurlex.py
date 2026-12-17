@@ -21,21 +21,27 @@ from __future__ import annotations
 import html as htmllib
 import re
 import xml.etree.ElementTree as ET
+from collections.abc import Iterable, Iterator
 from datetime import date
 from html.parser import HTMLParser
+from urllib.parse import quote
 
 from . import Artikel, Geparseerd
 from .http import client
 
 CELLAR = "http://publications.europa.eu/resource/celex/{celex}"
 EURLEX = "https://eur-lex.europa.eu/legal-content/{taal}/TXT/?uri=CELEX:{celex}"
-# Bovengrens voor één document. Een paar handelingen zijn honderden MB (ingebedde afbeeldingen; 2018/688: 433 MB)
-# en zouden geparseerd meer dan een GB geheugen kosten; die worden niet opgehaald.
+# Bovengrens voor één document, zonder de ingebedde afbeeldingen. Een paar handelingen zijn dan nog steeds honderden MB
+# (rapportagesjablonen, zoals 2021/2017) en zouden geparseerd meer dan een GB geheugen kosten; die worden niet opgehaald.
 MAX_BYTES = 60_000_000
+# Bovengrens voor wat er over de lijn komt, mét afbeeldingen (2024/1679, kaarten van het TEN-T-netwerk: 108 MB, waarvan 1,5 MB tekst).
+MAX_RUW = 300_000_000
 
 
 class TeGroot(Exception):
     pass
+
+
 TAAL3 = dict(nl="nld", de="deu", fr="fra", it="ita", en="eng", es="spa")
 
 _ART_RE = re.compile(r"^(?:Artikel|Article|Artículo|Articolo|Artigo|Art\.)\s+(\d+\s?(?:[a-z]{0,3}|bis|ter|quater)|[IVXL]+(?:\.-\d+)?|premier|1er|primo|unique|único|unico)"
@@ -364,9 +370,47 @@ def parse(bron: str, celex: str, bron_url: str | None = None, taal: str = "de", 
 
 # --- ophalen ------------------------------------------------------------------------
 
+_BASE64 = b";base64,"
+_GEEN_BASE64 = re.compile(rb"[^A-Za-z0-9+/=\s]")
+
+
+def _zonder_beelden(stukken: Iterable[bytes]) -> Iterator[bytes]:
+    """De stroom zonder de inhoud van `data:…;base64,`-afbeeldingen; het attribuut zelf blijft staan, leeg."""
+    rest, in_beeld = b"", False
+    for s in stukken:
+        s, rest = rest + s, b""
+        uit = []
+        while s:
+            if in_beeld:
+                einde = _GEEN_BASE64.search(s)
+                if einde is None:
+                    break
+                s, in_beeld = s[einde.start():], False
+            i = s.find(_BASE64)
+            if i < 0:  # het begin van een markering kan net op de grens tussen twee stukken vallen
+                uit.append(s[:-len(_BASE64) + 1])
+                rest = s[-len(_BASE64) + 1:]
+                break
+            i += len(_BASE64)
+            uit.append(s[:i])
+            s, in_beeld = s[i:], True
+        yield b"".join(uit)
+    yield rest
+
+
+def _begrensd(stukken: Iterable[bytes], celex: str) -> Iterator[bytes]:
+    n = 0
+    for s in stukken:
+        n += len(s)
+        if n > MAX_RUW:
+            raise TeGroot(f"{celex}: meer dan {MAX_RUW // 1_000_000} MB met afbeeldingen")
+        yield s
+
+
 def download(celex: str, taal: str = "de", c=None) -> str | None:
     """Het document uit de Cellar, of None als het in deze taal niet bestaat."""
-    url = CELLAR.format(celex=celex.replace("/", "%2F"))
+    # Alles coderen, ook haakjes: zonder %28 geeft de Cellar een 404 op 31958R0001(01).
+    url = CELLAR.format(celex=quote(celex, safe=""))
     eigen = c is None
     c = c or client()
     try:
@@ -374,10 +418,10 @@ def download(celex: str, taal: str = "de", c=None) -> str | None:
             with c.stream("GET", url, headers={"Accept": accept, "Accept-Language": TAAL3.get(taal, taal)}, follow_redirects=True,
                           timeout=180) as r:
                 if r.status_code == 200:
-                    if int(r.headers.get("content-length") or 0) > MAX_BYTES:
+                    if int(r.headers.get("content-length") or 0) > MAX_RUW:
                         raise TeGroot(f"{celex}: {int(r.headers['content-length']) // 1_000_000} MB")
                     delen, n = [], 0
-                    for stuk in r.iter_bytes():
+                    for stuk in _zonder_beelden(_begrensd(r.iter_bytes(), celex)):
                         n += len(stuk)
                         if n > MAX_BYTES:
                             raise TeGroot(f"{celex}: meer dan {MAX_BYTES // 1_000_000} MB")

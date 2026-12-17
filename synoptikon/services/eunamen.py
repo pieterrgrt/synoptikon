@@ -88,7 +88,8 @@ def sleutel(celex: str, soort: str | None, nummer: str | None) -> str:
         return VERDRAGEN[celex[:6]]
     if celex in BIJNAAM:
         return BIJNAAM[celex]
-    if soort in SOORT and nummer:
+    # 31958R0001(01) is een andere handeling dan 31958R0001; met dezelfde sleutel zouden citaten naar de verkeerde wijzen.
+    if soort in SOORT and nummer and "(" not in celex:
         return f"{SOORT[soort]['nl']} {nummer}"
     return celex
 
@@ -170,7 +171,7 @@ def laad(paren: list[tuple[str, str | None, str | None]]) -> None:
     for celex, soort, nummer in paren:
         w = sleutel(celex, soort, nummer)
         _CELEX_VAN.setdefault(w, celex)
-        if soort and nummer:
+        if soort and nummer and "(" not in celex:
             _NUMMERS.setdefault((soort, nummer), w)
     for celex, w in BIJNAAM.items():
         _CELEX_VAN.setdefault(w, celex)
