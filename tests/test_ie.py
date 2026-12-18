@@ -3,9 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from synoptikon.importers import bronnen_wereld, irish_statute, register
+from synoptikon.db import session
+from synoptikon.importers import bronnen_wereld, irish_statute, irish_statute_register, register
 from synoptikon.importers.bijwerken import _wet_id
-from synoptikon.services import artikelen, gegevensbronnen
+from synoptikon.services import artikelen, dekking, gegevensbronnen
 
 FIX = Path(__file__).parent / "fixtures"
 
@@ -119,3 +120,22 @@ def test_inventaris_bronvoorwaarden_en_stelsel():
 
     ie = next(s for s in stelsels_europa.STELSELS if s[0] == "IE")
     assert ie[1] == "Ierland" and ie[5] == "common_law"
+
+
+def test_geldende_acts_uit_classlist():
+    html = (FIX / "ie_classlist.html").read_text(encoding="utf-8")
+    assert irish_statute_register.geldende_acts(
+        lambda nr: html if nr == 1 else "", rubrieken=2
+    ) == {"1961/act/41", "2014/act/38", "1893/act/71"}
+
+
+def test_dekking_ie_tegen_register(monkeypatch):
+    monkeypatch.setattr(irish_statute_register, "geldende_acts", lambda: {"2022/act/37", "2014/act/38"})
+    monkeypatch.setattr(dekking, "_aanwezig", lambda db, stelsel: {"2022/act/37"})
+    with session() as s:
+        rij = dekking.meet(s, "IE")
+        assert rij.methode == "register"
+        assert "Classified List of In-Force Legislation" in rij.bron
+        assert (rij.totaal, rij.aanwezig) == (2, 1)
+        assert "2014/act/38" in rij.ontbrekend
+        s.rollback()
