@@ -19,6 +19,7 @@
   `VTAL`, `Konstitucija`). Nummers per boek (`1.1`, `6.1018`) of doorlopend (`1`).
 * **LV** (CL): `Civillikuma 1401. pants`, `art. 2.1 CL`; andere wetten met hun afkorting (`Satversme`, `KL`, `PTAL`,
   `CPL`). Het nummer met punt is het artikel (`2.1`).
+* **IE** (common law, geen codificatie): `s 15 CRA 2022`, `s 12 SGA 1893`, `Article 40 Constitution`.
 """
 from __future__ import annotations
 
@@ -146,6 +147,20 @@ REGELS: dict[str, Regels] = {
         namen={"CL": "Latvijas Republikas Civillikums (1937)", "Satversme": "Latvijas Republikas Satversme (1922)",
                "KL": "Komerclikums (2000)", "PTAL": "Patērētāju tiesību aizsardzības likums (1999)",
                "CPL": "Civilprocesa likums (1998)"},
+    ),
+    "IE": Regels(
+        None,
+        ("Constitution", "CRA 2022", "CPA 2007", "SGSA 1980", "CA 2014", "CLA 1961", "LA 1957", "CSPA 1961",
+         "COALA 1991", "ECA 2000", "SGA 1893", "PA 1890"),
+        stijl="s",
+        nummer=r"\d+[A-Z]{0,3}",
+        namen={"Constitution": "Constitution of Ireland (Bunreacht na hÉireann)", "CRA 2022": "Consumer Rights Act 2022",
+               "CPA 2007": "Consumer Protection Act 2007", "SGSA 1980": "Sale of Goods and Supply of Services Act 1980",
+               "CA 2014": "Companies Act 2014", "CLA 1961": "Civil Liability Act 1961",
+               "LA 1957": "Statute of Limitations 1957", "CSPA 1961": "Courts (Supplemental Provisions) Act 1961",
+               "COALA 1991": "Contractual Obligations (Applicable Law) Act 1991",
+               "ECA 2000": "Electronic Commerce Act 2000", "SGA 1893": "Sale of Goods Act 1893",
+               "PA 1890": "Partnership Act 1890"},
     ),
 }
 

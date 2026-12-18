@@ -10,8 +10,10 @@ Per stelsel één methode:
   - PL: de geldende ustawy in de Dziennik Ustaw uit de ELI-API van de Sejm (zonder wijzigings- en ratificatiewetten);
   - RO: de geldende legi, coduri en de Constituție uit de zoekdienst van het Portal Legislativ (zonder de als ACT ABROGAT gemarkeerde);
   - LT: de geldende Įstatymai en de Konstitucija uit de open data van data.gov.lt (zonder wijzigingswetten);
+  - IE: de geldende Acts of the Oireachtas uit de Classified List of In-Force Legislation van de Law Reform Commission (36 rubrieken; de Constitution staat er niet in);
   - JP: de geldende wetten (法律) en de grondwet uit de e-Gov 法令検索 (API v2);
   - AU: de geldende principal Acts van de Commonwealth in het Federal Register of Legislation;
+  - NZ: de geldende principal public Acts uit de New Zealand Legislation API (v0);
   - CZ: de geldende zákony en de Ústava uit de open data van e-Sbírka (zonder wijzigingswetten);
   - CA: de geconsolideerde federale Acts uit `lookup/lookup.xml` van justicecanada/laws-lois-xml (zonder de Constitution Acts);
   - EU: de catalogus van geldende handelingen uit Cellar (tabel `eu_handeling`, bijgehouden door `bijwerken`);
@@ -150,6 +152,12 @@ def _lt(db: Session) -> Meting:
     return Meting("register",
                   "data.gov.lt (Teisės aktų registras): geldende Įstatymai en de Konstitucija, zonder wijzigingswetten",
                   lt_register.geldende_wetten())
+def _ie(db: Session) -> Meting:
+    from ..importers import irish_statute_register
+
+    return Meting("register",
+                  "Classified List of In-Force Legislation (Law Reform Commission): de geldende Acts of the Oireachtas uit 36 rubrieken (zonder de Constitution)",
+                  irish_statute_register.geldende_acts())
 
 
 def _eu(db: Session) -> Meting:
@@ -164,6 +172,13 @@ def _au(db: Session) -> Meting:
 
     return Meting("register", "Federal Register of Legislation: geldende principal Acts (Commonwealth)",
                   legau_register.geldende_acts())
+
+
+def _nz(db: Session) -> Meting:
+    from ..importers import legislation_nz_register
+
+    return Meting("register", "New Zealand Legislation API: geldende principal public Acts (in force)",
+                  legislation_nz_register.geldende_acts())
 
 
 def _ca(db: Session) -> Meting:
@@ -310,6 +325,16 @@ def _unidroit(db: Session) -> Meting:
                   {_wet_id(w) for w in register.WETTEN if w.stelsel == "UNIDROIT"})
 
 
+def _uncitral(db: Session) -> Meting:
+    from ..importers import register
+    from ..importers.bijwerken import _wet_id
+
+    return Meting("register",
+                  "UNCITRAL: de dertien verdragen en modelwetten met Engelse pdf-tekst op uncitral.un.org "
+                  "(zonder de overige UNCITRAL-teksten: geen Engelse pdf met tekstlaag of buiten deze selectie)",
+                  {_wet_id(w) for w in register.WETTEN if w.stelsel == "UNCITRAL"})
+
+
 def _hk(db: Session) -> Meting:
     from ..importers import hkel
 
@@ -318,12 +343,12 @@ def _hk(db: Session) -> Meting:
 
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
-    "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
-    "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "LT": _lt, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
+    "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "NZ": _nz, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
+    "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "LT": _lt, "IE": _ie, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
-    "UNIDROIT": _unidroit, "HK": _hk,
+    "UNIDROIT": _unidroit, "UNCITRAL": _uncitral, "HK": _hk,
 }
 
 
