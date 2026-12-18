@@ -13,12 +13,36 @@ Bronnen per stelsel en waarom:
   Chinese tekst staat in eigen zips). Per wet alleen het ene bestand uit de grote zip, met Range-verzoeken.
   elegislation.gov.hk zelf sluit robots.txt af. Geen wetboek: de ordinances rond contract en koop, de
   Companies Ordinance, de Crimes Ordinance en de Basic Law, met het chapter als afkorting ("Cap. 26").
+* NZ: New Zealand Legislation (legislation.govt.nz): de PCO-XML per wet (`legislation_nz`), geconsolideerd,
+  versie = `date.as.at`. Wetten zoals de Contract and Commercial Law Act 2017 en de wetten eromheen, met
+  `systematiek` aan. De dekking loopt tegen de geldende principal public Acts uit de API
+  (`legislation_nz_register`); de openbare website zit achter een WAF-controle, de API vraagt een sleutel.
 """
 from __future__ import annotations
 
 from .register import Wet
 
 WETTEN: list[Wet] = [
+    # NZ: de kernwetten van het Nieuw-Zeelandse privaatrecht (legislation.govt.nz)
+    Wet("NZ", "CCLA 2017", "legislation_nz", "act_public_2017_5", "Contract and Commercial Law Act 2017", systematiek=True),
+    Wet("NZ", "Companies Act 1993", "legislation_nz", "act_public_1993_105", "Companies Act 1993", systematiek=True),
+    Wet("NZ", "CGA 1993", "legislation_nz", "act_public_1993_91", "Consumer Guarantees Act 1993", systematiek=True),
+    Wet("NZ", "FTA 1986", "legislation_nz", "act_public_1986_121", "Fair Trading Act 1986", systematiek=True),
+    Wet("NZ", "PLA 2007", "legislation_nz", "act_public_2007_91", "Property Law Act 2007", systematiek=True),
+    Wet("NZ", "Senior Courts Act 2016", "legislation_nz", "act_public_2016_48", "Senior Courts Act 2016", systematiek=True),
+    Wet("NZ", "LA 2010", "legislation_nz", "act_public_2010_110", "Limitation Act 2010", systematiek=True),
+    Wet("NZ", "Constitution Act 1986", "legislation_nz", "act_public_1986_114", "Constitution Act 1986", systematiek=True),
+    Wet("NZ", "NZBORA", "legislation_nz", "act_public_1990_109", "New Zealand Bill of Rights Act 1990", systematiek=True),
+    Wet("NZ", "Crimes Act 1961", "legislation_nz", "act_public_1961_43", "Crimes Act 1961", systematiek=True),
+    # NZ: privaatrechtelijk internationaal recht (PIL): onrechtmatige daad, Trans-Tasman, arbitrage, admiraliteit en vonnisverkeer
+    Wet("NZ", "Private International Law (Choice of Law in Tort) Act 2017", "legislation_nz", "act_public_2017_44",
+        "Private International Law (Choice of Law in Tort) Act 2017", systematiek=True),
+    Wet("NZ", "Trans-Tasman Proceedings Act 2010", "legislation_nz", "act_public_2010_108",
+        "Trans-Tasman Proceedings Act 2010", systematiek=True),
+    Wet("NZ", "Arbitration Act 1996", "legislation_nz", "act_public_1996_99", "Arbitration Act 1996", systematiek=True),
+    Wet("NZ", "Admiralty Act 1973", "legislation_nz", "act_public_1973_119", "Admiralty Act 1973", systematiek=True),
+    Wet("NZ", "Reciprocal Enforcement of Judgments Act 1934", "legislation_nz", "act_public_1934_11",
+        "Reciprocal Enforcement of Judgments Act 1934", systematiek=True),
     # JP: het 民法 en de wetten eromheen (e-Gov)
     Wet("JP", None, "egov", "129AC0000000089", "民法"),
     *[Wet("JP", afk, "egov", i, t, systematiek=True) for afk, i, t in [
