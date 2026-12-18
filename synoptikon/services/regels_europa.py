@@ -17,6 +17,8 @@
   ("C. civ." is al van FR).
 * **LT** (CK): `art. 6.263 CK`, `6.263 straipsnis`, `CK 6.263 str.`; andere wetten met hun afkorting (`CPK`, `ABĮ`,
   `VTAL`, `Konstitucija`). Nummers per boek (`1.1`, `6.1018`) of doorlopend (`1`).
+* **LV** (CL): `Civillikuma 1401. pants`, `art. 2.1 CL`; andere wetten met hun afkorting (`Satversme`, `KL`, `PTAL`,
+  `CPL`). Het nummer met punt is het artikel (`2.1`).
 """
 from __future__ import annotations
 
@@ -137,6 +139,14 @@ REGELS: dict[str, Regels] = {
                "ABĮ": "Lietuvos Respublikos akcinių bendrovių įstatymas (2000)",
                "VTAL": "Lietuvos Respublikos vartotojų teisių apsaugos įstatymas (1994)"},
     ),
+    "LV": Regels(
+        "CL",
+        ("Satversme", "KL", "PTAL", "CPL"),
+        nummer=r"\d+(?:\.\d+)?",
+        namen={"CL": "Latvijas Republikas Civillikums (1937)", "Satversme": "Latvijas Republikas Satversme (1922)",
+               "KL": "Komerclikums (2000)", "PTAL": "Patērētāju tiesību aizsardzības likums (1999)",
+               "CPL": "Civilprocesa likums (1998)"},
+    ),
 }
 
 NAMEN = [
@@ -145,6 +155,9 @@ NAMEN = [
     ("Lietuvos Respublikos civilinio proceso kodekso", "CPK"), ("civilinio proceso kodekso", "CPK"),
     ("Lietuvos Respublikos akcinių bendrovių įstatymo", "ABĮ"), ("akcinių bendrovių įstatymo", "ABĮ"),
     ("Lietuvos Respublikos vartotojų teisių apsaugos įstatymo", "VTAL"), ("vartotojų teisių apsaugos įstatymo", "VTAL"),
+    ("Latvijas Republikas Civillikuma", "CL"), ("Civillikuma", "CL"),
+    ("Latvijas Republikas Satversmes", "Satversme"), ("Satversmes", "Satversme"),
+    ("Komerclikuma", "KL"), ("Patērētāju tiesību aizsardzības likuma", "PTAL"), ("Civilprocesa likuma", "CPL"),
 ]
 
 
@@ -154,4 +167,9 @@ def _lt(tekst: str) -> str:
     return re.sub(r"\bstraipsn(?:is|io|yje|iai|ių|ius)?\b", " ", tekst, flags=re.I)
 
 
-VOORBEWERKING = [_lt]
+def _lv(tekst: str) -> str:
+    """Letse citeerwijze: „1401. pants” → een gewone verwijzing."""
+    return re.sub(r"\bpant(?:s|a|u|ā|i|iem|os)\b", " ", tekst, flags=re.I)
+
+
+VOORBEWERKING = [_lt, _lv]

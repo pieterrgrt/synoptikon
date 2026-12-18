@@ -54,6 +54,8 @@ BRONNEN: list[Gegevensbron] = [
                  "Ook bron voor SC en GB-NIR; robots.txt: Crawl-delay 5 (17-12-2026)."),
     Gegevensbron("legislation.gov.au", "AU", "Federal Register of Legislation", "wetgeving", "CC BY 4.0 (© Commonwealth of Australia)", "open", True),
     Gegevensbron("legislatie.just.ro", "RO", "Portal Legislativ (Ministerul Justiției)", "wetgeving", "voorwaarden nog na te lezen", "onbekend"),
+    Gegevensbron("likumi.lv", "LV", "Likumi.lv (Latvijas Vēstnesis)", "wetgeving", "gratis toegang; voorwaarden nagelezen, hergebruik niet uitdrukkelijk geregeld", "onbekend",
+                 toelichting="Officiële uitgever; de gesystematiseerde teksten zijn informatief en de officiële publicatie prevaleert. robots.txt: Crawl-delay 1 (18-12-2026)."),
     Gegevensbron("data.gov.lt", "LT", "Lietuvos atvirų duomenų portalas (Teisės aktų registro duomenys)", "wetgeving",
                  "Creative Commons Attribution 4.0 (CC BY 4.0)", "open", True,
                  "https://creativecommons.org/licenses/by/4.0/deed.lt",
