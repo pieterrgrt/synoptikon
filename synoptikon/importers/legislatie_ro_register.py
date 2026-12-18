@@ -3,7 +3,9 @@
 De zoekdienst op `https://legislatie.just.ro/Public/RezultateCautare` geeft HTML-pagina's met per treffer een
 link `/Public/DetaliiDocument/{documentnummer}` en de mededeling `ACT ABROGAT` als het act intussen is
 ingetrokken. We halen per documenttype de pagina's op met `rezultatePerPagina=5` (50 treffers per pagina, het
-maximum van het portaal) en houden de id's over zonder `ACT ABROGAT`.
+maximum van het portaal) en houden de id's over zonder `ACT ABROGAT`. Geeft het portaal voor een pagina een
+serverfout (17-12-2026 gebeurde dat bijvoorbeeld op `tipdoc=1&page=15&rezultatePerPagina=5`), dan halen we het
+zelfde bereik in stukken van 10 op; een stuk dat blijft falen slaan we over.
 
 Onder "legi" vallen hier de documenttypen LEGE (1), CONSTITUȚIE (22) en de CODUL…-typen (`SOORTEN`). Decrete-lege,
 ordonanțe, proiecte en overige documenttypen blijven erbuiten.
@@ -22,7 +24,8 @@ from .http import client
 
 URL = "https://legislatie.just.ro/Public/RezultateCautare"
 PER_PAGINA = 50
-_REZULTATE_PER_PAGINA = "5"  # het portaal kent 1..5 toe aan 10..50 treffers per pagina
+_KLEIN = 10
+_PER_CODE = {10: "1", 20: "2", 30: "3", 40: "4", 50: "5"}  # het portaal kent 1..5 toe aan 10..50 treffers
 
 # Documenttypen van het portaal die als wet tellen: LEGE, de Constituție en de CODUL…-typen.
 SOORTEN: dict[str, str] = {
@@ -62,8 +65,10 @@ def _stukken(html: str) -> list[str]:
     return [deel.split("<hr", 1)[0] for deel in html.split(_ITEM)[1:]]
 
 
-def _pagina(tip: str, pagina: int, c) -> str:
-    r = c.get(URL, params={"page": str(pagina), "tipdoc": tip, "rezultatePerPagina": _REZULTATE_PER_PAGINA})
+def _pagina(tip: str, pagina: int, c, per_pagina: int = PER_PAGINA) -> str | None:
+    r = c.get(URL, params={"page": str(pagina), "tipdoc": tip, "rezultatePerPagina": _PER_CODE[per_pagina]})
+    if r.status_code >= 500:
+        return None
     r.raise_for_status()
     return r.text
 
@@ -75,6 +80,11 @@ def _voeg_toe(uit: set[str], stukken: list[str]) -> None:
         m = _ID.search(stuk)
         if m:
             uit.add(m.group(1))
+
+
+def _laatste_pagina(html: str) -> int | None:
+    nummers = [int(n) for n in re.findall(r"RezultateCautare\?page=(\d+)", html)]
+    return max(nummers) if nummers else None
 
 
 def geldende_legi(haal=None, per_pagina: int = PER_PAGINA, soorten: dict[str, str] | None = None) -> set[str]:
@@ -96,12 +106,26 @@ def geldende_legi(haal=None, per_pagina: int = PER_PAGINA, soorten: dict[str, st
     with client() as c:
         for tip in soorten:
             pagina = 1
+            laatste: int | None = None
             while True:
-                stukken = _stukken(_pagina(tip, pagina, c))
+                html = _pagina(tip, pagina, c)
+                if html is None:
+                    begin = (pagina - 1) * PER_PAGINA
+                    for klein in range(begin // _KLEIN + 1, begin // _KLEIN + PER_PAGINA // _KLEIN + 1):
+                        deel = _pagina(tip, klein, c, _KLEIN)
+                        if deel is not None:
+                            _voeg_toe(uit, _stukken(deel))
+                    if laatste is not None and pagina >= laatste:
+                        break
+                    pagina += 1
+                    continue
+                stukken = _stukken(html)
+                if laatste is None:
+                    laatste = _laatste_pagina(html)
                 if not stukken:
                     break
                 _voeg_toe(uit, stukken)
-                if len(stukken) < per_pagina:
+                if len(stukken) < PER_PAGINA or (laatste is not None and pagina >= laatste):
                     break
                 pagina += 1
     return uit
