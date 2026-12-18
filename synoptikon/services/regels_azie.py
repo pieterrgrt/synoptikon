@@ -6,7 +6,8 @@
   Ordinance", "art. 8 BL" (Basic Law).
 * **CN**: 民法典第一千一百六十五条, 刑法第一百二十条之一 (→ `120-1`); "中华人民共和国" vóór de wetsnaam valt weg.
 * **ID**: "Pasal 1365 KUHPerdata", "Pasal 8 UUPK"; `pasal` wordt "art." vóór de herkenning.
-* **NZ**: common law, Acts met jaartal: "s 35 CCLA 2017", "s 6 CGA 1993" (zonder tekst, alleen systematiek).
+* **NZ**: common law, Acts met jaartal: "s 35 CCLA 2017", "s 6 CGA 1993"; teksten uit de PCO-XML van
+  legislation.govt.nz.
 
 Dezelfde wetsnaam in twee stelsels ("民法第709条": JP of TW) geeft, zoals "art. 1902 CC" (ES of FR), beide.
 
@@ -44,10 +45,19 @@ REGELS: dict[str, Regels] = {
     ),
     "NZ": Regels(
         None,
-        ("CCLA 2017", "CGA 1993", "FTA 1986", "PLA 2007", "Companies Act 1993", "LA 2010", "Crimes Act 1961", "Constitution Act 1986", "NZBORA"),
+        ("CCLA 2017", "CGA 1993", "FTA 1986", "PLA 2007", "Companies Act 1993", "LA 2010", "Crimes Act 1961", "Constitution Act 1986", "NZBORA",
+         "Senior Courts Act 2016", "Private International Law (Choice of Law in Tort) Act 2017",
+         "Trans-Tasman Proceedings Act 2010", "Arbitration Act 1996", "Admiralty Act 1973",
+         "Reciprocal Enforcement of Judgments Act 1934"),
         stijl="s",
         nummer=r"\d+[A-Z]{0,3}",
-        namen={"CCLA 2017": "Contract and Commercial Law Act 2017", "CGA 1993": "Consumer Guarantees Act 1993", "FTA 1986": "Fair Trading Act 1986", "PLA 2007": "Property Law Act 2007", "LA 2010": "Limitation Act 2010", "NZBORA": "New Zealand Bill of Rights Act 1990"},
+        namen={"CCLA 2017": "Contract and Commercial Law Act 2017", "CGA 1993": "Consumer Guarantees Act 1993", "FTA 1986": "Fair Trading Act 1986", "PLA 2007": "Property Law Act 2007", "LA 2010": "Limitation Act 2010", "NZBORA": "New Zealand Bill of Rights Act 1990",
+               "Companies Act 1993": "Companies Act 1993", "Constitution Act 1986": "Constitution Act 1986", "Crimes Act 1961": "Crimes Act 1961",
+               "Senior Courts Act 2016": "Senior Courts Act 2016",
+               "Private International Law (Choice of Law in Tort) Act 2017": "Private International Law (Choice of Law in Tort) Act 2017",
+               "Trans-Tasman Proceedings Act 2010": "Trans-Tasman Proceedings Act 2010", "Arbitration Act 1996": "Arbitration Act 1996",
+               "Admiralty Act 1973": "Admiralty Act 1973",
+               "Reciprocal Enforcement of Judgments Act 1934": "Reciprocal Enforcement of Judgments Act 1934"},
     ),
     "CN": Regels(
         "民法典",

@@ -102,7 +102,8 @@ _BEKEND: dict[str, dict] = {
     "GB-NIR": {"bron": "legislation.gov.uk (Atom-feeds nia en nisi)"},
     "US": {"status": "gepland", "bron": "US Code (uscode.house.gov)", "reden": f"{_GOLF_1} (#74)"},
     "AU": {"status": "gepland", "reden": f"{_GOLF_1} (#73)"},
-    "NZ": {"status": "gepland", "reden": f"{_GOLF_1} (#73)"},
+    "NZ": {"status": "importer", "bron": "New Zealand Legislation (legislation.govt.nz): PCO-XML en API",
+           "reden": "open XML per wet; de API voor het register vraagt een sleutel"},
     "PL": {"status": "gepland", "bron": "ISAP / ELI-API van de Sejm"},
     **{c: {"status": "gepland", "reden": f"{_GOLF_1} (#72)"} for c in ("CZ", "HU")},
     "RO": {"bron": "Portal Legislativ (legislatie.just.ro)"},
@@ -148,7 +149,7 @@ def _alle() -> list[Stelselbron]:
         Stelselbron("RVE", "Raad van Europa", "internationaal", status="gepland", reden="importer volgt (#78–#82)"),
         Stelselbron("HCCH", "Haagse Conferentie voor Internationaal Privaatrecht", "internationaal", status="importer", bron="hcch.net"),
         Stelselbron("UNIDROIT", "UNIDROIT", "internationaal", bron="unidroit.org instruments"),
-        Stelselbron("UNCITRAL", "UNCITRAL", "internationaal", status="gepland", reden="importer volgt (#78–#82)"),
+        Stelselbron("UNCITRAL", "UNCITRAL", "internationaal", status="importer", bron="uncitral.un.org texts"),
         Stelselbron("WTO", "Wereldhandelsorganisatie", "internationaal", status="importer", bron="wto.org legal texts"),
     ]
     uit = []

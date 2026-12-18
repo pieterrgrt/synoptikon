@@ -1,0 +1,23 @@
+{
+  "results": [
+    {
+      "work_id": "act_public_2017_5",
+      "legislation_type": "act",
+      "act_type": "public",
+      "act_classification": "principal",
+      "act_status": "in_force",
+      "legislation_status": "in_force"
+    },
+    {
+      "work_id": "act_public_2017_44",
+      "legislation_type": "act",
+      "act_type": "public",
+      "act_classification": "amendment",
+      "act_status": "in_force",
+      "legislation_status": "in_force"
+    }
+  ],
+  "page": 1,
+  "per_page": 2,
+  "total": 4
+}

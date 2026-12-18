@@ -53,6 +53,9 @@ BRONNEN: list[Gegevensbron] = [
                  "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
                  "Ook bron voor SC en GB-NIR; robots.txt: Crawl-delay 5 (17-12-2026)."),
     Gegevensbron("legislation.gov.au", "AU", "Federal Register of Legislation", "wetgeving", "CC BY 4.0 (© Commonwealth of Australia)", "open", True),
+    Gegevensbron("www.legislation.govt.nz", "NZ", "New Zealand Legislation (Parliamentary Counsel Office)", "wetgeving",
+                 "geen auteursrecht op wetgeving (s 27 Copyright Act 1994)", "open", True,
+                 toelichting="PCO-XML per sectie; de website zit achter een AWS WAF-controle (202), de API (api.legislation.govt.nz) vraagt een sleutel."),
     Gegevensbron("legislatie.just.ro", "RO", "Portal Legislativ (Ministerul Justiției)", "wetgeving", "voorwaarden nog na te lezen", "onbekend"),
     Gegevensbron("www.irishstatutebook.ie", "IE", "electronic Irish Statute Book (eISB)", "wetgeving",
                  "Oireachtas (Open Data) PSI Licence (CC BY 4.0)", "open", True,
@@ -135,6 +138,10 @@ BRONNEN: list[Gegevensbron] = [
                  toelichting="Officiële site van het Hof. Alleen voor eigen studie tot de voorwaarden zijn nagelezen."),
     Gegevensbron("www.unidroit.org", "UNIDROIT", "UNIDROIT instruments", "wetgeving", "© UNIDROIT; voorwaarden nog na te lezen",
                  "onbekend", toelichting="Engelse tekst op de site van UNIDROIT; de authentieke teksten liggen bij de depositaris."),
+    Gegevensbron("uncitral.un.org", "UNCITRAL", "UNCITRAL texts", "wetgeving",
+                 "VN-voorwaarden: persoonlijk, niet-commercieel gebruik; geen wederverkoop of herdistributie", "nee", True,
+                 "https://www.un.org/en/about-us/terms-of-use",
+                 "Engelse tekst op de UNCITRAL-site; robots.txt sluit de tekst- en pdf-paden niet uit (17-12-2026)."),
 ]
 
 _PER_DOMEIN = {b.domein: b for b in BRONNEN}
