@@ -290,9 +290,10 @@ STELSELS = [
     ("ES-NC", "Navarra", "es", "Compilación del Derecho Civil Foral de Navarra (Fuero Nuevo, 1973, herzien tot 2019): eigen Navarrese burgerlijk recht met gewoonterecht voorop, plus het estatuto van de consumenten van de Forale Gemeenschap; het Código Civil blijft aanvullend", True, "romaans"),
     ("ES-PV", "Baskenland", "es", "Ley 5/2015 de Derecho Civil Vasco: eigen Baskisch burgerlijk recht (familie, erfrecht, caserío, burenrecht) naast het Código Civil, met het consumentenestatuut en de Baskische cassatie", True, "romaans"),
     ("ES-GA", "Galicië", "es", "Ley 2/2006 de derecho civil de Galicia: eigen Galicisch burgerlijk recht (familie, erfrecht, goederenrecht) naast het Código Civil, met de Galicische consumentenwet en cassatie", True, "romaans"),
+    ("ES-IB", "Balearen", "es", "Compilación del Derecho Civil de las Illes Balears (1990, met wijzigingen tot 2024): eilandelijk burgerlijk recht (Mallorca, Menorca, Eivissa i Formentera), met de Ley 8/2022 over paccionada opvolging en de consumentenwet", True, "romaans"),
 ]
 
-SOORT = {"ES-CT": "deelstaat", "ES-AR": "deelstaat", "ES-NC": "deelstaat", "ES-PV": "deelstaat", "ES-GA": "deelstaat"}
+SOORT = {"ES-CT": "deelstaat", "ES-AR": "deelstaat", "ES-NC": "deelstaat", "ES-PV": "deelstaat", "ES-GA": "deelstaat", "ES-IB": "deelstaat"}
 
 SYSTEMATIEK = {
     "AT": AT,

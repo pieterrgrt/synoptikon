@@ -235,6 +235,7 @@ REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "ES-NC": lambda db: _es_deelstaat("ES-NC", "Navarra"),
     "ES-PV": lambda db: _es_deelstaat("ES-PV", "Baskenland"),
     "ES-GA": lambda db: _es_deelstaat("ES-GA", "Galicië"),
+    "ES-IB": lambda db: _es_deelstaat("ES-IB", "Balearen"),
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
     "UNIDROIT": _unidroit, "HK": _hk,
 }

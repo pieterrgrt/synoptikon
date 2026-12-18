@@ -17,7 +17,8 @@
   ("C. civ." is al van FR). **ES-CT** (CCCat): `art. 621-1 CCCat`, met het Codi de consum (`CConsum`) en de cassatie
   (`LACC`). **ES-AR** (CDFA): `art. 3-1 CDFA`, met `Ley 16/2006` en `Ley 4/2005`. **ES-NC** (FN): `art. 1 FN`
   (de Compilación noemt ze Leyes; met `Ley Foral 34/2022`). **ES-PV** (LDCV): `art. 2 LDCV`, met `Ley 4/2023`
-  en `Ley 4/2022`. **ES-GA** (LDCG): `art. 1 LDCG`, met `Ley 2/2012` en `Ley 5/2005`.
+  en `Ley 4/2022`. **ES-GA** (LDCG): `art. 1 LDCG`, met `Ley 2/2012` en `Ley 5/2005`. **ES-IB** (CDC): `art. 7 bis CDC`,
+  met `Ley 8/2022` en `Ley 7/2014`.
 """
 from __future__ import annotations
 
@@ -164,5 +165,13 @@ REGELS: dict[str, Regels] = {
         namen={"LDCG": "Ley 2/2006 de derecho civil de Galicia",
                "Ley 2/2012": "Ley 2/2012 gallega de protección general de las personas consumidoras y usuarias",
                "Ley 5/2005": "Ley 5/2005 reguladora del recurso de casación en materia de derecho civil de Galicia"},
+    ),
+    "ES-IB": Regels(
+        "CDC",
+        ("Ley 8/2022", "Ley 7/2014"),
+        nummer=r"\d+(?:\s?(?:bis|ter))?",
+        namen={"CDC": "Compilación del Derecho Civil de las Illes Balears (1990)",
+               "Ley 8/2022": "Ley 8/2022 de sucesión voluntaria paccionada o contractual de las Illes Balears",
+               "Ley 7/2014": "Ley 7/2014 de protección de las personas consumidoras y usuarias de las Illes Balears"},
     ),
 }
