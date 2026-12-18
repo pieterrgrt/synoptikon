@@ -14,12 +14,17 @@ from __future__ import annotations
 import json
 import re
 
-from . import Artikel, Geparseerd, pdftekst
-from .http import client
+from . import Artikel, Geparseerd, ImportOvergeslagen, pdftekst
+from .http import Ongewijzigd, client
 
 API = "https://api.sejm.gov.pl/eli/acts"
 ZOEK = API + "/search"
 ISAP = "https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id="
+MAX_PDF_BYTES = 30_000_000
+
+
+class PdfTeGroot(ImportOvergeslagen):
+    """De pdf gaat niet in het geheugen: overslaan en melden, geen parsefout."""
 
 ZOEKTITELS = {
     "DU/1964/93": "Kodeks cywilny",
@@ -60,12 +65,31 @@ _PEILDATUM = re.compile(
 )
 
 
-def _haal(url: str, **params) -> bytes:
-    """Eén API-antwoord; aparte functie maakt de netwerkgrens in tests klein."""
+def _haal(url: str, *, max_bytes: int | None = None, **params) -> bytes:
+    """Eén API-antwoord; aparte functie maakt de netwerkgrens in tests klein.
+
+    Een begrensde pdf wordt gestreamd: een bekende te grote `Content-Length` kost geen
+    download en zonder die header stoppen we zodra de grens wordt overschreden.
+    """
     with client(timeout=180.0) as c:
-        r = c.get(url, params=params or None)
-        r.raise_for_status()
-        return r.content
+        if max_bytes is None:
+            r = c.get(url, params=params or None)
+            r.raise_for_status()
+            return r.content
+        with c.stream("GET", url, params=params or None) as r:
+            r.raise_for_status()
+            try:
+                lengte = int(r.headers.get("content-length") or 0)
+            except ValueError:
+                lengte = 0
+            if lengte > max_bytes:
+                raise PdfTeGroot(f"{url}: pdf {lengte / 1e6:.1f} MB (maximaal {max_bytes // 1_000_000} MB)")
+            data = bytearray()
+            for stuk in r.iter_bytes():
+                if len(data) + len(stuk) > max_bytes:
+                    raise PdfTeGroot(f"{url}: pdf groter dan {max_bytes // 1_000_000} MB")
+                data.extend(stuk)
+            return bytes(data)
 
 
 def laatste_tekst_jednolity(eli: str) -> str | None:
@@ -82,6 +106,37 @@ def laatste_tekst_jednolity(eli: str) -> str | None:
     if not treffers:
         return None
     return max(treffers, key=lambda item: (item["year"], item["pos"]))["ELI"]
+
+
+def _eli_rang(eli: str) -> tuple[int, int]:
+    try:
+        _uitgever, jaar, positie = eli.strip("/").split("/")
+        return int(jaar), int(positie)
+    except (ValueError, TypeError):
+        return -1, -1
+
+
+def _laatste_verwijzing(metadata: dict) -> str | None:
+    """Nieuwste tekst jednolity uit de verwijzingen van de oorspronkelijke act."""
+    verwijzingen = metadata.get("references", {}).get("Inf. o tekście jednolitym", [])
+    return max((v["id"] for v in verwijzingen if v.get("id")), key=_eli_rang, default=None)
+
+
+def _metadata_versie(metadata: dict) -> str:
+    """Versie die al vóór de pdf-download met `Wettekst.versie` vergeleken kan worden."""
+    return metadata.get("legalStatusDate") or metadata.get("announcementDate") or metadata.get("promulgation") or ""
+
+
+def _voorbereid(wet_id: str) -> tuple[str, dict]:
+    """Kies de tekst-ELI en haal alleen haar metadata op (nog geen pdf)."""
+    if wet_id in ZOEKTITELS:
+        # Behoud de bewezen titelzoekopdracht voor de kernwetten.
+        tekst_eli = laatste_tekst_jednolity(wet_id) or wet_id
+        return tekst_eli, json.loads(_haal(f"{API}/{tekst_eli}"))
+    basis = json.loads(_haal(f"{API}/{wet_id}"))
+    tekst_eli = _laatste_verwijzing(basis) or wet_id
+    metadata = basis if tekst_eli == wet_id else json.loads(_haal(f"{API}/{tekst_eli}"))
+    return tekst_eli, metadata
 
 
 def _nummer(nummer: str) -> str:
@@ -203,15 +258,24 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
     )
 
 
-def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
-    """Haal de nieuwste consolidatie op onder de ELI van de oorspronkelijke wet."""
-    tekst_eli = laatste_tekst_jednolity(wet_id) or wet_id
-    metadata = json.loads(_haal(f"{API}/{tekst_eli}"))
-    pdf = _haal(f"{API}/{tekst_eli}/text.pdf")
+def haal_op(wet_id: str, titel: str | None = None, *, bestaande_versie: str | None = None) -> Geparseerd:
+    """Haal de nieuwste consolidatie op onder de ELI van de oorspronkelijke wet.
+
+    Met `bestaande_versie` wordt na de metadata en vóór de pdf `Ongewijzigd`
+    opgeworpen als die versie al is opgeslagen.
+    """
+    tekst_eli, metadata = _voorbereid(wet_id)
+    versie = _metadata_versie(metadata)
+    if bestaande_versie and versie and bestaande_versie == versie:
+        raise Ongewijzigd(wet_id)
+    if not metadata.get("textPDF", True):
+        return Geparseerd(wet_id=wet_id, titel=titel or metadata.get("title") or wet_id, versie=versie,
+                          bron_url=_isap_url(tekst_eli, metadata.get("address")), ruw_extensie="pdf", stijl="Art")
+    pdf = _haal(f"{API}/{tekst_eli}/text.pdf", max_bytes=MAX_PDF_BYTES)
     return parse(
         pdf,
         wet_id,
         bron_url=_isap_url(tekst_eli, metadata.get("address")),
         titel=titel or metadata.get("title"),
-        versie=metadata.get("announcementDate"),
+        versie=versie,
     )
