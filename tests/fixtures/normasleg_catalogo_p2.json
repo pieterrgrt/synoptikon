@@ -1,0 +1,35 @@
+{
+  "totalHits": 6,
+  "searchHits": [
+    {
+      "id": "urn:lex:br:federal:decreto.lei:1942-09-04;4657",
+      "content": {
+        "urn": "urn:lex:br:federal:decreto.lei:1942-09-04;4657",
+        "tipo": "decreto.lei",
+        "numero": 4657,
+        "urnRevogacao": null,
+        "status": []
+      }
+    },
+    {
+      "id": "urn:lex:br:federal:lei.complementar:1985-05-07;71",
+      "content": {
+        "urn": "urn:lex:br:federal:lei.complementar:1985-05-07;71",
+        "tipo": "lei.complementar",
+        "numero": 71,
+        "urnRevogacao": null,
+        "status": []
+      }
+    },
+    {
+      "id": "urn:lex:br:federal:constituicao:1988-10-05;1988",
+      "content": {
+        "urn": "urn:lex:br:federal:constituicao:1988-10-05;1988",
+        "tipo": "constituicao",
+        "numero": 1988,
+        "urnRevogacao": null,
+        "status": []
+      }
+    }
+  ]
+}
