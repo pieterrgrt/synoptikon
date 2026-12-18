@@ -136,6 +136,8 @@ _BEKEND: dict[str, dict] = {
            "reden": "uaelegislation.gov.ae blokkeert geautomatiseerde toegang via Cloudflare (403, 17-12-2026)"},
     "ID": {"status": "importer", "bron": "JDIH Setneg (salinan, niet geconsolideerd)",
            "reden": "UUD 1945, het oude BW en UU 37/2004 ontbreken in het register (17-12-2026); UU 40/2007 en UU 27/2022 hebben een beschadigde tekstlaag"},
+    "CY": {"status": "geen_bron", "bron": "cylaw.org",
+           "reden": "cylaw.org blokkeert geautomatiseerde toegang met een Cloudflare-challenge (403 op de site en terms.html, 18-12-2026); robots.txt en de voorwaarden verbieden crawlen en hergebruik zonder schriftelijke toestemming"},
     "RU": {"status": "geen_bron", "bron": "pravo.gov.ru",
            "reden": "pravo.gov.ru weigert verbindingen van buiten Rusland"},
     "SA": {"status": "geen_bron", "bron": "laws.boe.gov.sa",
