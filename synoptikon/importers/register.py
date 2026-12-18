@@ -116,7 +116,6 @@ WETTEN: list[Wet] = [
         ("IO(NI) 1989", "nisi/1989/2405", "Insolvency (Northern Ireland) Order 1989"),
         ("LO(NI) 1989", "nisi/1989/1339", "Limitation (Northern Ireland) Order 1989"),
         ("ERO(NI) 1996", "nisi/1996/1919", "Employment Rights (Northern Ireland) Order 1996"),
-        ("PO(NI) 1997", "nisi/1997/1178", "Property (Northern Ireland) Order 1997"),
         ("FH&DVO(NI) 1998", "nisi/1998/1071", "Family Homes and Domestic Violence (Northern Ireland) Order 1998"),
     ]],
 ]
