@@ -3,7 +3,7 @@
 Bron: hcch.net, de Engelse tekst per verdrag op `full-text/?cid=<cid>` (zie `importers/hcch.py`). De eerste zestien
 zijn de kernverdragen en protocollen; daarna de overige verdragen sinds 1951 (de oude verdragen van vóór 1951
 vallen buiten de dekking). De titels in het register mogen kort zijn: de importer zet de volle titel uit de kop van
-de pagina. Partijen en statustabellen volgen later.
+de pagina. De partijen komen uit de status-tabellen (`synoptikon partijen --bron hcch`).
 """
 from __future__ import annotations
 

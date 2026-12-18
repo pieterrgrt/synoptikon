@@ -68,7 +68,7 @@ def test_fout_bij_meten_houdt_oude_cijfers(monkeypatch):
 
 def test_zonder_register_eigen_selectie():
     with session() as s:
-        r = dekking.meet(s, "IT")
+        r = dekking.meet(s, "BE")
         assert r.methode == "selectie"
 
 

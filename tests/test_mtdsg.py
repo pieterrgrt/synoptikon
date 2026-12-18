@@ -8,7 +8,7 @@ from sqlalchemy import select
 
 from synoptikon.db import session
 from synoptikon.importers import mtdsg
-from synoptikon.models import Wettekst
+from synoptikon.models import Partij, Wettekst
 from synoptikon.services import dekking
 
 FIX = Path(__file__).parent / "fixtures"
@@ -34,6 +34,26 @@ def test_lees_xml_conclusie_en_partijen():
     assert v.conclusie == date(1980, 4, 11)
     assert v.inwerkingtreding == "1 January 1988, in accordance with article 99(1)."
     assert (v.ondertekenaars, v.partijen) == (18, 97)
+
+
+def test_lees_xml_deelnemerstabel_met_elke_handeling():
+    v = mtdsg.lees_xml(XML_X10.read_bytes())
+    deelnemers = {d.naam.split("<superscript>")[0]: d for d in v.deelnemers}
+
+    albanie = deelnemers["Albania"]
+    assert (albanie.geratificeerd, albanie.handeling) == (date(2009, 5, 13), "toetreding")
+    oostenrijk = deelnemers["Austria"]
+    assert (oostenrijk.ondertekend, oostenrijk.geratificeerd, oostenrijk.handeling) == (
+        date(1980, 4, 11), date(1987, 12, 29), "ratificatie")
+    nederland = deelnemers["Netherlands (Kingdom of the)"]
+    assert (nederland.ondertekend, nederland.geratificeerd, nederland.handeling) == (
+        date(1981, 5, 29), date(1990, 12, 13), "aanvaarding")
+    china = deelnemers["China"]
+    assert (china.geratificeerd, china.handeling) == (date(1986, 12, 11), "goedkeuring")
+    bosnie = deelnemers["Bosnia and Herzegovina"]
+    assert (bosnie.geratificeerd, bosnie.handeling) == (date(1994, 1, 12), "opvolging")
+    ghana = deelnemers["Ghana"]
+    assert (ghana.ondertekend, ghana.geratificeerd, ghana.handeling) == (date(1980, 4, 11), None, None)
 
 
 def _transport():

@@ -50,7 +50,7 @@ def test_dekking_en_tegen_register(monkeypatch):
     monkeypatch.setattr(dekking, "_aanwezig", lambda db, st: {"ukpga/1979/54"})
     with session() as s:
         r = dekking.meet(s, "EN")
-        assert r.methode == "register"
+        assert r.methode == "beste_bron"
         assert "ukpga" in r.bron and "extent" in r.bron
         assert (r.totaal, r.aanwezig) == (2, 1)
         assert json.loads(r.ontbrekend) == ["ukpga/2015/15"]
@@ -62,7 +62,7 @@ def test_dekking_sc_tegen_register(monkeypatch):
     monkeypatch.setattr(dekking, "_aanwezig", lambda db, st: {"asp/2006/2"})
     with session() as s:
         r = dekking.meet(s, "SC")
-        assert r.methode == "register"
+        assert r.methode == "beste_bron"
         assert "asp" in r.bron and "extent" in r.bron
         assert (r.totaal, r.aanwezig) == (2, 1)
         assert json.loads(r.ontbrekend) == ["asp/2000/4"]
@@ -74,7 +74,7 @@ def test_dekking_gb_nir_tegen_register(monkeypatch):
     monkeypatch.setattr(dekking, "_aanwezig", lambda db, st: {"nisi/1989/2405"})
     with session() as s:
         r = dekking.meet(s, "GB-NIR")
-        assert r.methode == "register"
+        assert r.methode == "beste_bron"
         assert "nia" in r.bron and "nisi" in r.bron and "extent" in r.bron
         assert (r.totaal, r.aanwezig) == (2, 1)
         assert json.loads(r.ontbrekend) == ["nia/2016/18"]
