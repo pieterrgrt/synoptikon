@@ -17,6 +17,7 @@ Per stelsel één methode:
   - FR: de codes uit de LEGI-dump, als die er is;
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken);
   - ES: de geldende staatswetten met rang van wet (Constitución, LO, Ley, RDL, RD-ley) en de codes uit de BOE legislación consolidada;
+  - IT: de geldende leggi, decreti legislativi en Codici uit de Normattiva Open Data (dati.normattiva.it);
   - NO: alle geldende wetten in de Lovdata-dataset "Gjeldende lover";
   - HK: de geldende principal Ordinances uit de open data van Hong Kong e-Legislation (DoJ), zonder de ingetrokken.
   - SE: de geldende lagar, balkar en grundlagar in de SFST van Riksdagens öppna data;
@@ -191,6 +192,13 @@ def _jp(db: Session) -> Meting:
     return Meting("register", "e-Gov 法令検索: geldende wetten (法律) en de grondwet", egov.geldende_wetten())
 
 
+def _it(db: Session) -> Meting:
+    from ..importers import normattiva_register
+
+    return Meting("register", "Normattiva Open Data (dati.normattiva.it): geldende leggi, decreti legislativi en de Codici",
+                  normattiva_register.geldende_atti())
+
+
 def _hcch(db: Session) -> Meting:
     from ..importers import hcch
 
@@ -230,7 +238,7 @@ def _hk(db: Session) -> Meting:
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
-    "CZ": _cz, "NO": _no, "PL": _pl, "ID": _id, "JP": _jp, "CA": _ca, "SE": _se,
+    "CZ": _cz, "NO": _no, "PL": _pl, "ID": _id, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
     "UNIDROIT": _unidroit, "HK": _hk,
 }

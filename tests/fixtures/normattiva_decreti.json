@@ -1,0 +1,35 @@
+{
+  "listaAtti": [
+    {
+      "numeroAtto": "206",
+      "numeroAttoAlfanumerico": "206",
+      "dataGU": "2005-09-06",
+      "numeroGU": "1",
+      "codiceRedazionale": "00G00001",
+      "titoloAtto": "Codice del consumo",
+      "giornoProvvedimento": "6",
+      "meseProvvedimento": "9",
+      "annoProvvedimento": "2005",
+      "numeroProvvedimento": "206",
+      "denominazioneAtto": "DECRETO LEGISLATIVO",
+      "descrizioneAtto": "DECRETO LEGISLATIVO 6 9 2005, n. 206"
+    },
+    {
+      "numeroAtto": "50",
+      "numeroAttoAlfanumerico": "50",
+      "dataGU": "2016-04-18",
+      "numeroGU": "1",
+      "codiceRedazionale": "00G00001",
+      "titoloAtto": "Codice dei contratti pubblici",
+      "giornoProvvedimento": "18",
+      "meseProvvedimento": "4",
+      "annoProvvedimento": "2016",
+      "numeroProvvedimento": "50",
+      "denominazioneAtto": "DECRETO LEGISLATIVO",
+      "descrizioneAtto": "DECRETO LEGISLATIVO 18 4 2016, n. 50"
+    }
+  ],
+  "numeroAttiTrovati": 2,
+  "paginaCorrente": 1,
+  "numeroElementiPerPagina": 2
+}
