@@ -301,6 +301,16 @@ def _unidroit(db: Session) -> Meting:
                   {_wet_id(w) for w in register.WETTEN if w.stelsel == "UNIDROIT"})
 
 
+def _uncitral(db: Session) -> Meting:
+    from ..importers import register
+    from ..importers.bijwerken import _wet_id
+
+    return Meting("register",
+                  "UNCITRAL: de dertien verdragen en modelwetten met Engelse pdf-tekst op uncitral.un.org "
+                  "(zonder de overige UNCITRAL-teksten: geen Engelse pdf met tekstlaag of buiten deze selectie)",
+                  {_wet_id(w) for w in register.WETTEN if w.stelsel == "UNCITRAL"})
+
+
 def _hk(db: Session) -> Meting:
     from ..importers import hkel
 
@@ -314,7 +324,7 @@ REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
-    "UNIDROIT": _unidroit, "HK": _hk,
+    "UNIDROIT": _unidroit, "UNCITRAL": _uncitral, "HK": _hk,
 }
 
 
