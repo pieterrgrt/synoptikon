@@ -15,6 +15,7 @@
   de letter). "CC" deelt PT met ES.
 * **CZ** (OZ): `§ 2910 OZ`, `§ 1 ZOK`; **HU** (Ptk.): `Ptk. 6:519`, nummer boek:paragraaf; **RO** (NCC): `art. 1350 NCC`
   ("C. civ." is al van FR).
+* **IE** (common law, geen codificatie): `s 15 CRA 2022`, `s 12 SGA 1893`, `Article 40 Constitution`.
 """
 from __future__ import annotations
 
@@ -123,5 +124,19 @@ REGELS: dict[str, Regels] = {
         namen={"NCC": "Noul Cod civil (Legea nr. 287/2009)", "NCPC": "Noul Cod de procedură civilă (Legea nr. 134/2010)",
                "NCP": "Noul Cod penal (Legea nr. 286/2009)", "Constituția României": "Constituția României (1991)",
                "Legea 31/1990": "Legea societăților nr. 31/1990"},
+    ),
+    "IE": Regels(
+        None,
+        ("Constitution", "CRA 2022", "CPA 2007", "SGSA 1980", "CA 2014", "CLA 1961", "LA 1957", "CSPA 1961",
+         "COALA 1991", "ECA 2000", "SGA 1893", "PA 1890"),
+        stijl="s",
+        nummer=r"\d+[A-Z]{0,3}",
+        namen={"Constitution": "Constitution of Ireland (Bunreacht na hÉireann)", "CRA 2022": "Consumer Rights Act 2022",
+               "CPA 2007": "Consumer Protection Act 2007", "SGSA 1980": "Sale of Goods and Supply of Services Act 1980",
+               "CA 2014": "Companies Act 2014", "CLA 1961": "Civil Liability Act 1961",
+               "LA 1957": "Statute of Limitations 1957", "CSPA 1961": "Courts (Supplemental Provisions) Act 1961",
+               "COALA 1991": "Contractual Obligations (Applicable Law) Act 1991",
+               "ECA 2000": "Electronic Commerce Act 2000", "SGA 1893": "Sale of Goods Act 1893",
+               "PA 1890": "Partnership Act 1890"},
     ),
 }

@@ -284,6 +284,7 @@ STELSELS = [
     ("CZ", "Tsjechië", "cs", "Občanský zákoník (zákon č. 89/2012 Sb.): hercodificatie naar het voorbeeld van het ABGB en de Duitstalige traditie, na het socialistische wetboek van 1964; nog geen wettekst (e-Sbírka nog niet aangesloten)", True, "germaans"),
     ("HU", "Hongarije", "hu", "Polgári Törvénykönyv (2013. évi V. törvény): monistisch wetboek met het handelsrecht erin, naar Duits en Nederlands voorbeeld, nummering per boek (6:519); nog geen wettekst", True, "germaans"),
     ("RO", "Roemenië", "ro", "Noul Cod civil (Legea nr. 287/2009, 2011): monistisch wetboek naar het voorbeeld van de Code civil du Québec, opvolger van de Franse codificatie van 1864; geconsolideerde tekst van het Portal Legislativ", True, "romaans"),
+    ("IE", "Ierland", "en", "Common law en equity; statutes vullen aan (Constitution 1937, Companies Act 2014, Consumer Rights Act 2022); geen wetboek", True, "common_law"),
     ("AT", "Oostenrijk", "de", "Allgemeines bürgerliches Gesetzbuch (1811): natuurrechtelijke codificatie, gemoderniseerd door de Teilnovellen (1914–1916) en latere hervormingen", True, "germaans"),
 ]
 
