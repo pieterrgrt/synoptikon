@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<oigusakt xmlns="tyviseadus_1_10.02.2010" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="tyviseadus_1_10.02.2010 http://xmlr.eesti.ee/xml/schemas/oigusakt/tyviseadus_1_10.02.2010.xsd">
+	<metaandmed>
+		<valjaandja>Rahvahääletusel vastu võetud</valjaandja>
+		<dokumentLiik>seadus</dokumentLiik>
+		<tekstiliik>terviktekst</tekstiliik>
+		<lyhend>PS</lyhend><marksona>põhiseadus</marksona>
+		<dokumentEtapp>avaldamine</dokumentEtapp>
+		<dokumentStaatus>avaldatud</dokumentStaatus>
+		<avaldamismarge>
+			<RTosa>RT I</RTosa>
+			<avaldamineKuupaev>2025-04-11+03:00</avaldamineKuupaev>
+			<RTaasta>2025</RTaasta>
+			<RTartikkel>3</RTartikkel>
+			<aktViide>111042025003</aktViide>
+		</avaldamismarge>
+		<kehtivus>
+			<kehtivuseAlgus>2026-03-01+02:00</kehtivuseAlgus>
+		</kehtivus>
+		<globaalID>111042025003</globaalID>
+		<metaandmedVersioon>38</metaandmedVersioon>
+		<metaandmedVersioonKuupaev>2026-11-18</metaandmedVersioonKuupaev>
+	</metaandmed>
+	<aktinimi>
+		<nimi>
+			<pealkiri>Eesti Vabariigi põhiseadus</pealkiri>
+		</nimi>
+	</aktinimi>
+	<sisu>
+		<peatykk id="ptk1">
+			<peatykkNr>1</peatykkNr>
+			<kuvatavNr>1. peatükk</kuvatavNr>
+			<peatykkPealkiri>ÜLDISED SÄTTED</peatykkPealkiri>
+			<paragrahv id="para1">
+				<paragrahvNr>1</paragrahvNr>
+				<kuvatavNr>§ 1.</kuvatavNr>
+				<paragrahvPealkiri>Eesti riiklik korraldus</paragrahvPealkiri>
+				<loige id="para1lg1">
+					<loigeNr>1</loigeNr>
+					<kuvatavNr>(1)</kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Eesti on iseseisev ja sõltumatu demokraatlik vabariik, kus kõrgeima riigivõimu kandja on rahvas.</tavatekst>
+					</sisuTekst>
+				</loige>
+				<loige id="para1lg2">
+					<loigeNr>2</loigeNr>
+					<kuvatavNr>(2)</kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Eesti riigivõimu teostab rahvas hääletamis- ja valimisõiguse kaudu.</tavatekst>
+						<muutmismarge>
+							<avaldamismarge><RTosa>RT I</RTosa><avaldamineKuupaev>2003-02-25</avaldamineKuupaev></avaldamismarge>
+							<joustumine>2005-10-17</joustumine>
+						</muutmismarge>
+					</sisuTekst>
+				</loige>
+			</paragrahv>
+			<paragrahv id="para2">
+				<paragrahvNr>2</paragrahvNr>
+				<kuvatavNr>§ 2.</kuvatavNr>
+				<paragrahvPealkiri>Riigivõimu teostamise põhimõtted</paragrahvPealkiri>
+				<loige id="para2lg1">
+					<loigeNr>1</loigeNr>
+					<kuvatavNr>(1)</kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Riigivõimu teostatakse üksnes põhiseaduse ja sellega kooskõlas olevate seaduste alusel.</tavatekst>
+					</sisuTekst>
+					<alampunkt id="para2lg1p1">
+						<alampunktNr>1</alampunktNr>
+						<kuvatavNr>1)</kuvatavNr>
+						<sisuTekst><tavatekst>seadusandlik võim kuulub rahvale;</tavatekst></sisuTekst>
+					</alampunkt>
+					<alampunkt id="para2lg1p2">
+						<alampunktNr>2</alampunktNr>
+						<kuvatavNr>2)</kuvatavNr>
+						<sisuTekst><tavatekst>täidesaatev võim kuulub Vabariigi Valitsusele.</tavatekst></sisuTekst>
+					</alampunkt>
+				</loige>
+				<loige id="para2lg2">
+					<loigeNr>2</loigeNr>
+					<kuvatavNr>(2)</kuvatavNr>
+					<sisuTekst>
+						<tavatekst>Korra, mille kohaselt seda rakendatakse, sätestab </tavatekst>
+						<viide>
+							<kuvatavTekst>valdkonna eest vastutav minister</kuvatavTekst>
+							<viideURID><viideURI>./dyn=111042025003&amp;id=103012014001</viideURI></viideURID>
+						</viide>
+						<tavatekst> määrusega.</tavatekst>
+					</sisuTekst>
+				</loige>
+			</paragrahv>
+		</peatykk>
+		<peatykk id="ptk2">
+			<peatykkNr>2</peatykkNr>
+			<kuvatavNr>2. peatükk</kuvatavNr>
+			<peatykkPealkiri>RIIK JA KODANIKE ÕIGUSED</peatykkPealkiri>
+			<paragrahv id="para3">
+				<paragrahvNr>3</paragrahvNr>
+				<kuvatavNr>§ 3.</kuvatavNr>
+				<paragrahvPealkiri>Seaduse reguleerimisala</paragrahvPealkiri>
+				<loige id="para3lg1">
+					<sisuTekst><tavatekst>Ühtegi isikut ei või süüdistada teos, mida ta ei ole toime pannud.</tavatekst></sisuTekst>
+				</loige>
+			</paragrahv>
+		</peatykk>
+	</sisu>
+</oigusakt>

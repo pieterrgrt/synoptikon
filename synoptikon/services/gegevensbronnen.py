@@ -53,6 +53,9 @@ BRONNEN: list[Gegevensbron] = [
                  "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
                  "Ook bron voor SC en GB-NIR; robots.txt: Crawl-delay 5 (17-12-2026)."),
     Gegevensbron("legislation.gov.au", "AU", "Federal Register of Legislation", "wetgeving", "CC BY 4.0 (© Commonwealth of Australia)", "open", True),
+    Gegevensbron("www.riigiteataja.ee", "EE", "Riigi Teataja", "wetgeving",
+                 "officiële wetteksten; voorwaarden nog na te lezen", "onbekend",
+                 toelichting="Geconsolideerde XML per akt via public-api; robots.txt sluit rechtspraak en oude akten uit (18-12-2026)."),
     Gegevensbron("legislatie.just.ro", "RO", "Portal Legislativ (Ministerul Justiției)", "wetgeving", "voorwaarden nog na te lezen", "onbekend"),
     Gegevensbron("opendata.eselpoint.gov.cz", "CZ", "e-Sbírka, Ministerstvo vnitra ČR", "register", "open data (e-Sbírka)", "open"),
     # Overige stelsels: eerste inschatting, nog na te lezen

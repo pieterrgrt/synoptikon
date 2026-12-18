@@ -285,6 +285,7 @@ STELSELS = [
     ("HU", "Hongarije", "hu", "Polgári Törvénykönyv (2013. évi V. törvény): monistisch wetboek met het handelsrecht erin, naar Duits en Nederlands voorbeeld, nummering per boek (6:519); nog geen wettekst", True, "germaans"),
     ("RO", "Roemenië", "ro", "Noul Cod civil (Legea nr. 287/2009, 2011): monistisch wetboek naar het voorbeeld van de Code civil du Québec, opvolger van de Franse codificatie van 1864; geconsolideerde tekst van het Portal Legislativ", True, "romaans"),
     ("AT", "Oostenrijk", "de", "Allgemeines bürgerliches Gesetzbuch (1811): natuurrechtelijke codificatie, gemoderniseerd door de Teilnovellen (1914–1916) en latere hervormingen", True, "germaans"),
+    ("EE", "Estland", "et", "Tsiviilseadustik: geen één wetboek maar vijf samenhangende wetten (TsÜS, AÕS, VÕS, PKS, PärS) naar Duits en Nederlands voorbeeld; geconsolideerde XML uit Riigi Teataja", True, "germaans"),
 ]
 
 SYSTEMATIEK = {

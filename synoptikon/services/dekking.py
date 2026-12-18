@@ -9,6 +9,7 @@ Per stelsel één methode:
   - CH: de geldende Bundesgesetze in de Fedlex SR, plus de Bundesverfassung;
   - PL: de geldende ustawy in de Dziennik Ustaw uit de ELI-API van de Sejm (zonder wijzigings- en ratificatiewetten);
   - RO: de geldende legi, coduri en de Constituție uit de zoekdienst van het Portal Legislativ (zonder de als ACT ABROGAT gemarkeerde);
+  - EE: de geldende seadused uit de categorie `seadused` van de zoek-API van Riigi Teataja (zonder kehtetud en tulevikud);
   - JP: de geldende wetten (法律) en de grondwet uit de e-Gov 法令検索 (API v2);
   - AU: de geldende principal Acts van de Commonwealth in het Federal Register of Legislation;
   - CZ: de geldende zákony en de Ústava uit de open data van e-Sbírka (zonder wijzigingswetten);
@@ -141,6 +142,14 @@ def _ro(db: Session) -> Meting:
     return Meting("register",
                   "Portal Legislativ (legislatie.just.ro): geldende legi, coduri en de Constituție, zonder de als ACT ABROGAT gemarkeerde",
                   legislatie_ro_register.geldende_legi())
+
+
+def _ee(db: Session) -> Meting:
+    from ..importers import riigiteataja_register
+
+    return Meting("register",
+                  "Riigi Teataja: geldende seadused (categorie seadused), zonder kehtetud en tulevikud",
+                  riigiteataja_register.geldende_seadused())
 
 
 def _eu(db: Session) -> Meting:
@@ -310,7 +319,7 @@ def _hk(db: Session) -> Meting:
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
-    "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
+    "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "EE": _ee, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
