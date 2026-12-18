@@ -15,8 +15,12 @@
   de letter). "CC" deelt PT met ES.
 * **CZ** (OZ): `§ 2910 OZ`, `§ 1 ZOK`; **HU** (Ptk.): `Ptk. 6:519`, nummer boek:paragraaf; **RO** (NCC): `art. 1350 NCC`
   ("C. civ." is al van FR).
+* **LT** (CK): `art. 6.263 CK`, `6.263 straipsnis`, `CK 6.263 str.`; andere wetten met hun afkorting (`CPK`, `ABĮ`,
+  `VTAL`, `Konstitucija`). Nummers per boek (`1.1`, `6.1018`) of doorlopend (`1`).
 """
 from __future__ import annotations
+
+import re
 
 from .artikelen import Regels
 
@@ -124,4 +128,30 @@ REGELS: dict[str, Regels] = {
                "NCP": "Noul Cod penal (Legea nr. 286/2009)", "Constituția României": "Constituția României (1991)",
                "Legea 31/1990": "Legea societăților nr. 31/1990"},
     ),
+    "LT": Regels(
+        "CK",
+        ("Konstitucija", "CPK", "ABĮ", "VTAL"),
+        nummer=r"\d+(?:\.\d+)*(?:-\d+)?",
+        namen={"CK": "Lietuvos Respublikos civilinis kodeksas (2000)", "Konstitucija": "Lietuvos Respublikos Konstitucija (1992)",
+               "CPK": "Lietuvos Respublikos civilinio proceso kodeksas (2002)",
+               "ABĮ": "Lietuvos Respublikos akcinių bendrovių įstatymas (2000)",
+               "VTAL": "Lietuvos Respublikos vartotojų teisių apsaugos įstatymas (1994)"},
+    ),
 }
+
+NAMEN = [
+    ("Lietuvos Respublikos civilinio kodekso", "CK"), ("civilinio kodekso", "CK"),
+    ("Lietuvos Respublikos Konstitucijos", "Konstitucija"), ("Konstitucijos", "Konstitucija"),
+    ("Lietuvos Respublikos civilinio proceso kodekso", "CPK"), ("civilinio proceso kodekso", "CPK"),
+    ("Lietuvos Respublikos akcinių bendrovių įstatymo", "ABĮ"), ("akcinių bendrovių įstatymo", "ABĮ"),
+    ("Lietuvos Respublikos vartotojų teisių apsaugos įstatymo", "VTAL"), ("vartotojų teisių apsaugos įstatymo", "VTAL"),
+]
+
+
+def _lt(tekst: str) -> str:
+    """Litouwse citeerwijze: „6.263 straipsnis” en „CK 6.263 str.” → een gewone verwijzing."""
+    tekst = re.sub(r"\bstr\.", " ", tekst, flags=re.I)
+    return re.sub(r"\bstraipsn(?:is|io|yje|iai|ių|ius)?\b", " ", tekst, flags=re.I)
+
+
+VOORBEWERKING = [_lt]

@@ -23,6 +23,7 @@ Bronnen per stelsel en waarom:
   Acts of the Scottish Parliament en Northern Ireland Orders in Council.
 * GR: lawspot.gr, geconsolideerd (de enige open bron met verwerkte wijzigingen; het Staatsblad geeft alleen de
   oorspronkelijke ΦΕΚ als pdf). ΚΠολΔ en ΚΠΔ staan daar achter een login en ontbreken dus.
+* LT: Teisės aktų registras via de open data van data.gov.lt (CC BY 4.0; e-tar.lt blokkeert met Cloudflare).
 * US: geen open, machineleesbare bron voor UCC en Restatements die zonder
   scraping werkt; alleen de systematiek.
 """
