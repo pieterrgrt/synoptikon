@@ -646,6 +646,9 @@ def _wet_treffers(t: str) -> list[str]:
         for w in r.andere:
             if re.search(patroon(w), t):
                 uit.append(code)
+                # Dezelfde afkorting kan bij een ander stelsel de hoofdwet zijn (CDC: BR en ES-IB); dat stelsel
+                # blijft kandidaat, en de schrijfwijze van het nummer beslist straks in `herken`.
+                uit.extend(c for c, rr in REGELS.items() if c != code and rr.hoofdwet == w)
                 rest = re.sub(patroon(w), " ", rest)
     if "DE" not in uit and _de_wet(rest)[0]:
         uit.append("DE")
@@ -701,6 +704,13 @@ def herken(tekst: str, stelsel: str | None = None) -> list[Ref]:
         r = lees(s, t)
         if r and r.nummer:
             uit.append(r)
+    if len(uit) > 1:
+        # Botsende afkorting (bv. "CDC" voor BR en ES-IB): de langste artikelnummer-schrijfwijze wint.
+        # "art. 7 bis CDC" is ES-IB, "art. 54-A CDC" is BR.
+        langste: dict[str, int] = {}
+        for r in uit:
+            langste[r.wet_label] = max(langste.get(r.wet_label, 0), len(r.nummer or ""))
+        uit = [r for r in uit if len(r.nummer or "") == langste[r.wet_label]]
     return uit
 
 
