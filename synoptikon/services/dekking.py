@@ -21,6 +21,7 @@ Per stelsel één methode:
   - NO: alle geldende wetten in de Lovdata-dataset "Gjeldende lover";
   - HK: de geldende principal Ordinances uit de open data van Hong Kong e-Legislation (DoJ), zonder de ingetrokken.
   - SE: de geldende lagar, balkar en grundlagar in de SFST van Riksdagens öppna data;
+  - AT: de geldende Bundesgesetze (BG) en Bundesverfassungsgesetze (BVG) in het RIS (Bundesrecht konsolidiert);
   - EN: de Atom-feed van de UK Public General Acts (ukpga); de feed geeft geen extent, dus ook wetten buiten
     Engeland en Wales en ingetrokken wetten staan erin;
   - SC: de Atom-feed van de Acts of the Scottish Parliament (asp); de feed geeft geen extent, dus UK Public
@@ -237,6 +238,13 @@ def _jp(db: Session) -> Meting:
     return Meting("register", "e-Gov 法令検索: geldende wetten (法律) en de grondwet", egov.geldende_wetten())
 
 
+def _at(db: Session) -> Meting:
+    from ..importers import ris_register
+
+    return Meting("register", "RIS (Bundesrecht konsolidiert): geldende Bundesgesetze (BG) en Bundesverfassungsgesetze (BVG)",
+                  ris_register.geldende_gesetze())
+
+
 def _it(db: Session) -> Meting:
     from ..importers import normattiva_register
 
@@ -285,6 +293,7 @@ REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
     "CZ": _cz, "NO": _no, "PL": _pl, "ID": _id, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it, "DK": _dk,
     "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
+    "AT": _at,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
     "UNIDROIT": _unidroit, "HK": _hk,
 }

@@ -95,6 +95,7 @@ _GOLF_1 = "golf 1 van #62; bron nog na te kijken"
 _BEKEND: dict[str, dict] = {
     "SYC": {"iso": "SC"},
     "EU": {"status": "importer", "bron": "EUR-Lex en Cellar"},
+    "AT": {"bron": "RIS (ris.bka.gv.at)"},
     "GB": {"reden": "privaatrecht per deelgebied: EN, SC en GB-NIR"},
     "EN": {"bron": "legislation.gov.uk (Atom-feed ukpga)"},
     "SC": {"bron": "legislation.gov.uk (Atom-feed asp)"},

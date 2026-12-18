@@ -201,6 +201,8 @@ def cmd_import_bulk(args) -> int:
         tel = {k: sum(getattr(t, k) for t in r.tellingen) for k in ("gecontroleerd", "gewijzigd", "nieuw", "fouten")}
     elif args.bron == "de":
         tel = bulk.duitsland(fabriek, parallel=args.parallel, limiet=args.limiet, opnieuw=args.opnieuw, melder=meld)
+    elif args.bron == "at":
+        tel = bulk.oostenrijk(fabriek, limiet=args.limiet, opnieuw=args.opnieuw, melder=meld)
     elif args.bron == "nlv":
         tel = bulk.nl_verdragen(fabriek, parallel=args.parallel, limiet=args.limiet, opnieuw=args.opnieuw, melder=meld)
     elif args.bron == "dk":
@@ -583,8 +585,9 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("import-bulk", help="alle wetten van een bron: de (gesetze-im-internet.de), eu (geldende EU-handelingen, Duits; verdragen in zes talen), "
                        "nl (alle geldende wetten en AMvB's uit het BWB), nlv (alle geldende verdragen uit het BWB in elke taalversie), "
                        "dk (alle geldende love en lovbekendtgørelser uit Retsinformation), "
-                       "fr (alle codes uit de LEGI-dump, na `synoptikon legi --alle`)")
-    s.add_argument("bron", choices=["de", "eu", "nl", "fr", "nlv", "dk"])
+                       "fr (alle codes uit de LEGI-dump, na `synoptikon legi --alle`), "
+                       "at (alle geldende Bundesgesetze en Bundesverfassungsgesetze uit het RIS)")
+    s.add_argument("bron", choices=["de", "eu", "nl", "fr", "nlv", "dk", "at"])
     s.add_argument("--parallel", type=int, default=4, help="downloads tegelijk")
     s.add_argument("--limiet", type=int, help="hoogstens zoveel wetten (proef)")
     s.add_argument("--opnieuw", action="store_true", help="ook wat er al is opnieuw ophalen")

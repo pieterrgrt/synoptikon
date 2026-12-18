@@ -1,4 +1,4 @@
-"""Alle wetten van een bron in één keer: gesetze-im-internet.de (DE) en de geldende EU-handelingen (Cellar).
+"""Alle wetten van een bron in één keer: gesetze-im-internet.de (DE), het RIS (AT) en de geldende EU-handelingen (Cellar).
 
 Downloaden en parsen gebeurt in een paar threads tegelijk, wegschrijven in één thread (SQLite). Een tweede run slaat
 over wat er al is: DE op `wet_id`, EU op `wet_id` plus versie (een nieuwe consolidatie wordt wel opgehaald). Met
@@ -10,6 +10,9 @@ al, met systematiek). Citeerafkorting = `amtabk` of `jurabk` (PatG, GG, SGB 5).
 EU: elke geldende verordening, richtlijn en elk kaderbesluit uit de catalogus (`eu-catalogus`), in het Duits, als
 geconsolideerde tekst waar die bestaat. Bestaat een handeling niet in het Duits, dan Engels of Frans. De drie
 verdragen (VEU, VWEU, Handvest) in alle zes talen van de interface.
+
+AT: alle geldende Bundesgesetze (BG) en Bundesverfassungsgesetze (BVG) uit het RIS, één pagina per wet. De OGD-API
+vraagt twee seconden tussen verzoeken en geen parallelle verbindingen; daarom één thread en crawl-delay 2.
 
 NL-verdragen: alle geldende verdragen uit het BWB (BWBV-reeks), met elke taalversie uit de toestand-XML als eigen
 Wettekst onder stelsel NL.
@@ -116,6 +119,44 @@ def duitsland(sessie: Callable[[], Session], parallel: int = 4, limiet: int | No
     finally:
         s.close()
         c.close()
+    return tel
+
+
+# --- AT -----------------------------------------------------------------------------
+
+def oostenrijk(sessie: Callable[[], Session], limiet: int | None = None, opnieuw: bool = False,
+               melder: Melder = print) -> dict[str, int]:
+    from . import ris, ris_register
+
+    with sessie() as s:
+        al = set(s.scalars(select(Wettekst.wet_id).where(Wettekst.stelsel_code == "AT")))
+    taken = [nr for nr in sorted(ris_register.geldende_gesetze()) if opnieuw or nr not in al]
+    taken = taken[:limiet] if limiet else taken
+    melder(f"AT: {len(taken)} wetten op te halen ({len(al)} al aanwezig)")
+    s = sessie()
+    n = 0
+
+    def werk(nr: str) -> Geparseerd | None:
+        g = ris.haal_op(nr)
+        return g if g.artikelen else None
+
+    kern_wetten = {w.id: w for w in register.WETTEN if w.stelsel == "AT"}
+
+    def schrijf(nr: str, g: Geparseerd) -> None:
+        nonlocal n
+        kern = kern_wetten.get(nr)
+        store.sla_op(s, "AT", g, wet=kern.wet if kern else None, kern=kern is not None, vervang=kern is None)
+        n += 1
+        if n % 25 == 0:
+            s.commit()
+            s.expunge_all()
+
+    try:
+        # Eén thread: de OGD-API van het RIS verbiedt parallelle verbindingen.
+        tel = _parallel(taken, werk, schrijf, 1, melder)
+        s.commit()
+    finally:
+        s.close()
     return tel
 
 
