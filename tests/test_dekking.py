@@ -175,6 +175,16 @@ def test_kz_cn_ae_geen_bron():
     assert per_code["ID"].status == "importer"
 
 
+def test_cy_geen_bron():
+    from synoptikon.importers import bronnen_wereld as bw
+
+    per_code = bw.per_code()
+    assert per_code["CY"].status == "geen_bron"
+    with session() as s:
+        r = dekking.meet(s, "CY")
+        assert r.methode == "geen_bron" and "Cloudflare" in r.reden
+
+
 def test_wereldoverzicht_per_werelddeel_en_familie(client):
     with session() as s:
         s.merge(Dekking(stelsel_code="RU", methode="geen_bron", totaal=0, aanwezig=0, reden="pravo.gov.ru weigert"))
