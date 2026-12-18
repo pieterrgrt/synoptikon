@@ -17,9 +17,11 @@ Per stelsel één methode:
   - FR: de codes uit de LEGI-dump, als die er is;
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken);
   - ES: de geldende staatswetten met rang van wet (Constitución, LO, Ley, RDL, RD-ley) en de codes uit de BOE legislación consolidada;
+  - IT: de geldende leggi, decreti legislativi en Codici uit de Normattiva Open Data (dati.normattiva.it);
   - NO: alle geldende wetten in de Lovdata-dataset "Gjeldende lover";
   - HK: de geldende principal Ordinances uit de open data van Hong Kong e-Legislation (DoJ), zonder de ingetrokken.
   - SE: de geldende lagar, balkar en grundlagar in de SFST van Riksdagens öppna data;
+  - DK: de geldende love (LOV) en lovbekendtgørelser (LBK) uit de zoek-API van Retsinformation (zonder historische LBK's en wijzigingswetten);
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
 * `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke.
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
@@ -44,9 +46,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..config import settings
-from ..models import Dekking, EuHandeling, Stelsel, Wettekst, ZonderTekst, now
+from ..models import Dekking, DekkingRegister, EuHandeling, Stelsel, Wettekst, ZonderTekst, now
 
 _MAX_ONTBREKEND = 200
+# Metingen naast een stelsel, zonder eigen stelselrij: sleutel → stelsel waar ze bij horen.
+EXTRA = {"NL-VDR": "NL"}
 
 
 @dataclass
@@ -92,6 +96,13 @@ def _nl(db: Session) -> Meting:
 
     return Meting("register", "BWB: geldende wetten, rijkswetten, AMvB's en rijks-AMvB's",
                   {r.id for r in bwb.geldende()})
+
+
+def _nl_verdragen(db: Session) -> Meting:
+    from ..importers import bwb
+
+    return Meting("register", "BWB: geldende verdragen (BWBV-reeks)",
+                  {r.id for r in bwb.geldende(soorten=("verdrag",))})
 
 
 def _es(db: Session) -> Meting:
@@ -176,10 +187,26 @@ def _se(db: Session) -> Meting:
                   riksdagen.geldende_wetten())
 
 
+def _dk(db: Session) -> Meting:
+    from ..importers import retsinformation_register
+
+    return Meting("register",
+                  "Retsinformation: geldende love (LOV) en lovbekendtgørelser (LBK), "
+                  "zonder historische LBK's en wijzigingswetten",
+                  retsinformation_register.geldende_love())
+
+
 def _jp(db: Session) -> Meting:
     from ..importers import egov
 
     return Meting("register", "e-Gov 法令検索: geldende wetten (法律) en de grondwet", egov.geldende_wetten())
+
+
+def _it(db: Session) -> Meting:
+    from ..importers import normattiva_register
+
+    return Meting("register", "Normattiva Open Data (dati.normattiva.it): geldende leggi, decreti legislativi en de Codici",
+                  normattiva_register.geldende_atti())
 
 
 def _hcch(db: Session) -> Meting:
@@ -220,8 +247,8 @@ def _hk(db: Session) -> Meting:
 
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
-    "DE": _de, "NL": _nl, "ES": _es, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch, "CZ": _cz,
-    "NO": _no, "PL": _pl, "ID": _id, "JP": _jp, "CA": _ca, "SE": _se,
+    "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
+    "CZ": _cz, "NO": _no, "PL": _pl, "ID": _id, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it, "DK": _dk,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
     "UNIDROIT": _unidroit, "HK": _hk,
 }
@@ -235,16 +262,23 @@ def _selectie(stelsel: str) -> Meting:
                   {_wet_id(w) for w in register.WETTEN if w.stelsel == stelsel})
 
 
-def meet(db: Session, stelsel: str) -> Dekking:
+def meet(db: Session, stelsel: str) -> Dekking | DekkingRegister:
     """Meet één stelsel en schrijft de rij; een fout bij het ophalen van de lijst komt in `fout`, de oude cijfers blijven."""
-    rij = db.get(Dekking, stelsel) or Dekking(stelsel_code=stelsel, methode="selectie", totaal=0, aanwezig=0)
+    if stelsel in EXTRA:
+        rij = db.get(DekkingRegister, stelsel) or DekkingRegister(sleutel=stelsel, methode="selectie", totaal=0, aanwezig=0)
+    else:
+        rij = db.get(Dekking, stelsel) or Dekking(stelsel_code=stelsel, methode="selectie", totaal=0, aanwezig=0)
     db.add(rij)
     try:
         m = (REGISTERS[stelsel](db) if stelsel in REGISTERS else None) or _selectie(stelsel)
     except Exception as e:  # netwerk of bron weg: niet de hele meting laten vallen
         rij.fout, rij.gemeten = f"{type(e).__name__}: {e}"[:500], now()
         return rij
-    al = _aanwezig(db, stelsel)
+    if stelsel in EXTRA:
+        # De extra meting hoort bij een bestaand stelsel (NL) en taalversies dragen een achtervoegsel (BWBV….en).
+        al = {w.split(".")[0] for w in _aanwezig(db, EXTRA[stelsel])}
+    else:
+        al = _aanwezig(db, stelsel)
     # EU-teksten in andere talen dragen een achtervoegsel (32016R0679.fr); die tellen voor de handeling zelf.
     if stelsel == "EU":
         al = {w.split(".")[0] for w in al}
@@ -258,8 +292,10 @@ def meet(db: Session, stelsel: str) -> Dekking:
     return rij
 
 
-def meet_alles(db: Session, stelsels: list[str] | None = None, melder: Callable[[str], None] = print) -> list[Dekking]:
+def meet_alles(db: Session, stelsels: list[str] | None = None, melder: Callable[[str], None] = print
+               ) -> list[Dekking | DekkingRegister]:
     codes = stelsels or [c for (c,) in db.execute(select(Stelsel.code).where(Stelsel.actief.is_(True)).order_by(Stelsel.volgorde))]
+    codes = list(codes) + [k for k, st in EXTRA.items() if stelsels is None or st in codes or k in codes]
     uit = []
     for code in codes:
         rij = meet(db, code)
@@ -269,10 +305,11 @@ def meet_alles(db: Session, stelsels: list[str] | None = None, melder: Callable[
     return uit
 
 
-def overzicht(db: Session) -> list[Dekking]:
+def overzicht(db: Session) -> list[Dekking | DekkingRegister]:
     """Alle metingen: eerst de officiële registers (laagste dekking eerst), dan de eigen selecties."""
-    rijen = list(db.scalars(select(Dekking)))
-    return sorted(rijen, key=lambda r: (r.methode not in GEMETEN, r.procent if r.procent is not None else 101, r.stelsel_code))
+    rijen = list(db.scalars(select(Dekking))) + list(db.scalars(select(DekkingRegister)))
+    return sorted(rijen, key=lambda r: (r.methode not in GEMETEN, r.procent if r.procent is not None else 101,
+                                         getattr(r, "stelsel_code", None) or r.sleutel))
 
 
 GEMETEN = ("register", "beste_bron")  # methoden met een percentage dat iets over het stelsel zegt
@@ -289,6 +326,7 @@ class Regel:
     meting: Dekking | None = None
     tekens: int = 0  # opslag: tekens wettekst in de database (Wettekst.grootte)
     reden: str | None = None
+    extra: DekkingRegister | None = None  # meting naast het stelsel (NL: verdragen)
 
 
 @dataclass
@@ -311,6 +349,7 @@ def wereld(db: Session, per: str = "werelddeel") -> list[Groep]:
     from ..seed.regios import REGIOS, regio
 
     metingen = {d.stelsel_code: d for d in db.scalars(select(Dekking))}
+    extra = {EXTRA[d.sleutel]: d for d in db.scalars(select(DekkingRegister)) if d.sleutel in EXTRA}
     stelsels = {s.code: s for s in db.scalars(select(Stelsel))}
     tekens = dict(db.execute(select(Wettekst.stelsel_code, func.sum(Wettekst.grootte)).group_by(Wettekst.stelsel_code)).all())
     inventaris = bronnen_wereld.per_code()
@@ -319,7 +358,7 @@ def wereld(db: Session, per: str = "werelddeel") -> list[Groep]:
         inv, st = inventaris.get(code), stelsels.get(code)
         status = bronnen_wereld.status(inv) if inv else "importer"
         regels.append(Regel(code, st.naam if st else inv.naam, status, (st and st.soort) or (inv.soort if inv else "staat"),
-                            st and st.familie, metingen.get(code), tekens.get(code) or 0, inv and inv.reden))
+                            st and st.familie, metingen.get(code), tekens.get(code) or 0, inv and inv.reden, extra.get(code)))
     if per == "familie":
         namen = {k: _(v[0]) for k, v in RECHTSFAMILIES.items()} | {"": _("Nog niet ingedeeld")}
         sleutel = lambda r: r.familie if r.familie in RECHTSFAMILIES else ""  # noqa: E731

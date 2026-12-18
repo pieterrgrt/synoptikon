@@ -24,7 +24,8 @@ from urllib.parse import parse_qs, urlparse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import Wettekst
+from ..models import Partij, Wettekst, now
+from ..services import staten
 from . import http
 
 LIJST = "https://treaties.un.org/Pages/Treaties.aspx?id={id}&subid=A&clang=_en"
@@ -102,12 +103,21 @@ def lijst_html(html: str) -> list[tuple[str, str, str]]:
 
 
 @dataclass(frozen=True)
+class Deelnemer:
+    naam: str
+    ondertekend: date | None
+    geratificeerd: date | None
+    handeling: str | None
+
+
+@dataclass(frozen=True)
 class Verdrag:
     titel: str
     conclusie: date | None
     inwerkingtreding: str | None
     ondertekenaars: int | None
     partijen: int | None
+    deelnemers: tuple[Deelnemer, ...] = ()
 
 
 def _datum(tekst: str | None) -> date | None:
@@ -134,19 +144,53 @@ def _getal(tekst: str | None) -> int | None:
         return None
 
 
+_HANDELINGEN = {
+    "": "ratificatie",
+    "a": "toetreding",
+    "A": "aanvaarding",
+    "AA": "goedkeuring",
+    "d": "opvolging",
+}
+
+
+def _slotakte(tekst: str | None) -> tuple[date | None, str | None]:
+    """Datum en Nederlandse benaming van de ratificatie of andere slotakte."""
+    if not tekst:
+        return None, None
+    m = re.search(r"(AA|A|a|d)\s*$", tekst)
+    return _datum(tekst), _HANDELINGEN[m.group(1) if m else ""]
+
+
 def lees_xml(xml: bytes) -> Verdrag:
-    """Leest Document/Treaty/Header/ExternalData uit een MTDSG-XML."""
+    """Leest kopgegevens en deelnemerstabel uit een MTDSG-XML."""
     root = ET.fromstring(xml)
     ext = root.find("./Treaty/Header/ExternalData")
     if ext is None:
         raise ValueError("geen Treaty/Header/ExternalData in de MTDSG-XML")
 
+    def tekst(el: ET.Element) -> str | None:
+        waarde = re.sub(r"\s+", " ", "".join(el.itertext())).strip()
+        return waarde or None
+
     def veld(pad: str) -> str | None:
         el = ext.find(pad)
-        if el is None:
-            return None
-        tekst = re.sub(r"\s+", " ", "".join(el.itertext())).strip()
-        return tekst or None
+        return tekst(el) if el is not None else None
+
+    deelnemers = []
+    for row in root.findall("./Treaty/Participants/Table/TGroup/Tbody/Rows/Row"):
+        cellen = row.findall("Entry")
+        if len(cellen) != 3:
+            continue
+        naam, handtekening, akte = (tekst(cel) for cel in cellen)
+        if not naam:
+            continue
+        geratificeerd, handeling = _slotakte(akte)
+        deelnemers.append(Deelnemer(
+            naam=naam,
+            ondertekend=_datum(handtekening),
+            geratificeerd=geratificeerd,
+            handeling=handeling,
+        ))
 
     return Verdrag(
         titel=veld("Titlesect") or "",
@@ -154,6 +198,7 @@ def lees_xml(xml: bytes) -> Verdrag:
         inwerkingtreding=veld("EIF/Labeltext"),
         ondertekenaars=_getal(veld("Status/Signatories")),
         partijen=_getal(veld("Status/Parties")),
+        deelnemers=tuple(deelnemers),
     )
 
 
@@ -185,12 +230,44 @@ def _xml_verdrag(c, nr: str, hoofdstuk: int) -> Verdrag | None:
     return lees_xml(r.content)
 
 
+def _schrijf_partijen(db: Session, w: Wettekst, deelnemers: tuple[Deelnemer, ...], bron_url: str) -> tuple[int, int]:
+    """Werk de partijen van één verdrag bij; geef (aantal partijen, onbekende namen) terug."""
+    gewenst: dict[str, Deelnemer] = {}
+    onbekend = 0
+    for d in deelnemers:
+        if d.handeling is None:  # alleen ondertekend, nog geen partij
+            continue
+        code = staten.code(d.naam)
+        if code is None:
+            onbekend += 1
+            continue
+        gewenst[code] = d
+
+    bestaand = {p.stelsel_code: p for p in db.scalars(select(Partij).where(Partij.wettekst_id == w.id))}
+    for code, p in bestaand.items():
+        if code not in gewenst:
+            db.delete(p)
+    for code, d in gewenst.items():
+        p = bestaand.get(code)
+        if p is None:
+            p = Partij(wettekst_id=w.id, stelsel_code=code)
+            db.add(p)
+        p.ondertekend = d.ondertekend
+        p.geratificeerd = d.geratificeerd
+        p.handeling = d.handeling
+        p.bron_url = bron_url
+        p.bijgewerkt = now()
+    return len(gewenst), onbekend
+
+
 @dataclass
 class Resultaat:
     bekeken: int = 0
     nieuw: int = 0
     bijgewerkt: int = 0
     fouten: int = 0
+    partijen: int = 0
+    onbekende_staten: int = 0
 
 
 def importeer(db: Session, limiet: int | None = None, melding: Callable[[str], None] = print, c=None) -> Resultaat:
@@ -229,14 +306,21 @@ def importeer(db: Session, limiet: int | None = None, melding: Callable[[str], N
                     bestaand = db.scalar(select(Wettekst).where(
                         Wettekst.stelsel_code == "UN", Wettekst.wet_id == nr))
                     if bestaand is None:
-                        db.add(Wettekst(
+                        w = Wettekst(
                             stelsel_code="UN", wet_id=nr, wet=None, titel=titel, versie=versie,
                             bron_url=bron_url, bestand=None, aantal=0, kern=False, taal="en",
-                        ))
+                        )
+                        db.add(w)
                         res.nieuw += 1
                     else:
-                        bestaand.titel, bestaand.versie = titel, versie
+                        w = bestaand
+                        w.titel, w.versie = titel, versie
                         res.bijgewerkt += 1
+                    db.flush()
+                    if v is not None:
+                        partijen, onbekend = _schrijf_partijen(db, w, v.deelnemers, bron_url)
+                        res.partijen += partijen
+                        res.onbekende_staten += onbekend
                     db.commit()
                 except Exception as e:  # noqa: BLE001 — één kapot verdrag mag de rest niet tegenhouden
                     db.rollback()

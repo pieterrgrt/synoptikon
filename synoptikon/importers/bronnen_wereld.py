@@ -102,6 +102,7 @@ _BEKEND: dict[str, dict] = {
     "PL": {"status": "gepland", "bron": "ISAP / ELI-API van de Sejm"},
     **{c: {"status": "gepland", "reden": f"{_GOLF_1} (#72)"} for c in ("CZ", "HU")},
     "RO": {"bron": "Portal Legislativ (legislatie.just.ro)"},
+    "DK": {"bron": "Retsinformation (retsinformation.dk, ELI)"},
     "ZA": {"status": "gepland", "reden": "SAFLII en lawlibrary.org.za staan achter een Cloudflare-controle; andere bron zoeken (#75)"},
     "KZ": {"status": "geen_bron", "bron": "adilet.zan.kz",
            "reden": "adilet.zan.kz laadt de wettekst via een API die robots.txt uitsluit; vanaf de server ook geen verbinding (17-12-2026)"},

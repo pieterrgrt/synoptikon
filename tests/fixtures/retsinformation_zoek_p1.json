@@ -1,0 +1,48 @@
+{
+  "isError": false,
+  "pageCount": 2,
+  "resultCount": 4,
+  "warnWhenExportingResult": true,
+  "documents": [
+    {
+      "id": 258889,
+      "shortName": "LBK nr 1330 af 15/12/2026",
+      "title": "Bekendtgørelse af lov om rettens pleje",
+      "popularTitle": "Retsplejeloven",
+      "isHistoryFlag": false,
+      "documentType": "Lovbekendtgørelse",
+      "documentTypeEliCode": "LBKH",
+      "retsinfoLink": "/eli/lta/2026/1330"
+    },
+    {
+      "id": 260005,
+      "shortName": "LOV nr 1276 af 15/12/2026",
+      "title": "Lov om visse udbydere af leasing af motorkøretøjer",
+      "popularTitle": "",
+      "isHistoryFlag": false,
+      "documentType": "Lov",
+      "documentTypeEliCode": "LOVH",
+      "retsinfoLink": "/eli/lta/2026/1276"
+    },
+    {
+      "id": 258451,
+      "shortName": "LBK nr 1294 af 07/11/2025",
+      "title": "Bekendtgørelse af straffeloven",
+      "popularTitle": "Straffeloven",
+      "isHistoryFlag": true,
+      "documentType": "Lovbekendtgørelse",
+      "documentTypeEliCode": "LBKH",
+      "retsinfoLink": "/eli/lta/2025/1294"
+    },
+    {
+      "id": 260123,
+      "shortName": "LOV nr 1313 af 15/12/2026",
+      "title": "Lov om ændring af lov om Arbejdsgivernes Uddannelsesbid",
+      "popularTitle": "",
+      "isHistoryFlag": false,
+      "documentType": "Ændringslov",
+      "documentTypeEliCode": "LOVC",
+      "retsinfoLink": "/eli/lta/2026/1313"
+    }
+  ]
+}

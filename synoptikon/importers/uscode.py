@@ -173,7 +173,12 @@ def _parse_xml(stream, n: int) -> tuple[dict[str, str], list[Artikel]]:
                         opschrift = _norm("".join(kop.itertext())) if kop is not None else None
                         artikelen.append(Artikel(nummer=nummer, tekst=tekst, opschrift=opschrift or None,
                                                  pad=" › ".join(pad_koppen) or None))
+            # clear() alleen laat het lege element aan de ouder hangen. Verwijder de sectie ook uit die ouder,
+            # zodat de XML-boom niet met duizenden lege secties groeit terwijl de artikelen al zijn omgezet.
+            ouder = stack[-2] if len(stack) > 1 else None
             elem.clear()
+            if ouder is not None:
+                ouder.remove(elem)
         elif tag in ("toc", "notes", "note", "sourceCredit"):
             staart = elem.tail  # clear() wist ook de tekst na een noot midden in een zin
             elem.clear()
@@ -219,13 +224,34 @@ def _releasepad(pagina: str, n: int) -> str:
     return m.group(0)
 
 
-def haal_op(id: str, titel: str | None = None) -> Geparseerd:
-    """`id` als 'usc15' (titelnummer zonder voorloopnul)."""
+def release_versie(pad: str) -> str:
+    """Het versielabel dat `parse` ook uit de XML haalt, bijvoorbeeld 'Public Law 119-154'."""
+    m = re.search(r"@(\d+)-(\d+)\.zip$", pad)
+    if not m:
+        raise ValueError(f"Geen Public Law-release in {pad!r}")
+    return f"Public Law {m.group(1)}-{m.group(2)}"
+
+
+def release_nieuwer(pad: str, opgeslagen: str) -> bool:
+    """Alleen een latere Public Law-release is nieuw; een gelijke of oudere bronrelease niet opnieuw downloaden."""
+    def nummer(versie: str) -> tuple[int, int] | None:
+        m = re.fullmatch(r"(?:Public Law\s+)?(\d+)-(\d+)", versie.strip())
+        return (int(m.group(1)), int(m.group(2))) if m else None
+
+    huidig = nummer(release_versie(pad))
+    bestaand = nummer(opgeslagen)
+    return bestaand is None or (huidig is not None and huidig > bestaand)
+
+
+def haal_op(id: str, titel: str | None = None, releasepad: str | None = None) -> Geparseerd:
+    """`id` als 'usc15' (titelnummer zonder voorloopnul). Een bekend releasepad voorkomt een extra paginaverzoek."""
     n = _titelnummer(id)
     with client(timeout=300.0) as c:
-        r = c.get(PAGINA)
-        r.raise_for_status()
-        pad = _releasepad(r.text, n)
+        pad = releasepad
+        if pad is None:
+            r = c.get(PAGINA)
+            r.raise_for_status()
+            pad = _releasepad(r.text, n)
         z = c.get(DOWNLOAD + pad)
         z.raise_for_status()
     return parse(z.content, id, None, titel)

@@ -1,0 +1,21 @@
+{
+  "listaAtti": [
+    {
+      "numeroAtto": "241",
+      "numeroAttoAlfanumerico": "241",
+      "dataGU": "1990-08-07",
+      "numeroGU": "1",
+      "codiceRedazionale": "00G00001",
+      "titoloAtto": "Procedimento amministrativo",
+      "giornoProvvedimento": "7",
+      "meseProvvedimento": "8",
+      "annoProvvedimento": "1990",
+      "numeroProvvedimento": "241",
+      "denominazioneAtto": "LEGGE",
+      "descrizioneAtto": "LEGGE 7 8 1990, n. 241"
+    }
+  ],
+  "numeroAttiTrovati": 3,
+  "paginaCorrente": 2,
+  "numeroElementiPerPagina": 2
+}

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 import time
+from dataclasses import dataclass
 
 from .http import client
 
@@ -17,9 +18,18 @@ STATUSSEN = {"obowiązujący", "akt posiada tekst jednolity"}
 _GEEN = re.compile(r"o zmianie|zmieniając|o ratyfikacji", re.I)
 
 
-def geldende_ustawy(haal=None, limit: int = 500) -> set[str]:
-    """De ELI's (vorm `DU/1964/93`) van alle geldende ustawy; `haal(offset) -> dict` is er voor tests."""
-    uit: set[str] = set()
+@dataclass(frozen=True)
+class Ustawa:
+    id: str
+    titel: str
+
+    def __str__(self) -> str:
+        return self.id
+
+
+def geldende(haal=None, limit: int = 500) -> list[Ustawa]:
+    """Alle geldende ustawy met hun registertitel; `haal(offset) -> dict` is er voor tests."""
+    uit: dict[str, Ustawa] = {}
     offset = 0
     eerste = True
     while True:
@@ -41,9 +51,15 @@ def geldende_ustawy(haal=None, limit: int = 500) -> set[str]:
         items = data.get("items") or []
         for item in items:
             if item.get("status") in STATUSSEN and not _GEEN.search(item.get("title") or ""):
-                uit.add(item["ELI"])
+                eli = item["ELI"]
+                uit.setdefault(eli, Ustawa(eli, item.get("title") or eli))
         offset += limit
         if len(items) < limit or offset >= (data.get("totalCount") or 0):
             break
         eerste = False
-    return uit
+    return list(uit.values())
+
+
+def geldende_ustawy(haal=None, limit: int = 500) -> set[str]:
+    """De ELI's (vorm `DU/1964/93`) van alle geldende ustawy, voor de dekkingsmeting."""
+    return {u.id for u in geldende(haal, limit)}
