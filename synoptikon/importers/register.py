@@ -19,7 +19,8 @@ Bronnen per stelsel en waarom:
   geconsolideerd (Justel weigert geautomatiseerde toegang). Boek 6
   (wet van 7 februari 2024) staat niet in de spiegel; Boek 7, 9 en 10 en
   het oud BW ontbreken ook.
-* EN: legislation.gov.uk (CLML), geconsolideerd ("latest available").
+* EN, SC en GB-NIR: legislation.gov.uk (CLML), geconsolideerd ("latest available"): UK Public General Acts,
+  Acts of the Scottish Parliament en Northern Ireland Orders in Council.
 * GR: lawspot.gr, geconsolideerd (de enige open bron met verwerkte wijzigingen; het Staatsblad geeft alleen de
   oorspronkelijke ΦΕΚ als pdf). ΚΠολΔ en ΚΠΔ staan daar achter een login en ontbreken dus.
 * US: geen open, machineleesbare bron voor UCC en Restatements die zonder
@@ -100,6 +101,22 @@ WETTEN: list[Wet] = [
         ("CPA 1987", "ukpga/1987/43", "Consumer Protection Act 1987"),
         ("OLA 1957", "ukpga/Eliz2/5-6/31", "Occupiers' Liability Act 1957"),
         ("LPA 1925", "ukpga/Geo5/15-16/20", "Law of Property Act 1925"),
+    ]],
+    # SC: de kernwetten van het Schotse privaatrecht
+    *[Wet("SC", afk, "uk", i, t) for afk, i, t in [
+        ("AWI(S)A 2000", "asp/2000/4", "Adults with Incapacity (Scotland) Act 2000"),
+        ("AFT(S)A 2000", "asp/2000/5", "Abolition of Feudal Tenure etc. (Scotland) Act 2000"),
+        ("TC(S)A 2003", "asp/2003/9", "Title Conditions (Scotland) Act 2003"),
+        ("FL(S)A 2006", "asp/2006/2", "Family Law (Scotland) Act 2006"),
+        ("BD(S)A 2007", "asp/2007/3", "Bankruptcy and Diligence etc. (Scotland) Act 2007"),
+    ]],
+    # GB-NIR: de kernwetten van het Noord-Ierse privaatrecht (Orders in Council uit de direct-rule-tijd)
+    *[Wet("GB-NIR", afk, "uk", i, t) for afk, i, t in [
+        ("CA(NI) 1986", "nisi/1986/1032", "Companies (Northern Ireland) Order 1986"),
+        ("IO(NI) 1989", "nisi/1989/2405", "Insolvency (Northern Ireland) Order 1989"),
+        ("LO(NI) 1989", "nisi/1989/1339", "Limitation (Northern Ireland) Order 1989"),
+        ("ERO(NI) 1996", "nisi/1996/1919", "Employment Rights (Northern Ireland) Order 1996"),
+        ("FH&DVO(NI) 1998", "nisi/1998/1071", "Family Homes and Domestic Violence (Northern Ireland) Order 1998"),
     ]],
 ]
 
