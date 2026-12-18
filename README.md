@@ -352,6 +352,7 @@ synoptikon seed                              # laadt o.a. de omzettingstabel
 | ES-NC | BOE, API datos abiertos | Compilación del Derecho Civil Foral de Navarra (Fuero Nuevo), consum | ja |
 | ES-PV | BOE, API datos abiertos | Ley 5/2015 de Derecho Civil Vasco, consum, casación civil vasca | ja |
 | ES-GA | BOE, API datos abiertos | Ley 2/2006 de derecho civil de Galicia, consum, casación | ja |
+| ES-IB | BOE, API datos abiertos | Compilación del Derecho Civil de las Illes Balears, sucesión paccionada, consum | ja |
 | CH | Fedlex (Akoma Ntoso) | ZGB, OR, IPRG, PrHG | ja, laatste geldende stand |
 | BE | Staatsblad via etaamb.openjustice.be | nieuw BW Boek 1, 2 (titel 3), 3, 4, 5, 8 | **nee**: tekst zoals bekendgemaakt |
 | EN | legislation.gov.uk (CLML) | SGA 1979, SGSA 1982, CRA 2015, UCTA 1977, MA 1967, C(RTP)A 1999, LR(FC)A 1943, LA 1980, CPA 1987, OLA 1957, LPA 1925 | ja |

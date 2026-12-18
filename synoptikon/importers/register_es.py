@@ -45,4 +45,11 @@ WETTEN: list[Wet] = [
         "Ley 2/2012, de 28 de marzo, gallega de protección general de las personas consumidoras y usuarias", systematiek=True),
     Wet("ES-GA", "Ley 5/2005", "boe", "BOE-A-2005-9401",
         "Ley 5/2005, de 25 de abril, reguladora del recurso de casación en materia de derecho civil de Galicia", systematiek=True),
+    # ES-IB: de Balearencompilatie, paccionada opvolging en consumentenbescherming
+    Wet("ES-IB", None, "boe", "BOIB-i-1990-90001", "Compilación del Derecho Civil de las Illes Balears (Decreto Legislativo 79/1990)",
+        systematiek=True),
+    Wet("ES-IB", "Ley 8/2022", "boe", "BOE-A-2022-20278",
+        "Ley 8/2022, de 11 de noviembre, de sucesión voluntaria paccionada o contractual de las Illes Balears", systematiek=True),
+    Wet("ES-IB", "Ley 7/2014", "boe", "BOE-A-2014-8820",
+        "Ley 7/2014, de 23 de julio, de protección de las personas consumidoras y usuarias de las Illes Balears", systematiek=True),
 ]

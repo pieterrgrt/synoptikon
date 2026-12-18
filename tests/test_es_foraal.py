@@ -154,3 +154,35 @@ def test_es_ga_register_en_citeerregels():
     assert _herken("art. 1 LDCG") == [("ES-GA", "1", None)]
     assert lees("ES-GA", "art. 1 LDCG").citeer == "art. 1 LDCG"
     assert _herken("art. 4 Ley 2/2012") == [("ES-GA", "4", "Ley 2/2012")]
+
+
+def test_es_ib_compilacion_illes_balears():
+    g = boe.parse((FIX / "es_ib_cdc.xml").read_bytes(), "BOIB-i-1990-90001",
+                  titel="Compilación del Derecho Civil de las Illes Balears")
+    assert [a.nummer for a in g.artikelen] == ["1", "3", "7 bis"]
+    per = {a.nummer: a for a in g.artikelen}
+    assert per["1"].pad == "COMPILACIÓN DEL DERECHO CIVIL DE BALEARES › TÍTULO PRELIMINAR De la aplicación del Derecho civil de Baleares"
+    assert per["1"].tekst.startswith("1. El Derecho civil de las Illes Balears")
+    assert per["3"].opschrift == "El régimen económico matrimonial"
+    assert per["3"].pad == "LIBRO I DE LAS DIPOSICIONES APLICABLES EN LA ISLA DE MALLORCA › TÍTULO I DEL RÉGIMEN ECONÓMICO CONYUGAL"
+    assert per["7 bis"].pad == per["3"].pad
+    assert per["7 bis"].tekst.startswith("1. Son indignos para suceder")
+
+
+def test_es_ib_register_en_citeerregels():
+    ib = [w for w in register.WETTEN if w.stelsel == "ES-IB"]
+    assert [w.id for w in ib] == ["BOIB-i-1990-90001", "BOE-A-2022-20278", "BOE-A-2014-8820"]
+    assert {w.wet for w in ib} == {None, "Ley 8/2022", "Ley 7/2014"}
+    assert all(w.importer == "boe" and _wet_id(w) == w.id for w in ib)
+    assert _herken("art. 7 bis CDC") == [("ES-IB", "7 bis", None)]
+    assert lees("ES-IB", "art. 7 bis CDC").citeer == "art. 7 bis CDC"
+    assert _herken("art. 2 Ley 8/2022") == [("ES-IB", "2", "Ley 8/2022")]
+
+
+def test_zes_sluitstelsels_hebben_importer_en_inventaris():
+    from synoptikon.importers import bronnen_wereld as bw
+
+    per_code = bw.per_code()
+    for code in ("ES-CT", "ES-AR", "ES-NC", "ES-PV", "ES-GA", "ES-IB"):
+        assert bw.status(per_code[code]) == "importer", code
+        assert (per_code[code].soort, per_code[code].ouder) == ("deelstaat", "ES"), code
