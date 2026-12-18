@@ -23,4 +23,10 @@ WETTEN: list[Wet] = [
     Wet("ES-CT", "CConsum", "boe", "BOE-A-2010-13115", "Código de consumo de Cataluña (Ley 22/2010)", systematiek=True),
     Wet("ES-CT", "LACC", "boe", "BOE-A-2012-3824", "Ley 4/2012, de 5 de marzo, del recurso de casación en materia de derecho civil de Cataluña",
         systematiek=True),
+    # ES-AR: Código del Derecho Foral de Aragón, consumentenrecht en forale cassatie
+    Wet("ES-AR", None, "boe", "BOA-d-2011-90007", "Código del Derecho Foral de Aragón", systematiek=True),
+    Wet("ES-AR", "Ley 16/2006", "boe", "BOE-A-2007-3601",
+        "Ley 16/2006, de 28 de diciembre, de Protección y Defensa de los Consumidores y Usuarios de Aragón", systematiek=True),
+    Wet("ES-AR", "Ley 4/2005", "boe", "BOE-A-2005-14405", "Ley 4/2005, de 14 de junio, sobre la casación foral aragonesa",
+        systematiek=True),
 ]

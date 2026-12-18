@@ -322,6 +322,7 @@ REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,
     "ES-CT": lambda db: _es_deelstaat("ES-CT", "Catalonië"),
+    "ES-AR": lambda db: _es_deelstaat("ES-AR", "Aragón"),
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
     "UNIDROIT": _unidroit, "HK": _hk,
 }

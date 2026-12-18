@@ -15,7 +15,7 @@
   de letter). "CC" deelt PT met ES.
 * **CZ** (OZ): `§ 2910 OZ`, `§ 1 ZOK`; **HU** (Ptk.): `Ptk. 6:519`, nummer boek:paragraaf; **RO** (NCC): `art. 1350 NCC`
   ("C. civ." is al van FR). **ES-CT** (CCCat): `art. 621-1 CCCat`, met het Codi de consum (`CConsum`) en de cassatie
-  (`LACC`).
+  (`LACC`). **ES-AR** (CDFA): `art. 3-1 CDFA`, met `Ley 16/2006` en `Ley 4/2005`.
 """
 from __future__ import annotations
 
@@ -131,5 +131,13 @@ REGELS: dict[str, Regels] = {
         nummer=r"\d+(?:-\d+)?(?:\s?(?:bis|ter|quater))?",
         namen={"CCCat": "Codi civil de Catalunya (2002–2017)", "CConsum": "Codi de consum de Catalunya (Llei 22/2010)",
                "LACC": "Llei 4/2012 del recurs de cassació en matèria de dret civil de Catalunya"},
+    ),
+    "ES-AR": Regels(
+        "CDFA",
+        ("Ley 16/2006", "Ley 4/2005"),
+        nummer=r"\d+(?:-\d+)?(?:\s?(?:bis|ter))?",
+        namen={"CDFA": "Código del Derecho Foral de Aragón (2011)",
+               "Ley 16/2006": "Ley 16/2006 de Protección y Defensa de los Consumidores y Usuarios de Aragón",
+               "Ley 4/2005": "Ley 4/2005 sobre la casación foral aragonesa"},
     ),
 }
