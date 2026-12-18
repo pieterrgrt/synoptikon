@@ -134,3 +134,23 @@ def test_es_pv_register_en_citeerregels():
     assert _herken("art. 2 LDCV") == [("ES-PV", "2", None)]
     assert lees("ES-PV", "art. 2 LDCV").citeer == "art. 2 LDCV"
     assert _herken("art. 3 Ley 4/2022") == [("ES-PV", "3", "Ley 4/2022")]
+
+
+def test_es_ga_derecho_civil_de_galicia():
+    g = boe.parse((FIX / "es_ga_ldcg.xml").read_bytes(), "BOE-A-2006-14563",
+                  titel="Ley 2/2006, de 14 de junio, de derecho civil de Galicia")
+    assert [a.nummer for a in g.artikelen] == ["1", "2"]
+    a1, a2 = g.artikelen
+    assert a1.pad == "TÍTULO PRELIMINAR"
+    assert a1.tekst.startswith("1. Las fuentes del derecho civil de Galicia")
+    assert a2.tekst.startswith("1. Los usos y costumbres notorios")
+
+
+def test_es_ga_register_en_citeerregels():
+    ga = [w for w in register.WETTEN if w.stelsel == "ES-GA"]
+    assert [w.id for w in ga] == ["BOE-A-2006-14563", "BOE-A-2012-5595", "BOE-A-2005-9401"]
+    assert {w.wet for w in ga} == {None, "Ley 2/2012", "Ley 5/2005"}
+    assert all(w.importer == "boe" and _wet_id(w) == w.id for w in ga)
+    assert _herken("art. 1 LDCG") == [("ES-GA", "1", None)]
+    assert lees("ES-GA", "art. 1 LDCG").citeer == "art. 1 LDCG"
+    assert _herken("art. 4 Ley 2/2012") == [("ES-GA", "4", "Ley 2/2012")]

@@ -17,7 +17,7 @@
   ("C. civ." is al van FR). **ES-CT** (CCCat): `art. 621-1 CCCat`, met het Codi de consum (`CConsum`) en de cassatie
   (`LACC`). **ES-AR** (CDFA): `art. 3-1 CDFA`, met `Ley 16/2006` en `Ley 4/2005`. **ES-NC** (FN): `art. 1 FN`
   (de Compilación noemt ze Leyes; met `Ley Foral 34/2022`). **ES-PV** (LDCV): `art. 2 LDCV`, met `Ley 4/2023`
-  en `Ley 4/2022`.
+  en `Ley 4/2022`. **ES-GA** (LDCG): `art. 1 LDCG`, met `Ley 2/2012` en `Ley 5/2005`.
 """
 from __future__ import annotations
 
@@ -156,5 +156,13 @@ REGELS: dict[str, Regels] = {
         namen={"LDCV": "Ley 5/2015 de Derecho Civil Vasco",
                "Ley 4/2023": "Ley 4/2023 del Estatuto de las personas consumidoras y usuarias",
                "Ley 4/2022": "Ley 4/2022 del Recurso de Casación Civil Vasco"},
+    ),
+    "ES-GA": Regels(
+        "LDCG",
+        ("Ley 2/2012", "Ley 5/2005"),
+        nummer=r"\d+(?:\s?(?:bis|ter))?",
+        namen={"LDCG": "Ley 2/2006 de derecho civil de Galicia",
+               "Ley 2/2012": "Ley 2/2012 gallega de protección general de las personas consumidoras y usuarias",
+               "Ley 5/2005": "Ley 5/2005 reguladora del recurso de casación en materia de derecho civil de Galicia"},
     ),
 }

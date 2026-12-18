@@ -39,4 +39,10 @@ WETTEN: list[Wet] = [
         "Ley 4/2023, de 27 de abril, del Estatuto de las personas consumidoras y usuarias", systematiek=True),
     Wet("ES-PV", "Ley 4/2022", "boe", "BOE-A-2022-9851", "Ley 4/2022, de 19 de mayo, del Recurso de Casación Civil Vasco",
         systematiek=True),
+    # ES-GA: Galicisch burgerlijk recht, consumentenwet en cassatie
+    Wet("ES-GA", None, "boe", "BOE-A-2006-14563", "Ley 2/2006, de 14 de junio, de derecho civil de Galicia", systematiek=True),
+    Wet("ES-GA", "Ley 2/2012", "boe", "BOE-A-2012-5595",
+        "Ley 2/2012, de 28 de marzo, gallega de protección general de las personas consumidoras y usuarias", systematiek=True),
+    Wet("ES-GA", "Ley 5/2005", "boe", "BOE-A-2005-9401",
+        "Ley 5/2005, de 25 de abril, reguladora del recurso de casación en materia de derecho civil de Galicia", systematiek=True),
 ]
