@@ -3,7 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from synoptikon.importers import za
+from synoptikon.db import session
+from synoptikon.importers import bronnen_wereld, register, za
+from synoptikon.importers.bijwerken import _wet_id
+from synoptikon.services import artikelen, dekking, gegevensbronnen
 
 FIX = Path(__file__).parent / "fixtures"
 
@@ -121,3 +124,40 @@ def test_haal_op_gebruikt_de_directe_pdf_url(monkeypatch, prescription):
     assert gezien == ["https://www.justice.gov.za/legislation/acts/1969-068.pdf"]
     assert len(g.artikelen) == len(prescription.artikelen)
     assert g.titel == "Prescription Act 68 of 1969"
+
+
+def test_register_bevat_alleen_de_vijf_bewezen_bronnen():
+    wetten = [w for w in register.WETTEN if w.stelsel == "ZA"]
+    assert [(w.id, w.wet) for w in wetten] == [
+        ("1996-108", "Constitution 1996"),
+        ("2008-071", "Companies Act 2008"),
+        ("2013-004", "POPIA"),
+        ("1965-042", "Arbitration Act 1965"),
+        ("1969-068", "Prescription Act 1969"),
+    ]
+    assert all(w.importer == "za" and w.systematiek and _wet_id(w) == w.id for w in wetten)
+    assert not {"2008-068", "2002-025", "2005-038"} & {w.id for w in wetten}
+    assert {w.wet for w in wetten} <= set(artikelen.ANDERE_WETTEN["ZA"])
+    assert artikelen.citeer("ZA", "4", "POPIA") == "s 4 POPIA"
+
+
+def test_inventaris_en_bronvoorwaarden():
+    inv = bronnen_wereld.per_code()["ZA"]
+    assert bronnen_wereld.status(inv) == "importer"
+    assert "justice.gov.za" in inv.bron and "vijf kernwetten" in inv.reden
+
+    bron = gegevensbronnen.van("https://www.justice.gov.za/legislation/acts/1969-068.pdf")
+    assert bron.stelsel == "ZA" and bron.geverifieerd and bron.hergebruik == "nee"
+    assert gegevensbronnen.mag_importeren(bron.licentie_url)
+    assert not gegevensbronnen.mag_importeren(bron.licentie_url, commercieel=True)
+
+
+def test_dekking_za_is_beste_bron_met_kanttekening(monkeypatch):
+    monkeypatch.setattr(dekking, "_aanwezig", lambda db, stelsel: {"1996-108"})
+    with session() as s:
+        rij = dekking.meet(s, "ZA")
+        assert rij.methode == "beste_bron"
+        assert (rij.totaal, rij.aanwezig) == (5, 1)
+        assert "geen volledig Zuid-Afrikaans wettenregister" in rij.bron
+        assert "Children's Act" in rij.bron
+        s.rollback()

@@ -372,7 +372,7 @@ synoptikon seed                              # laadt o.a. de omzettingstabel
 | RU | geen (pravo.gov.ru onbereikbaar van buiten Rusland; ConsultantPlus/Garant niet) | alleen systematiek ГК РФ | — |
 | TR | mevzuat.gov.tr (Word-HTML) | TMK, TBK, Anayasa, TTK, TKHK, HMK, TCK, MÖHUK | ja |
 | AE | geen (uaelegislation.gov.ae en elaws.moj.gov.ae niet bereikbaar: Cloudflare-blokkade, time-out) | alleen systematiek قانون المعاملات المدنية 2025 | — |
-| ZA | geen (SAFLII en lawlibrary.org.za: Cloudflare-controle) | alleen systematiek Constitution 1996, CPA 2008 | — |
+| ZA | justice.gov.za (geconsolideerde pdf's; alleen niet-commercieel hergebruik) | Constitution 1996, Companies Act 2008, POPIA, Arbitration Act 1965, Prescription Act 1969 | ja; dekking `beste_bron`, beperkt tot deze vijf kernwetten en geen volledig wettenregister |
 | KZ | geen (adilet.zan.kz: tekst alleen via /api/, uitgesloten in robots.txt) | alleen systematiek ГК РК | — |
 
 **Alle wetten van een bron** (`synoptikon/importers/bulk.py`), naast het register:
