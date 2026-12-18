@@ -129,10 +129,10 @@ def test_haal_op_koppelt_metadata_download_en_parser(monkeypatch):
     assert gezien == ["uu/1999/8", g.bron_url]
 
 
-def test_register_heeft_zeven_verifieerbare_indonesische_kernwetten():
+def test_register_heeft_vijf_verifieerbare_indonesische_kernwetten():
     id_wetten = [w for w in register.WETTEN if w.stelsel == "ID"]
     assert [w.id for w in id_wetten] == [
-        "uu/2023/1", "uu/2007/40", "uu/1999/8", "uu/2022/27",
+        "uu/2023/1", "uu/1999/8",
         "uu/1999/30", "uu/2003/13", "uu/2008/11",
     ]
     assert all(w.importer == "jdih_id" for w in id_wetten)

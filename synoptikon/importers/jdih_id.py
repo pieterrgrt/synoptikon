@@ -159,6 +159,11 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             f"{wet_id}: geen bruikbare tekstlaag met Pasal 1; scan overgeslagen (geen OCR)"
         )
 
+    # Een beschadigde tekstlaag verliest Pasal-koppen; de artikelen schuiven dan in elkaar.
+    nummers = {_nummerdeel(a.nummer) for a in artikelen}
+    if gemist := max(nummers) - len(nummers):
+        raise ImportOvergeslagen(f"{wet_id}: {gemist} Pasal-nummers ontbreken in de tekstlaag; overgeslagen")
+
     return Geparseerd(
         wet_id=wet_id,
         titel=titel or wet_id,
