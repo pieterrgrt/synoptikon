@@ -118,7 +118,11 @@ BRONNEN: list[Gegevensbron] = [
                  "Website Terms and Conditions: alleen niet-commerciële informatie/referentie", "nee", True,
                  "https://www.justice.gov.za/about_web/terms_conditions.htm",
                  "Geconsolideerde pdf's; commercieel hergebruik vereist vooraf schriftelijke toestemming. De pdf's vermelden ook Juta-copyright."),
-    Gegevensbron("www.mevzuat.gov.tr", "TR", "Mevzuat Bilgi Sistemi", "wetgeving", "nog na te gaan", "onbekend"),
+    Gegevensbron("www.mevzuat.gov.tr", "TR", "Mevzuat Bilgi Sistemi", "wetgeving",
+                 "© T.C. Cumhurbaşkanlığı; alle rechten voorbehouden (voettekst; voorwaarden niet apart te openen)",
+                 "nee", True,
+                 toelichting="robots.txt beperkt alleen Googlebot (noindex op enkele paden); de lijst komt uit "
+                             "de DataTables-zoekdienst van de Kanunlar-tab."),
     Gegevensbron("law.moj.gov.tw", "TW", "Laws & Regulations Database (MOJ)", "wetgeving", "nog na te gaan", "onbekend"),
     Gegevensbron("www.wto.org", "WTO", "WTO legal texts", "wetgeving", "© WTO; voorwaarden nog na te lezen", "onbekend",
                  toelichting="Officiële Engelse tekst op de site van de WTO; de authentieke teksten staan in de UNTS."),

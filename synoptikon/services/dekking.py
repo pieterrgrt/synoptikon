@@ -34,6 +34,7 @@ Per stelsel één methode:
   - CL: de geldende Ley, Código, Decreto con Fuerza de Ley en Decreto Ley in de zoekdienst van LeyChile (BCN), zonder de derogadas;
   - BR: de geldende federale leis, leis complementares en decretos-leis uit de catalogus van Normas.leg.br (SIGEN), zonder de ingetrokken;
   - QC: de geldende wetten (status J, à jour) uit `Statutes_FR_Status.txt` in de zip van Données Québec;
+  - TR: de geldende kanunlar uit de Kanunlar-tab van mevzuat.gov.tr (zonder de mülga);
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
 * `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke.
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
@@ -163,6 +164,13 @@ def _qc(db: Session) -> Meting:
                   "Données Québec (ministère de la Justice): Statutes_FR_Status.txt, geldende wetten "
                   "(À jour, J), zonder abrogées en remplacées",
                   quebec_register.geldende_wetten())
+
+
+def _tr(db: Session) -> Meting:
+    from ..importers import mevzuat_register
+
+    return Meting("register", "mevzuat.gov.tr: geldende kanunlar (Kanunlar-tab, zonder mülga)",
+                  mevzuat_register.geldende_wetten())
 
 
 def _ro(db: Session) -> Meting:
@@ -341,7 +349,7 @@ def _hk(db: Session) -> Meting:
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
     "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
-    "CL": _cl, "BR": _br, "QC": _qc,
+    "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr,
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,

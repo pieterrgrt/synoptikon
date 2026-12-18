@@ -109,6 +109,7 @@ _BEKEND: dict[str, dict] = {
     "CL": {"bron": "LeyChile (www.bcn.cl)"},
     "BR": {"bron": "Normas.leg.br (SIGEN-catalogus)"},
     "QC": {"bron": "Données Québec (lois codifiées)"},
+    "TR": {"bron": "Mevzuat Bilgi Sistemi (mevzuat.gov.tr)"},
     "DK": {"bron": "Retsinformation (retsinformation.dk, ELI)"},
     "ZA": {"bron": "justice.gov.za: geconsolideerde pdf's",
            "reden": "vijf kernwetten; Consumer Protection, Electronic Communications and Transactions en Children's Act ontbreken op de Justice-index (17-12-2026)"},
