@@ -14,6 +14,8 @@ verdragen (VEU, VWEU, Handvest) in alle zes talen van de interface.
 NL-verdragen: alle geldende verdragen uit het BWB (BWBV-reeks), met elke taalversie uit de toestand-XML als eigen
 Wettekst onder stelsel NL.
 
+DK: alle geldende love en lovbekendtgørelser uit de zoek-API van Retsinformation, als LexDania-XML via ELI.
+
 PL: alle geldende ustawy uit de ELI-API van de Sejm. Metadata gaat vóór de pdf; alleen een nieuwe tekst jednolity
 wordt gedownload. Lege of te grote pdf's komen in `ZonderTekst` terecht en worden niet als fout herhaald.
 """
@@ -29,7 +31,7 @@ from sqlalchemy.orm import Session
 
 from ..models import EuHandeling, EuTitel, Wettekst, ZonderTekst, now
 from ..services import eunamen
-from . import Geparseerd, bwb, cellar, eurlex, gii, http, register, sejm, sejm_register, store
+from . import Geparseerd, bwb, cellar, eurlex, gii, http, register, retsinformation, retsinformation_register, sejm, sejm_register, store
 from .http import client
 
 Melder = Callable[[str], None]
@@ -156,6 +158,41 @@ def nl_verdragen(sessie: Callable[[], Session], parallel: int = 4, limiet: int |
     finally:
         s.close()
         c.close()
+    return tel
+
+
+# --- DK: geldende love en lovbekendtgørelser (Retsinformation, ELI) -------------------
+
+def denemarken(sessie: Callable[[], Session], parallel: int = 4, limiet: int | None = None, opnieuw: bool = False,
+               melder: Melder = print) -> dict[str, int]:
+    """Alle geldende love en lovbekendtgørelser ophalen (LexDania-XML via ELI)."""
+    ids = sorted(retsinformation_register.geldende_love())
+    kern_wetten = {w.id: w for w in register.WETTEN if w.stelsel == "DK"}
+    with sessie() as s:
+        al = {w for (w,) in s.execute(select(Wettekst.wet_id).where(Wettekst.stelsel_code == "DK")) if w}
+    taken = [i for i in ids if opnieuw or i not in al]
+    taken = taken[:limiet] if limiet is not None else taken
+    melder(f"DK: {len(taken)} wetten op te halen ({len(al)} al aanwezig)")
+    s = sessie()
+    n = 0
+
+    def werk(wet_id: str) -> Geparseerd:
+        return retsinformation.haal_op(wet_id)
+
+    def schrijf(wet_id: str, g: Geparseerd) -> None:
+        nonlocal n
+        kern = kern_wetten.get(wet_id)
+        store.sla_op(s, "DK", g, wet=kern.wet if kern else None, kern=kern is not None, vervang=kern is None)
+        n += 1
+        if n % 25 == 0:
+            s.commit()
+            s.expunge_all()
+
+    try:
+        tel = _parallel(taken, werk, schrijf, parallel, melder)
+        s.commit()
+    finally:
+        s.close()
     return tel
 
 
