@@ -54,6 +54,10 @@ BRONNEN: list[Gegevensbron] = [
                  "Ook bron voor SC en GB-NIR; robots.txt: Crawl-delay 5 (17-12-2026)."),
     Gegevensbron("legislation.gov.au", "AU", "Federal Register of Legislation", "wetgeving", "CC BY 4.0 (© Commonwealth of Australia)", "open", True),
     Gegevensbron("legislatie.just.ro", "RO", "Portal Legislativ (Ministerul Justiției)", "wetgeving", "voorwaarden nog na te lezen", "onbekend"),
+    Gegevensbron("www.gesetze.li", "LI", "Lilex (Rechtsdienst der Regierung, gesetze.li)", "wetgeving",
+                 "© Rechtsdienst der Regierung; geen openbare licentie vermeld", "onbekend",
+                 licentie_url="https://www.gesetze.li/impressum",
+                 toelichting="Konsolidiertes Recht als HTML (LGBl-Fassung); geen robots.txt (404, 18-12-2026)."),
     Gegevensbron("opendata.eselpoint.gov.cz", "CZ", "e-Sbírka, Ministerstvo vnitra ČR", "register", "open data (e-Sbírka)", "open"),
     # Overige stelsels: eerste inschatting, nog na te lezen
     Gegevensbron("data.bka.gv.at", "AT", "RIS Open Government Data (Bundeskanzleramt)", "register",

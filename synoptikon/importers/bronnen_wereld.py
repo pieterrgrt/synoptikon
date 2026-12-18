@@ -104,6 +104,7 @@ _BEKEND: dict[str, dict] = {
     "AU": {"status": "gepland", "reden": f"{_GOLF_1} (#73)"},
     "NZ": {"status": "gepland", "reden": f"{_GOLF_1} (#73)"},
     "PL": {"status": "gepland", "bron": "ISAP / ELI-API van de Sejm"},
+    "LI": {"bron": "gesetze.li (Lilex, konsolidiertes Recht)"},
     **{c: {"status": "gepland", "reden": f"{_GOLF_1} (#72)"} for c in ("CZ", "HU")},
     "RO": {"bron": "Portal Legislativ (legislatie.just.ro)"},
     "DK": {"bron": "Retsinformation (retsinformation.dk, ELI)"},
