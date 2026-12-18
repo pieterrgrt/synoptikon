@@ -9,6 +9,10 @@ Per stelsel één methode:
   - CH: de geldende Bundesgesetze in de Fedlex SR, plus de Bundesverfassung;
   - PL: de geldende ustawy in de Dziennik Ustaw uit de ELI-API van de Sejm (zonder wijzigings- en ratificatiewetten);
   - RO: de geldende legi, coduri en de Constituție uit de zoekdienst van het Portal Legislativ (zonder de als ACT ABROGAT gemarkeerde);
+  - EE: de geldende seadused uit de categorie `seadused` van de zoek-API van Riigi Teataja (zonder kehtetud en tulevikud);
+  - LU: de geldende consolidaties uit de SPARQL-dienst van Legilux (`inForceStatus` applicable);
+
+
   - LT: de geldende Įstatymai en de Konstitucija uit de open data van data.gov.lt (zonder wijzigingswetten);
   - IE: de geldende Acts of the Oireachtas uit de Classified List of In-Force Legislation van de Law Reform Commission (36 rubrieken; de Constitution staat er niet in);
   - JP: de geldende wetten (法律) en de grondwet uit de e-Gov 法令検索 (API v2);
@@ -182,6 +186,22 @@ def _ro(db: Session) -> Meting:
     return Meting("register",
                   "Portal Legislativ (legislatie.just.ro): geldende legi, coduri en de Constituție, zonder de als ACT ABROGAT gemarkeerde",
                   legislatie_ro_register.geldende_legi())
+
+
+def _ee(db: Session) -> Meting:
+    from ..importers import riigiteataja_register
+
+    return Meting("register",
+                  "Riigi Teataja: geldende seadused (categorie seadused), zonder kehtetud en tulevikud",
+                  riigiteataja_register.geldende_seadused())
+
+
+def _lu(db: Session) -> Meting:
+    from ..importers import legilux_register
+
+    return Meting("register",
+                  "Legilux (SPARQL): geldende consolidaties (inForceStatus applicable)",
+                  legilux_register.geldende_wetten())
 
 
 def _lt(db: Session) -> Meting:
@@ -382,7 +402,7 @@ def _hk(db: Session) -> Meting:
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "NZ": _nz, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
-    "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "LT": _lt, "IE": _ie, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
+    "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "EE": _ee, "LU": _lu, "LT": _lt, "IE": _ie, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
     "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr,
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,

@@ -288,6 +288,8 @@ STELSELS = [
     ("RO", "Roemenië", "ro", "Noul Cod civil (Legea nr. 287/2009, 2011): monistisch wetboek naar het voorbeeld van de Code civil du Québec, opvolger van de Franse codificatie van 1864; geconsolideerde tekst van het Portal Legislativ", True, "romaans"),
     ("IE", "Ierland", "en", "Common law en equity; statutes vullen aan (Constitution 1937, Companies Act 2014, Consumer Rights Act 2022); geen wetboek", True, "common_law"),
     ("AT", "Oostenrijk", "de", "Allgemeines bürgerliches Gesetzbuch (1811): natuurrechtelijke codificatie, gemoderniseerd door de Teilnovellen (1914–1916) en latere hervormingen", True, "germaans"),
+    ("EE", "Estland", "et", "Tsiviilseadustik: geen één wetboek maar vijf samenhangende wetten (TsÜS, AÕS, VÕS, PKS, PärS) naar Duits en Nederlands voorbeeld; geconsolideerde XML uit Riigi Teataja", True, "germaans"),
+    ("LU", "Luxemburg", "fr", "Code civil (1804): grotendeels de Franse Code Napoléon, sindsdien eigen hervormingen; geconsolideerde Akoma Ntoso-XML uit Legilux", True, "romaans"),
 ]
 
 SYSTEMATIEK = {

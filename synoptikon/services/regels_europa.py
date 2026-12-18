@@ -15,6 +15,11 @@
   de letter). "CC" deelt PT met ES.
 * **CZ** (OZ): `§ 2910 OZ`, `§ 1 ZOK`; **HU** (Ptk.): `Ptk. 6:519`, nummer boek:paragraaf; **RO** (NCC): `art. 1350 NCC`
   ("C. civ." is al van FR).
+* **EE** (geen hoofdwet; vijf wetten van het Tsiviilseadustik): `§ 36 VÕS`, `§ 1 PS`; `TsÜS`, `AÕS`, `PKS`, `PärS`, `ÄS`,
+  `TKS`, `TsMS`, `REÕS` met hun afkorting.
+* **LU**: `art. 1134 C. civ. lux.`, `art. L212-1 C. consom. lux.`, `art. 1 NCPC lux.`. De eigen afkortingen met `lux.` houden
+  de Luxemburgse codes uit elkaar met de Franse (`C. civ.` blijft FR).
+    ),
 * **LT** (CK): `art. 6.263 CK`, `6.263 straipsnis`, `CK 6.263 str.`; andere wetten met hun afkorting (`CPK`, `ABĮ`,
   `VTAL`, `Konstitucija`). Nummers per boek (`1.1`, `6.1018`) of doorlopend (`1`).
 * **LV** (CL): `Civillikuma 1401. pants`, `art. 2.1 CL`; andere wetten met hun afkorting (`Satversme`, `KL`, `PTAL`,
@@ -130,6 +135,25 @@ REGELS: dict[str, Regels] = {
         namen={"NCC": "Noul Cod civil (Legea nr. 287/2009)", "NCPC": "Noul Cod de procedură civilă (Legea nr. 134/2010)",
                "NCP": "Noul Cod penal (Legea nr. 286/2009)", "Constituția României": "Constituția României (1991)",
                "Legea 31/1990": "Legea societăților nr. 31/1990"},
+    ),
+    "EE": Regels(
+        None,
+        ("PS", "TsÜS", "AÕS", "VÕS", "PKS", "PärS", "ÄS", "TKS", "TsMS", "REÕS"),
+        stijl="§",
+        nummer=r"\d+(?:-\d+)?[a-z]{0,2}",
+        namen={"PS": "Eesti Vabariigi põhiseadus (1992)", "TsÜS": "Tsiviilseadustiku üldosa seadus (2002)",
+               "AÕS": "Asjaõigusseadus (1993)", "VÕS": "Võlaõigusseadus (2001)", "PKS": "Perekonnaseadus (2009)",
+               "PärS": "Pärimisseadus (2008)", "ÄS": "Äriseadustik (1995)", "TKS": "Tarbijakaitseseadus (2015)",
+               "TsMS": "Tsiviilkohtumenetluse seadustik (2005)", "REÕS": "Rahvusvahelise eraõiguse seadus (2002)"},
+    ),
+    "LU": Regels(
+        None,
+        ("C. civ. lux.", "C. com. lux.", "C. consom. lux.", "NCPC lux.", "Const."),
+        nummer=r"(?:[LRD]\.?\s?)?\d+(?:-\d+)*(?:[a-z]{1,4})?",
+        namen={"C. civ. lux.": "Code civil du Luxembourg (1804)", "C. com. lux.": "Code de commerce du Luxembourg (1807)",
+               "C. consom. lux.": "Code de la consommation du Luxembourg (2011)",
+               "NCPC lux.": "Nouveau Code de procédure civile du Luxembourg (1998)",
+               "Const.": "Constitution du Grand-Duché de Luxembourg (1868)"},
     ),
     "LT": Regels(
         "CK",

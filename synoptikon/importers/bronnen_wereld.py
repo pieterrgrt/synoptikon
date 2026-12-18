@@ -107,6 +107,8 @@ _BEKEND: dict[str, dict] = {
     "PL": {"status": "gepland", "bron": "ISAP / ELI-API van de Sejm"},
     **{c: {"status": "gepland", "reden": f"{_GOLF_1} (#72)"} for c in ("CZ", "HU")},
     "RO": {"bron": "Portal Legislativ (legislatie.just.ro)"},
+    "EE": {"bron": "Riigi Teataja (riigiteataja.ee, geconsolideerde XML)"},
+    "LU": {"bron": "Legilux (legilux.public.lu, Akoma Ntoso-XML)"},
     "CL": {"bron": "LeyChile (www.bcn.cl)"},
     "BR": {"bron": "Normas.leg.br (SIGEN-catalogus)"},
     "QC": {"bron": "Données Québec (lois codifiées)"},

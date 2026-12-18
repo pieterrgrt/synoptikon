@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<akomaNtoso xmlns="http://docs.oasis-open.org/legaldocml/ns/akn/3.0/CSD13" xmlns:scl="http://www.scl.lu">
+	<act name="Code civil" scl:uri="http://eli.legilux.public.lu/eli/etat/leg/code/civil">
+		<meta>
+			<identification source="#http://data.legilux.public.lu/eli/etat/leg/code/civil/20261201">
+				<FRBRWork>
+					<FRBRthis value="http://data.legilux.public.lu/eli/etat/leg/code/civil/20261201"/>
+					<FRBRuri value=""/>
+					<FRBRdate date="2026-12-01" name="document"/>
+					<FRBRauthor as="#author" href=""/>
+					<FRBRcountry value="http://publications.europa.eu/resource/authority/country/LUX"/>
+				</FRBRWork>
+				<FRBRExpression>
+					<FRBRthis value="http://data.legilux.public.lu/eli/etat/leg/code/civil/20261201/fr"/>
+					<FRBRuri value=""/>
+					<FRBRdate date="2026-12-01" name="document"/>
+					<FRBRlanguage language="http://publications.europa.eu/resource/authority/language/FRA"/>
+				</FRBRExpression>
+				<scl:JOLUXWork>
+					<scl:JOLUXLegalResource>
+						<scl:jolux scl:name="uriThis">http://data.legilux.public.lu/eli/etat/leg/code/civil/20261201</scl:jolux>
+						<scl:jolux scl:name="dateApplicability">2026-12-01</scl:jolux>
+						<scl:rdf scl:name="type">http://data.legilux.public.lu/resource/ontology/jolux#Consolidation</scl:rdf>
+					</scl:JOLUXLegalResource>
+				</scl:JOLUXWork>
+			</identification>
+		</meta>
+		<preface>
+			<longTitle><p>Code civil</p></longTitle>
+		</preface>
+		<body>
+			<title id="titre_preliminaire" scl:hidden="false">
+				<num>TITRE PRELIMINAIRE.</num>
+				<heading>De la publication, des effets et de l'application des lois en général<docNumber> (Décrété le 5 mars 1803. Promulgué le 15 du même mois.)</docNumber></heading>
+				<article id="art_1er" scl:uri="/eli/etat/leg/code/civil/art_1">
+					<scl:JOLUXWork>
+						<scl:JOLUXComplexWork>
+							<scl:jolux scl:name="uriThis">http://data.legilux.public.lu/eli/etat/leg/code/civil/art_1</scl:jolux>
+						</scl:JOLUXComplexWork>
+						<scl:JOLUXLegalResource>
+							<scl:jolux scl:name="title">Art. 1er.</scl:jolux>
+							<scl:jolux scl:name="dateApplicability">2018-04-01</scl:jolux>
+						</scl:JOLUXLegalResource>
+					</scl:JOLUXWork>
+					<scl:indexterms><scl:indexterm><scl:label>Promulgation des lois</scl:label></scl:indexterm></scl:indexterms>
+					<num>Art. 1er.</num>
+					<alinea>
+						<content><p>Les lois sont exécutoires dans tout le territoire luxembourgeois, en vertu de la promulgation qui en est faite par le Grand-Duc.</p></content>
+					</alinea>
+					<alinea>
+						<content><p>Elles seront exécutées dans chaque partie du Grand-Duché, du moment où la promulgation en pourra être connue.</p></content>
+					</alinea>
+				</article>
+				<article id="art_6-1" scl:uri="/eli/etat/leg/code/civil/art_6-1">
+					<num>Art. 6-1.</num>
+					<alinea><content><p>(L. du 27 juin 2018) Les règles du droit civil s'appliquent.</p></content></alinea>
+				</article>
+				<article id="art_9_et_10" scl:ids="art_9;art_10" scl:uri="/eli/etat/leg/code/civil/art_9_10">
+					<num>Art. 9 et 10.</num>
+					<alinea><content><p>Abrogés (<ref href="/eli/etat/leg/loi/1934/04/23/n1/jo">L. 23 avril 1934</ref>)</p></content></alinea>
+				</article>
+				<article id="art__art_99-1" scl:uri="/eli/etat/leg/code/civil/art_99-1">
+					<scl:JOLUXWork>
+						<scl:JOLUXLegalResource>
+							<scl:jolux scl:name="title">Art. 99-1.</scl:jolux>
+						</scl:JOLUXLegalResource>
+					</scl:JOLUXWork>
+					<num>
+						<b>« Art. 99-1.</b>
+					</num>
+					<heading>(<ref href="/eli/etat/leg/loi/2018/08/10/a797/jo">L. du 10 août 2018</ref>)</heading>
+					<paragraph>
+						<num>(1)</num>
+						<alinea>
+							<content><p>Les titulaires de l'autorité parentale peuvent introduire une requête devant le tribunal d'arrondissement compétent.</p></content>
+						</alinea>
+					</paragraph>
+					<paragraph>
+						<num>(2)</num>
+						<alinea>
+							<content>
+								<p>Les principaux de ces faits non cumulatifs peuvent être :</p>
+								<ol scl:symbol="1°">
+									<li>de se présenter publiquement comme appartenant au sexe revendiqué ;</li>
+									<li>d'avoir obtenu le changement de son prénom.</li>
+								</ol>
+							</content>
+						</alinea>
+					</paragraph>
+				</article>
+			</title>
+			<book id="livre_2">
+				<num>Livre II.</num>
+				<heading>Des biens et des différentes modifications de la propriété</heading>
+				<chapter id="chap_1">
+					<num>Chapitre Ier.</num>
+					<heading>Des immeubles</heading>
+					<article id="art_516" scl:uri="/eli/etat/leg/code/civil/art_516">
+						<num>Art. 516.</num>
+						<alinea><content><p>Tous les biens sont meubles ou immeubles.</p></content></alinea>
+					</article>
+				</chapter>
+			</book>
+			<scl:articles><scl:num>999</scl:num></scl:articles>
+		</body>
+	</act>
+</akomaNtoso>
