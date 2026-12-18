@@ -71,3 +71,24 @@ def test_es_ct_dekking_tegen_boe(monkeypatch):
         r = dekking.meet(s, "ES-CT")
         assert r.methode == "register" and (r.totaal, r.aanwezig) == (2, 1)
         s.rollback()
+
+
+def test_es_ar_codigo_del_derecho_foral():
+    g = boe.parse((FIX / "es_ar_cdfa.xml").read_bytes(), "BOA-d-2011-90007", titel="Código del Derecho Foral de Aragón")
+    assert [a.nummer for a in g.artikelen] == ["1", "3", "3-1", "3-2"]
+    per = {a.nummer: a for a in g.artikelen}
+    assert per["1"].opschrift == "Fuentes jurídicas"
+    assert per["1"].pad == "TÍTULO PRELIMINAR Las normas en el Derecho civil de Aragón"
+    assert per["3-1"].opschrift == "Igual dignidad, personalidad y capacidad jurídica"
+    assert per["3-2"].tekst.startswith("1. Toda persona tiene capacidad jurídica")
+
+
+def test_es_ar_register_en_citeerregels():
+    ar = [w for w in register.WETTEN if w.stelsel == "ES-AR"]
+    assert [w.id for w in ar] == ["BOA-d-2011-90007", "BOE-A-2007-3601", "BOE-A-2005-14405"]
+    assert {w.wet for w in ar} == {None, "Ley 16/2006", "Ley 4/2005"}
+    assert all(w.importer == "boe" and _wet_id(w) == w.id for w in ar)
+    assert _herken("art. 3-1 CDFA") == [("ES-AR", "3-1", None)]
+    assert lees("ES-AR", "art. 3-1 CDFA").citeer == "art. 3-1 CDFA"
+    assert _herken("art. 12 Ley 16/2006") == [("ES-AR", "12", "Ley 16/2006")]
+    assert sleutel("ES-AR", "3-1") < sleutel("ES-AR", "3-2") < sleutel("ES-AR", "4")

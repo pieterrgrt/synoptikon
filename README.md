@@ -348,6 +348,7 @@ synoptikon seed                              # laadt o.a. de omzettingstabel
 | IT | Normattiva (Akoma Ntoso) | Codice civile, Codice del consumo | ja |
 | ES | BOE, API datos abiertos | Código Civil, TRLGDCU, Código de Comercio | ja |
 | ES-CT | BOE, API datos abiertos | Codi civil de Catalunya (llibres 1–6), Codi de consum, recurs de cassació | ja |
+| ES-AR | BOE, API datos abiertos | Código del Derecho Foral de Aragón, consum, casación foral | ja |
 | CH | Fedlex (Akoma Ntoso) | ZGB, OR, IPRG, PrHG | ja, laatste geldende stand |
 | BE | Staatsblad via etaamb.openjustice.be | nieuw BW Boek 1, 2 (titel 3), 3, 4, 5, 8 | **nee**: tekst zoals bekendgemaakt |
 | EN | legislation.gov.uk (CLML) | SGA 1979, SGSA 1982, CRA 2015, UCTA 1977, MA 1967, C(RTP)A 1999, LR(FC)A 1943, LA 1980, CPA 1987, OLA 1957, LPA 1925 | ja |
