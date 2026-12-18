@@ -18,8 +18,9 @@ from .http import client
 
 FEEDS = {
     "ukpga": "https://www.legislation.gov.uk/ukpga/data.feed",
+    "asp": "https://www.legislation.gov.uk/asp/data.feed",
 }
-SOORTEN = {"EN": ("ukpga",)}
+SOORTEN = {"EN": ("ukpga",), "SC": ("asp",)}
 ATOM = "{http://www.w3.org/2005/Atom}"
 _ID_PREFIX = "http://www.legislation.gov.uk/id/"
 

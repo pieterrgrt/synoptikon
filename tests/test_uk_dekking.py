@@ -24,6 +24,13 @@ def test_ukpga_feed_pagineert():
     assert ids == {"ukpga/2026/31", "ukpga/2026/30", "ukpga/2026/29", "ukpga/2026/28"}
 
 
+def test_asp_feed():
+    ids = uk_register.geldende_wetten("SC", _lezer({
+        "https://www.legislation.gov.uk/asp/data.feed": FIX / "legislation_uk_asp.feed",
+    }))
+    assert ids == {"asp/2026/19", "asp/2026/18"}
+
+
 def test_crawl_delay_van_legislation_gov_uk():
     from synoptikon.importers import http
 
@@ -39,5 +46,17 @@ def test_dekking_en_tegen_register(monkeypatch):
         assert "ukpga" in r.bron and "extent" in r.bron
         assert (r.totaal, r.aanwezig) == (2, 1)
         assert json.loads(r.ontbrekend) == ["ukpga/2015/15"]
+        s.rollback()
+
+
+def test_dekking_sc_tegen_register(monkeypatch):
+    monkeypatch.setattr(uk_register, "geldende_wetten", lambda st: {"asp/2000/4", "asp/2006/2"})
+    monkeypatch.setattr(dekking, "_aanwezig", lambda db, st: {"asp/2006/2"})
+    with session() as s:
+        r = dekking.meet(s, "SC")
+        assert r.methode == "register"
+        assert "asp" in r.bron and "extent" in r.bron
+        assert (r.totaal, r.aanwezig) == (2, 1)
+        assert json.loads(r.ontbrekend) == ["asp/2000/4"]
         s.rollback()
 
