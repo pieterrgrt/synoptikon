@@ -33,6 +33,7 @@ Per stelsel één methode:
   - DK: de geldende love (LOV) en lovbekendtgørelser (LBK) uit de zoek-API van Retsinformation (zonder historische LBK's en wijzigingswetten);
   - CL: de geldende Ley, Código, Decreto con Fuerza de Ley en Decreto Ley in de zoekdienst van LeyChile (BCN), zonder de derogadas;
   - BR: de geldende federale leis, leis complementares en decretos-leis uit de catalogus van Normas.leg.br (SIGEN), zonder de ingetrokken;
+  - QC: de geldende wetten (status J, à jour) uit `Statutes_FR_Status.txt` in de zip van Données Québec;
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
 * `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke.
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
@@ -153,6 +154,15 @@ def _br(db: Session) -> Meting:
                   "Normas.leg.br / SIGEN (Congresso Nacional): geldende federale leis, leis complementares en "
                   "decretos-leis, zonder ingetrokken",
                   normasleg_register.geldende_wetten())
+
+
+def _qc(db: Session) -> Meting:
+    from ..importers import quebec_register
+
+    return Meting("register",
+                  "Données Québec (ministère de la Justice): Statutes_FR_Status.txt, geldende wetten "
+                  "(À jour, J), zonder abrogées en remplacées",
+                  quebec_register.geldende_wetten())
 
 
 def _ro(db: Session) -> Meting:
@@ -331,7 +341,7 @@ def _hk(db: Session) -> Meting:
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
     "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
-    "CL": _cl, "BR": _br,
+    "CL": _cl, "BR": _br, "QC": _qc,
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
