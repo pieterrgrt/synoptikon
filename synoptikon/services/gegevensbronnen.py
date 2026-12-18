@@ -53,6 +53,9 @@ BRONNEN: list[Gegevensbron] = [
                  "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
                  "Ook bron voor SC en GB-NIR; robots.txt: Crawl-delay 5 (17-12-2026)."),
     Gegevensbron("legislation.gov.au", "AU", "Federal Register of Legislation", "wetgeving", "CC BY 4.0 (© Commonwealth of Australia)", "open", True),
+    Gegevensbron("www.legislation.govt.nz", "NZ", "New Zealand Legislation (Parliamentary Counsel Office)", "wetgeving",
+                 "geen auteursrecht op wetgeving (s 27 Copyright Act 1994)", "open", True,
+                 toelichting="PCO-XML per sectie; de website zit achter een AWS WAF-controle (202), de API (api.legislation.govt.nz) vraagt een sleutel."),
     Gegevensbron("legislatie.just.ro", "RO", "Portal Legislativ (Ministerul Justiției)", "wetgeving", "voorwaarden nog na te lezen", "onbekend"),
     Gegevensbron("opendata.eselpoint.gov.cz", "CZ", "e-Sbírka, Ministerstvo vnitra ČR", "register", "open data (e-Sbírka)", "open"),
     # Overige stelsels: eerste inschatting, nog na te lezen
