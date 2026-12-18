@@ -49,6 +49,18 @@
       {% else %}
       <p class="klein">{{ woorden[r.status] if m is none else (woorden['gepland'] if r.status == 'gepland' else woorden['geen_bron']) }}{% set reden = (m and m.reden) or r.reden %}{% if reden %} · <span class="stil">{{ reden }}</span>{% endif %}</p>
       {% endif %}
+      {% if r.extra %}
+      {% set e = r.extra %}
+      <p class="klein dekking-verdragen"><strong>{{ _('Nederland · verdragen') }}</strong>:
+        {% if e.totaal %}<span class="getal">{{ duizend(e.aanwezig) }} / {{ duizend(e.totaal) }}</span> · {{ e.procent }}<small>&nbsp;%</small>
+        <span class="stil">· {{ e.bron }}</span>
+        <span class="stil">· {{ _('Gemeten') }} {{ e.gemeten.strftime('%d-%m-%Y') }}</span>{% if e.fout %} · <span class="dekking-mist" title="{{ e.fout }}">{{ _('fout bij meten') }}</span>{% endif %}
+        {% else %}{{ _('geen bron') }}{% if e.reden %} · <span class="stil">{{ e.reden }}</span>{% endif %}{% endif %}</p>
+      {% if e.procent is not none and ontbrekend[e.sleutel] %}
+      <details><summary class="klein"><span class="dekking-mist">{{ _('Ontbreekt ({n})', n=duizend(e.totaal - e.aanwezig)) }}</span> · <span class="stil">{{ e.bron }}</span></summary>
+        <p class="klein mono">{{ ontbrekend[e.sleutel][:200] | join(' · ') }}</p></details>
+      {% endif %}
+      {% endif %}
     </section>
     {% endfor %}
   </div>

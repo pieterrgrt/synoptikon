@@ -1,0 +1,35 @@
+{
+  "listaAtti": [
+    {
+      "numeroAtto": "300",
+      "numeroAttoAlfanumerico": "300",
+      "dataGU": "1970-05-20",
+      "numeroGU": "1",
+      "codiceRedazionale": "00G00001",
+      "titoloAtto": "Statuto dei lavoratori",
+      "giornoProvvedimento": "20",
+      "meseProvvedimento": "5",
+      "annoProvvedimento": "1970",
+      "numeroProvvedimento": "300",
+      "denominazioneAtto": "LEGGE",
+      "descrizioneAtto": "LEGGE 20 5 1970, n. 300"
+    },
+    {
+      "numeroAtto": "4579",
+      "numeroAttoAlfanumerico": "4579",
+      "dataGU": "1868-09-03",
+      "numeroGU": "1",
+      "codiceRedazionale": "00G00001",
+      "titoloAtto": "Antico atto vigente",
+      "giornoProvvedimento": "3",
+      "meseProvvedimento": "9",
+      "annoProvvedimento": "1868",
+      "numeroProvvedimento": "4579",
+      "denominazioneAtto": "LEGGE",
+      "descrizioneAtto": "LEGGE 3 9 1868, n. 4579"
+    }
+  ],
+  "numeroAttiTrovati": 3,
+  "paginaCorrente": 1,
+  "numeroElementiPerPagina": 2
+}

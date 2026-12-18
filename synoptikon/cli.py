@@ -503,6 +503,18 @@ def cmd_verdragen(args) -> int:
     return 1 if r.fouten else 0
 
 
+def cmd_partijen(args) -> int:
+    """Partijen bij verdragen inlezen uit de statustabellen van de depositaris (importers/hcch.py)."""
+    from .importers import hcch
+
+    database.init_db()
+    with database.session() as s:
+        r = hcch.importeer_partijen(s, limiet=args.limiet, melding=lambda t: print(t, flush=True))
+    print(f"HCCH: {r.bekeken} verdragen bekeken, {r.nieuw} partijen nieuw, {r.bijgewerkt} bijgewerkt, "
+          f"{r.verwijderd} verwijderd, {r.overgeslagen} staten overgeslagen, {r.fouten} fouten")
+    return 1 if r.fouten else 0
+
+
 def cmd_serve(args) -> int:
     import uvicorn
 
@@ -537,6 +549,10 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--bron", choices=["mtdsg"], default="mtdsg", help="mtdsg: verdragen neergelegd bij de Secretaris-Generaal")
     s.add_argument("--limiet", type=int, help="hoogstens zoveel verdragen")
     s.set_defaults(fn=cmd_verdragen)
+    s = sub.add_parser("partijen", help="partijen bij verdragen inlezen uit de statustabel: --bron hcch")
+    s.add_argument("--bron", choices=["hcch"], default="hcch", help="hcch: statustabellen van hcch.net")
+    s.add_argument("--limiet", type=int, help="hoogstens zoveel verdragen")
+    s.set_defaults(fn=cmd_partijen)
     s = sub.add_parser("bronnen", help="bronnen in de database met hun licentie; meldt domeinen zonder regel in gegevensbronnen.py")
     s.set_defaults(fn=cmd_bronnen)
     s = sub.add_parser("profiel", help="profielen tonen of één profiel wijzigen (naam, rol, taal, wachtwoord, aan/uit)")
@@ -576,7 +592,8 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--taalversies", action="store_true", help="EU: de belangrijke handelingen (AVG, Rome I …) ook in nl, fr, it, en, es")
     s.set_defaults(fn=cmd_import_bulk)
     s = sub.add_parser("bijwerken", help="alle wetteksten met de bron vergelijken en alleen wat veranderde opslaan (wekelijks, in delen)")
-    s.add_argument("--bron", nargs="*", choices=["register", "fr", "de", "nl", "eu-catalogus", "eu"], help="alleen deze bronnen")
+    s.add_argument("--bron", nargs="*", choices=["register", "fr", "de", "nl", "nl-verdragen", "eu-catalogus", "eu"],
+                   help="alleen deze bronnen")
     s.add_argument("--stelsel", nargs="*", help="alleen deze stelsels, bijv. --stelsel nl de")
     s.add_argument("--deel", help="k/n: alleen het k-de van n vaste delen van elke bron, bijv. 3/7 (elke dag een zevende)")
     s.add_argument("--droog", action="store_true", help="alleen tonen wat aan de beurt is; niets ophalen of opslaan")

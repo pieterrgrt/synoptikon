@@ -15,6 +15,9 @@ NL-verdragen: alle geldende verdragen uit het BWB (BWBV-reeks), met elke taalver
 Wettekst onder stelsel NL.
 
 DK: alle geldende love en lovbekendtgørelser uit de zoek-API van Retsinformation, als LexDania-XML via ELI.
+
+PL: alle geldende ustawy uit de ELI-API van de Sejm. Metadata gaat vóór de pdf; alleen een nieuwe tekst jednolity
+wordt gedownload. Lege of te grote pdf's komen in `ZonderTekst` terecht en worden niet als fout herhaald.
 """
 from __future__ import annotations
 
@@ -26,9 +29,9 @@ from concurrent.futures import ThreadPoolExecutor
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import EuHandeling, EuTitel, Wettekst
+from ..models import EuHandeling, EuTitel, Wettekst, ZonderTekst, now
 from ..services import eunamen
-from . import Geparseerd, bwb, cellar, eurlex, gii, register, retsinformation, retsinformation_register, store
+from . import Geparseerd, bwb, cellar, eurlex, gii, http, register, retsinformation, retsinformation_register, sejm, sejm_register, store
 from .http import client
 
 Melder = Callable[[str], None]
@@ -190,6 +193,73 @@ def denemarken(sessie: Callable[[], Session], parallel: int = 4, limiet: int | N
         s.commit()
     finally:
         s.close()
+    return tel
+
+
+# --- PL: geldende ustawy (ELI) ---------------------------------------------------------
+
+def _laatste_versies(s: Session, stelsel: str) -> dict[str, str]:
+    """De versie van de laatst opgehaalde tekst per wet, zonder artikelen te laden."""
+    rijen = s.execute(select(Wettekst.wet_id, Wettekst.versie).where(Wettekst.stelsel_code == stelsel)
+                      .order_by(Wettekst.wet_id, Wettekst.opgehaald.desc(), Wettekst.id.desc())).all()
+    uit: dict[str, str] = {}
+    for wet_id, versie in rijen:
+        uit.setdefault(wet_id, versie)
+    return uit
+
+
+def polen(sessie: Callable[[], Session], parallel: int = 1, limiet: int | None = None, opnieuw: bool = False,
+          melder: Melder = print) -> dict[str, int]:
+    """Alle geldende ustawy controleren; alleen nieuwe teksten jednolity als pdf ophalen."""
+    if parallel != 1:
+        raise ValueError("PL wordt altijd met parallel=1 opgehaald")
+    regelingen = sejm_register.geldende()
+    kern_wetten = {w.id: w for w in register.WETTEN if w.stelsel == "PL"}
+    with sessie() as s:
+        al = _laatste_versies(s, "PL")
+        gemarkeerd = set(s.scalars(select(ZonderTekst.wet_id).where(ZonderTekst.stelsel_code == "PL")))
+    leeg_zonder_tekst = gemarkeerd.difference(al)
+    taken = [u for u in regelingen if opnieuw or u.id not in leeg_zonder_tekst]
+    taken = taken[:limiet] if limiet is not None else taken
+    melder(f"PL: {len(taken)} wetten controleren ({len(al)} met tekst, {len(leeg_zonder_tekst)} eerder zonder tekst)")
+    s = sessie()
+    n = 0
+    leeg = 0
+
+    def werk(regeling: sejm_register.Ustawa) -> Geparseerd | None:
+        try:
+            return sejm.haal_op(regeling.id, titel=regeling.titel,
+                                bestaande_versie=None if opnieuw else al.get(regeling.id))
+        except http.Ongewijzigd:
+            return None
+        except sejm.PdfTeGroot as e:
+            melder(f"PL {regeling.id}: overgeslagen: {e}"[:300])
+            # Zo blijft ook een te grote scan uit de volgende automatische ronde; --opnieuw probeert haar weer.
+            return Geparseerd(wet_id=regeling.id, titel=regeling.titel, versie="", bron_url=None)
+
+    def schrijf(regeling: sejm_register.Ustawa, g: Geparseerd) -> None:
+        nonlocal n, leeg
+        if not g.artikelen:
+            leeg += 1
+            s.merge(ZonderTekst(stelsel_code="PL", wet_id=regeling.id, titel=g.titel[:300], gezien=now()))
+            melder(f"PL {regeling.id}: geen bruikbare pdf-tekst; ZonderTekst vastgelegd")
+        else:
+            if marker := s.get(ZonderTekst, ("PL", regeling.id)):
+                s.delete(marker)
+            kern = kern_wetten.get(regeling.id)
+            store.sla_op(s, "PL", g, kern.wet if kern else None, kern=kern is not None, vervang=kern is None)
+        n += 1
+        if n % 25 == 0:
+            s.commit()
+            s.expunge_all()
+
+    try:
+        tel = _parallel(taken, werk, schrijf, 1, melder)
+        s.commit()
+    finally:
+        s.close()
+    tel["nieuw"] -= leeg
+    tel["zonder_tekst"] = leeg
     return tel
 
 
