@@ -74,7 +74,7 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("www.hcch.net", "HCCH", "HCCH (hcch.net)", "wetgeving", "© HCCH; voorwaarden nog na te lezen", "onbekend",
                  toelichting="Engelse tekst van de verdragen; Frans en Engels zijn authentiek."),
     Gegevensbron("www.elegislation.gov.hk", "HK", "Hong Kong e-Legislation", "wetgeving", "nog na te gaan", "onbekend"),
-    Gegevensbron("jdih.setneg.go.id", "ID", "JDIH Kementerian Sekretariat Negara", "catalogus",
+    Gegevensbron("jdih.setneg.go.id", "ID", "JDIH Kementerian Sekretariat Negara (salinan, niet geconsolideerd)", "wetgeving",
                  "voorwaarden nog na te lezen", "onbekend"),
     Gegevensbron("www.normattiva.it", "IT", "Normattiva", "wetgeving",
                  "nota legale: reproductie met bronvermelding; open data sinds 1-1-2026 CC BY 4.0", "open", True,
