@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "_leren.html" as l with context %}
+{% import "_partijen.html" as partijblok with context %}
 {% block titel %}{% if d.pad %}{{ d.label }} · {% endif %}{{ wet_titel(w) }} · Synoptikon{% endblock %}
 {% macro deellink(x) %}<a href="?deel={{ x.sleutel | urlencode }}">{{ x.label }}</a> <span class="sys-bereik">{% if x.eerste %}{{ ref(x.eerste).citeer if x.eerste == x.laatste else ref(x.eerste).citeer ~ ' – ' ~ x.laatste }}{% endif %}</span>{% endmacro %}
 {% macro boom(x, diepte) %}
@@ -18,6 +19,8 @@
   </form>
 </div>
 <p class="stil klein">{% if w.wet %}{{ wet_afk(w) }} · {% endif %}{{ peil(w) }}{% if w.taal and w.taal != huidige_taal() %} · {{ _('tekst in het {taal}', taal=TALEN.get(w.taal, w.taal)) }}{% endif %} · {{ n_('{n} artikel', '{n} artikelen', ih.wortel.aantal) }}{% if w.bron_url %} · <a href="{{ w.bron_url }}" target="_blank" rel="noopener">{{ _('officiële bron ↗') }}</a>{% endif %}{% if ih.afgeleid %} · {{ _('indeling uit de systematiek van Synoptikon, niet uit de bron') }}{% endif %}</p>
+
+{{ partijblok.blok(w) }}
 
 {% if in_systematiek %}<p class="klein"><a href="/stelsels/{{ stelsel.code }}?wet={{ w.id }}">{{ _('Deze wet in de systematiek van het stelsel') }} →</a></p>{% endif %}
 

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" xmlns:leg="http://www.legislation.gov.uk/namespaces/legislation" xmlns:ukm="http://www.legislation.gov.uk/namespaces/metadata" xmlns:theme="http://www.legislation.gov.uk/namespaces/theme" xmlns:openSearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:parameters="http://a9.com/-/spec/opensearch/extensions/parameters/1.0/">
+			<id>http://www.legislation.gov.uk/asp/data.feed</id>
+			<link rel="self" type="application/atom+xml" href="http://www.legislation.gov.uk/asp/data.feed"/>
+			
+			<link rel="alternate" type="text/csv" href="http://www.legislation.gov.uk/asp/data.csv"/>
+			<updated>2026-12-17T23:46:36.986725Z</updated>
+			<title>Search Results</title>
+			<openSearch:Query role="request" leg:type="asp"> </openSearch:Query>
+			<openSearch:itemsPerPage>20</openSearch:itemsPerPage>
+			<openSearch:startIndex>1</openSearch:startIndex>
+			<leg:page>1</leg:page>
+			<leg:morePages>12</leg:morePages>
+			<leg:facets>
+								
+								<leg:facetTypes remove="http://www.legislation.gov.uk/all/data.feed"><leg:facetType type="ScottishAct" href="http://www.legislation.gov.uk/asp/data.feed" value="402"/></leg:facetTypes>
+								<leg:facetYears><leg:facetYear year="2026" href="http://www.legislation.gov.uk/asp/2026/data.feed" total="19"/><leg:facetYear year="2025" href="http://www.legislation.gov.uk/asp/2025/data.feed" total="15"/><leg:facetYear year="2024" href="http://www.legislation.gov.uk/asp/2024/data.feed" total="15"/><leg:facetYear year="2023" href="http://www.legislation.gov.uk/asp/2023/data.feed" total="6"/><leg:facetYear year="2022" href="http://www.legislation.gov.uk/asp/2022/data.feed" total="10"/><leg:facetYear year="2021" href="http://www.legislation.gov.uk/asp/2021/data.feed" total="20"/><leg:facetYear year="2020" href="http://www.legislation.gov.uk/asp/2020/data.feed" total="18"/><leg:facetYear year="2019" href="http://www.legislation.gov.uk/asp/2019/data.feed" total="17"/><leg:facetYear year="2018" href="http://www.legislation.gov.uk/asp/2018/data.feed" total="15"/><leg:facetYear year="2017" href="http://www.legislation.gov.uk/asp/2017/data.feed" total="7"/><leg:facetYear year="2016" href="http://www.legislation.gov.uk/asp/2016/data.feed" total="22"/><leg:facetYear year="2015" href="http://www.legislation.gov.uk/asp/2015/data.feed" total="13"/><leg:facetYear year="2014" href="http://www.legislation.gov.uk/asp/2014/data.feed" total="19"/><leg:facetYear year="2013" href="http://www.legislation.gov.uk/asp/2013/data.feed" total="14"/><leg:facetYear year="2012" href="http://www.legislation.gov.uk/asp/2012/data.feed" total="11"/><leg:facetYear year="2011" href="http://www.legislation.gov.uk/asp/2011/data.feed" total="16"/><leg:facetYear year="2010" href="http://www.legislation.gov.uk/asp/2010/data.feed" total="18"/><leg:facetYear year="2009" href="http://www.legislation.gov.uk/asp/2009/data.feed" total="12"/><leg:facetYear year="2008" href="http://www.legislation.gov.uk/asp/2008/data.feed" total="7"/><leg:facetYear year="2007" href="http://www.legislation.gov.uk/asp/2007/data.feed" total="19"/><leg:facetYear year="2006" href="http://www.legislation.gov.uk/asp/2006/data.feed" total="17"/><leg:facetYear year="2005" href="http://www.legislation.gov.uk/asp/2005/data.feed" total="16"/><leg:facetYear year="2004" href="http://www.legislation.gov.uk/asp/2004/data.feed" total="12"/><leg:facetYear year="2003" href="http://www.legislation.gov.uk/asp/2003/data.feed" total="19"/><leg:facetYear year="2002" href="http://www.legislation.gov.uk/asp/2002/data.feed" total="17"/><leg:facetYear year="2001" href="http://www.legislation.gov.uk/asp/2001/data.feed" total="15"/><leg:facetYear year="2000" href="http://www.legislation.gov.uk/asp/2000/data.feed" total="12"/><leg:facetYear year="1999" href="http://www.legislation.gov.uk/asp/1999/data.feed" total="1"/></leg:facetYears>
+								<leg:facetHundreds/>
+								
+							</leg:facets>
+			
+			
+			<link rel="first" type="application/atom+xml" href="http://www.legislation.gov.uk/asp/data.feed"/><entry>
+			<id>http://www.legislation.gov.uk/id/asp/2026/19</id>
+			<title>Restraint and Seclusion in Schools (Scotland) Act 2026</title>
+			<link rel="self" href="http://www.legislation.gov.uk/id/asp/2026/19"/>
+			<link href="http://www.legislation.gov.uk/asp/2026/19/2026-05-27"/>
+			<link rel="alternate" type="application/xml" href="http://www.legislation.gov.uk/asp/2026/19/2026-05-27/data.xml" title="XML"/><link rel="alternate" type="application/rdf+xml" href="http://www.legislation.gov.uk/asp/2026/19/2026-05-27/data.rdf" title="RDF/XML"/><link rel="alternate" type="application/akn+xml" href="http://www.legislation.gov.uk/asp/2026/19/2026-05-27/data.akn" title="AKN"/><link rel="alternate" type="application/xhtml+xml" href="http://www.legislation.gov.uk/asp/2026/19/2026-05-27/data.xht" title="HTML snippet"/><link rel="alternate" type="application/akn+xhtml" href="http://www.legislation.gov.uk/asp/2026/19/2026-05-27/data.html" title="HTML5"/><link rel="alternate" type="text/html" href="http://www.legislation.gov.uk/asp/2026/19/2026-05-27/data.htm" title="Website (XHTML) Default View"/><link rel="alternate" type="text/csv" href="http://www.legislation.gov.uk/asp/2026/19/2026-05-27/data.csv" title="CSV"/><link rel="alternate" type="application/pdf" href="http://www.legislation.gov.uk/asp/2026/19/2026-05-27/data.pdf" title="PDF"/>
+			<link rel="http://purl.org/dc/terms/tableOfContents" type="application/xml" href="http://www.legislation.gov.uk/asp/2026/19/contents" title="Table of Contents"/>
+			<author><name/></author>
+			<updated>2026-06-16T22:46:31Z</updated>
+			<published>2026-05-26T12:39:31.636993Z</published>
+			<ukm:DocumentMainType Value="ScottishAct"/><ukm:Year Value="2026"/><ukm:Number Value="19"/><ukm:ISBN Value="9780105904632"/><ukm:CreationDate Date="2026-05-26"/>
+			
+			
+			
+			<summary>An Act of the Scottish Parliament to make provision about the restriction of the physical movement of, or isolation of, pupils by education providers in schools.</summary>
+		</entry><entry>
+			<id>http://www.legislation.gov.uk/id/asp/2026/18</id>
+			<title>Visitor Levy (Amendment) (Scotland) Act 2026</title>
+			<link rel="self" href="http://www.legislation.gov.uk/id/asp/2026/18"/>
+			<link href="http://www.legislation.gov.uk/asp/2026/18/2026-07-22"/>
+			<link rel="alternate" type="application/xml" href="http://www.legislation.gov.uk/asp/2026/18/2026-07-22/data.xml" title="XML"/><link rel="alternate" type="application/rdf+xml" href="http://www.legislation.gov.uk/asp/2026/18/2026-07-22/data.rdf" title="RDF/XML"/><link rel="alternate" type="application/akn+xml" href="http://www.legislation.gov.uk/asp/2026/18/2026-07-22/data.akn" title="AKN"/><link rel="alternate" type="application/xhtml+xml" href="http://www.legislation.gov.uk/asp/2026/18/2026-07-22/data.xht" title="HTML snippet"/><link rel="alternate" type="application/akn+xhtml" href="http://www.legislation.gov.uk/asp/2026/18/2026-07-22/data.html" title="HTML5"/><link rel="alternate" type="text/html" href="http://www.legislation.gov.uk/asp/2026/18/2026-07-22/data.htm" title="Website (XHTML) Default View"/><link rel="alternate" type="text/csv" href="http://www.legislation.gov.uk/asp/2026/18/2026-07-22/data.csv" title="CSV"/><link rel="alternate" type="application/pdf" href="http://www.legislation.gov.uk/asp/2026/18/2026-07-22/data.pdf" title="PDF"/>
+			<link rel="http://purl.org/dc/terms/tableOfContents" type="application/xml" href="http://www.legislation.gov.uk/asp/2026/18/contents" title="Table of Contents"/>
+			<author><name/></author>
+			<updated>2026-08-06T09:13:26Z</updated>
+			<published>2026-05-21T12:09:03.022088Z</published>
+			<ukm:DocumentMainType Value="ScottishAct"/><ukm:Year Value="2026"/><ukm:Number Value="18"/><ukm:ISBN Value="9780105904625"/><ukm:CreationDate Date="2026-05-21"/>
+			
+			
+			
+			<summary>An Act of the Scottish Parliament to amend the Visitor Levy (Scotland) Act 2024 to make further provision about the basis on which the levy is to be charged, chargeable transactions, returns and the operation of Parts 2 and 3 of that Act; and for connected purposes.</summary>
+		</entry>
+</feed>
