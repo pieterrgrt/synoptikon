@@ -15,6 +15,8 @@
   de letter). "CC" deelt PT met ES.
 * **CZ** (OZ): `§ 2910 OZ`, `§ 1 ZOK`; **HU** (Ptk.): `Ptk. 6:519`, nummer boek:paragraaf; **RO** (NCC): `art. 1350 NCC`
   ("C. civ." is al van FR).
+* **HR** (ZOO): `čl. 415 ZOO`, `čl. 34.a ZPP`, `članak 1. Ustav`; letters met een punt (`34.a`).
+* **BG** (ЗЗД): `чл. 1 ЗЗД`, `чл. 55 ГПК`; bij voorkeur met wet, nummer eventueel met Cyrillische letter.
 """
 from __future__ import annotations
 
@@ -123,5 +125,23 @@ REGELS: dict[str, Regels] = {
         namen={"NCC": "Noul Cod civil (Legea nr. 287/2009)", "NCPC": "Noul Cod de procedură civilă (Legea nr. 134/2010)",
                "NCP": "Noul Cod penal (Legea nr. 286/2009)", "Constituția României": "Constituția României (1991)",
                "Legea 31/1990": "Legea societăților nr. 31/1990"},
+    ),
+    "HR": Regels(
+        "ZOO",
+        ("Ustav", "ZPP", "ZTD", "ZZP", "ZMPP"),
+        stijl="čl.",
+        nummer=r"\d+(?:\.[a-z])?",
+        namen={"ZOO": "Zakon o obveznim odnosima (2005)", "Ustav": "Ustav Republike Hrvatske (pročišćeni tekst)",
+               "ZPP": "Zakon o parničnom postupku (pročišćeni tekst)", "ZTD": "Zakon o trgovačkim društvima (pročišćeni tekst)",
+               "ZZP": "Zakon o zaštiti potrošača (2022)", "ZMPP": "Zakon o međunarodnom privatnom pravu (2017)"},
+    ),
+    "BG": Regels(
+        "ЗЗД",
+        ("ГПК", "ТЗ", "ЗЗП", "КМЧП", "Конституция"),
+        stijl="чл.",
+        nummer=r"\d+[a-zа-я]?",
+        namen={"ЗЗД": "Закон за задълженията и договорите (1950)", "ГПК": "Граждански процесуален кодекс (2007)",
+               "ТЗ": "Търговски закон (1991)", "ЗЗП": "Закон за защита на потребителите (2005)",
+               "КМЧП": "Кодекс на международното частно право (2005)", "Конституция": "Конституция на Република България (1991)"},
     ),
 }

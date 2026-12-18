@@ -24,6 +24,12 @@ Bronnen per stelsel en waarom:
 * PT: Procuradoria-Geral Distrital de Lisboa (pgdlisboa.pt), versão actualizada als HTML, 100 artikelen per
   pagina; geconsolideerd, maar geen officiële bron. Het Diário da República heeft geconsolideerde wetgeving
   alleen in een JavaScript-toepassing zonder open API. Het Código Civil is 24 pagina's (±12 MB verkeer).
+* HR: Narodne novine (nn.hr), ELI-HTML per uitgave (`/eli/sluzbeni/jaar/nummer/akt`), met de
+  metadata ook als JSON-LD/RDF. Van de kernwetten zijn de apart uitgegeven pročišćeni tekst-varianten
+  genomen waar die bestaan (Ustav 2010, ZPP 2011, ZTD 2011); ZOO, ZZP en ZMPP zijn de bekendmakingen zelf.
+  robots.txt staat alles toe behalve enkele losse pagina's; de data-accesspagina vraagt om hoogstens drie
+  verzoeken per seconde. Er is geen machineleesbare lijst van geldende wetten (het kazalo-bestand geeft
+  404). BG heeft geen importer: zie `bronnen_wereld.py`.
 """
 from __future__ import annotations
 
@@ -96,5 +102,14 @@ WETTEN: list[Wet] = [
         ("LDC", "726", "Lei de Defesa do Consumidor (Lei n.º 24/96)"),
         ("CPC", "1959", "Código de Processo Civil (Lei n.º 41/2013)"),
         ("CP", "109", "Código Penal"),
+    ]],
+    # HR: de kernwetten (Narodne novine, ELI-adres; pročišćeni tekst waar uitgegeven)
+    Wet("HR", None, "narodne_novine", "2005/35/707", "Zakon o obveznim odnosima"),
+    *[Wet("HR", afk, "narodne_novine", id, t, systematiek=True) for afk, id, t in [
+        ("Ustav", "2010/85/2422", "Ustav Republike Hrvatske (pročišćeni tekst)"),
+        ("ZPP", "2011/148/2993", "Zakon o parničnom postupku (pročišćeni tekst)"),
+        ("ZTD", "2011/152/3144", "Zakon o trgovačkim društvima (pročišćeni tekst)"),
+        ("ZZP", "2022/19/203", "Zakon o zaštiti potrošača"),
+        ("ZMPP", "2017/101/2319", "Zakon o međunarodnom privatnom pravu"),
     ]],
 ]

@@ -273,8 +273,23 @@ RO = [
     ("NCC-7", "Cartea a VII-a · Dispoziții de drept internațional privat", "art. 2557–2664", []),
 ]
 
+# HR: geen burgerlijk wetboek; de kernwetten per rubriek (ZOO als hoofdwet), de indeling volgt de wetten zelf.
+HR = [
+    ("HR-OBLIGACIJE", "Obvezno pravo (ZOO)", "", [
+        ("HR-OBLIGACIJE-1", "Dio prvi · Opći dio", "", []),
+        ("HR-OBLIGACIJE-2", "Dio drugi · Ugovorni i izvanugovorni obvezni odnosi", "", []),
+    ]),
+    ("HR-PROCES", "Parnični postupak (ZPP)", "", [], "ZPP"),
+    ("HR-TRGOVINA", "Trgovačko pravo (ZTD)", "", [], "ZTD"),
+    ("HR-POTROŠAČI", "Zaštita potrošača (ZZP)", "", [], "ZZP"),
+    ("HR-IPR", "Međunarodno privatno pravo (ZMPP)", "", [], "ZMPP"),
+    ("HR-USTAV", "Ustav Republike Hrvatske", "", [], "Ustav"),
+]
+
 # code, naam, taal, toelichting, actief, rechtsfamilie (zelfde vorm als seed/stelsels.py)
 STELSELS = [
+    ("HR", "Kroatië", "hr", "Zakon o obveznim odnosima (2005): geen burgerlijk wetboek, losse codificaties naar Oostenrijks-Duits voorbeeld; geconsolideerde teksten en bekendmakingen via ELI van Narodne novine", True, "germaans"),
+    ("BG", "Bulgarije", "bg", "Закон за задълженията и договорите (1950): geen burgerlijk wetboek, losse wetten naar Duits-Zwitsers voorbeeld; geen tekst (dv.parliament.bg heeft geen geconsolideerde kernwetten en geen machineleesbare lijst; lex.bg sluit bots uit via robots.txt)", True, "germaans"),
     ("DK", "Denemarken", "da", "Geen burgerlijk wetboek: losse vermogensrechtelijke wetten (Aftaleloven 1917, Købeloven 1906), deels in Scandinavische samenwerking tot stand gekomen; Danske Lov (1683) geldt nog in enkele artikelen", True, "nordisch"),
     ("FI", "Finland", "fi", "Geen burgerlijk wetboek: losse vermogensrechtelijke wetten in Scandinavische samenwerking (Oikeustoimilaki 1929, Kauppalaki 1987); het Zweedse Rijkswetboek van 1734 leeft voort in de procesrechtelijke 'kaari'", True, "nordisch"),
     ("NO", "Noorwegen", "no", "Geen burgerlijk wetboek: losse vermogensrechtelijke wetten, grotendeels in Scandinavische samenwerking (Avtaleloven 1918); Christian V's Norske Lov (1687) geldt nog in enkele artikelen", True, "nordisch"),
@@ -289,6 +304,7 @@ STELSELS = [
 
 SYSTEMATIEK = {
     "AT": AT,
+    "HR": HR,
     "DK": DK,
     "FI": FI,
     "NO": NO,

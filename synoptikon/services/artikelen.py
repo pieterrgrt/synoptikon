@@ -264,7 +264,7 @@ _DE_ART_PAR = re.compile(r"(?<![\w.])(\d+[a-z]{0,3})\s*§\s*(\d+[a-z]{0,3})(?!\w
 _FR_NR = re.compile(r"\b([LRD])?\.?\s?(\d+(?:-\d+)*)\b")
 _DETAIL = re.compile(r"\b(lid|leden|onder|sub|Abs\.|S\.|Satz|Ziff\.|lit\.|Nr\.|al\.|alinéa|comma|apartado|párrafo|°)\s*.*$", re.I)
 _HAAKJES = re.compile(r"^\s*((?:\([0-9A-Za-z]{1,5}\))+)")
-_PREFIX = re.compile(r"^\s*(artt?\.|artikel|art[íi]culos?|art|άρθρ[οα]|αρθρ[οα]|άρθ\.|§§|§|ss?\.?(?=\s*\d)|secs?\.|sections?)\s*", re.I)
+_PREFIX = re.compile(r"^\s*(artt?\.|artikel|art[íi]culos?|art|άρθρ[οα]|αρθρ[οα]|άρθ\.|članak|člana[ck]?|čl\.?|член|чл\.?|§§|§|ss?\.?(?=\s*\d)|secs?\.|sections?)\s*", re.I)
 _STREEP = "–"
 
 
@@ -404,6 +404,8 @@ def citeer(stelsel: str, nummer: str | None, wet: str | None = None, tot: str | 
         return f"Art. {nr}{d} {w}".strip()
     if stijl == "s":
         return f"{'ss' if tot else 's'} {nr}{d} {w}".strip()
+    if stijl in ("čl.", "чл."):
+        return f"{stijl} {nr}{d} {w}".strip()
     if stelsel == "EU" and rechtstaal() not in ("nl", "fr"):
         return f"Art. {nr}{d} {w}".strip()
     if stijl == "us":
@@ -482,7 +484,7 @@ def parse_bereik(stelsel: str, bereik: str | None) -> tuple[tuple, tuple] | None
     """`"art. 3:83–3:98"`, `"§§ 929–936"`, `"art. 1101–1231-7"`, `"ss 12–15"`, `"§§ 2-101–2-107"` → (laag, hoog)."""
     if not bereik:
         return None
-    s = re.sub(r"^(art\.|artt\.|§§|§|ss?\b)\s*", "", bereik.strip(), flags=re.I)
+    s = re.sub(r"^(art\.|artt\.|čl\.|чл\.|§§|§|ss?\b)\s*", "", bereik.strip(), flags=re.I)
     delen = [d.strip() for d in re.split(r"\s*–\s*|\s+-\s+", s)]
     lo, hi = sleutel(stelsel, delen[0]), sleutel(stelsel, delen[-1])
     if lo is None or hi is None:
@@ -497,7 +499,8 @@ def formatteer_bereik(stelsel: str, nummers: Iterable[str]) -> str:
     if not gesorteerd:
         return ""
     lo, hi = gesorteerd[0], gesorteerd[-1]
-    enkel, meer = {"§": ("§", "§§"), "us": ("§", "§§"), "s": ("s", "ss"), "Art": ("Art.", "Art.")}.get(regels(stelsel).stijl, ("art.", "art."))
+    enkel, meer = {"§": ("§", "§§"), "us": ("§", "§§"), "s": ("s", "ss"), "Art": ("Art.", "Art."),
+                   "čl.": ("čl.", "čl."), "чл.": ("чл.", "чл.")}.get(regels(stelsel).stijl, ("art.", "art."))
     return f"{enkel} {lo}" if lo == hi else f"{meer} {lo}{_STREEP}{hi}"
 
 
@@ -693,6 +696,10 @@ def herken(tekst: str, stelsel: str | None = None) -> list[Ref]:
             kandidaten = ["FR"]
         elif re.match(r"art", t, re.I):
             kandidaten = ["FR"]
+        elif re.match(r"čl", t, re.I):
+            kandidaten = ["HR"]
+        elif re.match(r"чл", t, re.I):
+            kandidaten = ["BG"]
         elif re.fullmatch(r"\d+[a-z]{0,2}", t):
             kandidaten = ["DE", "FR"] if t.isdigit() else ["DE"]
     uit = []
@@ -703,7 +710,8 @@ def herken(tekst: str, stelsel: str | None = None) -> list[Ref]:
     return uit
 
 
-_GEEN_WET = {"art", "artt", "artikel", "artikelen", "jo", "j°", "oud", "nieuw", "ff", "f", "e.v", "ev", "aF", "nF", "a.F", "n.F", "Art"}
+_GEEN_WET = {"art", "artt", "artikel", "artikelen", "jo", "j°", "oud", "nieuw", "ff", "f", "e.v", "ev", "aF", "nF", "a.F", "n.F", "Art",
+             "čl", "članak", "člana", "članka", "чл", "член"}
 
 
 def _onbekend(t: str) -> str | None:
