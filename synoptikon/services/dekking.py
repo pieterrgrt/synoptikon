@@ -11,6 +11,7 @@ Per stelsel één methode:
   - RO: de geldende legi, coduri en de Constituție uit de zoekdienst van het Portal Legislativ (zonder de als ACT ABROGAT gemarkeerde);
   - JP: de geldende wetten (法律) en de grondwet uit de e-Gov 法令検索 (API v2);
   - AU: de geldende principal Acts van de Commonwealth in het Federal Register of Legislation;
+  - NZ: de geldende principal public Acts uit de New Zealand Legislation API (v0);
   - CZ: de geldende zákony en de Ústava uit de open data van e-Sbírka (zonder wijzigingswetten);
   - CA: de geconsolideerde federale Acts uit `lookup/lookup.xml` van justicecanada/laws-lois-xml (zonder de Constitution Acts);
   - EU: de catalogus van geldende handelingen uit Cellar (tabel `eu_handeling`, bijgehouden door `bijwerken`);
@@ -155,6 +156,13 @@ def _au(db: Session) -> Meting:
 
     return Meting("register", "Federal Register of Legislation: geldende principal Acts (Commonwealth)",
                   legau_register.geldende_acts())
+
+
+def _nz(db: Session) -> Meting:
+    from ..importers import legislation_nz_register
+
+    return Meting("register", "New Zealand Legislation API: geldende principal public Acts (in force)",
+                  legislation_nz_register.geldende_acts())
 
 
 def _ca(db: Session) -> Meting:
@@ -319,7 +327,7 @@ def _hk(db: Session) -> Meting:
 
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
-    "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
+    "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "NZ": _nz, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
     "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,

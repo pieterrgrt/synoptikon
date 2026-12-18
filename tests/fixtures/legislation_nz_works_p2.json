@@ -1,0 +1,23 @@
+{
+  "results": [
+    {
+      "work_id": "act_local_1998_1",
+      "legislation_type": "act",
+      "act_type": "local",
+      "act_classification": "principal",
+      "act_status": "in_force",
+      "legislation_status": "in_force"
+    },
+    {
+      "work_id": "act_public_1993_105",
+      "legislation_type": "act",
+      "act_type": "public",
+      "act_classification": "principal",
+      "act_status": "in_force",
+      "legislation_status": "in_force"
+    }
+  ],
+  "page": 2,
+  "per_page": 2,
+  "total": 4
+}

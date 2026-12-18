@@ -368,7 +368,7 @@ synoptikon seed                              # laadt o.a. de omzettingstabel
 | CN | geen: flk.npc.gov.cn verbiedt geautomatiseerd ophalen (robots.txt), npc.gov.cn vraagt JavaScript | alleen systematiek en citeerwijze | — |
 | HK | DoJ e-Legislation, open data op data.gov.hk (HKLM-XML, één bestand uit de zip via Range) | Basic Law, Cap. 26, 71, 284, 457, 623, 347, 622, 200 | ja, current version |
 | ID | geen: peraturan.go.id en JDIH geven pdf's, het KUHPerdata niet geconsolideerd | alleen systematiek en citeerwijze | — |
-| NZ | geen: legislation.govt.nz weigert geautomatiseerde verzoeken, de API vraagt een sleutel | alleen systematiek en citeerwijze | — |
+| NZ | legislation.govt.nz (PCO-XML; API met sleutel voor het register) | CCLA 2017, Companies Act 1993, CGA 1993, FTA 1986, PLA 2007, Senior Courts Act 2016, Limitation Act 2010, Constitution Act 1986, NZBORA, Crimes Act 1961, PIL-wetten | ja, laatste versie |
 | RU | geen (pravo.gov.ru onbereikbaar van buiten Rusland; ConsultantPlus/Garant niet) | alleen systematiek ГК РФ | — |
 | TR | mevzuat.gov.tr (Word-HTML) | TMK, TBK, Anayasa, TTK, TKHK, HMK, TCK, MÖHUK | ja |
 | AE | geen (uaelegislation.gov.ae en elaws.moj.gov.ae niet bereikbaar: Cloudflare-blokkade, time-out) | alleen systematiek قانون المعاملات المدنية 2025 | — |

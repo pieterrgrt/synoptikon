@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<act id="DLM1" year="2017" act.no="5" act.type="public" date.as.at="2023-07-01"
+     date.assent="2017-03-01">
+ <cover id="DLM2"><title>Contract and Commercial Law Act 2017</title></cover>
+ <front id="DLM3"><long-title id="DLM4"><para><text>An Act to test things.</text></para></long-title></front>
+ <body>
+  <prov id="DLM5" toc="yes"><label>1</label><heading>Title</heading>
+   <prov.body><subprov><label>1</label><para><text>This Act is the <emphasis>Contract</emphasis> and Commercial Law Act 2017.</text></para></subprov></prov.body></prov>
+  <part id="DLM10" toc="yes"><label>1</label><heading>Preliminary provisions</heading>
+   <crosshead>Interpretation</crosshead>
+   <prov id="DLM11" toc="yes"><label>2</label><heading>Interpretation</heading>
+    <prov.body>
+     <subprov><label>1</label><para><text>In this Act, unless the context otherwise requires,—</text>
+       <def-para><label>contract</label><para><text>means an agreement that is enforceable.</text></para></def-para>
+      </para></subprov>
+     <subprov><label>2</label><para><text>See section <intref href="DLM1">3A</intref> of the <citation>Act</citation>.</text>
+       <label-para><label>a</label><para><text>first thing; and</text></para></label-para>
+       <label-para><label>b</label><para><text>second thing.</text></para></label-para>
+      </para></subprov>
+    </prov.body>
+    <notes><history><history-note>History note must not be imported.</history-note></history></notes>
+   </prov>
+   <prov id="DLM12" toc="yes" deletion-status="repealed"><label>2A</label><heading>Gone</heading>
+    <prov.body/>
+    <notes><history><history-note>Section 2A: repealed.</history-note></history></notes>
+   </prov>
+   <prov id="DLM13" toc="yes"><label>3A</label><heading>Later insertion</heading>
+    <prov.body><para><text>Text of 3A.</text></para></prov.body></prov>
+  </part>
+  <part id="DLM14" toc="yes"><label>2</label><heading>Contracts</heading>
+   <subpart id="DLM15" toc="yes"><label>1</label><heading>Formation</heading>
+    <prov id="DLM16" toc="yes"><label>4</label><heading>Contract formation</heading>
+     <prov.body><para><text>Plain paragraph.</text></para></prov.body></prov>
+   </subpart>
+  </part>
+ </body>
+ <schedule.group>
+  <schedule id="DLM17" prov-type="clause" toc="yes"><label>1</label>
+   <heading>Schedule with clause</heading>
+   <schedule.provisions>
+    <prov id="DLM18"><label>9</label><heading>Clause nine</heading>
+     <prov.body><para><text>Schedule text must not be imported.</text></para></prov.body></prov>
+   </schedule.provisions>
+  </schedule>
+ </schedule.group>
+ <end><end.reprint-note><para><text>Reprint notes go here.</text></para></end.reprint-note></end>
+</act>
