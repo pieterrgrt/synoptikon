@@ -1,0 +1,48 @@
+{
+  "isError": false,
+  "pageCount": 2,
+  "resultCount": 4,
+  "warnWhenExportingResult": true,
+  "documents": [
+    {
+      "id": 198653,
+      "shortName": "LBK nr 1853 af 24/09/2021",
+      "title": "Bekendtgørelse af lov om køb",
+      "popularTitle": "Købeloven",
+      "isHistoryFlag": false,
+      "documentType": "Lovbekendtgørelse",
+      "documentTypeEliCode": "LBKH",
+      "retsinfoLink": "/eli/lta/2021/1853"
+    },
+    {
+      "id": 258889,
+      "shortName": "LBK nr 1330 af 15/12/2026",
+      "title": "Bekendtgørelse af lov om rettens pleje",
+      "popularTitle": "Retsplejeloven",
+      "isHistoryFlag": false,
+      "documentType": "Lovbekendtgørelse",
+      "documentTypeEliCode": "LBKH",
+      "retsinfoLink": "/eli/lta/2026/1330"
+    },
+    {
+      "id": 11000,
+      "shortName": "LOV nr 11000 af 15/04/1683",
+      "title": "Kong Christian Den Femtis Danske Lov",
+      "popularTitle": "Danske Lov",
+      "isHistoryFlag": false,
+      "documentType": "Lov",
+      "documentTypeEliCode": "LOVH",
+      "retsinfoLink": "/eli/retsinfo/1683/11000"
+    },
+    {
+      "id": 1,
+      "shortName": "LOV nr 169 af 05/06/1953",
+      "title": "Danmarks Riges Grundlov",
+      "popularTitle": "Grundloven",
+      "isHistoryFlag": false,
+      "documentType": "Lov",
+      "documentTypeEliCode": "LOVH",
+      "retsinfoLink": "/eli/lta/1953/169"
+    }
+  ]
+}

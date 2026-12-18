@@ -14,19 +14,41 @@ De preambule (vóór Article 1) en het slot (ondertekening, "Done at …") valle
 `lijst()` haalt de lijstpagina op en volgt de specialised-sections-pagina's één keer om alle full-text-cids te
 vinden; de oude verdragen van vóór 1951 en de Principles van 2015 tellen niet mee. `versie` is de datum uit de
 titel ("30 June 2005" → 2005-06-30); zonder datum "onbekend".
+
+De statustabel (`status-table/?cid={cid}`) geeft per staat de ondertekening, de ratificatie/toetreding met haar
+soort (R, A, Su, Ap, At … volgens de legenda op de pagina), de inwerkingtreding en een korte aanduiding van
+voorbehouden of verklaringen. `statustabel()` leest die tabel; `importeer_partijen()` schrijft de rijen idempotent
+naar tabel `Partij`.
 """
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import date
 from html.parser import HTMLParser
 
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..models import Partij, Wettekst, now
+from ..services import staten
 from . import Artikel, Geparseerd
 from .http import client
 
 URL = "https://www.hcch.net/en/instruments/conventions/full-text/?cid={cid}"
+STATUS = "https://www.hcch.net/en/instruments/conventions/status-table/?cid={cid}"
 LIJST = "https://www.hcch.net/en/instruments/conventions"
 SECTIE = "https://www.hcch.net/en/instruments/conventions/specialised-sections/"
+
+_MAANDEN_ROMEINS = {
+    "I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6,
+    "VII": 7, "VIII": 8, "IX": 9, "X": 10, "XI": 11, "XII": 12,
+}
+_HANDELING = {
+    "r": "ratificatie", "a": "toetreding", "ap": "goedkeuring", "at": "aanvaarding",
+    "su": "opvolging", "c": "voortzetting", "den": "opzegging", "o": "ondertekening",
+}
 
 _MAANDEN = {
     "january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6,
@@ -195,3 +217,243 @@ def lijst() -> set[str]:
                     uit.add(m.group(1))
                     break
     return uit
+
+
+@dataclass(frozen=True)
+class PartijRegel:
+    """Eén rij uit de HCCH-statustabel, nog vóór het opslaan in `Partij`."""
+
+    staat: str
+    stelsel_code: str | None
+    ondertekend: date | None
+    geratificeerd: date | None
+    in_werking: date | None
+    handeling: str | None
+    voorbehouden: str | None
+
+
+class _StatusLezer(HTMLParser):
+    """Leest de kolommen en rijen van de statustabel."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.tabellen: list[tuple[list[tuple[str, str]], list[list[tuple[str, str]]]]] = []
+        self._tabel: tuple[list[tuple[str, str]], list[list[tuple[str, str]]]] | None = None
+        self._thead, self._tbody = False, False
+        self._rij: list[tuple[str, str]] | None = None
+        self._cel: list[str] | None = None
+        self._cel_titel = ""
+        self._genegeerd: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if self._genegeerd:
+            if tag in ("sup", "script", "style") or (tag == "span" and "alleenprinten" in (a.get("class") or "").split()):
+                self._genegeerd.append(tag)
+            return
+        if tag in ("sup", "script", "style") or (tag == "span" and "alleenprinten" in (a.get("class") or "").split()):
+            self._genegeerd.append(tag)
+            return
+        if tag == "table":
+            self._tabel = ([], [])
+        elif tag == "thead":
+            self._thead = True
+        elif tag == "tbody":
+            self._tbody = True
+        elif tag == "tr":
+            self._rij = []
+        elif tag in ("td", "th") and self._rij is not None:
+            self._cel = []
+            self._cel_titel = (a.get("title") or "").strip()
+        elif tag == "br" and self._cel is not None:
+            self._cel.append(" ")
+
+    def handle_endtag(self, tag):
+        if self._genegeerd:
+            if tag == self._genegeerd[-1]:
+                self._genegeerd.pop()
+            return
+        if tag in ("td", "th") and self._cel is not None and self._rij is not None:
+            self._rij.append((self._cel_titel, re.sub(r"\s+", " ", "".join(self._cel)).strip()))
+            self._cel = None
+        elif tag == "tr" and self._rij is not None:
+            if self._tabel is not None:
+                if self._thead:
+                    self._tabel[0].extend(self._rij)
+                elif self._tbody:
+                    self._tabel[1].append(self._rij)
+            self._rij = None
+        elif tag == "thead":
+            self._thead = False
+        elif tag == "tbody":
+            self._tbody = False
+        elif tag == "table" and self._tabel is not None:
+            self.tabellen.append(self._tabel)
+            self._tabel = None
+
+    def handle_data(self, data):
+        if self._genegeerd:
+            return
+        if self._cel is not None:
+            self._cel.append(data)
+
+
+def _kolom(titel: str, tekst: str) -> str | None:
+    t = titel.strip().lower()
+    if t == "signature":
+        return "sig"
+    if t.startswith("ratification or accession"):
+        return "ratif"
+    if t == "entry into force" or t.startswith("entry into force"):
+        return "eif"
+    if t.startswith("ratification/approval") or t == "type":
+        return "type"
+    if t.startswith("reservations"):
+        return "res"
+    x = tekst.strip().lower()
+    if x.startswith("r/a"):
+        return "ratif"
+    if x.startswith("eif"):
+        return "eif"
+    if x.startswith("type"):
+        return "type"
+    if x.startswith("res/"):
+        return "res"
+    if x.startswith("s "):
+        return "sig"
+    return None
+
+
+def _datum(tekst: str) -> date | None:
+    """Een HCCH-datum als `1-IX-2018` (Romeinse maand) naar een `date`."""
+    m = re.search(r"\b(\d{1,2})-([IVXLC]+)-(\d{4})\b", (tekst or "").upper())
+    if not m:
+        return None
+    maand = _MAANDEN_ROMEINS.get(m.group(2))
+    if maand is None:
+        return None
+    try:
+        return date(int(m.group(3)), maand, int(m.group(1)))
+    except ValueError:
+        return None
+
+
+def _handeling(tekst: str) -> str | None:
+    m = re.search(r"[A-Za-z]+", tekst or "")
+    if not m:
+        return None
+    code = m.group(0).lower()
+    return _HANDELING.get(code, m.group(0)[:30])
+
+
+def statustabel(data: bytes | str, bron_url: str | None = None) -> list[PartijRegel]:
+    """Leest de statustabel van één verdrag uit hcch.net."""
+    tekst = data.decode("utf-8", "replace") if isinstance(data, (bytes, bytearray)) else data
+    lezer = _StatusLezer()
+    lezer.feed(tekst)
+    lezer.close()
+    tabel = next((t for t in lezer.tabellen if any(_kolom(titel, tekst) == "sig" for titel, tekst in t[0])), None)
+    if tabel is None:
+        return []
+    koppen, rijen = tabel
+    kolommen: dict[str, int] = {}
+    for i, (titel, celtekst) in enumerate(koppen):
+        sleutel = _kolom(titel, celtekst)
+        if sleutel and sleutel not in kolommen:
+            kolommen[sleutel] = i
+
+    def cel(rij: list[tuple[str, str]], sleutel: str) -> str:
+        i = kolommen.get(sleutel)
+        return rij[i][1] if i is not None and i < len(rij) else ""
+
+    uit: list[PartijRegel] = []
+    for rij in rijen:
+        if not rij:
+            continue
+        naam = rij[0][1]
+        if not naam:
+            continue
+        voorbehouden = cel(rij, "res") or None
+        uit.append(PartijRegel(
+            staat=naam,
+            stelsel_code=staten.code(naam),
+            ondertekend=_datum(cel(rij, "sig")),
+            geratificeerd=_datum(cel(rij, "ratif")),
+            in_werking=_datum(cel(rij, "eif")),
+            handeling=_handeling(cel(rij, "type")),
+            voorbehouden=voorbehouden,
+        ))
+    return uit
+
+
+@dataclass
+class Resultaat:
+    bekeken: int = 0
+    nieuw: int = 0
+    bijgewerkt: int = 0
+    verwijderd: int = 0
+    overgeslagen: int = 0
+    fouten: int = 0
+
+
+def importeer_partijen(db: Session, limiet: int | None = None, melding: Callable[[str], None] = print,
+                       c=None) -> Resultaat:
+    """Schrijft de statustabel van elke HCCH-wettekst in de database idempotent naar tabel `Partij`."""
+    res = Resultaat()
+    wetten = list(db.scalars(select(Wettekst).where(Wettekst.stelsel_code == "HCCH").order_by(Wettekst.id)))
+    per_cid: dict[str, list[Wettekst]] = {}
+    for w in wetten:
+        per_cid.setdefault(w.wet_id, []).append(w)
+    cids = list(per_cid)
+    if limiet:
+        cids = cids[:limiet]
+    eigen = c is None
+    if eigen:
+        c = client(timeout=120.0)
+    try:
+        for cid in cids:
+            res.bekeken += 1
+            url = STATUS.format(cid=cid)
+            try:
+                r = c.get(url)
+                r.raise_for_status()
+                rijen = statustabel(r.content, url)
+                gezien: dict[str, PartijRegel] = {}
+                for regel in rijen:
+                    if regel.stelsel_code is None:
+                        res.overgeslagen += 1
+                        melding(f"  {cid}: onbekende staat {regel.staat!r}")
+                        continue
+                    gezien.setdefault(regel.stelsel_code, regel)
+                if not gezien:
+                    # Geen leesbare tabel (andere opmaak, foutpagina): bestaande partijen niet weggooien.
+                    res.fouten += 1
+                    melding(f"  {cid}: geen partijen in de statustabel; niets gewijzigd")
+                    continue
+                for w in per_cid[cid]:
+                    bestaand = {p.stelsel_code: p for p in db.scalars(select(Partij).where(Partij.wettekst_id == w.id))}
+                    for code, regel in gezien.items():
+                        velden = dict(ondertekend=regel.ondertekend, geratificeerd=regel.geratificeerd,
+                                      in_werking=regel.in_werking, handeling=regel.handeling,
+                                      voorbehouden=regel.voorbehouden, bron_url=url)
+                        p = bestaand.pop(code, None)
+                        if p is None:
+                            db.add(Partij(wettekst_id=w.id, stelsel_code=code, **velden))
+                            res.nieuw += 1
+                        elif any(getattr(p, k) != v for k, v in velden.items()):
+                            for k, v in velden.items():
+                                setattr(p, k, v)
+                            p.bijgewerkt = now()
+                            res.bijgewerkt += 1
+                    for p in bestaand.values():
+                        db.delete(p)
+                        res.verwijderd += 1
+                db.commit()
+            except Exception as e:  # noqa: BLE001 — één kapot verdrag of netwerkfout mag de rest niet tegenhouden
+                db.rollback()
+                res.fouten += 1
+                melding(f"  {cid}: {type(e).__name__}: {e}")
+    finally:
+        if eigen:
+            c.close()
+    return res

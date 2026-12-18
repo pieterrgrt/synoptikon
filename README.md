@@ -408,7 +408,7 @@ bij invoer wordt elke schrijfwijze herkend. De verdragen staan er in zes talen; 
 **Bijhouden** (`synoptikon/importers/bijwerken.py`): `synoptikon bijwerken` loopt alle bronnen af (het register met
 alle `register_*.py`, DE, NL, FR, EU en de EU-catalogus) en slaat alleen op wat echt veranderde: niet de versie
 alleen, maar een sha256 over de artikelen (`wettekst.hash`). Een registerwet met een nieuwe stand krijgt een nieuwe
-versie; een bulkwet wordt in place bijgewerkt, artikel voor artikel. DE gaat met conditional GET (ETag), NL en EU
+versie; een bulkwet wordt in place bijgewerkt, artikel voor artikel. DE gaat met conditional GET (ETag), NL, US en EU
 vergelijken eerst de versie uit de lijst van de bron, FR verwerkt eerst de dagelijkse aanvullingen van de LEGI-dump.
 
 ```bash
