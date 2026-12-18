@@ -96,6 +96,7 @@ _BEKEND: dict[str, dict] = {
     "SYC": {"iso": "SC"},
     "EU": {"status": "importer", "bron": "EUR-Lex en Cellar"},
     "GB": {"reden": "privaatrecht per deelgebied: EN, SC en GB-NIR"},
+    "EN": {"bron": "legislation.gov.uk (Atom-feed ukpga)"},
     "US": {"status": "gepland", "bron": "US Code (uscode.house.gov)", "reden": f"{_GOLF_1} (#74)"},
     "AU": {"status": "gepland", "reden": f"{_GOLF_1} (#73)"},
     "NZ": {"status": "gepland", "reden": f"{_GOLF_1} (#73)"},

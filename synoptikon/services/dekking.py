@@ -20,6 +20,8 @@ Per stelsel één methode:
   - NO: alle geldende wetten in de Lovdata-dataset "Gjeldende lover";
   - HK: de geldende principal Ordinances uit de open data van Hong Kong e-Legislation (DoJ), zonder de ingetrokken.
   - SE: de geldende lagar, balkar en grundlagar in de SFST van Riksdagens öppna data;
+  - EN: de Atom-feed van de UK Public General Acts (ukpga); de feed geeft geen extent, dus ook wetten buiten
+    Engeland en Wales en ingetrokken wetten staan erin;
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
 * `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke.
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
@@ -176,6 +178,15 @@ def _se(db: Session) -> Meting:
                   riksdagen.geldende_wetten())
 
 
+def _en(db: Session) -> Meting:
+    from ..importers import legislation_uk_register
+
+    return Meting("register",
+                  "legislation.gov.uk Atom-feed ukpga: alle UK Public General Acts; de feed bevat geen extent, dus "
+                  "ook wetten die niet voor Engeland en Wales gelden en ingetrokken wetten tellen mee",
+                  legislation_uk_register.geldende_wetten("EN"))
+
+
 def _jp(db: Session) -> Meting:
     from ..importers import egov
 
@@ -222,6 +233,7 @@ def _hk(db: Session) -> Meting:
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "ES": _es, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch, "CZ": _cz,
     "NO": _no, "PL": _pl, "ID": _id, "JP": _jp, "CA": _ca, "SE": _se,
+    "EN": _en,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
     "UNIDROIT": _unidroit, "HK": _hk,
 }
