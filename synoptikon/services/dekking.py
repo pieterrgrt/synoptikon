@@ -9,6 +9,7 @@ Per stelsel één methode:
   - CH: de geldende Bundesgesetze in de Fedlex SR, plus de Bundesverfassung;
   - PL: de geldende ustawy in de Dziennik Ustaw uit de ELI-API van de Sejm (zonder wijzigings- en ratificatiewetten);
   - RO: de geldende legi, coduri en de Constituție uit de zoekdienst van het Portal Legislativ (zonder de als ACT ABROGAT gemarkeerde);
+  - IE: de geldende Acts of the Oireachtas uit de Classified List of In-Force Legislation van de Law Reform Commission (36 rubrieken; de Constitution staat er niet in);
   - JP: de geldende wetten (法律) en de grondwet uit de e-Gov 法令検索 (API v2);
   - AU: de geldende principal Acts van de Commonwealth in het Federal Register of Legislation;
   - NZ: de geldende principal public Acts uit de New Zealand Legislation API (v0);
@@ -142,6 +143,14 @@ def _ro(db: Session) -> Meting:
     return Meting("register",
                   "Portal Legislativ (legislatie.just.ro): geldende legi, coduri en de Constituție, zonder de als ACT ABROGAT gemarkeerde",
                   legislatie_ro_register.geldende_legi())
+
+
+def _ie(db: Session) -> Meting:
+    from ..importers import irish_statute_register
+
+    return Meting("register",
+                  "Classified List of In-Force Legislation (Law Reform Commission): de geldende Acts of the Oireachtas uit 36 rubrieken (zonder de Constitution)",
+                  irish_statute_register.geldende_acts())
 
 
 def _eu(db: Session) -> Meting:
@@ -328,7 +337,7 @@ def _hk(db: Session) -> Meting:
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "NZ": _nz, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
-    "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
+    "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "IE": _ie, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
