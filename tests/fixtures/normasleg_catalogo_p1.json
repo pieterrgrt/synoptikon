@@ -1,0 +1,40 @@
+{
+  "totalHits": 6,
+  "searchHits": [
+    {
+      "id": "urn:lex:br:federal:lei:2002-01-10;10406",
+      "content": {
+        "urn": "urn:lex:br:federal:lei:2002-01-10;10406",
+        "tipo": "lei",
+        "numero": 10406,
+        "urnRevogacao": null,
+        "status": []
+      }
+    },
+    {
+      "id": "urn:lex:br:federal:lei:1973-01-11;5869",
+      "content": {
+        "urn": "urn:lex:br:federal:lei:1973-01-11;5869",
+        "tipo": "lei",
+        "numero": 5869,
+        "urnRevogacao": "urn:lex:br:federal:lei:2015-03-16;13105",
+        "status": [
+          {
+            "nomeSituacao": "Revogada",
+            "tipoDeclaracao": "DeclaracaoDeRevogacaoPermanenteDaNormaNoTodo"
+          }
+        ]
+      }
+    },
+    {
+      "id": "urn:lex:br:federal:medida.provisoria:2000-12-28;2062-61",
+      "content": {
+        "urn": "urn:lex:br:federal:medida.provisoria:2000-12-28;2062-61",
+        "tipo": "",
+        "numero": 0,
+        "urnRevogacao": null,
+        "status": []
+      }
+    }
+  ]
+}

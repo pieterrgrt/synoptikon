@@ -1,0 +1,9 @@
+{
+  "draw": 1,
+  "recordsTotal": 5,
+  "recordsFiltered": 5,
+  "data": [
+    {"mevzuatNo": "22", "mevAdi": "DARÜLACEZE NİZAMNAMESİ", "mevzuatTur": 0, "mevzuatTertip": "1"},
+    {"mevzuatNo": "6098", "mevAdi": "TÜRK BORÇLAR KANUNU", "mevzuatTur": 1, "mevzuatTertip": "5"}
+  ]
+}

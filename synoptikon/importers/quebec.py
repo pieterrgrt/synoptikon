@@ -3,8 +3,10 @@
 LégisQuébec zelf (legisquebec.gouv.qc.ca) weigert geautomatiseerde verzoeken (CloudFront 403). Het ministerie van
 Justitie zet dezelfde geconsolideerde teksten wekelijks als zip op Données Québec, dataset "Lois et règlements
 codifiés du Québec" (licentie CC BY-NC-ND 4.0: niet-commercieel, ongewijzigd; Synoptikon toont de tekst ongewijzigd
-en alleen voor eigen gebruik). De zip met alle wetten is ±45 MB; we lezen hem met HTTP-range-verzoeken en halen
-alleen de inhoudsopgave, het statusbestand en de gevraagde wet op (enkele MB).
+en alleen voor eigen gebruik). robots.txt van donneesquebec.ca sluit `/recherche/api/` uit en vraagt Crawl-delay 10;
+daarom halen we de downloadlink voor `*_lois.zip` van de datasetpagina zelf (geen query) en lezen de zip met
+HTTP-range-verzoeken. De zip met alle wetten is ±45 MB; we halen alleen de inhoudsopgave, het statusbestand en de
+gevraagde wet op (enkele MB).
 
 In de zip: `Statutes\\{id}\\FR\\{id}_FR.xml` (id: CCQ-1991, C-25.01, P-40.1, C-12) en `Statutes_FR_Status.txt`
 met per wet "À jour au 15 octobre 2026"; die datum is de `versie`. Opbouw van het XML: geneste <Group1-Part>,
@@ -16,7 +18,6 @@ from __future__ import annotations
 
 import io
 import re
-import time
 import xml.etree.ElementTree as ET
 import zipfile
 from datetime import date
@@ -24,7 +25,8 @@ from datetime import date
 from . import Artikel, Geparseerd
 from .http import client
 
-API = "https://www.donneesquebec.ca/recherche/api/3/action/package_show?id=https-donneesquebec-ca-recherche-dataset-edit-lois-et-reglements-quebec"
+PAGINA = "https://www.donneesquebec.ca/recherche/dataset/https-donneesquebec-ca-recherche-dataset-edit-lois-et-reglements-quebec"
+_ZIP = re.compile(r'https://www\.donneesquebec\.ca/[^"\'\s<>]+_lois\.zip')
 WEB = "https://www.legisquebec.gouv.qc.ca/fr/document/lc/{id}"
 # De soorten eenheden per niveau, voor de wetten waarvan we ze kennen.
 EENHEDEN = {
@@ -146,18 +148,24 @@ class _OpAfstand(io.RawIOBase):
         r = self.c.get(self.url, headers={"Range": f"bytes={self.pos}-{eind}"})
         if r.status_code != 206:
             raise ValueError(f"Données Québec: geen Range-antwoord ({r.status_code})")
-        time.sleep(0.2)  # beleefd: de zip-lezer doet een handvol verzoeken achter elkaar
         b[: len(r.content)] = r.content
         self.pos += len(r.content)
         return len(r.content)
 
 
+def lois_zip_url(c) -> str:
+    """De downloadlink voor de zip met de gecodificeerde wetten uit de datasetpagina (robots.txt sluit /api/ uit)."""
+    r = c.get(PAGINA)
+    r.raise_for_status()
+    m = _ZIP.search(r.text)
+    if not m:
+        raise ValueError("Données Québec: geen downloadlink voor _lois.zip op de datasetpagina")
+    return m.group(0)
+
+
 def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     with client(timeout=180.0) as c:
-        r = c.get(API)
-        r.raise_for_status()
-        bronnen = r.json()["result"]["resources"]
-        url = next(b["url"] for b in bronnen if b.get("format") == "XML" and b["url"].endswith("_lois.zip"))
+        url = lois_zip_url(c)
         z = zipfile.ZipFile(io.BufferedReader(_OpAfstand(c, url), buffer_size=1 << 18))
         status = z.read("Statutes_FR_Status.txt").decode("utf-8-sig", "replace")
         data = z.read(f"Statutes\\{wet_id}\\FR\\{wet_id}_FR.xml")
