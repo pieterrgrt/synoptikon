@@ -288,9 +288,10 @@ STELSELS = [
     ("ES-CT", "Catalonië", "es", "Catalaans burgerlijk recht: Codi civil de Catalunya (2002–2017, boek voor boek), Codi de consum de Catalunya en de cassatieregels voor Catalaans recht; het Código Civil blijft aanvullend", True, "romaans"),
     ("ES-AR", "Aragón", "es", "Código del Derecho Foral de Aragón (2011), dat de oude forale wetten bundelde: eigen burgerlijk recht binnen Spanje, met Aragónese consumentenbescherming en cassatie; het Código Civil blijft aanvullend", True, "romaans"),
     ("ES-NC", "Navarra", "es", "Compilación del Derecho Civil Foral de Navarra (Fuero Nuevo, 1973, herzien tot 2019): eigen Navarrese burgerlijk recht met gewoonterecht voorop, plus het estatuto van de consumenten van de Forale Gemeenschap; het Código Civil blijft aanvullend", True, "romaans"),
+    ("ES-PV", "Baskenland", "es", "Ley 5/2015 de Derecho Civil Vasco: eigen Baskisch burgerlijk recht (familie, erfrecht, caserío, burenrecht) naast het Código Civil, met het consumentenestatuut en de Baskische cassatie", True, "romaans"),
 ]
 
-SOORT = {"ES-CT": "deelstaat", "ES-AR": "deelstaat", "ES-NC": "deelstaat"}
+SOORT = {"ES-CT": "deelstaat", "ES-AR": "deelstaat", "ES-NC": "deelstaat", "ES-PV": "deelstaat"}
 
 SYSTEMATIEK = {
     "AT": AT,

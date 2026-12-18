@@ -33,4 +33,10 @@ WETTEN: list[Wet] = [
     Wet("ES-NC", None, "boe", "BOE-A-1973-330", "Compilación del Derecho Civil Foral de Navarra (Fuero Nuevo)", systematiek=True),
     Wet("ES-NC", "Ley Foral 34/2022", "boe", "BOE-A-2023-470",
         "Ley Foral 34/2022, de 12 de diciembre, reguladora del Estatuto de las personas consumidoras y usuarias", systematiek=True),
+    # ES-PV: Baskisch burgerlijk recht, consumentenestatuut en Baskische cassatie
+    Wet("ES-PV", None, "boe", "BOE-A-2015-8273", "Ley 5/2015, de 25 de junio, de Derecho Civil Vasco", systematiek=True),
+    Wet("ES-PV", "Ley 4/2023", "boe", "BOE-A-2023-13537",
+        "Ley 4/2023, de 27 de abril, del Estatuto de las personas consumidoras y usuarias", systematiek=True),
+    Wet("ES-PV", "Ley 4/2022", "boe", "BOE-A-2022-9851", "Ley 4/2022, de 19 de mayo, del Recurso de Casación Civil Vasco",
+        systematiek=True),
 ]
