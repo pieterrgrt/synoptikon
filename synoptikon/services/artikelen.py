@@ -572,6 +572,9 @@ def _detail(tekst: str) -> tuple[str | None, str]:
 
 def _normaliseer(stelsel: str, nr: str) -> str:
     """Eén schrijfwijze per stelsel: '2262 bis' → '2262bis' (BE), '1469 bis' → '1469-bis' (IT), '94bis' → '94 bis' (ES)."""
+    if stelsel == "LU":
+        nr = re.sub(r"^([LRD])\.\s*", lambda m: m.group(1).upper(), nr, flags=re.I)
+        nr = nr.replace(" ", "")
     m = re.fullmatch(rf"(.*?\d)\s*-?\s*({_LAT})", nr, re.I)
     if not m:
         return nr
@@ -641,11 +644,23 @@ def _wet_treffers(t: str) -> list[str]:
     if eunamen.noemt_eu(t):
         uit.append("EU")
         rest = eunamen.herken_wet(rest)[1]
+    # Alle afkortingen tegelijk zoeken; een kortere afkorting midden in een langere ("C. consom." in
+    # "C. consom. lux.", "NCPC" in "NCPC lux.") vervalt, maar gelijke treffers van verschillende stelsels
+    # (同一 afkorting, bijv. "公司法") blijven allebei staan.
+    treffers = []
     for code, r in REGELS.items():
         for w in r.andere:
-            if re.search(patroon(w), t):
-                uit.append(code)
-                rest = re.sub(patroon(w), " ", rest)
+            pat = re.compile(patroon(w))
+            for m in pat.finditer(t):
+                treffers.append((m.start(), m.end(), code, w))
+    gekozen = []
+    for s, e, code, w in treffers:
+        if any(o_s <= s and e <= o_e and (o_e - o_s) > (e - s) for o_s, o_e, _c, _w in treffers):
+            continue
+        gekozen.append((s, e, code, w))
+        uit.append(code)
+    for w in sorted({w for _, _, _, w in gekozen}, key=len, reverse=True):
+        rest = re.sub(patroon(w), " ", rest)
     if "DE" not in uit and _de_wet(rest)[0]:
         uit.append("DE")
     elif "NL" not in uit and _de_wet(rest, _NL_WETTEN)[0]:

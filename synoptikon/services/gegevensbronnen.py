@@ -56,6 +56,13 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("www.riigiteataja.ee", "EE", "Riigi Teataja", "wetgeving",
                  "officiële wetteksten; voorwaarden nog na te lezen", "onbekend",
                  toelichting="Geconsolideerde XML per akt via public-api; robots.txt sluit rechtspraak en oude akten uit (18-12-2026)."),
+    Gegevensbron("legilux.public.lu", "LU", "Legilux (Journal officiel)", "wetgeving",
+                 "CC BY 4.0 (Ministère d'État – Service central de législation)", "open", True,
+                 "https://creativecommons.org/licenses/by/4.0/",
+                 toelichting="Akoma Ntoso-XML via /filestore; de weergave staat op /eli."),
+    Gegevensbron("data.legilux.public.lu", "LU", "Legilux open data (SPARQL)", "catalogus",
+                 "CC BY 4.0 (jolux-metadata)", "open", True, "https://creativecommons.org/licenses/by/4.0/",
+                 toelichting="SPARQL-endpoint; robots.txt sluit /eli/* en /filestore/* uit, de bestanden komen via legilux.public.lu."),
     Gegevensbron("legislatie.just.ro", "RO", "Portal Legislativ (Ministerul Justiției)", "wetgeving", "voorwaarden nog na te lezen", "onbekend"),
     Gegevensbron("opendata.eselpoint.gov.cz", "CZ", "e-Sbírka, Ministerstvo vnitra ČR", "register", "open data (e-Sbírka)", "open"),
     # Overige stelsels: eerste inschatting, nog na te lezen

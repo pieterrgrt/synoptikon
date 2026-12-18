@@ -17,6 +17,8 @@
   ("C. civ." is al van FR).
 * **EE** (geen hoofdwet; vijf wetten van het Tsiviilseadustik): `§ 36 VÕS`, `§ 1 PS`; `TsÜS`, `AÕS`, `PKS`, `PärS`, `ÄS`,
   `TKS`, `TsMS`, `REÕS` met hun afkorting.
+* **LU**: `art. 1134 C. civ. lux.`, `art. L212-1 C. consom. lux.`, `art. 1 NCPC lux.`. De eigen afkortingen met `lux.` houden
+  de Luxemburgse codes uit elkaar met de Franse (`C. civ.` blijft FR).
 """
 from __future__ import annotations
 
@@ -135,5 +137,14 @@ REGELS: dict[str, Regels] = {
                "AÕS": "Asjaõigusseadus (1993)", "VÕS": "Võlaõigusseadus (2001)", "PKS": "Perekonnaseadus (2009)",
                "PärS": "Pärimisseadus (2008)", "ÄS": "Äriseadustik (1995)", "TKS": "Tarbijakaitseseadus (2015)",
                "TsMS": "Tsiviilkohtumenetluse seadustik (2005)", "REÕS": "Rahvusvahelise eraõiguse seadus (2002)"},
+    ),
+    "LU": Regels(
+        None,
+        ("C. civ. lux.", "C. com. lux.", "C. consom. lux.", "NCPC lux.", "Const."),
+        nummer=r"(?:[LRD]\.?\s?)?\d+(?:-\d+)*(?:[a-z]{1,4})?",
+        namen={"C. civ. lux.": "Code civil du Luxembourg (1804)", "C. com. lux.": "Code de commerce du Luxembourg (1807)",
+               "C. consom. lux.": "Code de la consommation du Luxembourg (2011)",
+               "NCPC lux.": "Nouveau Code de procédure civile du Luxembourg (1998)",
+               "Const.": "Constitution du Grand-Duché de Luxembourg (1868)"},
     ),
 }
