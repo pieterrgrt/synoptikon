@@ -31,6 +31,7 @@ Per stelsel één methode:
     Council (nisi); de feed geeft geen extent, dus UK Public General Acts voor Noord-Ierland ontbreken en
     ingetrokken wetten staan erin;
   - DK: de geldende love (LOV) en lovbekendtgørelser (LBK) uit de zoek-API van Retsinformation (zonder historische LBK's en wijzigingswetten);
+  - CL: de geldende Ley, Código, Decreto con Fuerza de Ley en Decreto Ley in de zoekdienst van LeyChile (BCN), zonder de derogadas;
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
 * `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke.
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
@@ -133,6 +134,15 @@ def _pl(db: Session) -> Meting:
 
     return Meting("register", "ELI-API van de Sejm: geldende ustawy in de Dziennik Ustaw (zonder wijzigings- en ratificatiewetten)",
                   sejm_register.geldende_ustawy())
+
+
+def _cl(db: Session) -> Meting:
+    from ..importers import leychile_register
+
+    return Meting("register",
+                  "LeyChile (BCN, zoekdienst): geldende Ley, Código, Decreto con Fuerza de Ley en "
+                  "Decreto Ley, zonder derogadas",
+                  leychile_register.geldende_wetten())
 
 
 def _ro(db: Session) -> Meting:
@@ -311,6 +321,7 @@ def _hk(db: Session) -> Meting:
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
     "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
+    "CL": _cl,
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,

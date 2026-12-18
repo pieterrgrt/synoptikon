@@ -1,0 +1,8 @@
+[
+  [
+    {"IDNORMA": 172986, "NORMA": "DFL 1", "TIPO": "XX13", "DESCRIPCION": "Decreto con Fuerza de Ley", "FECHA_DEROGACION": "", "DEROGACION_TACITA": ""},
+    {"IDNORMA": 22740, "NORMA": "Codigo de Procedimiento Civil", "TIPO": "XX10", "DESCRIPCION": "Codigo", "FECHA_DEROGACION": "", "DEROGACION_TACITA": ""}
+  ],
+  {"cadena": "", "fc_tn": "Ley", "fc_de": "false", "npagina": "2", "itemsporpagina": "3", "totalitems": 5, "orden": "2"},
+  {}
+]

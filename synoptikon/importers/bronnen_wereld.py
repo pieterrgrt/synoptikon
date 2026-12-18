@@ -106,6 +106,7 @@ _BEKEND: dict[str, dict] = {
     "PL": {"status": "gepland", "bron": "ISAP / ELI-API van de Sejm"},
     **{c: {"status": "gepland", "reden": f"{_GOLF_1} (#72)"} for c in ("CZ", "HU")},
     "RO": {"bron": "Portal Legislativ (legislatie.just.ro)"},
+    "CL": {"bron": "LeyChile (www.bcn.cl)"},
     "DK": {"bron": "Retsinformation (retsinformation.dk, ELI)"},
     "ZA": {"bron": "justice.gov.za: geconsolideerde pdf's",
            "reden": "vijf kernwetten; Consumer Protection, Electronic Communications and Transactions en Children's Act ontbreken op de Justice-index (17-12-2026)"},

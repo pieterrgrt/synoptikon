@@ -69,7 +69,11 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("laws-lois.justice.gc.ca", "CA", "Justice Laws Website", "wetgeving", "Reproduction of Federal Law Order", "onbekend",
                  toelichting="De XML komt via de GitHub-spiegel justicecanada/laws-lois-xml; de site geeft sinds 17-12-2026 een beveiligingscontrole (403)."),
     Gegevensbron("www.fedlex.admin.ch", "CH", "Fedlex", "wetgeving", "Art. 5 URG (amtliche Erlasse)", "onbekend"),
-    Gegevensbron("www.bcn.cl", "CL", "LeyChile (Biblioteca del Congreso Nacional)", "wetgeving", "nog na te gaan", "onbekend"),
+    Gegevensbron("www.bcn.cl", "CL", "LeyChile (Biblioteca del Congreso Nacional)", "wetgeving",
+                 "CC BY-NC-ND 4.0 (condiciones de uso Ley Chile)", "nee", True,
+                 "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es",
+                 toelichting="Openbaar en gratis; geen commercieel hergebruik en geen afgeleide werken. "
+                             "Geen robots.txt op leychile.cl; datos.bcn.cl: Crawl-delay 10."),
     Gegevensbron("www.retsinformation.dk", "DK", "Retsinformation", "wetgeving",
                  "gratis brugsret op Civilstyrelsens åbne data; ophavsretsloven § 9", "open", True,
                  "https://www.retsinformation.dk/api",
