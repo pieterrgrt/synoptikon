@@ -285,10 +285,14 @@ STELSELS = [
     ("HU", "Hongarije", "hu", "Polgári Törvénykönyv (2013. évi V. törvény): monistisch wetboek met het handelsrecht erin, naar Duits en Nederlands voorbeeld, nummering per boek (6:519); nog geen wettekst", True, "germaans"),
     ("RO", "Roemenië", "ro", "Noul Cod civil (Legea nr. 287/2009, 2011): monistisch wetboek naar het voorbeeld van de Code civil du Québec, opvolger van de Franse codificatie van 1864; geconsolideerde tekst van het Portal Legislativ", True, "romaans"),
     ("AT", "Oostenrijk", "de", "Allgemeines bürgerliches Gesetzbuch (1811): natuurrechtelijke codificatie, gemoderniseerd door de Teilnovellen (1914–1916) en latere hervormingen", True, "germaans"),
+    ("SK", "Slowakije", "sk", "Občiansky zákonník (1964): socialistische codificatie naar Sovjetvoorbeeld, sinds 1990 hervormd; de nieuwe Občiansky zákonník (260/2026 Z. z.) treedt pas op 1 juli 2027 in werking; geconsolideerde teksten uit Slov-Lex", True, "germaans"),
+    ("SI", "Slovenië", "sl", "Obligacijski zakonik (2001): verbintenissenrecht naar het Zwitserse en Duitse voorbeeld, naast de erfenis van de oude Joegoslavische wetgeving; onofficieel geconsolideerde teksten (NPB) uit PISRS", True, "germaans"),
 ]
 
 SYSTEMATIEK = {
     "AT": AT,
+    "SK": [("SK-OZ", "Občiansky zákonník (1964)", "§ 1–880", [])],
+    "SI": [("SI-OZ", "Obligacijski zakonik (OZ)", "art. 1–1062", [])],
     "DK": DK,
     "FI": FI,
     "NO": NO,

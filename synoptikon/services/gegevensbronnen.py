@@ -54,6 +54,12 @@ BRONNEN: list[Gegevensbron] = [
                  "Ook bron voor SC en GB-NIR; robots.txt: Crawl-delay 5 (17-12-2026)."),
     Gegevensbron("legislation.gov.au", "AU", "Federal Register of Legislation", "wetgeving", "CC BY 4.0 (© Commonwealth of Australia)", "open", True),
     Gegevensbron("legislatie.just.ro", "RO", "Portal Legislativ (Ministerul Justiției)", "wetgeving", "voorwaarden nog na te lezen", "onbekend"),
+    Gegevensbron("www.slov-lex.sk", "SK", "Slov-Lex (Zbierka zákonov Slovenskej republiky)", "wetgeving",
+                 "open data Slov-Lex; licentie nog na te lezen", "onbekend",
+                 toelichting="Statische versies op static.slov-lex.sk en open-data-API api-gateway.slov-lex.sk; robots.txt van www.slov-lex.sk staat alles toe (18-12-2026)."),
+    Gegevensbron("pisrs.si", "SI", "Pravno-informacijski sistem (PISRS)", "wetgeving",
+                 "officiële wetteksten; voorwaarden: geen kopie van site of databank", "onbekend",
+                 toelichting="Openbare resultaat- en filter-API zonder sleutel; robots.txt staat alles toe behalve /iskanje (18-12-2026); voorwaarden laatst gewijzigd 18-9-2026."),
     Gegevensbron("opendata.eselpoint.gov.cz", "CZ", "e-Sbírka, Ministerstvo vnitra ČR", "register", "open data (e-Sbírka)", "open"),
     # Overige stelsels: eerste inschatting, nog na te lezen
     Gegevensbron("data.bka.gv.at", "AT", "RIS Open Government Data (Bundeskanzleramt)", "register",

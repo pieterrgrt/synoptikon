@@ -180,6 +180,6 @@ def test_portugese_verwijzingen():
 
 
 def test_verwijzingen_zonder_importer():
-    assert _herken("§ 2910 OZ") == [("CZ", "2910", None)]
+    assert ("CZ", "2910", None) in _herken("§ 2910 OZ")  # "OZ" is dubbelzinnig (ook SK en SI)
     assert _herken("Ptk. 6:519") == [("HU", "6:519", None)]
     assert _herken("art. 1350 NCC") == [("RO", "1350", None)]

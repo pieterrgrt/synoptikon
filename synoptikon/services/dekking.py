@@ -8,6 +8,8 @@ Per stelsel één methode:
   - NL: de BWB-lijst van geldende wetten, rijkswetten, AMvB's en rijks-AMvB's (`bwb.SOORTEN`);
   - CH: de geldende Bundesgesetze in de Fedlex SR, plus de Bundesverfassung;
   - PL: de geldende ustawy in de Dziennik Ustaw uit de ELI-API van de Sejm (zonder wijzigings- en ratificatiewetten);
+  - SK: de geldende zákony en ústavné zákony uit de open-data-API van Slov-Lex (zonder wijzigingswetten);
+  - SI: de geldende zakoni en de Ustava uit de openbare filter-API van PISRS (zonder novelen en ratificatiewetten);
   - RO: de geldende legi, coduri en de Constituție uit de zoekdienst van het Portal Legislativ (zonder de als ACT ABROGAT gemarkeerde);
   - JP: de geldende wetten (法律) en de grondwet uit de e-Gov 法令検索 (API v2);
   - AU: de geldende principal Acts van de Commonwealth in het Federal Register of Legislation;
@@ -133,6 +135,22 @@ def _pl(db: Session) -> Meting:
 
     return Meting("register", "ELI-API van de Sejm: geldende ustawy in de Dziennik Ustaw (zonder wijzigings- en ratificatiewetten)",
                   sejm_register.geldende_ustawy())
+
+
+def _sk(db: Session) -> Meting:
+    from ..importers import slovlex_register
+
+    return Meting("register",
+                  "Slov-Lex (Zbierka zákonov): geldende zákony en ústavné zákony, zonder wijzigingswetten",
+                  slovlex_register.geldende_zakony())
+
+
+def _si(db: Session) -> Meting:
+    from ..importers import pisrs_register
+
+    return Meting("register",
+                  "PISRS (Register predpisov): geldende zakoni en de Ustava, zonder novelen en ratificatiewetten",
+                  pisrs_register.geldende_zakoni())
 
 
 def _ro(db: Session) -> Meting:
@@ -310,7 +328,7 @@ def _hk(db: Session) -> Meting:
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
-    "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
+    "CZ": _cz, "NO": _no, "PL": _pl, "SK": _sk, "SI": _si, "RO": _ro, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,

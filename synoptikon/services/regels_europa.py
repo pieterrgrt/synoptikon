@@ -15,6 +15,9 @@
   de letter). "CC" deelt PT met ES.
 * **CZ** (OZ): `§ 2910 OZ`, `§ 1 ZOK`; **HU** (Ptk.): `Ptk. 6:519`, nummer boek:paragraaf; **RO** (NCC): `art. 1350 NCC`
   ("C. civ." is al van FR).
+* **SK** (OZ): `§ 40 OZ`, `§ 13a OZ`; andere wetten met hun afkorting (`§ 1 OBZ`, `§ 5 ZOS`, `§ 10 CSP`, `§ 1 ZMPSaP`).
+* **SI** (OZ): `art. 131 OZ`, `art. 3.a URS`; andere wetten met hun afkorting (`art. 5 ZGD-1`, `art. 7 ZVPot-1`,
+  `art. 1 ZPP`, `art. 6 ZMZPP`, `art. 2 SPZ`). "OZ" is ook de Slowaakse afkorting; de nummering beslist niet. 
 """
 from __future__ import annotations
 
@@ -115,6 +118,24 @@ REGELS: dict[str, Regels] = {
         namen={"Ptk.": "Polgári Törvénykönyv (2013. évi V. törvény)", "Pp.": "Polgári perrendtartás (2016. évi CXXX. törvény)",
                "Btk.": "Büntető Törvénykönyv (2012. évi C. törvény)", "Alaptörvény": "Magyarország Alaptörvénye (2011)",
                "Nmjtv.": "A nemzetközi magánjogról szóló 2017. évi XXVIII. törvény", "Fgytv.": "A fogyasztóvédelemről szóló 1997. évi CLV. törvény"},
+    ),
+    "SK": Regels(
+        "OZ",
+        ("Ústava SR", "OBZ", "ZOS", "CSP", "ZMPSaP"),
+        stijl="§",
+        nummer=r"\d+[a-z]?",
+        namen={"OZ": "Občiansky zákonník (1964)", "Ústava SR": "Ústava Slovenskej republiky (1992)",
+               "OBZ": "Obchodný zákonník (1991)", "ZOS": "Zákon o ochrane spotrebiteľa (108/2024 Z. z.)",
+               "CSP": "Civilný sporový poriadok (2015)", "ZMPSaP": "Zákon o medzinárodnom práve súkromnom a procesnom (1963)"},
+    ),
+    "SI": Regels(
+        "OZ",
+        ("URS", "ZGD-1", "ZVPot-1", "ZPP", "ZMZPP", "SPZ"),
+        nummer=r"\d+(?:\.?[a-z])?",
+        namen={"OZ": "Obligacijski zakonik (2001)", "URS": "Ustava Republike Slovenije (1991)",
+               "ZGD-1": "Zakon o gospodarskih družbah", "ZVPot-1": "Zakon o varstvu potrošnikov",
+               "ZPP": "Zakon o pravdnem postopku", "ZMZPP": "Zakon o mednarodnem zasebnem pravu in postopku",
+               "SPZ": "Stvarnopravni zakonik"},
     ),
     "RO": Regels(
         "NCC",

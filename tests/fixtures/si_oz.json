@@ -1,0 +1,214 @@
+{
+ "data": {
+  "besedilo": [
+   {
+    "id": 645689883,
+    "vsebina": "Opozorilo: Neuradno prečiščeno besedilo predpisa predstavlja zgolj informativni delovni pripomoček, glede katerega organ ne jamči odškodninsko ali kako drugače.",
+    "struktura": "opozorilo",
+    "css": "gray textJustify",
+    "navezavaNPB": null,
+    "navezavaSodnaPraksa": null,
+    "navezavaPravoEu": null
+   },
+   {
+    "id": 645689884,
+    "vsebina": "Neuradno prečiščeno besedilo Obligacijskega zakonika obsega:",
+    "struktura": "odstavek",
+    "css": "zamik textJustify",
+    "navezavaNPB": null,
+    "navezavaSodnaPraksa": null,
+    "navezavaPravoEu": null
+   },
+   {
+    "id": 645689885,
+    "vsebina": "-        Obligacijski zakonik – OZ (Uradni list RS, št. 83/01 z dne 25. 10. 2001),",
+    "struktura": "alinea",
+    "css": "zamik textJustify",
+    "navezavaNPB": null,
+    "navezavaSodnaPraksa": null,
+    "navezavaPravoEu": null
+   },
+   {
+    "id": 645689886,
+    "vsebina": "-        Odločbo o delni razveljavitvi 1060. člena Obligacijskega zakonika (Uradni list RS, št. 28/06 z dne 17. 3. 2006),",
+    "struktura": "alinea",
+    "css": "zamik textJustify",
+    "navezavaNPB": null,
+    "navezavaSodnaPraksa": null,
+    "navezavaPravoEu": null
+   },
+   {
+    "id": 645689887,
+    "vsebina": "-        Zakon o spremembi in dopolnitvi Obligacijskega zakonika – OZ-A (Uradni list RS, št. 40/07 z dne 7. 5. 2007),",
+    "struktura": "alinea",
+    "css": "zamik textJustify",
+    "navezavaNPB": null,
+    "navezavaSodnaPraksa": null,
+    "navezavaPravoEu": null
+   },
+   {
+    "id": 645689888,
+    "vsebina": "-        Obligacijski zakonik – uradno prečiščeno besedilo – OZ-UPB1 (Uradni list RS, št. 97/07 z dne 24. 10. 2007),",
+    "struktura": "alinea",
+    "css": "zamik textJustify",
+    "navezavaNPB": null,
+    "navezavaSodnaPraksa": null,
+    "navezavaPravoEu": null
+   },
+   {
+    "id": 645689889,
+    "vsebina": "-        Odločbo o razveljavitvi 184. člena Obligacijskega zakonika (Uradni list RS, št. 64/16 z dne 14. 10. 2016).",
+    "struktura": "alinea",
+    "css": "zamik textJustify",
+    "navezavaNPB": null,
+    "navezavaSodnaPraksa": null,
+    "navezavaPravoEu": null
+   },
+   {
+    "id": 645689890,
+    "vsebina": "OBLIGACIJSKI ZAKONIK (OZ)",
+    "struktura": "naslov",
+    "css": "center bold uppercase",
+    "navezavaNPB": null,
+    "navezavaSodnaPraksa": null,
+    "navezavaPravoEu": null
+   },
+   {
+    "id": 645689891,
+    "vsebina": "(neuradno prečiščeno besedilo št. 4)",
+    "struktura": "npb",
+    "css": "center bold",
+    "navezavaNPB": null,
+    "navezavaSodnaPraksa": null,
+    "navezavaPravoEu": null
+   },
+   {
+    "id": 645689892,
+    "vsebina": "PRVA KNJIGA: SPLOŠNI DEL",
+    "struktura": "del",
+    "css": "center uppercase",
+    "navezavaNPB": null,
+    "navezavaSodnaPraksa": null,
+    "navezavaPravoEu": null
+   },
+   {
+    "id": 645689893,
+    "vsebina": "I. poglavje: TEMELJNA NAČELA",
+    "struktura": "poglavje",
+    "css": "center uppercase",
+    "navezavaNPB": null,
+    "navezavaSodnaPraksa": null,
+    "navezavaPravoEu": null
+   },
+   {
+    "id": 645689894,
+    "vsebina": "Uporaba tega zakonika",
+    "struktura": "clen",
+    "css": "center bold",
+    "navezavaNPB": null,
+    "navezavaSodnaPraksa": null,
+    "navezavaPravoEu": null
+   },
+   {
+    "id": 645689895,
+    "vsebina": "1. člen",
+    "struktura": "clen",
+    "css": "center bold",
+    "navezavaNPB": null,
+    "navezavaSodnaPraksa": [
+     {
+      "zbirka": "Sodna praksa Vrhovnega sodišča",
+      "povezaniAkti": "OZ#1"
+     },
+     {
+      "zbirka": "Sodna praksa višjih sodišč",
+      "povezaniAkti": "OZ#1"
+     },
+     {
+      "zbirka": "Sodna praksa Višjega delovnega in socialnega sodišča",
+      "povezaniAkti": "OZ#1"
+     },
+     {
+      "zbirka": "Sodna praksa Upravnega sodišča",
+      "povezaniAkti": "OZ#1"
+     }
+    ],
+    "navezavaPravoEu": null
+   },
+   {
+    "id": 645689896,
+    "vsebina": "(1) Ta zakonik vsebuje temeljna načela in splošna pravila za vsa obligacijska razmerja.",
+    "struktura": "odstavek",
+    "css": "zamik textJustify",
+    "navezavaNPB": null,
+    "navezavaSodnaPraksa": null,
+    "navezavaPravoEu": null
+   },
+   {
+    "id": 645689897,
+    "vsebina": "(2) Za obligacijska razmerja, ki jih urejajo drugi zakoni, se uporabljajo določbe tega zakonika glede vprašanj, ki niso urejena v takem zakonu.",
+    "struktura": "odstavek",
+    "css": "zamik textJustify",
+    "navezavaNPB": null,
+    "navezavaSodnaPraksa": null,
+    "navezavaPravoEu": null
+   },
+   {
+    "id": 645689898,
+    "vsebina": "Dispozitivna narava zakonskih določb",
+    "struktura": "clen",
+    "css": "center bold",
+    "navezavaNPB": null,
+    "navezavaSodnaPraksa": null,
+    "navezavaPravoEu": null
+   },
+   {
+    "id": 645689899,
+    "vsebina": "2. člen",
+    "struktura": "clen",
+    "css": "center bold",
+    "navezavaNPB": null,
+    "navezavaSodnaPraksa": [
+     {
+      "zbirka": "Sodna praksa Vrhovnega sodišča",
+      "povezaniAkti": "OZ#2"
+     },
+     {
+      "zbirka": "Sodna praksa višjih sodišč",
+      "povezaniAkti": "OZ#2"
+     },
+     {
+      "zbirka": "Sodna praksa Višjega delovnega in socialnega sodišča",
+      "povezaniAkti": "OZ#2"
+     }
+    ],
+    "navezavaPravoEu": null
+   },
+   {
+    "id": 645689900,
+    "vsebina": "Udeleženci oziroma udeleženke (v nadaljnjem besedilu: udeleženci) lahko uredijo svoje obligacijsko razmerje drugače, kot je določeno v tem zakoniku, če iz posamezne določbe tega zakonika ali iz njenega smisla ne izhaja kaj drugega.",
+    "struktura": "odstavek",
+    "css": "zamik textJustify",
+    "navezavaNPB": null,
+    "navezavaSodnaPraksa": null,
+    "navezavaPravoEu": null
+   },
+   {
+    "id": 645689901,
+    "vsebina": "Prosto urejanje obligacijskih razmerij",
+    "struktura": "clen",
+    "css": "center bold",
+    "navezavaNPB": null,
+    "navezavaSodnaPraksa": null,
+    "navezavaPravoEu": null
+   },
+   {
+    "id": 999,
+    "vsebina": "<hr />",
+    "struktura": "napaka",
+    "css": ""
+   }
+  ],
+  "kazalo": []
+ }
+}
