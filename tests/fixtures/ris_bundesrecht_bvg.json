@@ -1,0 +1,49 @@
+{
+ "OgdSearchResult": {
+  "OgdDocumentResults": {
+   "Hits": {
+    "@pageNumber": "1",
+    "@pageSize": "100",
+    "#text": "3"
+   },
+   "OgdDocumentReference": [
+    {
+     "Data": {
+      "Metadaten": {
+       "Bundesrecht": {
+        "BrKons": {
+         "Typ": "BG",
+         "Gesetzesnummer": "10000138"
+        }
+       }
+      }
+     }
+    },
+    {
+     "Data": {
+      "Metadaten": {
+       "Bundesrecht": {
+        "BrKons": {
+         "Typ": "BG",
+         "Gesetzesnummer": "10000138"
+        }
+       }
+      }
+     }
+    },
+    {
+     "Data": {
+      "Metadaten": {
+       "Bundesrecht": {
+        "BrKons": {
+         "Typ": "BG",
+         "Gesetzesnummer": "10000200"
+        }
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

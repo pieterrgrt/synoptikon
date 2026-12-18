@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" xmlns:leg="http://www.legislation.gov.uk/namespaces/legislation" xmlns:ukm="http://www.legislation.gov.uk/namespaces/metadata" xmlns:theme="http://www.legislation.gov.uk/namespaces/theme" xmlns:openSearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:parameters="http://a9.com/-/spec/opensearch/extensions/parameters/1.0/">
+			<id>http://www.legislation.gov.uk/nia/data.feed</id>
+			<link rel="self" type="application/atom+xml" href="http://www.legislation.gov.uk/nia/data.feed"/>
+			
+			<link rel="alternate" type="text/csv" href="http://www.legislation.gov.uk/nia/data.csv"/>
+			<updated>2026-12-07T23:59:59Z</updated>
+			<title>Search Results</title>
+			<openSearch:Query role="request" leg:type="nia"> </openSearch:Query>
+			<openSearch:itemsPerPage>20</openSearch:itemsPerPage>
+			<openSearch:startIndex>1</openSearch:startIndex>
+			<leg:page>1</leg:page>
+			<leg:morePages>12</leg:morePages>
+			<leg:facets>
+								
+								<leg:facetTypes remove="http://www.legislation.gov.uk/all/data.feed"><leg:facetType type="NorthernIrelandAct" href="http://www.legislation.gov.uk/nia/data.feed" value="240"/></leg:facetTypes>
+								<leg:facetYears><leg:facetYear year="2026" href="http://www.legislation.gov.uk/nia/2026/data.feed" total="11"/><leg:facetYear year="2025" href="http://www.legislation.gov.uk/nia/2025/data.feed" total="6"/><leg:facetYear year="2024" href="http://www.legislation.gov.uk/nia/2024/data.feed" total="4"/><leg:facetYear year="2023" href="http://www.legislation.gov.uk/nia/2023/data.feed" total="1"/><leg:facetYear year="2022" href="http://www.legislation.gov.uk/nia/2022/data.feed" total="31"/><leg:facetYear year="2021" href="http://www.legislation.gov.uk/nia/2021/data.feed" total="8"/><leg:facetYear year="2020" href="http://www.legislation.gov.uk/nia/2020/data.feed" total="6"/><leg:facetYear year="2016" href="http://www.legislation.gov.uk/nia/2016/data.feed" total="30"/><leg:facetYear year="2015" href="http://www.legislation.gov.uk/nia/2015/data.feed" total="10"/><leg:facetYear year="2014" href="http://www.legislation.gov.uk/nia/2014/data.feed" total="12"/><leg:facetYear year="2013" href="http://www.legislation.gov.uk/nia/2013/data.feed" total="10"/><leg:facetYear year="2012" href="http://www.legislation.gov.uk/nia/2012/data.feed" total="5"/><leg:facetYear year="2011" href="http://www.legislation.gov.uk/nia/2011/data.feed" total="29"/><leg:facetYear year="2010" href="http://www.legislation.gov.uk/nia/2010/data.feed" total="16"/><leg:facetYear year="2009" href="http://www.legislation.gov.uk/nia/2009/data.feed" total="9"/><leg:facetYear year="2008" href="http://www.legislation.gov.uk/nia/2008/data.feed" total="13"/><leg:facetYear year="2007" href="http://www.legislation.gov.uk/nia/2007/data.feed" total="3"/><leg:facetYear year="2002" href="http://www.legislation.gov.uk/nia/2002/data.feed" total="14"/><leg:facetYear year="2001" href="http://www.legislation.gov.uk/nia/2001/data.feed" total="17"/><leg:facetYear year="2000" href="http://www.legislation.gov.uk/nia/2000/data.feed" total="5"/></leg:facetYears>
+								<leg:facetHundreds/>
+								
+							</leg:facets>
+			
+			
+			<link rel="first" type="application/atom+xml" href="http://www.legislation.gov.uk/nia/data.feed"/><entry>
+			<id>http://www.legislation.gov.uk/id/nia/2026/11</id>
+			<title>Dilapidation Act (Northern Ireland) 2026</title>
+			<link rel="self" href="http://www.legislation.gov.uk/id/nia/2026/11"/>
+			<link href="http://www.legislation.gov.uk/nia/2026/11/enacted"/>
+			<link rel="alternate" type="application/xml" href="http://www.legislation.gov.uk/nia/2026/11/enacted/data.xml" title="XML"/><link rel="alternate" type="application/rdf+xml" href="http://www.legislation.gov.uk/nia/2026/11/enacted/data.rdf" title="RDF/XML"/><link rel="alternate" type="application/akn+xml" href="http://www.legislation.gov.uk/nia/2026/11/enacted/data.akn" title="AKN"/><link rel="alternate" type="application/xhtml+xml" href="http://www.legislation.gov.uk/nia/2026/11/enacted/data.xht" title="HTML snippet"/><link rel="alternate" type="application/akn+xhtml" href="http://www.legislation.gov.uk/nia/2026/11/enacted/data.html" title="HTML5"/><link rel="alternate" type="text/html" href="http://www.legislation.gov.uk/nia/2026/11/enacted/data.htm" title="Website (XHTML) Default View"/><link rel="alternate" type="text/csv" href="http://www.legislation.gov.uk/nia/2026/11/enacted/data.csv" title="CSV"/><link rel="alternate" type="application/pdf" href="http://www.legislation.gov.uk/nia/2026/11/enacted/data.pdf" title="PDF"/>
+			<link rel="http://purl.org/dc/terms/tableOfContents" type="application/xml" href="http://www.legislation.gov.uk/nia/2026/11/contents/enacted" title="Table of Contents"/>
+			<author><name/></author>
+			<updated>2026-12-02T15:22:14Z</updated>
+			<published>2026-12-01T10:53:11.598109Z</published>
+			<ukm:DocumentMainType Value="NorthernIrelandAct"/><ukm:Year Value="2026"/><ukm:Number Value="11"/><ukm:ISBN Value="9780105968016"/><ukm:CreationDate Date="2026-11-30"/>
+			
+			
+			
+			<summary>An Act to confer functions on district councils in connection with the dilapidation of buildings and other land.</summary>
+		</entry><entry>
+			<id>http://www.legislation.gov.uk/id/nia/2026/10</id>
+			<title>Administrative and Financial Provisions Act (Northern Ireland) 2026</title>
+			<link rel="self" href="http://www.legislation.gov.uk/id/nia/2026/10"/>
+			<link href="http://www.legislation.gov.uk/nia/2026/10/2026-11-25"/>
+			<link rel="alternate" type="application/xml" href="http://www.legislation.gov.uk/nia/2026/10/2026-11-25/data.xml" title="XML"/><link rel="alternate" type="application/rdf+xml" href="http://www.legislation.gov.uk/nia/2026/10/2026-11-25/data.rdf" title="RDF/XML"/><link rel="alternate" type="application/akn+xml" href="http://www.legislation.gov.uk/nia/2026/10/2026-11-25/data.akn" title="AKN"/><link rel="alternate" type="application/xhtml+xml" href="http://www.legislation.gov.uk/nia/2026/10/2026-11-25/data.xht" title="HTML snippet"/><link rel="alternate" type="application/akn+xhtml" href="http://www.legislation.gov.uk/nia/2026/10/2026-11-25/data.html" title="HTML5"/><link rel="alternate" type="text/html" href="http://www.legislation.gov.uk/nia/2026/10/2026-11-25/data.htm" title="Website (XHTML) Default View"/><link rel="alternate" type="text/csv" href="http://www.legislation.gov.uk/nia/2026/10/2026-11-25/data.csv" title="CSV"/><link rel="alternate" type="application/pdf" href="http://www.legislation.gov.uk/nia/2026/10/2026-11-25/data.pdf" title="PDF"/>
+			<link rel="http://purl.org/dc/terms/tableOfContents" type="application/xml" href="http://www.legislation.gov.uk/nia/2026/10/contents" title="Table of Contents"/>
+			<author><name/></author>
+			<updated>2026-12-07T10:38:48Z</updated>
+			<published>2026-11-06T14:13:39.05626Z</published>
+			<ukm:DocumentMainType Value="NorthernIrelandAct"/><ukm:Year Value="2026"/><ukm:Number Value="10"/><ukm:ISBN Value="9780105968009"/><ukm:CreationDate Date="2026-10-26"/>
+			
+			
+			
+			<summary>An Act to make further provision with respect to the administration and financing of public services in Northern Ireland, in particular, measures to provide powers to undertake certain activities, to enable charging for certain activities and to modify arrangements for financial governance.</summary>
+		</entry>
+</feed>

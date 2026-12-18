@@ -110,12 +110,15 @@ def geldende_legi(haal=None, per_pagina: int = PER_PAGINA, soorten: dict[str, st
             while True:
                 html = _pagina(tip, pagina, c)
                 if html is None:
+                    if laatste is None:
+                        # Zonder bekende laatste pagina zou doorbladeren bij een storing nooit stoppen.
+                        raise RuntimeError(f"legislatie.just.ro: serverfout op documenttype {tip}, pagina {pagina}")
                     begin = (pagina - 1) * PER_PAGINA
                     for klein in range(begin // _KLEIN + 1, begin // _KLEIN + PER_PAGINA // _KLEIN + 1):
                         deel = _pagina(tip, klein, c, _KLEIN)
                         if deel is not None:
                             _voeg_toe(uit, _stukken(deel))
-                    if laatste is not None and pagina >= laatste:
+                    if pagina >= laatste:
                         break
                     pagina += 1
                     continue

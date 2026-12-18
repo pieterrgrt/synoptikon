@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" xmlns:leg="http://www.legislation.gov.uk/namespaces/legislation" xmlns:ukm="http://www.legislation.gov.uk/namespaces/metadata">
+<id>https://www.legislation.gov.uk/nisi/data.feed</id>
+<title>Search Results</title>
+<entry>
+  <id>http://www.legislation.gov.uk/id/nisi/1989/2405</id>
+  <title>The Insolvency (Northern Ireland) Order 1989</title>
+  <ukm:DocumentMainType Value="NorthernIrelandOrderInCouncil"/><ukm:Year Value="1989"/><ukm:Number Value="2405"/>
+</entry>
+<entry>
+  <id>http://www.legislation.gov.uk/id/nisi/1996/1919</id>
+  <title>The Employment Rights (Northern Ireland) Order 1996</title>
+  <ukm:DocumentMainType Value="NorthernIrelandOrderInCouncil"/><ukm:Year Value="1996"/><ukm:Number Value="1919"/>
+</entry>
+</feed>

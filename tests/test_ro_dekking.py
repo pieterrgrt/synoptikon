@@ -2,6 +2,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from synoptikon.db import session
 from synoptikon.importers import legislatie_ro_register
 from synoptikon.services import dekking
@@ -37,3 +39,9 @@ def test_dekking_ro_tegen_register(monkeypatch):
         assert (r.totaal, r.aanwezig) == (2, 1)
         assert json.loads(r.ontbrekend) == ["798"]
         s.rollback()
+
+
+def test_serverfout_op_eerste_pagina_stopt_met_fout(monkeypatch):
+    monkeypatch.setattr(legislatie_ro_register, "_pagina", lambda *a, **k: None)
+    with pytest.raises(RuntimeError):
+        legislatie_ro_register.geldende_legi(soorten={"1": "LEGE"})

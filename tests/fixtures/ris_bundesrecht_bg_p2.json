@@ -1,0 +1,37 @@
+{
+ "OgdSearchResult": {
+  "OgdDocumentResults": {
+   "Hits": {
+    "@pageNumber": "2",
+    "@pageSize": "100",
+    "#text": "102"
+   },
+   "OgdDocumentReference": [
+    {
+     "Data": {
+      "Metadaten": {
+       "Bundesrecht": {
+        "BrKons": {
+         "Typ": "BG",
+         "Gesetzesnummer": "20000001"
+        }
+       }
+      }
+     }
+    },
+    {
+     "Data": {
+      "Metadaten": {
+       "Bundesrecht": {
+        "BrKons": {
+         "Typ": "BG",
+         "Gesetzesnummer": "10001622"
+        }
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

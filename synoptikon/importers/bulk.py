@@ -1,4 +1,4 @@
-"""Alle wetten van een bron in één keer: gesetze-im-internet.de (DE) en de geldende EU-handelingen (Cellar).
+"""Alle wetten van een bron in één keer: gesetze-im-internet.de (DE), het RIS (AT) en de geldende EU-handelingen (Cellar).
 
 Downloaden en parsen gebeurt in een paar threads tegelijk, wegschrijven in één thread (SQLite). Een tweede run slaat
 over wat er al is: DE op `wet_id`, EU op `wet_id` plus versie (een nieuwe consolidatie wordt wel opgehaald). Met
@@ -11,8 +11,16 @@ EU: elke geldende verordening, richtlijn en elk kaderbesluit uit de catalogus (`
 geconsolideerde tekst waar die bestaat. Bestaat een handeling niet in het Duits, dan Engels of Frans. De drie
 verdragen (VEU, VWEU, Handvest) in alle zes talen van de interface.
 
+AT: alle geldende Bundesgesetze (BG) en Bundesverfassungsgesetze (BVG) uit het RIS, één pagina per wet. De OGD-API
+vraagt twee seconden tussen verzoeken en geen parallelle verbindingen; daarom één thread en crawl-delay 2.
+
 NL-verdragen: alle geldende verdragen uit het BWB (BWBV-reeks), met elke taalversie uit de toestand-XML als eigen
 Wettekst onder stelsel NL.
+
+DK: alle geldende love en lovbekendtgørelser uit de zoek-API van Retsinformation, als LexDania-XML via ELI.
+
+PL: alle geldende ustawy uit de ELI-API van de Sejm. Metadata gaat vóór de pdf; alleen een nieuwe tekst jednolity
+wordt gedownload. Lege of te grote pdf's komen in `ZonderTekst` terecht en worden niet als fout herhaald.
 """
 from __future__ import annotations
 
@@ -24,9 +32,9 @@ from concurrent.futures import ThreadPoolExecutor
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import EuHandeling, EuTitel, Wettekst
+from ..models import EuHandeling, EuTitel, Wettekst, ZonderTekst, now
 from ..services import eunamen
-from . import Geparseerd, bwb, cellar, eurlex, gii, register, store
+from . import Geparseerd, bwb, cellar, eurlex, gii, http, register, retsinformation, retsinformation_register, sejm, sejm_register, store
 from .http import client
 
 Melder = Callable[[str], None]
@@ -114,6 +122,44 @@ def duitsland(sessie: Callable[[], Session], parallel: int = 4, limiet: int | No
     return tel
 
 
+# --- AT -----------------------------------------------------------------------------
+
+def oostenrijk(sessie: Callable[[], Session], limiet: int | None = None, opnieuw: bool = False,
+               melder: Melder = print) -> dict[str, int]:
+    from . import ris, ris_register
+
+    with sessie() as s:
+        al = set(s.scalars(select(Wettekst.wet_id).where(Wettekst.stelsel_code == "AT")))
+    taken = [nr for nr in sorted(ris_register.geldende_gesetze()) if opnieuw or nr not in al]
+    taken = taken[:limiet] if limiet else taken
+    melder(f"AT: {len(taken)} wetten op te halen ({len(al)} al aanwezig)")
+    s = sessie()
+    n = 0
+
+    def werk(nr: str) -> Geparseerd | None:
+        g = ris.haal_op(nr)
+        return g if g.artikelen else None
+
+    kern_wetten = {w.id: w for w in register.WETTEN if w.stelsel == "AT"}
+
+    def schrijf(nr: str, g: Geparseerd) -> None:
+        nonlocal n
+        kern = kern_wetten.get(nr)
+        store.sla_op(s, "AT", g, wet=kern.wet if kern else None, kern=kern is not None, vervang=kern is None)
+        n += 1
+        if n % 25 == 0:
+            s.commit()
+            s.expunge_all()
+
+    try:
+        # Eén thread: de OGD-API van het RIS verbiedt parallelle verbindingen.
+        tel = _parallel(taken, werk, schrijf, 1, melder)
+        s.commit()
+    finally:
+        s.close()
+    return tel
+
+
 # --- NL: verdragen (BWBV) -----------------------------------------------------------
 
 def nl_verdragen(sessie: Callable[[], Session], parallel: int = 4, limiet: int | None = None, opnieuw: bool = False,
@@ -153,6 +199,108 @@ def nl_verdragen(sessie: Callable[[], Session], parallel: int = 4, limiet: int |
     finally:
         s.close()
         c.close()
+    return tel
+
+
+# --- DK: geldende love en lovbekendtgørelser (Retsinformation, ELI) -------------------
+
+def denemarken(sessie: Callable[[], Session], parallel: int = 4, limiet: int | None = None, opnieuw: bool = False,
+               melder: Melder = print) -> dict[str, int]:
+    """Alle geldende love en lovbekendtgørelser ophalen (LexDania-XML via ELI)."""
+    ids = sorted(retsinformation_register.geldende_love())
+    kern_wetten = {w.id: w for w in register.WETTEN if w.stelsel == "DK"}
+    with sessie() as s:
+        al = {w for (w,) in s.execute(select(Wettekst.wet_id).where(Wettekst.stelsel_code == "DK")) if w}
+    taken = [i for i in ids if opnieuw or i not in al]
+    taken = taken[:limiet] if limiet is not None else taken
+    melder(f"DK: {len(taken)} wetten op te halen ({len(al)} al aanwezig)")
+    s = sessie()
+    n = 0
+
+    def werk(wet_id: str) -> Geparseerd:
+        return retsinformation.haal_op(wet_id)
+
+    def schrijf(wet_id: str, g: Geparseerd) -> None:
+        nonlocal n
+        kern = kern_wetten.get(wet_id)
+        store.sla_op(s, "DK", g, wet=kern.wet if kern else None, kern=kern is not None, vervang=kern is None)
+        n += 1
+        if n % 25 == 0:
+            s.commit()
+            s.expunge_all()
+
+    try:
+        tel = _parallel(taken, werk, schrijf, parallel, melder)
+        s.commit()
+    finally:
+        s.close()
+    return tel
+
+
+# --- PL: geldende ustawy (ELI) ---------------------------------------------------------
+
+def _laatste_versies(s: Session, stelsel: str) -> dict[str, str]:
+    """De versie van de laatst opgehaalde tekst per wet, zonder artikelen te laden."""
+    rijen = s.execute(select(Wettekst.wet_id, Wettekst.versie).where(Wettekst.stelsel_code == stelsel)
+                      .order_by(Wettekst.wet_id, Wettekst.opgehaald.desc(), Wettekst.id.desc())).all()
+    uit: dict[str, str] = {}
+    for wet_id, versie in rijen:
+        uit.setdefault(wet_id, versie)
+    return uit
+
+
+def polen(sessie: Callable[[], Session], parallel: int = 1, limiet: int | None = None, opnieuw: bool = False,
+          melder: Melder = print) -> dict[str, int]:
+    """Alle geldende ustawy controleren; alleen nieuwe teksten jednolity als pdf ophalen."""
+    if parallel != 1:
+        raise ValueError("PL wordt altijd met parallel=1 opgehaald")
+    regelingen = sejm_register.geldende()
+    kern_wetten = {w.id: w for w in register.WETTEN if w.stelsel == "PL"}
+    with sessie() as s:
+        al = _laatste_versies(s, "PL")
+        gemarkeerd = set(s.scalars(select(ZonderTekst.wet_id).where(ZonderTekst.stelsel_code == "PL")))
+    leeg_zonder_tekst = gemarkeerd.difference(al)
+    taken = [u for u in regelingen if opnieuw or u.id not in leeg_zonder_tekst]
+    taken = taken[:limiet] if limiet is not None else taken
+    melder(f"PL: {len(taken)} wetten controleren ({len(al)} met tekst, {len(leeg_zonder_tekst)} eerder zonder tekst)")
+    s = sessie()
+    n = 0
+    leeg = 0
+
+    def werk(regeling: sejm_register.Ustawa) -> Geparseerd | None:
+        try:
+            return sejm.haal_op(regeling.id, titel=regeling.titel,
+                                bestaande_versie=None if opnieuw else al.get(regeling.id))
+        except http.Ongewijzigd:
+            return None
+        except sejm.PdfTeGroot as e:
+            melder(f"PL {regeling.id}: overgeslagen: {e}"[:300])
+            # Zo blijft ook een te grote scan uit de volgende automatische ronde; --opnieuw probeert haar weer.
+            return Geparseerd(wet_id=regeling.id, titel=regeling.titel, versie="", bron_url=None)
+
+    def schrijf(regeling: sejm_register.Ustawa, g: Geparseerd) -> None:
+        nonlocal n, leeg
+        if not g.artikelen:
+            leeg += 1
+            s.merge(ZonderTekst(stelsel_code="PL", wet_id=regeling.id, titel=g.titel[:300], gezien=now()))
+            melder(f"PL {regeling.id}: geen bruikbare pdf-tekst; ZonderTekst vastgelegd")
+        else:
+            if marker := s.get(ZonderTekst, ("PL", regeling.id)):
+                s.delete(marker)
+            kern = kern_wetten.get(regeling.id)
+            store.sla_op(s, "PL", g, kern.wet if kern else None, kern=kern is not None, vervang=kern is None)
+        n += 1
+        if n % 25 == 0:
+            s.commit()
+            s.expunge_all()
+
+    try:
+        tel = _parallel(taken, werk, schrijf, 1, melder)
+        s.commit()
+    finally:
+        s.close()
+    tel["nieuw"] -= leeg
+    tel["zonder_tekst"] = leeg
     return tel
 
 
