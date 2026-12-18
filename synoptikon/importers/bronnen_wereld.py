@@ -101,6 +101,8 @@ _BEKEND: dict[str, dict] = {
     "SC": {"bron": "legislation.gov.uk (Atom-feed asp)"},
     "GB-NIR": {"bron": "legislation.gov.uk (Atom-feeds nia en nisi)"},
     "US": {"status": "gepland", "bron": "US Code (uscode.house.gov)", "reden": f"{_GOLF_1} (#74)"},
+    "US-LA": {"bron": "Louisiana Legislature (legis.la.gov)",
+              "reden": "Civil Code en Code of Civil Procedure; geen volledig wettenregister voor dekkingsmeting (18-12-2026)"},
     "AU": {"status": "gepland", "reden": f"{_GOLF_1} (#73)"},
     "NZ": {"status": "importer", "bron": "New Zealand Legislation (legislation.govt.nz): PCO-XML en API",
            "reden": "open XML per wet; de API voor het register vraagt een sleutel"},

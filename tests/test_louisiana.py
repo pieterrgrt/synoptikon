@@ -1,0 +1,87 @@
+"""US-LA: officiële Louisiana-HTML met een kleine offline zip-fixture."""
+import io
+import zipfile
+from pathlib import Path
+
+import httpx
+
+FIX = Path(__file__).parent / "fixtures"
+
+
+def _fixture():
+    return (FIX / "la_cc_kort.zip").read_bytes()
+
+
+def test_louisiana_parse_artikelen_pad_en_geschiedenis():
+    from synoptikon.importers import louisiana
+
+    g = louisiana.parse(_fixture(), "CC", versie="2026-12-18")
+    assert g.wet_id == "CC" and g.titel == "Louisiana Civil Code"
+    assert g.versie == "2026-12-18" and g.ruw_extensie == "zip" and g.stijl == "Art"
+    assert g.bron_url == "https://legis.la.gov/Legis/Laws_Toc.aspx?folder=67&level=Parent"
+    assert [a.nummer for a in g.artikelen] == ["1", "2", "24", "25"]
+    per = {a.nummer: a for a in g.artikelen}
+    assert per["1"].opschrift == "Sources of law"
+    assert per["1"].tekst == "The sources of law are legislation and custom."
+    assert per["1"].pad == "PRELIMINARY TITLE › CHAPTER 1 - GENERAL PRINCIPLES"
+    assert per["2"].pad == per["1"].pad  # alleen de eerste pagina herhaalt de koppen
+    assert per["24"].pad == "BOOK I. · OF PERSONS › TITLE I. · NATURAL AND JURIDICAL PERSONS"
+    assert per["25"].pad == per["24"].pad
+    assert per["24"].tekst.startswith("There are two kinds of persons:")
+    assert "Acts 1987" not in per["24"].tekst
+
+
+def test_louisiana_haal_op_maakt_bronzip_zonder_netwerk(monkeypatch):
+    from synoptikon.importers import louisiana
+
+    with zipfile.ZipFile(io.BytesIO(_fixture())) as z:
+        toc = z.read("toc.html")
+
+        def antwoord(request):
+            url = str(request.url)
+            if url.startswith(louisiana.TOC.format(folder=67)):
+                return httpx.Response(200, content=toc)
+            if "LawPrint.aspx?d=" in url:
+                document_id = url.rsplit("=", 1)[1]
+                return httpx.Response(200, content=z.read(f"artikelen/{document_id}.html"))
+            return httpx.Response(404)
+
+        monkeypatch.setattr(louisiana, "client",
+                            lambda **kw: httpx.Client(transport=httpx.MockTransport(antwoord), **kw))
+        g = louisiana.haal_op("CC")
+
+    assert [a.nummer for a in g.artikelen] == ["1", "2", "24", "25"]
+    with zipfile.ZipFile(io.BytesIO(g.ruw)) as z:
+        assert z.read("toc.html") == toc
+        assert len(z.namelist()) == 5
+    assert louisiana.parse(g.ruw, "CC").artikelen[2].pad == g.artikelen[2].pad
+
+
+def test_louisiana_register_stelsel_en_bron():
+    from synoptikon.importers import bronnen_wereld
+    from synoptikon.importers.register import WETTEN
+    from synoptikon.seed.regios import VOORSTEL_PER_TAAL
+    from synoptikon.seed.stelsels import SOORT
+    from synoptikon.services import gegevensbronnen as gb
+
+    la = [w for w in WETTEN if w.stelsel == "US-LA"]
+    assert [(w.id, w.wet, w.importer) for w in la] == [("CC", None, "louisiana"), ("CCP", "La. C.C.P.", "louisiana")]
+    assert all(w.systematiek for w in la)
+    assert SOORT["US-LA"] == "deelstaat"
+    assert bronnen_wereld.status(bronnen_wereld.per_code()["US-LA"]) == "importer"
+    assert all("US-LA" not in codes for codes in VOORSTEL_PER_TAAL.values())
+    b = gb.van("https://legis.la.gov/Legis/LawPrint.aspx?d=108528")
+    assert b is not None and b.stelsel == "US-LA" and b.hergebruik == "onbekend"
+
+
+def test_louisiana_citeerregels():
+    from synoptikon.services.artikelen import citeer, herken
+
+    def een(tekst):
+        (r,) = herken(tekst)
+        return r.stelsel, r.nummer, r.wet
+
+    assert een("La. C.C. art. 2315") == ("US-LA", "2315", None)
+    assert een("La. C.C.P. art. 74.3.1") == ("US-LA", "74.3.1", "La. C.C.P.")
+    assert citeer("US-LA", "2315") == "La. C.C. art. 2315"
+    assert citeer("US-LA", "1", "La. C.C.P.") == "La. C.C.P. art. 1"

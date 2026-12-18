@@ -8,6 +8,8 @@
   Civil is artikel 2 van DFL 1 (2000).
 * BR: Normas.leg.br (Congresso Nacional, open API, CC BY 4.0), de "Compilação Monovigente" van de Câmara dos
   Deputados, geconsolideerd. Planalto verbreekt de verbinding van buiten Brazilië.
+* US-LA: Louisiana Legislature (legis.la.gov), actuele afdruk-HTML per artikel uit de officiële inhoudsopgave.
+  De site geeft geen afzonderlijke hergebruiklicentie; haar disclaimer en ontbrekende robots.txt zijn nagekeken.
 """
 from __future__ import annotations
 
@@ -49,4 +51,7 @@ WETTEN: list[Wet] = [
         ("LINDB", "urn:lex:br:federal:decreto.lei:1942-09-04;4657", "Lei de Introdução às normas do Direito Brasileiro"),
         ("CP", "urn:lex:br:federal:decreto.lei:1940-12-07;2848", "Código Penal"),
     ]],
+    # US-LA: de twee codes uit de officiële inhoudsopgave van de Louisiana Legislature
+    Wet("US-LA", None, "louisiana", "CC", "Louisiana Civil Code", systematiek=True),
+    Wet("US-LA", "La. C.C.P.", "louisiana", "CCP", "Louisiana Code of Civil Procedure", systematiek=True),
 ]
