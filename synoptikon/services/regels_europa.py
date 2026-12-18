@@ -14,7 +14,8 @@
 * **PT** (CC): `art. 405.º CC`, `artigo 483.º do Código Civil`; letters met een streepje (`1305-A`; "1305.º-A" verliest
   de letter). "CC" deelt PT met ES.
 * **CZ** (OZ): `§ 2910 OZ`, `§ 1 ZOK`; **HU** (Ptk.): `Ptk. 6:519`, nummer boek:paragraaf; **RO** (NCC): `art. 1350 NCC`
-  ("C. civ." is al van FR).
+  ("C. civ." is al van FR). **ES-CT** (CCCat): `art. 621-1 CCCat`, met het Codi de consum (`CConsum`) en de cassatie
+  (`LACC`).
 """
 from __future__ import annotations
 
@@ -123,5 +124,12 @@ REGELS: dict[str, Regels] = {
         namen={"NCC": "Noul Cod civil (Legea nr. 287/2009)", "NCPC": "Noul Cod de procedură civilă (Legea nr. 134/2010)",
                "NCP": "Noul Cod penal (Legea nr. 286/2009)", "Constituția României": "Constituția României (1991)",
                "Legea 31/1990": "Legea societăților nr. 31/1990"},
+    ),
+    "ES-CT": Regels(
+        "CCCat",
+        ("CConsum", "LACC"),
+        nummer=r"\d+(?:-\d+)?(?:\s?(?:bis|ter|quater))?",
+        namen={"CCCat": "Codi civil de Catalunya (2002–2017)", "CConsum": "Codi de consum de Catalunya (Llei 22/2010)",
+               "LACC": "Llei 4/2012 del recurs de cassació en matèria de dret civil de Catalunya"},
     ),
 }

@@ -1,0 +1,73 @@
+"""ES-CT en de forale stelsels: BOE-parsers, register, citeerregels en dekking."""
+from pathlib import Path
+
+from synoptikon.importers import boe, boe_register, register
+from synoptikon.importers.bijwerken import _wet_id
+from synoptikon.services import dekking
+from synoptikon.services.artikelen import herken, lees, sleutel
+
+FIX = Path(__file__).parent / "fixtures"
+
+
+def _herken(t: str) -> list[tuple]:
+    return [(r.stelsel, r.nummer, r.wet) for r in herken(t)]
+
+
+def test_es_ct_codi_civil_llibres_six():
+    g = boe.parse((FIX / "es_ct_ccc6.xml").read_bytes(), "BOE-A-2017-2466", titel="Código Civil de Cataluña · Libro sexto")
+    assert [a.nummer for a in g.artikelen] == ["621-1", "621-2"]
+    a6211 = g.artikelen[0]
+    assert a6211.opschrift == "Contrato de compraventa"
+    assert a6211.pad == (
+        "TÍTULO II Tipos contractuales › CAPÍTULO I Contratos con finalidad transmisora › "
+        "Sección primera. Contrato de compraventa › Subsección primera. Disposiciones generales"
+    )
+    assert "ARTÍCULO" not in a6211.pad
+    assert a6211.tekst.startswith("La compraventa es el contrato")
+    assert g.artikelen[1].opschrift == "Compraventa de consumo"
+    assert g.artikelen[1].tekst.startswith("1. La compraventa es de consumo")
+    assert g.versie == "2022-01-01"
+
+
+def test_es_ct_register_en_citeerregels():
+    es_ct = [w for w in register.WETTEN if w.stelsel == "ES-CT"]
+    assert len(es_ct) == 8
+    assert all(w.importer == "boe" for w in es_ct)
+    assert all(_wet_id(w) == w.id for w in es_ct)
+    assert [w.id for w in es_ct[:6]] == [
+        "BOE-A-2003-2410", "BOE-A-2010-13312", "BOE-A-2008-9293",
+        "BOE-A-2008-13533", "BOE-A-2006-11130", "BOE-A-2017-2466",
+    ]
+    assert {w.wet for w in es_ct} == {None, "CConsum", "LACC"}
+    assert _herken("art. 621-1 CCCat") == [("ES-CT", "621-1", None)]
+    assert lees("ES-CT", "art. 621-1 CCCat").citeer == "art. 621-1 CCCat"
+    assert _herken("art. 111-1 CConsum") == [("ES-CT", "111-1", "CConsum")]
+    assert sleutel("ES-CT", "621-1") < sleutel("ES-CT", "621-2") < sleutel("ES-CT", "622")
+
+
+def test_regionale_dekking_filtert_op_deelstaat():
+    rijen = [
+        {"identificador": "BOE-A-2010-13312", "ambito": {"texto": "Autonómico"},
+         "departamento": {"texto": "Comunidad Autónoma de Cataluña"}, "rango": {"codigo": "1300"}, "vigencia_agotada": "N"},
+        {"identificador": "BOE-A-1999-20001", "ambito": {"texto": "Autonómico"},
+         "departamento": {"texto": "Comunidad Autónoma de Cataluña"}, "rango": {"codigo": "1300"}, "vigencia_agotada": "S"},
+        {"identificador": "BOE-A-2011-90002", "ambito": {"texto": "Autonómico"},
+         "departamento": {"texto": "Comunidad Autónoma de Cataluña"}, "rango": {"codigo": "1370"}, "vigencia_agotada": "N"},
+        {"identificador": "BOE-A-2015-90003", "ambito": {"texto": "Estatal"},
+         "departamento": {"texto": "Jefatura del Estado"}, "rango": {"codigo": "1300"}, "vigencia_agotada": "N"},
+        {"identificador": "BOE-A-2007-3601", "ambito": {"texto": "Autonómico"},
+         "departamento": {"texto": "Comunidad Autónoma de Aragón"}, "rango": {"codigo": "1300"}, "vigencia_agotada": "N"},
+    ]
+    assert boe_register.geldende_regionale_wetten("ES-CT", lambda offset: {"data": rijen}, limit=10) == {"BOE-A-2010-13312"}
+    assert boe_register.geldende_regionale_wetten("ES-AR", lambda offset: {"data": rijen}, limit=10) == {"BOE-A-2007-3601"}
+
+
+def test_es_ct_dekking_tegen_boe(monkeypatch):
+    monkeypatch.setattr(boe_register, "geldende_regionale_wetten", lambda stelsel: {"BOE-A-2017-2466", "BOE-A-2010-13312"})
+    monkeypatch.setattr(dekking, "_aanwezig", lambda db, st: {"BOE-A-2017-2466"})
+    from synoptikon.db import session
+
+    with session() as s:
+        r = dekking.meet(s, "ES-CT")
+        assert r.methode == "register" and (r.totaal, r.aanwezig) == (2, 1)
+        s.rollback()
