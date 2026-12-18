@@ -34,7 +34,8 @@ Per stelsel één methode:
 * `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke.
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
 * `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke:
-  - ID: de geldende Undang-Undang uit de JSON-API van JDIH Setneg (de lijst begint in 1983).
+  - ID: de geldende Undang-Undang uit de JSON-API van JDIH Setneg (de lijst begint in 1983);
+  - ZA: vijf beschikbare geconsolideerde kernwetten van justice.gov.za, nadrukkelijk geen volledig wettenregister.
 * `selectie` — er is (nog) geen importer die het hele register kan lezen; de noemer is dan alleen onze eigen keuze
   uit `register.WETTEN`. Dat percentage zegt niets over het stelsel zelf en wordt ook zo getoond.
 * `geen_bron` — er is niets om tegen te meten (ook geen eigen selectie); de reden komt uit de inventaris
@@ -159,6 +160,15 @@ def _id(db: Session) -> Meting:
 
     return Meting("beste_bron", "JDIH Setneg: geldende Undang-Undang sinds 1983, zonder wijzigings- en begrotingswetten",
                   setneg_register.geldende_uu())
+
+
+def _za(db: Session) -> Meting:
+    from ..importers import register
+    from ..importers.bijwerken import _wet_id
+
+    bron = ("Justice: vijf beschikbare geconsolideerde kernwetten; geen volledig Zuid-Afrikaans wettenregister "
+            "(Consumer Protection, Electronic Communications and Transactions en Children's Act ontbreken op deze bron)")
+    return Meting("beste_bron", bron, {_wet_id(w) for w in register.WETTEN if w.stelsel == "ZA"})
 
 
 def _cz(db: Session) -> Meting:
@@ -291,7 +301,7 @@ def _hk(db: Session) -> Meting:
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
-    "CZ": _cz, "NO": _no, "PL": _pl, "ID": _id, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it, "DK": _dk,
+    "CZ": _cz, "NO": _no, "PL": _pl, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it, "DK": _dk,
     "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
