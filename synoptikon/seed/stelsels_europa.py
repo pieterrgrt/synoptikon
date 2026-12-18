@@ -287,9 +287,10 @@ STELSELS = [
     ("AT", "Oostenrijk", "de", "Allgemeines bürgerliches Gesetzbuch (1811): natuurrechtelijke codificatie, gemoderniseerd door de Teilnovellen (1914–1916) en latere hervormingen", True, "germaans"),
     ("ES-CT", "Catalonië", "es", "Catalaans burgerlijk recht: Codi civil de Catalunya (2002–2017, boek voor boek), Codi de consum de Catalunya en de cassatieregels voor Catalaans recht; het Código Civil blijft aanvullend", True, "romaans"),
     ("ES-AR", "Aragón", "es", "Código del Derecho Foral de Aragón (2011), dat de oude forale wetten bundelde: eigen burgerlijk recht binnen Spanje, met Aragónese consumentenbescherming en cassatie; het Código Civil blijft aanvullend", True, "romaans"),
+    ("ES-NC", "Navarra", "es", "Compilación del Derecho Civil Foral de Navarra (Fuero Nuevo, 1973, herzien tot 2019): eigen Navarrese burgerlijk recht met gewoonterecht voorop, plus het estatuto van de consumenten van de Forale Gemeenschap; het Código Civil blijft aanvullend", True, "romaans"),
 ]
 
-SOORT = {"ES-CT": "deelstaat", "ES-AR": "deelstaat"}
+SOORT = {"ES-CT": "deelstaat", "ES-AR": "deelstaat", "ES-NC": "deelstaat"}
 
 SYSTEMATIEK = {
     "AT": AT,

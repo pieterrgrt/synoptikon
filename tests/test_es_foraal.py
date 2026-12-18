@@ -92,3 +92,24 @@ def test_es_ar_register_en_citeerregels():
     assert lees("ES-AR", "art. 3-1 CDFA").citeer == "art. 3-1 CDFA"
     assert _herken("art. 12 Ley 16/2006") == [("ES-AR", "12", "Ley 16/2006")]
     assert sleutel("ES-AR", "3-1") < sleutel("ES-AR", "3-2") < sleutel("ES-AR", "4")
+
+
+def test_es_nc_fuero_nuevo():
+    g = boe.parse((FIX / "es_nc_fn.xml").read_bytes(), "BOE-A-1973-330",
+                  titel="Compilación del Derecho Civil Foral de Navarra (Fuero Nuevo)")
+    assert [a.nummer for a in g.artikelen] == ["1", "2"]
+    a1, a2 = g.artikelen
+    assert a1.pad == "LIBRO PRELIMINAR › TÍTULO I De las fuentes del derecho navarro"
+    assert a1.tekst.startswith("Compilación. Esta Compilación del Derecho privado foral")
+    assert a2.tekst.startswith("Prelación de fuentes.")
+    assert g.versie == "2019-10-16"
+
+
+def test_es_nc_register_en_citeerregels():
+    nc = [w for w in register.WETTEN if w.stelsel == "ES-NC"]
+    assert [w.id for w in nc] == ["BOE-A-1973-330", "BOE-A-2023-470"]
+    assert {w.wet for w in nc} == {None, "Ley Foral 34/2022"}
+    assert all(w.importer == "boe" and _wet_id(w) == w.id for w in nc)
+    assert _herken("art. 1 FN") == [("ES-NC", "1", None)]
+    assert lees("ES-NC", "art. 1 FN").citeer == "art. 1 FN"
+    assert _herken("art. 5 Ley Foral 34/2022") == [("ES-NC", "5", "Ley Foral 34/2022")]
