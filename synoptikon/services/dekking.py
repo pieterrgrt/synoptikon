@@ -9,6 +9,7 @@ Per stelsel één methode:
   - CH: de geldende Bundesgesetze in de Fedlex SR, plus de Bundesverfassung;
   - PL: de geldende ustawy in de Dziennik Ustaw uit de ELI-API van de Sejm (zonder wijzigings- en ratificatiewetten);
   - RO: de geldende legi, coduri en de Constituție uit de zoekdienst van het Portal Legislativ (zonder de als ACT ABROGAT gemarkeerde);
+  - LT: de geldende Įstatymai en de Konstitucija uit de open data van data.gov.lt (zonder wijzigingswetten);
   - IE: de geldende Acts of the Oireachtas uit de Classified List of In-Force Legislation van de Law Reform Commission (36 rubrieken; de Constitution staat er niet in);
   - JP: de geldende wetten (法律) en de grondwet uit de e-Gov 法令検索 (API v2);
   - AU: de geldende principal Acts van de Commonwealth in het Federal Register of Legislation;
@@ -145,6 +146,12 @@ def _ro(db: Session) -> Meting:
                   legislatie_ro_register.geldende_legi())
 
 
+def _lt(db: Session) -> Meting:
+    from ..importers import lt_register
+
+    return Meting("register",
+                  "data.gov.lt (Teisės aktų registras): geldende Įstatymai en de Konstitucija, zonder wijzigingswetten",
+                  lt_register.geldende_wetten())
 def _ie(db: Session) -> Meting:
     from ..importers import irish_statute_register
 
@@ -337,7 +344,7 @@ def _hk(db: Session) -> Meting:
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "NZ": _nz, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
-    "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "IE": _ie, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
+    "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "LT": _lt, "IE": _ie, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,

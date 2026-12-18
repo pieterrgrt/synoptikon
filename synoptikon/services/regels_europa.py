@@ -15,9 +15,15 @@
   de letter). "CC" deelt PT met ES.
 * **CZ** (OZ): `§ 2910 OZ`, `§ 1 ZOK`; **HU** (Ptk.): `Ptk. 6:519`, nummer boek:paragraaf; **RO** (NCC): `art. 1350 NCC`
   ("C. civ." is al van FR).
+* **LT** (CK): `art. 6.263 CK`, `6.263 straipsnis`, `CK 6.263 str.`; andere wetten met hun afkorting (`CPK`, `ABĮ`,
+  `VTAL`, `Konstitucija`). Nummers per boek (`1.1`, `6.1018`) of doorlopend (`1`).
+* **LV** (CL): `Civillikuma 1401. pants`, `art. 2.1 CL`; andere wetten met hun afkorting (`Satversme`, `KL`, `PTAL`,
+  `CPL`). Het nummer met punt is het artikel (`2.1`).
 * **IE** (common law, geen codificatie): `s 15 CRA 2022`, `s 12 SGA 1893`, `Article 40 Constitution`.
 """
 from __future__ import annotations
+
+import re
 
 from .artikelen import Regels
 
@@ -125,6 +131,23 @@ REGELS: dict[str, Regels] = {
                "NCP": "Noul Cod penal (Legea nr. 286/2009)", "Constituția României": "Constituția României (1991)",
                "Legea 31/1990": "Legea societăților nr. 31/1990"},
     ),
+    "LT": Regels(
+        "CK",
+        ("Konstitucija", "CPK", "ABĮ", "VTAL"),
+        nummer=r"\d+(?:\.\d+)*(?:-\d+)?",
+        namen={"CK": "Lietuvos Respublikos civilinis kodeksas (2000)", "Konstitucija": "Lietuvos Respublikos Konstitucija (1992)",
+               "CPK": "Lietuvos Respublikos civilinio proceso kodeksas (2002)",
+               "ABĮ": "Lietuvos Respublikos akcinių bendrovių įstatymas (2000)",
+               "VTAL": "Lietuvos Respublikos vartotojų teisių apsaugos įstatymas (1994)"},
+    ),
+    "LV": Regels(
+        "CL",
+        ("Satversme", "KL", "PTAL", "CPL"),
+        nummer=r"\d+(?:\.\d+)?",
+        namen={"CL": "Latvijas Republikas Civillikums (1937)", "Satversme": "Latvijas Republikas Satversme (1922)",
+               "KL": "Komerclikums (2000)", "PTAL": "Patērētāju tiesību aizsardzības likums (1999)",
+               "CPL": "Civilprocesa likums (1998)"},
+    ),
     "IE": Regels(
         None,
         ("Constitution", "CRA 2022", "CPA 2007", "SGSA 1980", "CA 2014", "CLA 1961", "LA 1957", "CSPA 1961",
@@ -140,3 +163,28 @@ REGELS: dict[str, Regels] = {
                "PA 1890": "Partnership Act 1890"},
     ),
 }
+
+NAMEN = [
+    ("Lietuvos Respublikos civilinio kodekso", "CK"), ("civilinio kodekso", "CK"),
+    ("Lietuvos Respublikos Konstitucijos", "Konstitucija"), ("Konstitucijos", "Konstitucija"),
+    ("Lietuvos Respublikos civilinio proceso kodekso", "CPK"), ("civilinio proceso kodekso", "CPK"),
+    ("Lietuvos Respublikos akcinių bendrovių įstatymo", "ABĮ"), ("akcinių bendrovių įstatymo", "ABĮ"),
+    ("Lietuvos Respublikos vartotojų teisių apsaugos įstatymo", "VTAL"), ("vartotojų teisių apsaugos įstatymo", "VTAL"),
+    ("Latvijas Republikas Civillikuma", "CL"), ("Civillikuma", "CL"),
+    ("Latvijas Republikas Satversmes", "Satversme"), ("Satversmes", "Satversme"),
+    ("Komerclikuma", "KL"), ("Patērētāju tiesību aizsardzības likuma", "PTAL"), ("Civilprocesa likuma", "CPL"),
+]
+
+
+def _lt(tekst: str) -> str:
+    """Litouwse citeerwijze: „6.263 straipsnis” en „CK 6.263 str.” → een gewone verwijzing."""
+    tekst = re.sub(r"\bstr\.", " ", tekst, flags=re.I)
+    return re.sub(r"\bstraipsn(?:is|io|yje|iai|ių|ius)?\b", " ", tekst, flags=re.I)
+
+
+def _lv(tekst: str) -> str:
+    """Letse citeerwijze: „1401. pants” → een gewone verwijzing."""
+    return re.sub(r"\bpant(?:s|a|u|ā|i|iem|os)\b", " ", tekst, flags=re.I)
+
+
+VOORBEWERKING = [_lt, _lv]
