@@ -172,7 +172,7 @@ def test_kz_cn_ae_geen_bron():
         with session() as s:
             r = dekking.meet(s, c)
             assert r.methode == "geen_bron" and woord in r.reden
-    assert per_code["ID"].status == "gepland"
+    assert per_code["ID"].status == "importer"
 
 
 def test_wereldoverzicht_per_werelddeel_en_familie(client):
