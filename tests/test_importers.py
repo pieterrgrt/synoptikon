@@ -174,6 +174,11 @@ def test_boe_artikelkop_varianten():
     assert _ART.match("Artículo 1º.").group(1) == "1"
     assert _ART.match("Art. 50.").group(1) == "50"
     assert _ART.match("Artículo 10 octies.").group(1, 2) == ("10", "octies")
+    m = _ART.match("Artículo 621-1. Contrato de compraventa.")
+    assert m.group(1, 2, 4) == ("621-1", None, "Contrato de compraventa.")
+    m = _ART.match("Ley 2. Prelación de fuentes")
+    assert m.group(3, 4) == ("2", "Prelación de fuentes")
+    assert _ART.match("Ley 1/1973, de 1 de marzo") is None
 
 
 def test_fedlex_randtitels_en_voetnoten():
