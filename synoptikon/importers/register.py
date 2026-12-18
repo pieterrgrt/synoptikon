@@ -19,8 +19,8 @@ Bronnen per stelsel en waarom:
   geconsolideerd (Justel weigert geautomatiseerde toegang). Boek 6
   (wet van 7 februari 2024) staat niet in de spiegel; Boek 7, 9 en 10 en
   het oud BW ontbreken ook.
-* EN en SC: legislation.gov.uk (CLML), geconsolideerd ("latest available"): UK Public General Acts en Acts of
-  the Scottish Parliament.
+* EN, SC en GB-NIR: legislation.gov.uk (CLML), geconsolideerd ("latest available"): UK Public General Acts,
+  Acts of the Scottish Parliament en Northern Ireland Orders in Council.
 * GR: lawspot.gr, geconsolideerd (de enige open bron met verwerkte wijzigingen; het Staatsblad geeft alleen de
   oorspronkelijke ΦΕΚ als pdf). ΚΠολΔ en ΚΠΔ staan daar achter een login en ontbreken dus.
 * US: geen open, machineleesbare bron voor UCC en Restatements die zonder
@@ -109,6 +109,15 @@ WETTEN: list[Wet] = [
         ("TC(S)A 2003", "asp/2003/9", "Title Conditions (Scotland) Act 2003"),
         ("FL(S)A 2006", "asp/2006/2", "Family Law (Scotland) Act 2006"),
         ("BD(S)A 2007", "asp/2007/3", "Bankruptcy and Diligence etc. (Scotland) Act 2007"),
+    ]],
+    # GB-NIR: de kernwetten van het Noord-Ierse privaatrecht (Orders in Council uit de direct-rule-tijd)
+    *[Wet("GB-NIR", afk, "uk", i, t) for afk, i, t in [
+        ("CA(NI) 1986", "nisi/1986/1032", "Companies (Northern Ireland) Order 1986"),
+        ("IO(NI) 1989", "nisi/1989/2405", "Insolvency (Northern Ireland) Order 1989"),
+        ("LO(NI) 1989", "nisi/1989/1339", "Limitation (Northern Ireland) Order 1989"),
+        ("ERO(NI) 1996", "nisi/1996/1919", "Employment Rights (Northern Ireland) Order 1996"),
+        ("PO(NI) 1997", "nisi/1997/1178", "Property (Northern Ireland) Order 1997"),
+        ("FH&DVO(NI) 1998", "nisi/1998/1071", "Family Homes and Domestic Violence (Northern Ireland) Order 1998"),
     ]],
 ]
 

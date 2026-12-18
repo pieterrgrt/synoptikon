@@ -31,6 +31,14 @@ def test_asp_feed():
     assert ids == {"asp/2026/19", "asp/2026/18"}
 
 
+def test_nia_en_nisi_feeds():
+    ids = uk_register.geldende_wetten("GB-NIR", _lezer({
+        "https://www.legislation.gov.uk/nia/data.feed": FIX / "legislation_uk_nia.feed",
+        "https://www.legislation.gov.uk/nisi/data.feed": FIX / "legislation_uk_nisi.feed",
+    }))
+    assert ids == {"nia/2026/11", "nia/2026/10", "nisi/1989/2405", "nisi/1996/1919"}
+
+
 def test_crawl_delay_van_legislation_gov_uk():
     from synoptikon.importers import http
 
@@ -60,3 +68,14 @@ def test_dekking_sc_tegen_register(monkeypatch):
         assert json.loads(r.ontbrekend) == ["asp/2000/4"]
         s.rollback()
 
+
+def test_dekking_gb_nir_tegen_register(monkeypatch):
+    monkeypatch.setattr(uk_register, "geldende_wetten", lambda st: {"nia/2016/18", "nisi/1989/2405"})
+    monkeypatch.setattr(dekking, "_aanwezig", lambda db, st: {"nisi/1989/2405"})
+    with session() as s:
+        r = dekking.meet(s, "GB-NIR")
+        assert r.methode == "register"
+        assert "nia" in r.bron and "nisi" in r.bron and "extent" in r.bron
+        assert (r.totaal, r.aanwezig) == (2, 1)
+        assert json.loads(r.ontbrekend) == ["nia/2016/18"]
+        s.rollback()
