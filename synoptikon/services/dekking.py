@@ -17,6 +17,7 @@ Per stelsel één methode:
   - FR: de codes uit de LEGI-dump, als die er is;
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken);
   - ES: de geldende staatswetten met rang van wet (Constitución, LO, Ley, RDL, RD-ley) en de codes uit de BOE legislación consolidada;
+  - ES-CT, ES-AR, ES-NC, ES-PV, ES-GA, ES-IB: de geldende wetten van de deelstaat met rang van wet (Ley, Ley Foral, Decreto Legislativo, Decreto-ley) uit de BOE legislación consolidada;
   - NO: alle geldende wetten in de Lovdata-dataset "Gjeldende lover";
   - HK: de geldende principal Ordinances uit de open data van Hong Kong e-Legislation (DoJ), zonder de ingetrokken.
   - SE: de geldende lagar, balkar en grundlagar in de SFST van Riksdagens öppna data;
@@ -99,6 +100,13 @@ def _es(db: Session) -> Meting:
 
     return Meting("register", "BOE legislación consolidada: geldende staatswetten met rang van wet (Constitución, LO, Ley, RDL, RD-ley) en de codes",
                   boe_register.geldende_wetten())
+
+
+def _es_deelstaat(stelsel: str, naam: str) -> Meting:
+    from ..importers import boe_register
+
+    return Meting("register", f"BOE legislación consolidada: geldende wetten van {naam} met rang van wet",
+                  boe_register.geldende_regionale_wetten(stelsel))
 
 
 def _ch(db: Session) -> Meting:
@@ -222,6 +230,7 @@ def _hk(db: Session) -> Meting:
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "ES": _es, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch, "CZ": _cz,
     "NO": _no, "PL": _pl, "ID": _id, "JP": _jp, "CA": _ca, "SE": _se,
+    "ES-CT": lambda db: _es_deelstaat("ES-CT", "Catalonië"),
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
     "UNIDROIT": _unidroit, "HK": _hk,
 }
