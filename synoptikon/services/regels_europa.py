@@ -16,7 +16,8 @@
 * **CZ** (OZ): `§ 2910 OZ`, `§ 1 ZOK`; **HU** (Ptk.): `Ptk. 6:519`, nummer boek:paragraaf; **RO** (NCC): `art. 1350 NCC`
   ("C. civ." is al van FR). **ES-CT** (CCCat): `art. 621-1 CCCat`, met het Codi de consum (`CConsum`) en de cassatie
   (`LACC`). **ES-AR** (CDFA): `art. 3-1 CDFA`, met `Ley 16/2006` en `Ley 4/2005`. **ES-NC** (FN): `art. 1 FN`
-  (de Compilación noemt ze Leyes; met `Ley Foral 34/2022`).
+  (de Compilación noemt ze Leyes; met `Ley Foral 34/2022`). **ES-PV** (LDCV): `art. 2 LDCV`, met `Ley 4/2023`
+  en `Ley 4/2022`.
 """
 from __future__ import annotations
 
@@ -147,5 +148,13 @@ REGELS: dict[str, Regels] = {
         nummer=r"\d+",
         namen={"FN": "Compilación del Derecho Civil Foral de Navarra (Fuero Nuevo, 1973)",
                "Ley Foral 34/2022": "Ley Foral 34/2022 reguladora del Estatuto de las personas consumidoras y usuarias"},
+    ),
+    "ES-PV": Regels(
+        "LDCV",
+        ("Ley 4/2023", "Ley 4/2022"),
+        nummer=r"\d+(?:\s?(?:bis|ter|quater))?",
+        namen={"LDCV": "Ley 5/2015 de Derecho Civil Vasco",
+               "Ley 4/2023": "Ley 4/2023 del Estatuto de las personas consumidoras y usuarias",
+               "Ley 4/2022": "Ley 4/2022 del Recurso de Casación Civil Vasco"},
     ),
 }

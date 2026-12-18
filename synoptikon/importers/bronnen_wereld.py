@@ -143,6 +143,7 @@ def _alle() -> list[Stelselbron]:
         Stelselbron("ES-CT", "Catalonië", "deelstaat", "ES"),
         Stelselbron("ES-AR", "Aragón", "deelstaat", "ES"),
         Stelselbron("ES-NC", "Navarra", "deelstaat", "ES"),
+        Stelselbron("ES-PV", "Baskenland", "deelstaat", "ES"),
         Stelselbron("EU", "Europese Unie", "supranationaal"),
         Stelselbron("UN", "Verenigde Naties", "internationaal", status="importer", bron="treaties.un.org (MTDSG)"),
         Stelselbron("RVE", "Raad van Europa", "internationaal", status="gepland", reden="importer volgt (#78–#82)"),

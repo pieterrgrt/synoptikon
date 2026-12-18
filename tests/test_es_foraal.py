@@ -113,3 +113,24 @@ def test_es_nc_register_en_citeerregels():
     assert _herken("art. 1 FN") == [("ES-NC", "1", None)]
     assert lees("ES-NC", "art. 1 FN").citeer == "art. 1 FN"
     assert _herken("art. 5 Ley Foral 34/2022") == [("ES-NC", "5", "Ley Foral 34/2022")]
+
+
+def test_es_pv_derecho_civil_vasco():
+    g = boe.parse((FIX / "es_pv_ldcv.xml").read_bytes(), "BOE-A-2015-8273",
+                  titel="Ley 5/2015, de 25 de junio, de Derecho Civil Vasco")
+    assert [a.nummer for a in g.artikelen] == ["1", "2"]
+    a1, a2 = g.artikelen
+    assert a1.opschrift == "Fuentes jurídicas"
+    assert a1.pad == "TÍTULO PRELIMINAR › CAPÍTULO I De las fuentes del Derecho Civil Vasco"
+    assert a1.tekst.startswith("1. Constituyen el Derecho civil de la Comunidad Autónoma del País Vasco")
+    assert a2.opschrift == "La jurisprudencia"
+
+
+def test_es_pv_register_en_citeerregels():
+    pv = [w for w in register.WETTEN if w.stelsel == "ES-PV"]
+    assert [w.id for w in pv] == ["BOE-A-2015-8273", "BOE-A-2023-13537", "BOE-A-2022-9851"]
+    assert {w.wet for w in pv} == {None, "Ley 4/2023", "Ley 4/2022"}
+    assert all(w.importer == "boe" and _wet_id(w) == w.id for w in pv)
+    assert _herken("art. 2 LDCV") == [("ES-PV", "2", None)]
+    assert lees("ES-PV", "art. 2 LDCV").citeer == "art. 2 LDCV"
+    assert _herken("art. 3 Ley 4/2022") == [("ES-PV", "3", "Ley 4/2022")]
