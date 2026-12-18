@@ -11,8 +11,13 @@ Per stelsel één methode:
   - RO: de geldende legi, coduri en de Constituție uit de zoekdienst van het Portal Legislativ (zonder de als ACT ABROGAT gemarkeerde);
   - EE: de geldende seadused uit de categorie `seadused` van de zoek-API van Riigi Teataja (zonder kehtetud en tulevikud);
   - LU: de geldende consolidaties uit de SPARQL-dienst van Legilux (`inForceStatus` applicable);
+
+
+  - LT: de geldende Įstatymai en de Konstitucija uit de open data van data.gov.lt (zonder wijzigingswetten);
+  - IE: de geldende Acts of the Oireachtas uit de Classified List of In-Force Legislation van de Law Reform Commission (36 rubrieken; de Constitution staat er niet in);
   - JP: de geldende wetten (法律) en de grondwet uit de e-Gov 法令検索 (API v2);
   - AU: de geldende principal Acts van de Commonwealth in het Federal Register of Legislation;
+  - NZ: de geldende principal public Acts uit de New Zealand Legislation API (v0);
   - CZ: de geldende zákony en de Ústava uit de open data van e-Sbírka (zonder wijzigingswetten);
   - CA: de geconsolideerde federale Acts uit `lookup/lookup.xml` van justicecanada/laws-lois-xml (zonder de Constitution Acts);
   - EU: de catalogus van geldende handelingen uit Cellar (tabel `eu_handeling`, bijgehouden door `bijwerken`);
@@ -33,6 +38,10 @@ Per stelsel één methode:
     Council (nisi); de feed geeft geen extent, dus UK Public General Acts voor Noord-Ierland ontbreken en
     ingetrokken wetten staan erin;
   - DK: de geldende love (LOV) en lovbekendtgørelser (LBK) uit de zoek-API van Retsinformation (zonder historische LBK's en wijzigingswetten);
+  - CL: de geldende Ley, Código, Decreto con Fuerza de Ley en Decreto Ley in de zoekdienst van LeyChile (BCN), zonder de derogadas;
+  - BR: de geldende federale leis, leis complementares en decretos-leis uit de catalogus van Normas.leg.br (SIGEN), zonder de ingetrokken;
+  - QC: de geldende wetten (status J, à jour) uit `Statutes_FR_Status.txt` in de zip van Données Québec;
+  - TR: de geldende kanunlar uit de Kanunlar-tab van mevzuat.gov.tr (zonder de mülga);
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
 * `beste_bron` — er is geen officieel register; de noemer is de beste openbare bron, en `bron` zegt welke.
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken).
@@ -137,6 +146,40 @@ def _pl(db: Session) -> Meting:
                   sejm_register.geldende_ustawy())
 
 
+def _cl(db: Session) -> Meting:
+    from ..importers import leychile_register
+
+    return Meting("register",
+                  "LeyChile (BCN, zoekdienst): geldende Ley, Código, Decreto con Fuerza de Ley en "
+                  "Decreto Ley, zonder derogadas",
+                  leychile_register.geldende_wetten())
+
+
+def _br(db: Session) -> Meting:
+    from ..importers import normasleg_register
+
+    return Meting("register",
+                  "Normas.leg.br / SIGEN (Congresso Nacional): geldende federale leis, leis complementares en "
+                  "decretos-leis, zonder ingetrokken",
+                  normasleg_register.geldende_wetten())
+
+
+def _qc(db: Session) -> Meting:
+    from ..importers import quebec_register
+
+    return Meting("register",
+                  "Données Québec (ministère de la Justice): Statutes_FR_Status.txt, geldende wetten "
+                  "(À jour, J), zonder abrogées en remplacées",
+                  quebec_register.geldende_wetten())
+
+
+def _tr(db: Session) -> Meting:
+    from ..importers import mevzuat_register
+
+    return Meting("register", "mevzuat.gov.tr: geldende kanunlar (Kanunlar-tab, zonder mülga)",
+                  mevzuat_register.geldende_wetten())
+
+
 def _ro(db: Session) -> Meting:
     from ..importers import legislatie_ro_register
 
@@ -161,6 +204,20 @@ def _lu(db: Session) -> Meting:
                   legilux_register.geldende_wetten())
 
 
+def _lt(db: Session) -> Meting:
+    from ..importers import lt_register
+
+    return Meting("register",
+                  "data.gov.lt (Teisės aktų registras): geldende Įstatymai en de Konstitucija, zonder wijzigingswetten",
+                  lt_register.geldende_wetten())
+def _ie(db: Session) -> Meting:
+    from ..importers import irish_statute_register
+
+    return Meting("register",
+                  "Classified List of In-Force Legislation (Law Reform Commission): de geldende Acts of the Oireachtas uit 36 rubrieken (zonder de Constitution)",
+                  irish_statute_register.geldende_acts())
+
+
 def _eu(db: Session) -> Meting:
     lijst = {c for (c,) in db.execute(select(EuHandeling.celex))}
     leeg = _zonder_tekst(db, "EU") & lijst
@@ -173,6 +230,13 @@ def _au(db: Session) -> Meting:
 
     return Meting("register", "Federal Register of Legislation: geldende principal Acts (Commonwealth)",
                   legau_register.geldende_acts())
+
+
+def _nz(db: Session) -> Meting:
+    from ..importers import legislation_nz_register
+
+    return Meting("register", "New Zealand Legislation API: geldende principal public Acts (in force)",
+                  legislation_nz_register.geldende_acts())
 
 
 def _ca(db: Session) -> Meting:
@@ -319,6 +383,16 @@ def _unidroit(db: Session) -> Meting:
                   {_wet_id(w) for w in register.WETTEN if w.stelsel == "UNIDROIT"})
 
 
+def _uncitral(db: Session) -> Meting:
+    from ..importers import register
+    from ..importers.bijwerken import _wet_id
+
+    return Meting("register",
+                  "UNCITRAL: de dertien verdragen en modelwetten met Engelse pdf-tekst op uncitral.un.org "
+                  "(zonder de overige UNCITRAL-teksten: geen Engelse pdf met tekstlaag of buiten deze selectie)",
+                  {_wet_id(w) for w in register.WETTEN if w.stelsel == "UNCITRAL"})
+
+
 def _hk(db: Session) -> Meting:
     from ..importers import hkel
 
@@ -327,12 +401,13 @@ def _hk(db: Session) -> Meting:
 
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
-    "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
-    "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "EE": _ee, "LU": _lu, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
+    "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "NZ": _nz, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
+    "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "EE": _ee, "LU": _lu, "LT": _lt, "IE": _ie, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
+    "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr,
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
-    "UNIDROIT": _unidroit, "HK": _hk,
+    "UNIDROIT": _unidroit, "UNCITRAL": _uncitral, "HK": _hk,
 }
 
 

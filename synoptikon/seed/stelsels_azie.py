@@ -9,7 +9,7 @@ STELSELS = [
     ("CN", "China", "zh", "民法典 (2020): de eerste codificatie van de Volksrepubliek, pandektistisch ingedeeld met eigen boeken voor persoonlijkheidsrechten en onrechtmatige daad; geen tekst: flk.npc.gov.cn verbiedt geautomatiseerd ophalen", True, "oost_aziatisch"),
     ("HK", "Hongkong", "en", "Common law naar Engels voorbeeld, onder de Basic Law (1997) voortgezet; geen wetboek, ordinances naast de rechtspraak", True, "common_law"),
     ("ID", "Indonesië", "id", "KUHPerdata: het Burgerlijk Wetboek voor Indonesië (1847), nog steeds geldend naast adat- en islamitisch recht (vandaar gemengd); geen tekst: alleen pdf's, geen geconsolideerde open bron", True, "gemengd"),
-    ("NZ", "Nieuw-Zeeland", "en", "Common law naar Engels voorbeeld, contractenrecht grotendeels in de Contract and Commercial Law Act 2017; geen tekst: legislation.govt.nz weigert geautomatiseerde verzoeken en de API vraagt een sleutel", True, "common_law"),
+    ("NZ", "Nieuw-Zeeland", "en", "Common law naar Engels voorbeeld, contractenrecht grotendeels in de Contract and Commercial Law Act 2017; teksten uit de PCO-XML van legislation.govt.nz, de API voor het register vraagt een sleutel", True, "common_law"),
 ]
 
 SYSTEMATIEK = {

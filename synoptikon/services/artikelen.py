@@ -264,7 +264,7 @@ _DE_ART_PAR = re.compile(r"(?<![\w.])(\d+[a-z]{0,3})\s*§\s*(\d+[a-z]{0,3})(?!\w
 _FR_NR = re.compile(r"\b([LRD])?\.?\s?(\d+(?:-\d+)*)\b")
 _DETAIL = re.compile(r"\b(lid|leden|onder|sub|Abs\.|S\.|Satz|Ziff\.|lit\.|Nr\.|al\.|alinéa|comma|apartado|párrafo|°)\s*.*$", re.I)
 _HAAKJES = re.compile(r"^\s*((?:\([0-9A-Za-z]{1,5}\))+)")
-_PREFIX = re.compile(r"^\s*(artt?\.|artikel|art[íi]culos?|art|άρθρ[οα]|αρθρ[οα]|άρθ\.|§§|§|ss?\.?(?=\s*\d)|secs?\.|sections?)\s*", re.I)
+_PREFIX = re.compile(r"^\s*(artt?\.|artikels?|art[íi]culos?|articles?|art|άρθρ[οα]|αρθρ[οα]|άρθ\.|§§|§|ss?\.?(?=\s*\d)|secs?\.|sections?)\s*", re.I)
 _STREEP = "–"
 
 
@@ -398,6 +398,8 @@ def citeer(stelsel: str, nummer: str | None, wet: str | None = None, tot: str | 
     stijl = regels(stelsel).stijl
     if stelsel == "DE" and wet in _DE_ART:
         stijl = "Art"
+    if stelsel == "IE" and wet == "Constitution":
+        return f"Article {nr}{d} {w}".strip()
     if stijl == "§":
         return f"{'§§' if tot else '§'} {nr}{d} {w}".strip()
     if stijl == "Art":

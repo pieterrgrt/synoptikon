@@ -13,8 +13,8 @@ CN: met de hand uit de officiële tekst van het 民法典 (2020; 7 编, 1260 条
 ID: de vier boeken van het KUHPerdata (het Burgerlijk Wetboek voor Indonesië van 1847, met de nummering van het
 oude Nederlandse BW van 1838), met de hand.
 
-NZ: met de hand, zonder bereiken: legislation.govt.nz weigert geautomatiseerde verzoeken (een JavaScript-uitdaging),
-de API vraagt een sleutel en NZLII zit achter Cloudflare; de Parts van de CCLA 2017 uit de officiële inhoudsopgave.
+NZ: met de hand, zonder bereiken: de Parts van de CCLA 2017 uit de officiële inhoudsopgave; de PCO-XML
+(legislation.govt.nz) vult de systematiek aan.
 """
 
 JP = [

@@ -1,0 +1,9 @@
+[
+  [
+    {"IDNORMA": 61438, "NORMA": "Ley 19496", "TIPO": "XX1", "DESCRIPCION": "Ley", "FECHA_DEROGACION": "", "DEROGACION_TACITA": ""},
+    {"IDNORMA": 1984, "NORMA": "Codigo PENAL", "TIPO": "XX10", "DESCRIPCION": "Codigo", "FECHA_DEROGACION": "", "DEROGACION_TACITA": ""},
+    {"IDNORMA": 1974, "NORMA": "Codigo DE COMERCIO", "TIPO": "XX10", "DESCRIPCION": "Codigo", "FECHA_DEROGACION": "", "DEROGACION_TACITA": ""}
+  ],
+  {"cadena": "", "fc_tn": "Ley", "fc_de": "false", "npagina": "1", "itemsporpagina": "3", "totalitems": 5, "orden": "2"},
+  {}
+]

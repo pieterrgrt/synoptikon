@@ -1,0 +1,10 @@
+{
+  "draw": 1,
+  "recordsTotal": 5,
+  "recordsFiltered": 5,
+  "data": [
+    {"mevzuatNo": "4721", "mevAdi": "TÜRK MEDENİ KANUNU", "mevzuatTur": 1, "mevzuatTertip": "5"},
+    {"mevzuatNo": "6551", "mevAdi": "TERÖRÜN SONA ERDİRİLMESİ VE TOPLUMSAL BÜTÜNLEŞMENİN GÜÇLENDİRİLMESİNE DAİR KANUN", "mevzuatTur": 1, "mevzuatTertip": "5"},
+    {"mevzuatNo": "6551", "mevAdi": "BARUT VE PATLAYICI MADDELERLE SİLAH VE TEFERRUATI VE AV MALZEMESİNİN İNHİSARDAN ÇIKARILMASI HAKKINDA KANUN", "mevzuatTur": 1, "mevzuatTertip": "3"}
+  ]
+}

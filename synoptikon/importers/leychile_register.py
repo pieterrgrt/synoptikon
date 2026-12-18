@@ -1,0 +1,59 @@
+"""CL: de lijst van geldende wetten uit de zoekdienst van LeyChile (Biblioteca del Congreso Nacional).
+
+`GET https://nuevo.leychile.cl/servicios/buscarjson?cadena=&fc_tn={soort}&fc_de=false&itemsporpagina={n}&npagina={p}`
+is de zoekdienst achter leychile.cl (de site zelf is een Angular-app die deze dienst aanroept). Het antwoord is een
+lijst van drie elementen: de treffers (`IDNORMA`, `NORMA`, `FECHA_DEROGACION`, …), de zoekparameters met
+`totalitems`, en de facetten. `fc_de=false` beperkt tot de normas vigentes; `fc_tn` kiest het soort norm. Id = het
+`idNorma` als string, de vorm die `leychile.py` als `wet_id` gebruikt (bijv. `61438` voor Ley 19.496).
+
+Geteld worden de soorten met kracht van wet: Ley, Código, Decreto con Fuerza de Ley en Decreto Ley. De
+Constitucíon is in LeyChile een Decreto (100) en valt daarmee buiten deze filter; die staat wel in het eigen
+register. robots.txt van leychile.cl bestaat niet (de server geeft de SPA terug; 18-12-2026). De voorwaarden van
+LeyChile (`/leychile/api/condiciones-de-uso`) zetten de inhoud onder CC BY-NC-ND 4.0; de zoekdienst wordt beleefd
+bevraagd (één verzoek per seconde via `http.client`).
+"""
+from __future__ import annotations
+
+from .http import client
+
+URL = "https://nuevo.leychile.cl/servicios/buscarjson"
+SOORTEN = ("Ley", "Código", "Decreto con Fuerza de Ley", "Decreto Ley")
+
+
+def _pagina(soort: str, pagina: int, c, per_pagina: int) -> list:
+    r = c.get(URL, params={
+        "cadena": "",
+        "fc_tn": soort,
+        "fc_de": "false",
+        "itemsporpagina": str(per_pagina),
+        "npagina": str(pagina),
+        "orden": "2",
+        "tipovista": "2",
+    })
+    r.raise_for_status()
+    return r.json()
+
+
+def geldende_wetten(haal=None, per_pagina: int = 500, soorten: tuple[str, ...] = SOORTEN) -> set[str]:
+    """De idNorma's van alle geldende wetten; `haal(soort, pagina) -> antwoord` is er voor tests."""
+    uit: set[str] = set()
+    for soort in soorten:
+        pagina = 1
+        while True:
+            data = haal(soort, pagina) if haal is not None else None
+            if data is None:
+                with client() as c:
+                    data = _pagina(soort, pagina, c, per_pagina)
+            treffers = data[0] or []
+            if not treffers:
+                break
+            for treffer in treffers:
+                if treffer.get("FECHA_DEROGACION"):
+                    continue
+                if treffer.get("IDNORMA") is not None:
+                    uit.add(str(treffer["IDNORMA"]))
+            totaal = int((data[1] or {}).get("totalitems") or 0)
+            if len(treffers) < per_pagina or pagina * per_pagina >= totaal:
+                break
+            pagina += 1
+    return uit

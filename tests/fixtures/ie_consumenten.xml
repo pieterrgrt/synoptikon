@@ -1,0 +1,71 @@
+<?xml version="1.0"?>
+<!DOCTYPE act SYSTEM "legislation.dtd">
+<act>
+<metadata>
+<title>Consumer Rights Act 2022</title>
+<number>37</number>
+<year>2022</year>
+<dateofenactment>20221107</dateofenactment>
+</metadata>
+<frontmatter>
+<acttoc>
+<p>CONTENTS</p>
+<p>PART 1</p>
+<p>1. Short title and commencement</p>
+</acttoc>
+</frontmatter>
+<body>
+<part>
+<title>
+<p>PART 1</p>
+<p>Preliminary and general.</p>
+</title>
+<sect>
+<number>1.</number>
+<title><p><b>Short title and commencement</b></p></title>
+<p><b>1.</b> (1) This Act may be cited as the Consumer Rights Act 2022.</p>
+<p>(2) It comes into operation on such day as the Minister may appoint.</p>
+</sect>
+<chapter>
+<title>
+<p>Chapter 1</p>
+<p><i>Interpretation</i></p>
+</title>
+<sect>
+<number>2.</number>
+<title><p><b>Interpretation</b></p></title>
+<p><b>2.</b> (1) In this Part<emdash/></p>
+<p><odq/>consumer<cdq/> means a natural person acting for purposes outside a trade.</p>
+<p>(2) A reference to <i>Directive (EU) 2019/771</i><fn><marker><su>1</su></marker><p><su>1</su> OJ L 136.</p></fn> is a reference to that Directive.</p>
+</sect>
+</chapter>
+</part>
+<part>
+<title>
+<p>PART 2</p>
+<p>Remedies</p>
+</title>
+<p>Actions of contract</p>
+<sect>
+<title><p>Damages.</p></title>
+<number>3</number>
+<p><b>3</b>.<emdash/>(1) A consumer may claim damages.</p>
+<table>
+<tr><td><p>Court</p></td><td><p>Amount</p></td></tr>
+<tr><td><p>District Court</p></td><td><p><euro/>15,000</p></td></tr>
+</table>
+<p>(2) The court may make an order.</p>
+</sect>
+</part>
+</body>
+<backmatter>
+<schedule>
+<title><p>SCHEDULE 1</p></title>
+<sect>
+<number>1.</number>
+<title><p>Ignored</p></title>
+<p>Not part of the body.</p>
+</sect>
+</schedule>
+</backmatter>
+</act>

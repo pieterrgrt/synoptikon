@@ -182,7 +182,7 @@
  "Common law (Engelse receptie); federaal straf-, echtscheidings- en insolventierecht, de rest is provinciaal recht": "Common law (English reception); federal criminal, divorce and insolvency law, the rest is provincial law",
  "Common law (Engelse receptie); federale Australian Consumer Law, verder statelijk recht": "Common law (English reception); federal Australian Consumer Law, otherwise state law",
  "Common law en equity; statutes vullen aan (Sale of Goods Act 1979, Consumer Rights Act 2015)": "Common law and equity; statutes supplement (Sale of Goods Act 1979, Consumer Rights Act 2015)",
- "Common law naar Engels voorbeeld, contractenrecht grotendeels in de Contract and Commercial Law Act 2017; geen tekst: legislation.govt.nz weigert geautomatiseerde verzoeken en de API vraagt een sleutel": "Common law on the English model, contract law largely in the Contract and Commercial Law Act 2017; no text: legislation.govt.nz refuses automated requests and the API requires a key",
+ "Common law naar Engels voorbeeld, contractenrecht grotendeels in de Contract and Commercial Law Act 2017; teksten uit de PCO-XML van legislation.govt.nz, de API voor het register vraagt een sleutel": "Common law on the English model, contract law largely in the Contract and Commercial Law Act 2017; texts from the PCO XML of legislation.govt.nz, the registry API requires a key",
  "Common law naar Engels voorbeeld, onder de Basic Law (1997) voortgezet; geen wetboek, ordinances naast de rechtspraak": "Common law on the English model, continued under the Basic Law (1997); no code, ordinances alongside case law",
  "Communauté réduite aux acquêts.": "Communauté réduite aux acquêts (community of acquests).",
  "Commune intention des parties; anders de redelijke persoon.": "Common intention of the parties; otherwise the reasonable person.",
@@ -427,6 +427,7 @@
  "La posesión de los bienes muebles, adquirida de buena fe, equivale al título; quien perdió la cosa o fue privado ilegalmente de ella puede reivindicarla. Alcance discutido (tesis romanista o germanista). (niet geverifieerd)": "Possession of movables acquired in good faith is equivalent to title; whoever lost the thing or was unlawfully deprived of it may reclaim it. Scope disputed (Romanist or Germanist reading). (not verified)",
  "La propiedad se transmite por consecuencia de ciertos contratos mediante la tradición (art. 609): el contrato (título) no basta, hace falta la entrega (modo); el acreedor no adquiere derecho real hasta la entrega (art. 1095). Sistema causal: la nulidad del título impide la transmisión. (niet geverifieerd)": "Ownership is transferred as a consequence of certain contracts by means of tradition (Art. 609): the contract (title) is not enough, delivery (mode) is needed; the creditor acquires no real right until delivery (Art. 1095). Causal system: nullity of the title prevents transfer. (not verified)",
  "Lange (absolute) verjaringstermijn": "Long (absolute) limitation period",
+ "Latvijas Republikas Civillikums (1937, hersteld 1992): burgerlijk wetboek naar Duits-Zwitsers voorbeeld, in vier delen (ģimenes, mantojuma, lietu en saistību tiesības) met een inleiding; geconsolideerde tekst van likumi.lv": "Latvijas Republikas Civillikums (1937, restored 1992): civil code modelled on German and Swiss law, in four parts (ģimenes, mantojuma, lietu and saistību tiesības) with an introduction; consolidated text from likumi.lv",
  "Le parti, nello svolgimento delle trattative e nella formazione del contratto, devono comportarsi secondo buona fede (art. 1337). Natura discussa: extracontrattuale (art. 2043) per la giurisprudenza tradizionale, da 'contatto sociale qualificato' (contrattuale) per Cass. 14188/2016. Risarcimento dell'interesse negativo. (niet geverifieerd)": "In conducting negotiations and forming the contract, the parties must behave in good faith (Art. 1337). Nature disputed: non-contractual (Art. 2043) according to traditional case law, arising from ‘qualified social contact’ (contractual) according to Cass. 14188/2016. Compensation of the reliance interest. (not verified)",
  "Le transfert de propriété d'un corps certain s'opère par le seul échange des consentements, lors de la conclusion du contrat (art. 1196 al. 1), sans tradition ; les parties peuvent le différer (réserve de propriété). La délivrance n'est que l'exécution d'une obligation du vendeur. (niet geverifieerd)": "Ownership of a specific thing passes by mere exchange of consents, on conclusion of the contract (Art. 1196 para. 1), without tradition; the parties may postpone it (retention of title). Délivrance is merely the performance of an obligation of the seller. (not verified)",
  "Le transport de la chose vendue en la puissance et possession de l'acheteur : exécution d'une obligation du vendeur (art. 1603), sans effet sur le transfert de propriété, qui s'opère solo consensu.": "The transport of the thing sold into the control and possession of the buyer: performance of an obligation of the seller (Art. 1603), with no effect on the passing of ownership, which takes place solo consensu.",
@@ -435,6 +436,7 @@
  "Leistungskondiktion": "Leistungskondiktion (restitution of a performance)",
  "Leistungsverweigerungsrecht (Einrede).": "Right to refuse performance (defence).",
  "Leitsatz, geparafraseerd.": "Leitsatz, paraphrased.",
+ "Letland": "Latvia",
  "Levering krachtens geldige titel door een beschikkingsbevoegde.": "Delivery under a valid title by a person with power to dispose.",
  "Levering van roerende zaken; traditio": "Delivery of movables; traditio",
  "Libro III TRLGDCU": "Book III TRLGDCU",
@@ -445,7 +447,9 @@
  "Lid 2 ondergeschikte punten; lid 3 first shot.": "Para. 2 minor points; para. 3 first shot.",
  "Lid 2: bewijsvermoeden van non-conformiteit, één jaar na aflevering": "Para. 2: presumption of non-conformity, one year after delivery",
  "Lid 2: uitleg in het voordeel van de consument": "Para. 2: interpretation in favour of the consumer",
+ "Lietuvos Respublikos civilinis kodeksas (2000): burgerlijk wetboek naar het voorbeeld van het Nederlandse BW en het Duitse BGB, met een algemeen deel en boeken, artikelnummering per boek (1.1 … 6.1018); geconsolideerde tekst uit het Teisės aktų registras via data.gov.lt": "Lietuvos Respublikos civilinis kodeksas (2000): civil code modelled on the Dutch BW and the German BGB, with a general part and books, article numbering per book (1.1 … 6.1018); consolidated text from the Teisės aktų registras via data.gov.lt",
  "Limitatief.": "Exhaustive.",
+ "Litouwen": "Lithuania",
  "Loi du 1er juillet 1901, buiten de Code civil.": "Loi du 1er juillet 1901, outside the Code civil.",
  "Loi n° 2018-670": "Loi n° 2018-670",
  "Los derechos deben ejercitarse conforme a las exigencias de la buena fe (art. 7.1); los contratos obligan también a las consecuencias que, según su naturaleza, sean conformes a la buena fe (art. 1258). (niet geverifieerd)": "Rights must be exercised in accordance with the requirements of good faith (Art. 7.1); contracts also bind to the consequences which, according to their nature, are in keeping with good faith (Art. 1258). (not verified)",
@@ -1016,5 +1020,7 @@
  "Estland": "Estonia",
  "Luxemburg": "Luxembourg",
  "Tsiviilseadustik: geen één wetboek maar vijf samenhangende wetten (TsÜS, AÕS, VÕS, PKS, PärS) naar Duits en Nederlands voorbeeld; geconsolideerde XML uit Riigi Teataja": "Tsiviilseadustik: not one code but five connected acts (TsÜS, AÕS, VÕS, PKS, PärS) modelled on German and Dutch law; consolidated XML from Riigi Teataja",
- "Code civil (1804): grotendeels de Franse Code Napoléon, sindsdien eigen hervormingen; geconsolideerde Akoma Ntoso-XML uit Legilux": "Code civil (1804): largely the French Code Napoléon, with its own reforms since; consolidated Akoma Ntoso XML from Legilux"
+ "Code civil (1804): grotendeels de Franse Code Napoléon, sindsdien eigen hervormingen; geconsolideerde Akoma Ntoso-XML uit Legilux": "Code civil (1804): largely the French Code Napoléon, with its own reforms since; consolidated Akoma Ntoso XML from Legilux",
+ "Ierland": "Ireland",
+ "Common law en equity; statutes vullen aan (Constitution 1937, Companies Act 2014, Consumer Rights Act 2022); geen wetboek": "Common law and equity; statutes supplement (Constitution 1937, Companies Act 2014, Consumer Rights Act 2022); no code"
 }
