@@ -29,4 +29,8 @@ WETTEN: list[Wet] = [
         "Ley 16/2006, de 28 de diciembre, de Protección y Defensa de los Consumidores y Usuarios de Aragón", systematiek=True),
     Wet("ES-AR", "Ley 4/2005", "boe", "BOE-A-2005-14405", "Ley 4/2005, de 14 de junio, sobre la casación foral aragonesa",
         systematiek=True),
+    # ES-NC: de Navarraanse Compilación (Fuero Nuevo) en het consumentenestatuut
+    Wet("ES-NC", None, "boe", "BOE-A-1973-330", "Compilación del Derecho Civil Foral de Navarra (Fuero Nuevo)", systematiek=True),
+    Wet("ES-NC", "Ley Foral 34/2022", "boe", "BOE-A-2023-470",
+        "Ley Foral 34/2022, de 12 de diciembre, reguladora del Estatuto de las personas consumidoras y usuarias", systematiek=True),
 ]

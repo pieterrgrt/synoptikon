@@ -15,7 +15,8 @@
   de letter). "CC" deelt PT met ES.
 * **CZ** (OZ): `§ 2910 OZ`, `§ 1 ZOK`; **HU** (Ptk.): `Ptk. 6:519`, nummer boek:paragraaf; **RO** (NCC): `art. 1350 NCC`
   ("C. civ." is al van FR). **ES-CT** (CCCat): `art. 621-1 CCCat`, met het Codi de consum (`CConsum`) en de cassatie
-  (`LACC`). **ES-AR** (CDFA): `art. 3-1 CDFA`, met `Ley 16/2006` en `Ley 4/2005`.
+  (`LACC`). **ES-AR** (CDFA): `art. 3-1 CDFA`, met `Ley 16/2006` en `Ley 4/2005`. **ES-NC** (FN): `art. 1 FN`
+  (de Compilación noemt ze Leyes; met `Ley Foral 34/2022`).
 """
 from __future__ import annotations
 
@@ -139,5 +140,12 @@ REGELS: dict[str, Regels] = {
         namen={"CDFA": "Código del Derecho Foral de Aragón (2011)",
                "Ley 16/2006": "Ley 16/2006 de Protección y Defensa de los Consumidores y Usuarios de Aragón",
                "Ley 4/2005": "Ley 4/2005 sobre la casación foral aragonesa"},
+    ),
+    "ES-NC": Regels(
+        "FN",
+        ("Ley Foral 34/2022",),
+        nummer=r"\d+",
+        namen={"FN": "Compilación del Derecho Civil Foral de Navarra (Fuero Nuevo, 1973)",
+               "Ley Foral 34/2022": "Ley Foral 34/2022 reguladora del Estatuto de las personas consumidoras y usuarias"},
     ),
 }
