@@ -207,6 +207,8 @@ def cmd_import_bulk(args) -> int:
         tel = bulk.nl_verdragen(fabriek, parallel=args.parallel, limiet=args.limiet, opnieuw=args.opnieuw, melder=meld)
     elif args.bron == "dk":
         tel = bulk.denemarken(fabriek, parallel=args.parallel, limiet=args.limiet, opnieuw=args.opnieuw, melder=meld)
+    elif args.bron == "pl":
+        tel = bulk.polen(fabriek, limiet=args.limiet, opnieuw=args.opnieuw, melder=meld)
     elif args.taalversies:
         tel = {"nieuw": bulk.taalversies(fabriek, opnieuw=args.opnieuw, melder=meld)}
     else:
@@ -585,9 +587,10 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("import-bulk", help="alle wetten van een bron: de (gesetze-im-internet.de), eu (geldende EU-handelingen, Duits; verdragen in zes talen), "
                        "nl (alle geldende wetten en AMvB's uit het BWB), nlv (alle geldende verdragen uit het BWB in elke taalversie), "
                        "dk (alle geldende love en lovbekendtgørelser uit Retsinformation), "
+                       "pl (alle geldende ustawy uit de ELI-API van de Sejm, alleen nieuwe tekst jednolity), "
                        "fr (alle codes uit de LEGI-dump, na `synoptikon legi --alle`), "
                        "at (alle geldende Bundesgesetze en Bundesverfassungsgesetze uit het RIS)")
-    s.add_argument("bron", choices=["de", "eu", "nl", "fr", "nlv", "dk", "at"])
+    s.add_argument("bron", choices=["de", "eu", "nl", "fr", "nlv", "dk", "pl", "at"])
     s.add_argument("--parallel", type=int, default=4, help="downloads tegelijk")
     s.add_argument("--limiet", type=int, help="hoogstens zoveel wetten (proef)")
     s.add_argument("--opnieuw", action="store_true", help="ook wat er al is opnieuw ophalen")
@@ -595,7 +598,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--taalversies", action="store_true", help="EU: de belangrijke handelingen (AVG, Rome I …) ook in nl, fr, it, en, es")
     s.set_defaults(fn=cmd_import_bulk)
     s = sub.add_parser("bijwerken", help="alle wetteksten met de bron vergelijken en alleen wat veranderde opslaan (wekelijks, in delen)")
-    s.add_argument("--bron", nargs="*", choices=["register", "fr", "de", "nl", "nl-verdragen", "eu-catalogus", "eu"],
+    s.add_argument("--bron", nargs="*", choices=["register", "fr", "de", "nl", "nl-verdragen", "pl", "eu-catalogus", "eu"],
                    help="alleen deze bronnen")
     s.add_argument("--stelsel", nargs="*", help="alleen deze stelsels, bijv. --stelsel nl de")
     s.add_argument("--deel", help="k/n: alleen het k-de van n vaste delen van elke bron, bijv. 3/7 (elke dag een zevende)")

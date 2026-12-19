@@ -11,6 +11,9 @@ Loopt de bronnen af en vergelijkt per wet de bron met wat er in de database staa
   wet wordt alleen opgehaald als die datum verschilt van de opgeslagen versie.
 * `nl-verdragen`: de geldende verdragen uit de BWBV-reeks, met elke taalversie als eigen Wettekst onder stelsel NL,
   op dezelfde dag als de NL-wetten (`--deel`).
+* `pl`: alle geldende ustawy uit de ELI-API van de Sejm (PL). Eerst de metadata: alleen een nieuwe tekst jednolity
+  wordt als pdf gedownload. Lege of te grote pdf's komen in `ZonderTekst` en worden niet elke week opnieuw geprobeerd.
+  De kernwetten staan in het register.
 * `fr`: eerst de dagelijkse aanvullingen van de LEGI-dump (`legi_dump`), dan de register-codes en, als de dump met
   `--alle` is opgehaald, alle andere codes.
 * `eu-catalogus`: de catalogus uit Cellar (`eu.werk_catalogus_bij`), één keer per week (deel 1),
@@ -57,7 +60,7 @@ from . import Geparseerd, ImportOvergeslagen, http, register, ruimte, store
 from .ruimte import Stop
 
 Melder = Callable[[str], None]
-BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "eu-catalogus", "eu")
+BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "pl", "eu-catalogus", "eu")
 
 
 @dataclass
@@ -543,6 +546,32 @@ def _nl_verdragen(r: Ronde) -> Iterator[Taak]:
         c.close()
 
 
+def _pl(r: Ronde) -> Iterator[Taak]:
+    """PL: alle geldende ustawy; alleen een nieuwe tekst jednolity kost een pdf-download."""
+    from . import sejm, sejm_register
+
+    if not r.wil("PL"):
+        return
+    kern_ids = {w.id for w in register.WETTEN if w.stelsel == "PL"}
+    with r.fabriek() as s:
+        al = _laatste_versies(r, "PL")
+        zonder_tekst = set(s.scalars(select(ZonderTekst.wet_id).where(ZonderTekst.stelsel_code == "PL")))
+    for u in sejm_register.geldende():
+        if u.id in kern_ids or u.id in zonder_tekst:
+            # De kernwetten lopen via het register; wat in ZonderTekst staat (te grote of lege pdf) niet elke week opnieuw.
+            continue
+
+        def ophalen(u=u):
+            try:
+                return sejm.haal_op(u.id, titel=u.titel, bestaande_versie=al.get(u.id))
+            except sejm.PdfTeGroot as e:
+                r.meld(f"PL {u.id}: overgeslagen: {e}"[:300])
+                return Geparseerd(wet_id=u.id, titel=u.titel, versie="", bron_url=None)
+
+        yield Taak(sleutel=f"PL:{u.id}", stelsel="PL", wet_id=u.id, ophalen=ophalen, titel_alleen=True,
+                   ontbreekt=u.id not in al)
+
+
 def _fr(r: Ronde) -> Iterator[Taak]:
     from . import legi, legi_dump
 
@@ -670,6 +699,6 @@ def _eu(r: Ronde) -> Iterator[Taak]:
 
 
 BRON_TAKEN: dict[str, Callable[[Ronde], Iterator[Taak]]] = {
-    "register": _register, "fr": _fr, "de": _de, "nl": _nl, "nl-verdragen": _nl_verdragen,
+    "register": _register, "fr": _fr, "de": _de, "nl": _nl, "nl-verdragen": _nl_verdragen, "pl": _pl,
     "eu-catalogus": _eu_catalogus, "eu": _eu,
 }

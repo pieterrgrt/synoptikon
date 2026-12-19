@@ -390,6 +390,10 @@ synoptikon legi --alle             # FR: LEGI-dump met alle geldende codes (eenm
 synoptikon import-bulk fr          # daarna alle ±75 codes uit de dump
 ```
 
+PL haalt de lijst van geldende ustawy uit de ELI-API van de Sejm (zonder wijzigings- en ratificatiewetten) en per wet
+alleen de metadata: een nieuwe tekst jednolity wordt als pdf gedownload, een lege of te grote pdf komt in `ZonderTekst`.
+De negen kernwetten staan in het register en komen met `import-alles` mee.
+
 NL komt uit de SRU-zoekdienst van het BWB (lijst met de datum van de geldende toestand) en de toestand-XML in de
 repository van officiële overheidspublicaties; de citeerafkorting (Awb, Rv) uit de kop van het WTI-bestand. FR krijgt
 de gangbare citeerwijze (C. trav., CSP) uit `legi.AFKORTINGEN`, anders de titel. Een NL-wet die opnieuw moet worden
@@ -406,7 +410,7 @@ geautomatiseerde toegang. Elke EU-wet heeft één interne sleutel ("VWEU", "Rome
 bij invoer wordt elke schrijfwijze herkend. De verdragen staan er in zes talen; de rest in het Duits.
 
 **Bijhouden** (`synoptikon/importers/bijwerken.py`): `synoptikon bijwerken` loopt alle bronnen af (het register met
-alle `register_*.py`, DE, NL, FR, EU en de EU-catalogus) en slaat alleen op wat echt veranderde: niet de versie
+alle `register_*.py`, DE, NL, PL, FR, EU en de EU-catalogus) en slaat alleen op wat echt veranderde: niet de versie
 alleen, maar een sha256 over de artikelen (`wettekst.hash`). Een registerwet met een nieuwe stand krijgt een nieuwe
 versie; een bulkwet wordt in place bijgewerkt, artikel voor artikel. DE gaat met conditional GET (ETag), NL, US en EU
 vergelijken eerst de versie uit de lijst van de bron, FR verwerkt eerst de dagelijkse aanvullingen van de LEGI-dump.
