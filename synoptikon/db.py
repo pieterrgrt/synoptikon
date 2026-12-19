@@ -226,6 +226,7 @@ _NIEUWE_KOLOMMEN = [
     ("stelsel", "familie", "VARCHAR(20)"),
     ("systematiek", "wet", "VARCHAR(60)"),
     ("wettekst", "wet", "VARCHAR(60)"),
+    ("wettekst", "verdragnummer", "VARCHAR(16)"),
     ("wettekst", "taal", "VARCHAR(5)"),
     ("wettekst", "kern", "BOOLEAN NOT NULL DEFAULT 1"),
     ("wettekst", "stijl", "VARCHAR(8)"),

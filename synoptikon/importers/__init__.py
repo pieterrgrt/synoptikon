@@ -29,6 +29,7 @@ class Geparseerd:
     ruw_extensie: str = "xml"
     afkorting: str | None = None  # citeerafkorting volgens de bron (DE: amtabk/jurabk)
     stijl: str | None = None  # "Art" als de wet artikelen heeft in plaats van paragrafen (GG, EGBGB)
+    verdragnummer: str | None = None  # BWBV-verdragen: nummer in de Verdragenbank (005132)
 
 
 class ImportOvergeslagen(Exception):

@@ -510,13 +510,14 @@ def cmd_verdragen(args) -> int:
 
 
 def cmd_partijen(args) -> int:
-    """Partijen bij verdragen inlezen uit de statustabellen van de depositaris (importers/hcch.py)."""
-    from .importers import hcch
+    """Partijen bij verdragen inlezen uit de statustabellen van de depositaris (importers/hcch.py, bwbv.py)."""
+    from .importers import bwbv, hcch
 
+    module, naam = (bwbv, "BWBV") if args.bron == "bwbv" else (hcch, "HCCH")
     database.init_db()
     with database.session() as s:
-        r = hcch.importeer_partijen(s, limiet=args.limiet, melding=lambda t: print(t, flush=True))
-    print(f"HCCH: {r.bekeken} verdragen bekeken, {r.nieuw} partijen nieuw, {r.bijgewerkt} bijgewerkt, "
+        r = module.importeer_partijen(s, limiet=args.limiet, melding=lambda t: print(t, flush=True))
+    print(f"{naam}: {r.bekeken} verdragen bekeken, {r.nieuw} partijen nieuw, {r.bijgewerkt} bijgewerkt, "
           f"{r.verwijderd} verwijderd, {r.overgeslagen} staten overgeslagen, {r.fouten} fouten")
     return 1 if r.fouten else 0
 
@@ -556,8 +557,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--limiet", type=int, help="hoogstens zoveel verdragen")
     s.add_argument("--teksten", action="store_true", help="ook de authentieke Engelse pdf-tekst ophalen en in artikelen knippen")
     s.set_defaults(fn=cmd_verdragen)
-    s = sub.add_parser("partijen", help="partijen bij verdragen inlezen uit de statustabel: --bron hcch")
-    s.add_argument("--bron", choices=["hcch"], default="hcch", help="hcch: statustabellen van hcch.net")
+    s = sub.add_parser("partijen", help="partijen bij verdragen inlezen uit de statustabel: --bron hcch of bwbv")
+    s.add_argument("--bron", choices=["hcch", "bwbv"], default="hcch",
+                   help="hcch: statustabellen van hcch.net; bwbv: partijentabellen van verdragenbank.overheid.nl")
     s.add_argument("--limiet", type=int, help="hoogstens zoveel verdragen")
     s.set_defaults(fn=cmd_partijen)
     s = sub.add_parser("bronnen", help="bronnen in de database met hun licentie; meldt domeinen zonder regel in gegevensbronnen.py")

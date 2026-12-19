@@ -420,6 +420,7 @@ class Wettekst(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     stelsel_code: Mapped[str] = mapped_column(ForeignKey("stelsel.code"))
     wet_id: Mapped[str] = mapped_column(String(80))  # BWBR0005291 | bgb | LEGITEXT000006070721 | 32007R0864
+    verdragnummer: Mapped[str | None] = mapped_column(String(16))  # BWBV-verdragen: nummer in de Verdragenbank (005132)
     wet: Mapped[str | None] = mapped_column(String(60))  # citeerafkorting ("OR", "C. consom."); None = hoofdcodificatie
     titel: Mapped[str] = mapped_column(String(300))
     versie: Mapped[str] = mapped_column(String(40))  # geldigheidsdatum of versielabel van de bron

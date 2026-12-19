@@ -1,0 +1,297 @@
+"""BWBV: partijen bij de Nederlandse verdragen uit de Verdragenbank (verdragenbank.overheid.nl).
+
+De Verdragenbank is de databank van het ministerie van Buitenlandse Zaken met de verdragsgegevens (ondertekening,
+bekrachtiging, inwerkingtreding, opzegging) van verdragen waarbij (een deel van) het Koninkrijk partij is. Op de
+pagina van elk verdrag staat onder het tabblad Partijen een HTML-tabel (`Partij`, `Ondertekening`, `Ratificatie`,
+`In werking`, `Opzegging`, `Buiten werking`):
+`https://verdragenbank.overheid.nl/nl/Verdrag/Details/{nummer}_p.html`.
+
+De Verdragenbank heeft geen robots.txt (404, 19-12-2026) en de veelgestelde vragen zeggen: "De informatie die u
+aantreft in de Verdragenbank is vrij van rechten." De knop "Download XML" wijst naar repository.overheid.nl, waar
+robots.txt alles verbiedt (`Disallow: /`); die XML wordt dus niet gebruikt. De HTML-tabel wordt gelezen zoals bij
+`hcch.py` de statustabel van hcch.net.
+
+De koppeling van een BWBV-wettekst (`BWBV0001000`) naar het verdragsnummer (`005132`) staat in de BWBV-XML als
+het attribuut `verdragnummer` op `<wetgeving>`; `bwb.parse_verdrag` geeft het mee en `Wettekst.verdragnummer`
+bewaart het. Voor bestaande rijen zonder nummer haalt `importeer_partijen()` het eenmalig uit de XML op `bron_url`.
+Elke taalversie van hetzelfde verdrag krijgt dezelfde partijen.
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+import xml.etree.ElementTree as ET
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date
+from functools import cache
+from html.parser import HTMLParser
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..models import Partij, Wettekst, now
+from ..services import staten
+from .http import client
+
+URL = "https://verdragenbank.overheid.nl/nl/Verdrag/Details/{nr}_p.html"
+
+_HANDELING = {
+    "R": "ratificatie",  # bekrachtiging, aanvaarding, goedkeuring of kennisgeving
+    "T": "toetreding",
+    "VG": "opvolging",  # voortgezette gebondenheid
+    "O": "ondertekening",  # zonder voorbehoud of vereiste van ratificatie
+    "NB": None,  # niet bekend
+}
+_DATUM = re.compile(r"\b(\d{1,2})-(\d{1,2})-(\d{4})\b")
+_CODE = re.compile(r"\(([A-Z]{1,2})\)")
+
+# De Verdragenbank gebruikt Nederlandse namen; de meeste dekken de namen uit bronnen_wereld, deze wijken af.
+_ALIAS = {
+    "Nederlanden, het Koninkrijk der": "NL",
+    "Verenigde Staten van Amerika": "US",
+    "Russische Federatie": "RU",
+    "Heilige Stoel": "VA",
+    "Congo, Democratische Republiek": "CD",
+    "Congo, Republiek": "CG",
+    "Malediven": "MV",
+    "Zuid-Sudan": "SS",
+}
+
+
+def _norm(naam: str) -> str:
+    tekst = unicodedata.normalize("NFKD", naam)
+    tekst = "".join(c for c in tekst if not unicodedata.combining(c)).casefold().strip()
+    return re.sub(r"\s+", " ", tekst)
+
+
+@cache
+def _namen() -> dict[str, str]:
+    from . import bronnen_wereld
+
+    return {_norm(s.naam): s.code for s in bronnen_wereld.INVENTARIS}
+
+
+def code(naam: str) -> str | None:
+    """Stelselcode voor een Nederlandse staatsnaam uit de Verdragenbank; `None` als die onbekend is."""
+    if naam in _ALIAS:
+        return _ALIAS[naam]
+    return _namen().get(_norm(naam)) or staten.code(naam)
+
+
+def _datum(tekst: str) -> date | None:
+    m = _DATUM.search(tekst or "")
+    if not m:
+        return None
+    try:
+        return date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
+    except ValueError:
+        return None
+
+
+def _handeling(tekst: str) -> str | None:
+    m = _CODE.search(tekst or "")
+    if not m:
+        return None
+    return _HANDELING.get(m.group(1))
+
+
+@dataclass(frozen=True)
+class PartijRegel:
+    """Eén rij uit de partijentabel van de Verdragenbank, nog vóór het opslaan in `Partij`."""
+
+    staat: str
+    stelsel_code: str | None
+    ondertekend: date | None
+    geratificeerd: date | None
+    in_werking: date | None
+    handeling: str | None
+    voorbehouden: str | None
+
+
+class _TabelLezer(HTMLParser):
+    """Leest de rijen van `<table id="partijtabel">`."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.rijen: list[list[tuple[str, bool]]] = []
+        self._tabel = False
+        self._tbody = False
+        self._rij: list[tuple[str, bool]] | None = None
+        self._cel: list[str] | None = None
+        self._cel_link = False
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "table":
+            self._tabel = (a.get("id") == "partijtabel")
+        elif not self._tabel:
+            return
+        elif tag == "tbody":
+            self._tbody = True
+        elif tag == "tr" and self._tbody:
+            self._rij = []
+        elif tag in ("th", "td") and self._rij is not None:
+            self._cel, self._cel_link = [], False
+        elif tag == "a" and self._cel is not None:
+            self._cel_link = True
+        elif tag == "br" and self._cel is not None:
+            self._cel.append(" ")
+
+    def handle_endtag(self, tag):
+        if tag == "table" and self._tabel:
+            self._tabel = False
+        elif not self._tabel:
+            return
+        elif tag in ("th", "td") and self._cel is not None and self._rij is not None:
+            tekst = re.sub(r"\s+", " ", "".join(self._cel).replace("\xa0", " ")).strip()
+            self._rij.append((tekst, self._cel_link))
+            self._cel = None
+        elif tag == "tr" and self._rij is not None:
+            if self._rij:
+                self.rijen.append(self._rij)
+            self._rij = None
+        elif tag == "tbody":
+            self._tbody = False
+
+    def handle_data(self, data):
+        if self._tabel and self._cel is not None:
+            self._cel.append(data)
+
+
+def statustabel(data: bytes | str, bron_url: str | None = None) -> list[PartijRegel]:
+    """Leest de partijentabel van één verdrag uit de Verdragenbank."""
+    tekst = data.decode("utf-8", "replace") if isinstance(data, (bytes, bytearray)) else data
+    lezer = _TabelLezer()
+    lezer.feed(tekst)
+    lezer.close()
+    uit: list[PartijRegel] = []
+    for rij in lezer.rijen:
+        if len(rij) < 4 or not rij[0][0]:
+            continue
+        naam, heeft_link = rij[0]
+        ratificatie = rij[2][0] if len(rij) > 2 else ""
+        uit.append(PartijRegel(
+            staat=naam,
+            stelsel_code=code(naam),
+            ondertekend=_datum(rij[1][0]),
+            geratificeerd=_datum(ratificatie),
+            in_werking=_datum(rij[3][0]),
+            handeling=_handeling(ratificatie),
+            voorbehouden="voorbehoud" if heeft_link else None,
+        ))
+    return uit
+
+
+def verdragnummer_uit_xml(data: bytes) -> str | None:
+    """Het Verdragenbank-nummer uit de `<wetgeving verdragnummer="…">` van een BWBV-toestand."""
+    try:
+        root = ET.fromstring(data)
+    except ET.ParseError:
+        return None
+    for el in root.iter():
+        if el.get("verdragnummer"):
+            return el.get("verdragnummer").strip() or None
+    return None
+
+
+@dataclass
+class Resultaat:
+    bekeken: int = 0
+    nieuw: int = 0
+    bijgewerkt: int = 0
+    verwijderd: int = 0
+    overgeslagen: int = 0
+    fouten: int = 0
+
+
+def importeer_partijen(db: Session, limiet: int | None = None, melding: Callable[[str], None] = print,
+                       c=None) -> Resultaat:
+    """Schrijft de partijen bij elke BWBV-wettekst in de database idempotent naar tabel `Partij`."""
+    res = Resultaat()
+    wetten = list(db.scalars(select(Wettekst).where(Wettekst.stelsel_code == "NL", Wettekst.wet_id.like("BWBV%"))
+                             .order_by(Wettekst.id)))
+    per_basis: dict[str, list[Wettekst]] = {}
+    for w in wetten:
+        per_basis.setdefault(w.wet_id.split(".", 1)[0], []).append(w)
+    basisgroepen = list(per_basis.items())
+    if limiet:
+        basisgroepen = basisgroepen[:limiet]
+    eigen = c is None
+    if eigen:
+        c = client(timeout=120.0)
+    try:
+        for basis, groep in basisgroepen:
+            if any(w.verdragnummer for w in groep):
+                nr = next(w.verdragnummer for w in groep if w.verdragnummer)
+                for w in groep:
+                    if not w.verdragnummer:
+                        w.verdragnummer = nr
+                continue
+            url = next((w.bron_url for w in groep if w.bron_url), None)
+            if not url:
+                continue
+            try:
+                r = c.get(url)
+                r.raise_for_status()
+                nr = verdragnummer_uit_xml(r.content)
+            except Exception as e:  # noqa: BLE001 — één kapot verdrag mag de rest niet tegenhouden
+                res.fouten += 1
+                melding(f"  {basis}: {type(e).__name__}: {e}")
+                continue
+            if nr:
+                for w in groep:
+                    w.verdragnummer = nr
+        db.commit()
+
+        per_nummer: dict[str, list[Wettekst]] = {}
+        for _basis, groep in basisgroepen:
+            for w in groep:
+                if w.verdragnummer:
+                    per_nummer.setdefault(w.verdragnummer, []).append(w)
+        for nr, groep in per_nummer.items():
+            res.bekeken += 1
+            url = URL.format(nr=nr)
+            try:
+                r = c.get(url)
+                r.raise_for_status()
+                rijen = statustabel(r.content, url)
+                gezien: dict[str, PartijRegel] = {}
+                for regel in rijen:
+                    if regel.stelsel_code is None:
+                        res.overgeslagen += 1
+                        melding(f"  {nr}: onbekende staat {regel.staat!r}")
+                        continue
+                    gezien.setdefault(regel.stelsel_code, regel)
+                if not gezien:
+                    # Geen leesbare tabel (andere opmaak, foutpagina): bestaande partijen niet weggooien.
+                    res.fouten += 1
+                    melding(f"  {nr}: geen partijen in de partijentabel; niets gewijzigd")
+                    continue
+                for w in groep:
+                    bestaand = {p.stelsel_code: p for p in db.scalars(select(Partij).where(Partij.wettekst_id == w.id))}
+                    for code_, regel in gezien.items():
+                        velden = dict(ondertekend=regel.ondertekend, geratificeerd=regel.geratificeerd,
+                                      in_werking=regel.in_werking, handeling=regel.handeling,
+                                      voorbehouden=regel.voorbehouden, bron_url=url)
+                        p = bestaand.pop(code_, None)
+                        if p is None:
+                            db.add(Partij(wettekst_id=w.id, stelsel_code=code_, **velden))
+                            res.nieuw += 1
+                        elif any(getattr(p, k) != v for k, v in velden.items()):
+                            for k, v in velden.items():
+                                setattr(p, k, v)
+                            p.bijgewerkt = now()
+                            res.bijgewerkt += 1
+                    for p in bestaand.values():
+                        db.delete(p)
+                        res.verwijderd += 1
+                db.commit()
+            except Exception as e:  # noqa: BLE001 — één kapot verdrag of netwerkfout mag de rest niet tegenhouden
+                db.rollback()
+                res.fouten += 1
+                melding(f"  {nr}: {type(e).__name__}: {e}")
+    finally:
+        if eigen:
+            c.close()
+    return res
