@@ -1,0 +1,334 @@
+"""NG: The Complete 2004 Laws of Nigeria van PLAC (`placng.org/lawsofnigeria`).
+
+De Policy and Legal Advocacy Centre (PLAC) publiceert de 2004 Laws of Nigeria
+als doorzoekbare website. De index (`index.php?page=1…69`) linkt per wet naar
+ofwel een HTML-pagina (`view2.php?sn=<nummer>`) ofwel een pdf onder `laws/`.
+robots.txt van placng.org sluit de gebruikte paden niet uit (19-12-2026); de
+site noemt geen aparte hergebruiksvoorwaarden (voettekst: © PLAC).
+
+De HTML-pagina's bevatten de wettekst in een `<div class="field-item even">`;
+secties staan als `<p><strong>N. Opschrift</strong></p>` of als
+`<ol><li value="N"><strong>Opschrift</strong></li></ol>`. De pdf's hebben een
+tekstlaag met sectiekoppen `N. Opschrift`; de inhoudsopgave vóór de eigenlijke
+tekst wordt overgeslagen. Part-koppen worden het `pad` van de artikelen.
+
+De 2004-editie is een compilatie (stand 31 december 2002), geen geconsolideerde
+tekst: latere wijzigingen (bijv. CAMA 2020) staan er niet in.
+"""
+from __future__ import annotations
+
+import re
+from html.parser import HTMLParser
+from urllib.parse import quote
+
+from . import Artikel, Geparseerd, pdftekst
+from .http import client
+
+BASE = "https://placng.org/lawsofnigeria/"
+VERSIE = "oorspronkelijke tekst (LFN 2004)"
+
+_SECTIE = re.compile(r"^(\d{1,3})\.\s+(.+)$")
+_PART = re.compile(r"^PART\s+([IVXLCDM]+|\d+)$")
+_STOP = {"SCHEDULE", "SCHEDULES", "FIRST SCHEDULE", "SECOND SCHEDULE", "THIRD SCHEDULE",
+         "SUBSIDIARY LEGISLATION"}
+_VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param",
+         "source", "track", "wbr"}
+
+
+def _norm(t: str) -> str:
+    return re.sub(r"\s+", " ", t.replace("\xa0", " ")).strip()
+
+
+class _Html(HTMLParser):
+    """Verzamelt de blokken uit `div.field-item.even` en de wetskop uit `div.inside`."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.blokken: list[dict] = []
+        self.titel: str | None = None
+        self._divs: list[dict] = []
+        self._h3: list[str] | None = None
+        self._blok: dict | None = None
+        self._buf: list[str] = []
+        self._lijsten: list[list] = []  # per <ol>: [teller]
+
+    def _in(self, sleutel: str) -> bool:
+        return any(d.get(sleutel) for d in self._divs)
+
+    def _sluit_blok(self) -> None:
+        if self._blok is None:
+            return
+        tekst = _norm("".join(self._buf))
+        blok = self._blok
+        self._blok, self._buf = None, []
+        if tekst:
+            blok["tekst"] = tekst
+            self.blokken.append(blok)
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        klassen = set((a.get("class") or "").split())
+        if tag == "div":
+            self._divs.append({"inside": "inside" in klassen,
+                               "field": "field-item" in klassen and "even" in klassen})
+            return
+        if tag == "h3" and self._in("inside") and not self._in("field"):
+            self._h3, self._buf = [], []
+            return
+        if not self._in("field"):
+            return
+        if tag in ("ol", "ul"):
+            try:
+                start = int(a.get("start") or 1)
+            except ValueError:
+                start = 1
+            self._lijsten.append([start - 1])
+            if self._blok is not None:
+                self._sluit_blok()
+        elif tag == "li":
+            self._sluit_blok()
+            nummer = None
+            if self._lijsten:
+                if "value" in a:
+                    try:
+                        self._lijsten[-1][0] = int(a["value"])
+                    except (TypeError, ValueError):
+                        self._lijsten[-1][0] += 1
+                else:
+                    self._lijsten[-1][0] += 1
+                nummer = self._lijsten[-1][0]
+            self._blok = {"soort": "li", "strong": False, "nummer": nummer}
+            self._buf = []
+        elif tag in ("p", "h1", "h2", "h4", "h5", "h6"):
+            self._sluit_blok()
+            self._blok = {"soort": "p", "strong": False, "nummer": None}
+            self._buf = []
+        elif self._blok is not None:
+            if tag == "strong":
+                self._blok["strong"] = True
+            elif tag == "br":
+                self._buf.append(" ")
+
+    def handle_startendtag(self, tag, attrs):
+        if tag == "br" and self._blok is not None:
+            self._buf.append(" ")
+
+    def handle_endtag(self, tag):
+        if tag == "div" and self._divs:
+            if self._in("field"):
+                self._sluit_blok()
+            self._divs.pop()
+            return
+        if tag == "h3" and self._h3 is not None:
+            kop = _norm("".join(self._buf))
+            if kop and kop.lower() != "a searchable compendium" and self.titel is None:
+                self.titel = kop
+            self._h3, self._buf = None, []
+            return
+        if not self._in("field"):
+            return
+        if tag in ("p", "li", "h1", "h2", "h4", "h5", "h6"):
+            self._sluit_blok()
+        elif tag in ("ol", "ul") and self._lijsten:
+            if self._blok is not None:
+                self._sluit_blok()
+            self._lijsten.pop()
+
+    def handle_data(self, data):
+        if self._h3 is not None:
+            self._buf.append(data)
+        elif self._blok is not None:
+            self._buf.append(data)
+
+
+def _kop(blok: dict) -> tuple[str, str] | None:
+    """Nummer en opschrift als dit blok een sectiekop is."""
+    if not blok["strong"]:
+        return None
+    tekst = blok["tekst"]
+    m = _SECTIE.match(tekst)
+    if m and not m.group(2).startswith("("):
+        return m.group(1), m.group(2).strip()
+    if blok["soort"] == "li" and blok["nummer"] and not tekst.startswith("("):
+        return str(blok["nummer"]), tekst.strip()
+    return None
+
+
+def parse_html(html: str, wet_id: str, bron_url: str | None = None, titel: str | None = None) -> Geparseerd:
+    p = _Html()
+    p.feed(html)
+    p.close()
+    p._sluit_blok()
+
+    per_nummer: dict[str, Artikel] = {}
+    huidig: Artikel | None = None
+    huidige_alineas: list[str] = []
+    part: str | None = None
+
+    def beëindig() -> None:
+        nonlocal huidig, huidige_alineas
+        if huidig is not None:
+            huidig.tekst = "\n\n".join(huidige_alineas) or "—"
+        huidig, huidige_alineas = None, []
+
+    for blok in p.blokken:
+        tekst = blok["tekst"]
+        if tekst.upper() in _STOP and per_nummer:
+            break
+        if (part_m := _PART.match(tekst)):
+            beëindig()
+            part = f"PART {part_m.group(1)}"
+            continue
+        kop = _kop(blok)
+        if kop:
+            beëindig()
+            nummer, opschrift = kop
+            huidig = Artikel(nummer=nummer, tekst="", opschrift=opschrift, pad=part)
+            per_nummer[nummer] = huidig
+            huidige_alineas = []
+        elif huidig is not None:
+            huidige_alineas.append(tekst)
+    beëindig()
+
+    return Geparseerd(
+        wet_id=wet_id,
+        titel=titel or p.titel or wet_id,
+        versie=VERSIE,
+        bron_url=bron_url,
+        artikelen=list(per_nummer.values()),
+        ruw=html.encode("utf-8"),
+        ruw_extensie="html",
+    )
+
+
+def _schoon(regel: str) -> str:
+    return _norm(regel)
+
+
+def _is_kop(regel: str) -> tuple[str, str] | None:
+    m = _SECTIE.match(regel)
+    if m and not m.group(1).startswith("0"):
+        return m.group(1), m.group(2).strip()
+    return None
+
+
+def _sleutel(nummer: str) -> tuple[int, str]:
+    m = re.fullmatch(r"(\d+)([A-Za-z]*)", nummer)
+    return (int(m.group(1)), m.group(2)) if m else (10**9, nummer)
+
+
+def _begin(regels: list[str]) -> int:
+    """Sla de inhoudsopgave over: zoek de eerste sectie 1 met tekst onder zich."""
+    for i, regel in enumerate(regels):
+        kop = _is_kop(regel)
+        if not kop or kop[0] != "1":
+            continue
+        for volgende in regels[i + 1:i + 14]:
+            if _is_kop(volgende):
+                break
+            if (len(volgende) > 50 and not volgende.upper().startswith(("PART ", "ARRANGEMENT"))
+                    and not set(volgende) <= {"_", " "}):
+                return i
+    for i, regel in enumerate(regels):
+        if regel.upper().startswith("ARRANGEMENT OF"):
+            return i + 1
+    return 0
+
+
+def _tekst(regels: list[str]) -> str:
+    uit: list[str] = []
+    for regel in regels:
+        if not regel or set(regel) <= {"_", " "}:
+            continue
+        if uit and re.match(r"^\((?:\d+|[a-z])\)", regel):
+            uit.append("\n\n" + regel)
+        elif uit:
+            uit.append(" " + regel)
+        else:
+            uit.append(regel)
+    return re.sub(r"[ \t]+", " ", "".join(uit)).strip()
+
+
+def parse_pdf(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None) -> Geparseerd:
+    paginas = pdftekst.regels(data)
+    regels = [_schoon(regel) for pagina in paginas for regel in pagina]
+    regels = regels[_begin(regels):]
+
+    artikelen: list[Artikel] = []
+    nummer: str | None = None
+    opschrift: str | None = None
+    pad: str | None = None
+    regels_artikel: list[str] = []
+    vorige: tuple[int, str] | None = None
+    part: str | None = None
+    i = 0
+
+    def beëindig() -> None:
+        nonlocal nummer, opschrift, regels_artikel
+        if nummer is not None:
+            artikelen.append(Artikel(nummer=nummer, opschrift=opschrift, tekst=_tekst(regels_artikel) or "—", pad=pad))
+        nummer, opschrift, regels_artikel = None, None, []
+
+    while i < len(regels):
+        regel = regels[i]
+        if (regel.upper() in _STOP or regel.upper().startswith(("FIRST SCHEDULE", "SECOND SCHEDULE"))) and artikelen:
+            break
+        if _PART.match(regel):
+            beëindig()
+            part = regel
+            if i + 1 < len(regels) and regels[i + 1] and not _is_kop(regels[i + 1]) and len(regels[i + 1]) < 90 \
+                    and not regels[i + 1].startswith(("(", "[")):
+                part = f"{regel} · {regels[i + 1]}"
+                i += 1
+            vorige = None
+        else:
+            kop = _is_kop(regel)
+            nieuwe = False
+            if kop:
+                sleutel = _sleutel(kop[0])
+                nieuwe = (vorige is None and sleutel == (1, "")) or (vorige is not None and sleutel > vorige)
+            if nieuwe:
+                beëindig()
+                nummer, opschrift = kop
+                pad = part
+                vorige = _sleutel(nummer)
+            elif nummer is not None and regel:
+                if regel.isdigit() and len(regel) <= 3:
+                    pass  # paginanummer
+                elif set(regel) <= {"_", " "}:
+                    pass
+                else:
+                    regels_artikel.append(regel)
+        i += 1
+    beëindig()
+
+    return Geparseerd(
+        wet_id=wet_id,
+        titel=titel or wet_id,
+        versie=VERSIE,
+        bron_url=bron_url,
+        artikelen=artikelen,
+        ruw=data,
+        ruw_extensie="pdf",
+    )
+
+
+def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None) -> Geparseerd:
+    if data.lstrip().startswith(b"%PDF"):
+        return parse_pdf(data, wet_id, bron_url=bron_url, titel=titel)
+    return parse_html(data.decode("utf-8", errors="replace"), wet_id, bron_url=bron_url, titel=titel)
+
+
+def _haal(url: str) -> bytes:
+    with client(timeout=180.0) as c:
+        r = c.get(url, follow_redirects=True)
+        r.raise_for_status()
+        return r.content
+
+
+def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
+    if wet_id.startswith("sn-"):
+        url = f"{BASE}view2.php?sn={wet_id[3:]}"
+        return parse(_haal(url), wet_id, bron_url=url, titel=titel)
+    url = f"{BASE}laws/{quote(wet_id)}"
+    return parse(_haal(url), wet_id, bron_url=url, titel=titel)
