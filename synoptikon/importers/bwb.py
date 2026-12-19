@@ -145,13 +145,15 @@ def parse_verdrag(xml_bytes: bytes, wet_id: str, bron_url: str | None = None) ->
     if not verdragen:
         return [("nl", "authentiek", parse(xml_bytes, wet_id, bron_url))]
     titel, versie = _titel_en_versie(root, wet_id)
+    nummer = next((el.get("verdragnummer", "").strip() for el in root.iter() if el.get("verdragnummer")), None)
     uit: list[tuple[str, str, Geparseerd]] = []
     for verdrag in verdragen:
         taal = verdrag.get(_XML_LANG, "")
         soort = verdrag.get("tekst", "")
         wettekst = verdrag.find(".//wettekst")
         artikelen = _artikelen(wettekst if wettekst is not None else verdrag)
-        g = Geparseerd(wet_id=wet_id, titel=titel, versie=versie, bron_url=bron_url, artikelen=artikelen, ruw=xml_bytes, ruw_extensie="xml")
+        g = Geparseerd(wet_id=wet_id, titel=titel, versie=versie, bron_url=bron_url, artikelen=artikelen, ruw=xml_bytes, ruw_extensie="xml",
+                       verdragnummer=nummer or None)
         uit.append((taal, soort, g))
     return uit
 

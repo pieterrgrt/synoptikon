@@ -40,6 +40,9 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("publications.europa.eu", "EU", "Cellar (Publicatiebureau)", "catalogus", "Besluit 2011/833/EU (© Europese Unie)", "open", True),
     # Kernstelsels
     Gegevensbron("wetten.overheid.nl", "NL", "Basiswettenbestand (wetten.overheid.nl)", "wetgeving", "art. 11 Auteurswet; open data", "open", True),
+    Gegevensbron("verdragenbank.overheid.nl", "NL", "Verdragenbank (verdragsgegevens van Buitenlandse Zaken)", "catalogus",
+                 "vrij van rechten (FAQ Verdragenbank); geen robots.txt (404)", "open", True,
+                 toelichting="Partijentabellen per verdrag; de XML-download ligt op repository.overheid.nl, dat alles uitsluit."),
     Gegevensbron("data.rechtspraak.nl", "NL", "Open data van de Rechtspraak", "rechtspraak", "open data Rechtspraak", "open"),
     Gegevensbron("uitspraken.rechtspraak.nl", "NL", "Uitspraken (rechtspraak.nl)", "rechtspraak", "open data Rechtspraak", "open"),
     Gegevensbron("www.gesetze-im-internet.de", "DE", "Gesetze im Internet (BMJ)", "wetgeving", "§ 5 UrhG (amtliche Werke)", "open", True,

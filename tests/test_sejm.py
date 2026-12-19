@@ -216,6 +216,21 @@ def test_parse_zonder_bijlage_gebruikt_metadataversie(monkeypatch):
     ]
 
 
+def test_cli_import_bulk_pl_geeft_limiet_en_opnieuw_door(monkeypatch):
+    from synoptikon import cli
+    from synoptikon.importers import bulk
+
+    gezien = {}
+
+    def polen(sessie, **kw):
+        gezien.update(kw)
+        return {"nieuw": 0}
+
+    monkeypatch.setattr(bulk, "polen", polen)
+    assert cli.main(["import-bulk", "pl", "--limiet", "3", "--opnieuw"]) == 0
+    assert gezien["limiet"] == 3 and gezien["opnieuw"] is True and "parallel" not in gezien
+
+
 def test_register_heeft_negen_poolse_kernwetten():
     pl = [w for w in register.WETTEN if w.stelsel == "PL"]
     assert len(pl) == 9

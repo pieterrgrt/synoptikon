@@ -207,6 +207,8 @@ def cmd_import_bulk(args) -> int:
         tel = bulk.nl_verdragen(fabriek, parallel=args.parallel, limiet=args.limiet, opnieuw=args.opnieuw, melder=meld)
     elif args.bron == "dk":
         tel = bulk.denemarken(fabriek, parallel=args.parallel, limiet=args.limiet, opnieuw=args.opnieuw, melder=meld)
+    elif args.bron == "pl":
+        tel = bulk.polen(fabriek, limiet=args.limiet, opnieuw=args.opnieuw, melder=meld)
     elif args.taalversies:
         tel = {"nieuw": bulk.taalversies(fabriek, opnieuw=args.opnieuw, melder=meld)}
     else:
@@ -500,19 +502,22 @@ def cmd_verdragen(args) -> int:
 
     database.init_db()
     with database.session() as s:
-        r = mtdsg.importeer(s, limiet=args.limiet)
-        print(f"MTDSG: {r.bekeken} bekeken, {r.nieuw} nieuw, {r.bijgewerkt} bijgewerkt, {r.fouten} fouten")
+        r = mtdsg.importeer(s, limiet=args.limiet, teksten=args.teksten)
+        print(f"MTDSG: {r.bekeken} bekeken, {r.nieuw} nieuw, {r.bijgewerkt} bijgewerkt, "
+              f"{r.partijen} partijen, {r.onbekende_staten} onbekende staten, "
+              f"{r.teksten} teksten, {r.fouten} fouten")
     return 1 if r.fouten else 0
 
 
 def cmd_partijen(args) -> int:
-    """Partijen bij verdragen inlezen uit de statustabellen van de depositaris (importers/hcch.py)."""
-    from .importers import hcch
+    """Partijen bij verdragen inlezen uit de statustabellen van de depositaris (importers/hcch.py, bwbv.py)."""
+    from .importers import bwbv, hcch
 
+    module, naam = (bwbv, "BWBV") if args.bron == "bwbv" else (hcch, "HCCH")
     database.init_db()
     with database.session() as s:
-        r = hcch.importeer_partijen(s, limiet=args.limiet, melding=lambda t: print(t, flush=True))
-    print(f"HCCH: {r.bekeken} verdragen bekeken, {r.nieuw} partijen nieuw, {r.bijgewerkt} bijgewerkt, "
+        r = module.importeer_partijen(s, limiet=args.limiet, melding=lambda t: print(t, flush=True))
+    print(f"{naam}: {r.bekeken} verdragen bekeken, {r.nieuw} partijen nieuw, {r.bijgewerkt} bijgewerkt, "
           f"{r.verwijderd} verwijderd, {r.overgeslagen} staten overgeslagen, {r.fouten} fouten")
     return 1 if r.fouten else 0
 
@@ -550,9 +555,11 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("verdragen", help="verdragen inlezen als Wettekst onder stelsel UN: --bron mtdsg (Multilateral Treaties Deposited with the Secretary-General)")
     s.add_argument("--bron", choices=["mtdsg"], default="mtdsg", help="mtdsg: verdragen neergelegd bij de Secretaris-Generaal")
     s.add_argument("--limiet", type=int, help="hoogstens zoveel verdragen")
+    s.add_argument("--teksten", action="store_true", help="ook de authentieke Engelse pdf-tekst ophalen en in artikelen knippen")
     s.set_defaults(fn=cmd_verdragen)
-    s = sub.add_parser("partijen", help="partijen bij verdragen inlezen uit de statustabel: --bron hcch")
-    s.add_argument("--bron", choices=["hcch"], default="hcch", help="hcch: statustabellen van hcch.net")
+    s = sub.add_parser("partijen", help="partijen bij verdragen inlezen uit de statustabel: --bron hcch of bwbv")
+    s.add_argument("--bron", choices=["hcch", "bwbv"], default="hcch",
+                   help="hcch: statustabellen van hcch.net; bwbv: partijentabellen van verdragenbank.overheid.nl")
     s.add_argument("--limiet", type=int, help="hoogstens zoveel verdragen")
     s.set_defaults(fn=cmd_partijen)
     s = sub.add_parser("bronnen", help="bronnen in de database met hun licentie; meldt domeinen zonder regel in gegevensbronnen.py")
@@ -585,9 +592,10 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("import-bulk", help="alle wetten van een bron: de (gesetze-im-internet.de), eu (geldende EU-handelingen, Duits; verdragen in zes talen), "
                        "nl (alle geldende wetten en AMvB's uit het BWB), nlv (alle geldende verdragen uit het BWB in elke taalversie), "
                        "dk (alle geldende love en lovbekendtgørelser uit Retsinformation), "
+                       "pl (alle geldende ustawy uit de ELI-API van de Sejm, alleen nieuwe tekst jednolity), "
                        "fr (alle codes uit de LEGI-dump, na `synoptikon legi --alle`), "
                        "at (alle geldende Bundesgesetze en Bundesverfassungsgesetze uit het RIS)")
-    s.add_argument("bron", choices=["de", "eu", "nl", "fr", "nlv", "dk", "at"])
+    s.add_argument("bron", choices=["de", "eu", "nl", "fr", "nlv", "dk", "pl", "at"])
     s.add_argument("--parallel", type=int, default=4, help="downloads tegelijk")
     s.add_argument("--limiet", type=int, help="hoogstens zoveel wetten (proef)")
     s.add_argument("--opnieuw", action="store_true", help="ook wat er al is opnieuw ophalen")
@@ -595,7 +603,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--taalversies", action="store_true", help="EU: de belangrijke handelingen (AVG, Rome I …) ook in nl, fr, it, en, es")
     s.set_defaults(fn=cmd_import_bulk)
     s = sub.add_parser("bijwerken", help="alle wetteksten met de bron vergelijken en alleen wat veranderde opslaan (wekelijks, in delen)")
-    s.add_argument("--bron", nargs="*", choices=["register", "fr", "de", "nl", "nl-verdragen", "eu-catalogus", "eu"],
+    s.add_argument("--bron", nargs="*", choices=["register", "fr", "de", "nl", "nl-verdragen", "pl", "eu-catalogus", "eu"],
                    help="alleen deze bronnen")
     s.add_argument("--stelsel", nargs="*", help="alleen deze stelsels, bijv. --stelsel nl de")
     s.add_argument("--deel", help="k/n: alleen het k-de van n vaste delen van elke bron, bijv. 3/7 (elke dag een zevende)")
