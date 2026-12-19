@@ -5,7 +5,7 @@ from sqlalchemy import delete, select
 
 from synoptikon import db as database
 from synoptikon.importers import Artikel, Geparseerd, bijwerken, bwb, http, legi, ruimte, store
-from synoptikon.models import Bijwerking, Wettekst
+from synoptikon.models import Bijwerking, Wettekst, ZonderTekst
 
 
 def _g(wet_id="TEST-1", versie="2026-01-01", tekst="Oude tekst."):
@@ -18,6 +18,7 @@ def schoon():
     yield
     with database.session() as s:
         s.execute(delete(Wettekst).where(Wettekst.wet_id.like("TEST-%")))
+        s.execute(delete(ZonderTekst).where(ZonderTekst.wet_id.like("TEST-%")))
         s.execute(delete(Bijwerking))
         s.commit()
 
@@ -304,6 +305,59 @@ def test_nl_verdragen_bron_met_taalversies_en_deel(schoon, monkeypatch):
         with database.session() as s:
             s.execute(delete(Wettekst).where(Wettekst.wet_id.like("BWBV0009999%")))
             s.commit()
+
+
+def test_pl_bron_volgt_metadata_en_deel(schoon, monkeypatch):
+    """De nachtronde houdt de geldende ustawy bij: alleen een nieuwe tekst jednolity kost een pdf-download."""
+    from synoptikon.importers import sejm, sejm_register
+
+    regelingen = [sejm_register.Ustawa(f"TEST-PL-{i}", f"Ustawa {i}") for i in (1, 2, 3)]
+    # Een kernwet uit het register doet de bron niet nog eens over.
+    regelingen.append(sejm_register.Ustawa("DU/1964/93", "Kodeks cywilny"))
+    monkeypatch.setattr(sejm_register, "geldende", lambda: regelingen)
+    monkeypatch.setattr(ruimte, "controleer", lambda: None)
+    gezien: list[tuple[str, str | None]] = []
+    nieuwe_tekst = {"aan": False}
+
+    def haal(wet_id, titel=None, *, bestaande_versie=None):
+        gezien.append((wet_id, bestaande_versie))
+        if bestaande_versie == "2026-01-01" and not nieuwe_tekst["aan"]:
+            raise http.Ongewijzigd(wet_id)
+        if wet_id == "TEST-PL-3":
+            raise sejm.PdfTeGroot("pdf 31,0 MB (maximaal 30 MB)")
+        return Geparseerd(wet_id=wet_id, titel=titel or wet_id, versie="2026-02-01" if nieuwe_tekst["aan"] else "2026-01-01",
+                          bron_url=None, artikelen=[] if wet_id == "TEST-PL-2"
+                          else [Artikel("1", "Nieuwe tekst." if nieuwe_tekst["aan"] else "Tekst.")])
+
+    monkeypatch.setattr(sejm, "haal_op", haal)
+    assert "pl" in bijwerken.BRONNEN and "pl" in bijwerken.BRON_TAKEN
+    gemeld: list[str] = []
+
+    t = bijwerken.Ronde(database.session_factory(), bronnen=["pl"], melder=gemeld.append).draai()[0]
+    assert gezien == [("TEST-PL-1", None), ("TEST-PL-2", None), ("TEST-PL-3", None)]
+    assert (t.bron, t.stelsel, t.gecontroleerd, t.nieuw, t.gewijzigd, t.fouten) == ("pl", "PL", 3, 1, 0, 0)
+    assert any("overgeslagen" in m for m in gemeld)
+    with database.session() as s:
+        assert s.get(ZonderTekst, ("PL", "TEST-PL-2")) is not None
+        assert s.get(ZonderTekst, ("PL", "TEST-PL-3")) is not None
+        assert s.get(ZonderTekst, ("PL", "TEST-PL-1")) is None
+        assert s.scalar(select(Wettekst).where(Wettekst.stelsel_code == "PL", Wettekst.wet_id == "TEST-PL-1")) is not None
+
+    # Wat zonder tekst bleef, kost geen nieuwe poging; de rest vergelijkt alleen de metadata.
+    gezien.clear()
+    k = bijwerken.deel_van("PL:TEST-PL-1", 7)
+    t = bijwerken.Ronde(database.session_factory(), bronnen=["pl"], deel=(k, 7), melder=lambda t: None).draai()[0]
+    assert gezien == [("TEST-PL-1", "2026-01-01")]
+    assert (t.gecontroleerd, t.nieuw, t.gewijzigd, t.fouten) == (1, 0, 0, 0)
+
+    # Een nieuwe tekst jednolity wordt in place bijgewerkt; een ander deel is de wet niet aan de beurt.
+    nieuwe_tekst["aan"] = True
+    t = bijwerken.Ronde(database.session_factory(), bronnen=["pl"], deel=(k, 7), melder=lambda t: None).draai()[0]
+    assert (t.gecontroleerd, t.nieuw, t.gewijzigd, t.fouten) == (1, 0, 1, 0)
+    gezien.clear()
+    ander = k % 7 + 1
+    r = bijwerken.Ronde(database.session_factory(), bronnen=["pl"], deel=(ander, 7), melder=lambda t: None)
+    assert r.draai() == [] and gezien == []
 
 
 def test_alleen_een_titel_wordt_vastgelegd_tot_er_tekst_is(schoon, monkeypatch):

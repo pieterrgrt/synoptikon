@@ -7,9 +7,14 @@
    `https://treaties.un.org/doc/Publication/MTDSG/Volume%20I/Chapter%20<Romeins>/<nr>.en.xml`.
    Daaruit de titel, conclusie (plaats, datum), inwerkingtreding, aantal ondertekenaars en aantal partijen.
    Ontbreekt de XML (302/404), dan blijft het bij wat de lijst gaf.
+3. De deelnemerstabel (`Participants`) levert per staat de ondertekening, de ratificatie of andere slotakte
+   (a = toetreding, A = aanvaarding, AA = goedkeuring, d = opvolging) en datum voor tabel `Partij`.
+4. Met `teksten=True` geeft de `ViewDetails`-pagina de link naar de Engelse authentieke tekst (pdf, "Certified true
+   copy"); die wordt met `pdftekst.regels` op `Article N` in artikelen geknipt. Een scan zonder tekstlaag of een pdf
+   zonder artikelen laat het verdrag zonder artikelen en is geen fout.
 
-Elk verdrag wordt als `Wettekst` onder stelsel `UN` opgeslagen (zonder artikelen; partijen volgen apart). De site
-van treaties.un.org vraagt `Crawl-delay: 2`; `http.py` wacht daarom voor deze host minstens twee seconden.
+Elk verdrag wordt als `Wettekst` onder stelsel `UN` opgeslagen. De site van treaties.un.org vraagt `Crawl-delay: 2`;
+`http.py` wacht daarom voor deze host minstens twee seconden.
 """
 from __future__ import annotations
 
@@ -19,14 +24,14 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from html.parser import HTMLParser
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urljoin, urlparse
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..models import Partij, Wettekst, now
 from ..services import staten
-from . import http
+from . import Artikel, Geparseerd, http, pdftekst, store
 
 LIJST = "https://treaties.un.org/Pages/Treaties.aspx?id={id}&subid=A&clang=_en"
 XML = "https://treaties.un.org/doc/Publication/MTDSG/Volume%20I/Chapter%20{romeins}/{nr}.en.xml"
@@ -260,6 +265,118 @@ def _schrijf_partijen(db: Session, w: Wettekst, deelnemers: tuple[Deelnemer, ...
     return len(gewenst), onbekend
 
 
+class _PdfLinks(HTMLParser):
+    """Links naar een pdf op de ViewDetails-pagina, met hun id en linktekst."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.links: list[tuple[str, str, str]] = []
+        self._href: str | None = None
+        self._id = ""
+        self._tekst: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "a":
+            return
+        a = dict(attrs)
+        href = a.get("href") or ""
+        if ".pdf" not in href.lower():
+            return
+        self._href, self._id, self._tekst = href, a.get("id") or "", []
+
+    def handle_data(self, data):
+        if self._href is not None:
+            self._tekst.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self._href is not None:
+            self.links.append((self._href, " ".join(self._tekst).strip(), self._id))
+            self._href, self._id, self._tekst = None, "", []
+
+
+def pdf_url(html: str) -> str | None:
+    """De pdf met de authentieke Engelse tekst uit een ViewDetails-pagina ("Text · Certified true copy")."""
+    p = _PdfLinks()
+    p.feed(html)
+    p.close()
+    for href, tekst, id_ in p.links:
+        if "certified true copy" in tekst.lower() or "rpttext" in id_.lower():
+            return urljoin("https://treaties.un.org/", href)
+    return None
+
+
+_ART = re.compile(r"^Article\s+(\d+[A-Za-z]?)(?:\b|$)")
+_PAGINANR = re.compile(r"^\d{1,3}$")
+
+
+def _tekst(regels: list[str]) -> str:
+    """Regels uit een pdf tot alinea's: lege regels scheiden alinea's, afbreekstreepjes aan het regeleinde weg."""
+    alineas: list[str] = []
+    huidig: list[str] = []
+
+    def voeg() -> None:
+        if huidig:
+            alineas.append(" ".join(huidig))
+            huidig.clear()
+
+    for regel in regels:
+        if not regel:
+            voeg()
+            continue
+        if (huidig and huidig[-1].endswith("-") and len(huidig[-1]) > 1 and huidig[-1][-2].isalpha()
+                and regel[:1].islower()):
+            huidig[-1] = huidig[-1][:-1] + regel
+        else:
+            huidig.append(regel)
+    voeg()
+    return "\n\n".join(alineas)
+
+
+def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None,
+          versie: str | None = None) -> Geparseerd:
+    """Knip de tekstlaag van een verdrags-pdf op `Article N` in artikelen.
+
+    Een scan zonder tekstlaag of een pdf zonder Article-regels geeft een lege artikellijst, geen fout.
+    """
+    regels = [regel.strip() for pagina in pdftekst.regels(data) for regel in pagina]
+    artikelen: list[Artikel] = []
+    nummer: str | None = None
+    tekstregels: list[str] = []
+
+    def beëindig() -> None:
+        nonlocal nummer, tekstregels
+        if nummer is not None:
+            artikelen.append(Artikel(nummer=nummer, tekst=_tekst(tekstregels)))
+        nummer, tekstregels = None, []
+
+    for regel in regels:
+        if _PAGINANR.fullmatch(regel):
+            continue
+        m = _ART.match(regel)
+        if m:
+            beëindig()
+            nummer = m.group(1)
+            rest = regel[m.end():].strip()
+            tekstregels = [rest] if rest else []
+        elif nummer is not None:
+            tekstregels.append(regel)
+    beëindig()
+    return Geparseerd(wet_id=wet_id, titel=titel or wet_id, versie=versie or "onbekend", bron_url=bron_url,
+                      artikelen=artikelen, ruw=data, ruw_extensie="pdf", stijl="Art")
+
+
+def _haal_tekst(c, nr: str, hoofdstuk: int, *, titel: str, versie: str) -> Geparseerd | None:
+    """Zoek de pdf-link op de ViewDetails-pagina en lees de tekst daarvan."""
+    r = c.get(WEB.format(nr=nr, id=hoofdstuk))
+    r.raise_for_status()
+    url = pdf_url(r.content.decode("utf-8", errors="replace"))
+    if url is None:
+        return None
+    p = c.get(url)
+    p.raise_for_status()
+    return parse(p.content, nr, bron_url=url, titel=titel, versie=versie)
+
+
 @dataclass
 class Resultaat:
     bekeken: int = 0
@@ -268,14 +385,17 @@ class Resultaat:
     fouten: int = 0
     partijen: int = 0
     onbekende_staten: int = 0
+    teksten: int = 0
 
 
-def importeer(db: Session, limiet: int | None = None, melding: Callable[[str], None] = print, c=None) -> Resultaat:
+def importeer(db: Session, limiet: int | None = None, melding: Callable[[str], None] = print, c=None,
+              teksten: bool = False) -> Resultaat:
     """Leest de MTDSG-hoofdstukken en slaat elk verdrag als `Wettekst` (stelsel UN) op.
 
+    `teksten=True` haalt ook de authentieke Engelse pdf via de ViewDetails-pagina en knipt die in artikelen.
     Geen `mag_importeren`: treaties.un.org staat in services/gegevensbronnen.py als `onbekend` (de voorwaarden zijn
-    nog niet nagelezen) en die controle zegt bij `onbekend` alleen iets over commercieel gebruik; hier komen
-    bovendien alleen titel en status binnen, geen verdragsteksten. `limiet` begrenst het aantal verdragen.
+    nog niet nagelezen) en die controle zegt bij `onbekend` alleen iets over commercieel gebruik; de site vraagt wel
+    om `Crawl-delay: 2`, waar `http.py` voor deze host op wacht. `limiet` begrenst het aantal verdragen.
     """
     res = Resultaat()
     eigen = c is None
@@ -303,6 +423,13 @@ def importeer(db: Session, limiet: int | None = None, melding: Callable[[str], N
                     titel = (v.titel if v and v.titel else titel_lijst)
                     versie = v.conclusie.isoformat() if v and v.conclusie else "onbekend"
                     bron_url = WEB.format(nr=nr, id=h)
+                    g: Geparseerd | None = None
+                    if teksten:
+                        try:
+                            g = _haal_tekst(c, nr, h, titel=titel, versie=versie)
+                        except Exception as e:  # noqa: BLE001 — zonder tekst wel de rest van het verdrag
+                            res.fouten += 1
+                            melding(f"  {nr} tekst: {e}")
                     bestaand = db.scalar(select(Wettekst).where(
                         Wettekst.stelsel_code == "UN", Wettekst.wet_id == nr))
                     if bestaand is None:
@@ -317,6 +444,9 @@ def importeer(db: Session, limiet: int | None = None, melding: Callable[[str], N
                         w.titel, w.versie = titel, versie
                         res.bijgewerkt += 1
                     db.flush()
+                    if g is not None and g.artikelen:
+                        store.werk_bij(db, w, g)
+                        res.teksten += 1
                     if v is not None:
                         partijen, onbekend = _schrijf_partijen(db, w, v.deelnemers, bron_url)
                         res.partijen += partijen
