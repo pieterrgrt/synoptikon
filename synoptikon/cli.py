@@ -502,8 +502,10 @@ def cmd_verdragen(args) -> int:
 
     database.init_db()
     with database.session() as s:
-        r = mtdsg.importeer(s, limiet=args.limiet)
-        print(f"MTDSG: {r.bekeken} bekeken, {r.nieuw} nieuw, {r.bijgewerkt} bijgewerkt, {r.fouten} fouten")
+        r = mtdsg.importeer(s, limiet=args.limiet, teksten=args.teksten)
+        print(f"MTDSG: {r.bekeken} bekeken, {r.nieuw} nieuw, {r.bijgewerkt} bijgewerkt, "
+              f"{r.partijen} partijen, {r.onbekende_staten} onbekende staten, "
+              f"{r.teksten} teksten, {r.fouten} fouten")
     return 1 if r.fouten else 0
 
 
@@ -552,6 +554,7 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("verdragen", help="verdragen inlezen als Wettekst onder stelsel UN: --bron mtdsg (Multilateral Treaties Deposited with the Secretary-General)")
     s.add_argument("--bron", choices=["mtdsg"], default="mtdsg", help="mtdsg: verdragen neergelegd bij de Secretaris-Generaal")
     s.add_argument("--limiet", type=int, help="hoogstens zoveel verdragen")
+    s.add_argument("--teksten", action="store_true", help="ook de authentieke Engelse pdf-tekst ophalen en in artikelen knippen")
     s.set_defaults(fn=cmd_verdragen)
     s = sub.add_parser("partijen", help="partijen bij verdragen inlezen uit de statustabel: --bron hcch")
     s.add_argument("--bron", choices=["hcch"], default="hcch", help="hcch: statustabellen van hcch.net")
