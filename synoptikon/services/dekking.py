@@ -479,6 +479,8 @@ class Regel:
     naam: str
     status: str  # importer · gepland · geen_bron · onbekend (bronnen_wereld)
     soort: str = "staat"
+    ouder: str | None = None
+    iso: str | None = None
     familie: str | None = None
     meting: Dekking | None = None
     tekens: int = 0  # opslag: tekens wettekst in de database (Wettekst.grootte)
@@ -514,8 +516,12 @@ def wereld(db: Session, per: str = "werelddeel") -> list[Groep]:
     for code in [*inventaris, *(c for c in stelsels if c not in inventaris)]:
         inv, st = inventaris.get(code), stelsels.get(code)
         status = bronnen_wereld.status(inv) if inv else "importer"
-        regels.append(Regel(code, st.naam if st else inv.naam, status, (st and st.soort) or (inv.soort if inv else "staat"),
-                            st and st.familie, metingen.get(code), tekens.get(code) or 0, inv and inv.reden, extra.get(code)))
+        regels.append(Regel(code, st.naam if st else inv.naam, status,
+                            soort=(st and st.soort) or (inv.soort if inv else "staat"),
+                            ouder=(st and st.ouder) or (inv and inv.ouder),
+                            iso=(st and st.iso) or (inv and inv.iso),
+                            familie=st and st.familie, meting=metingen.get(code), tekens=tekens.get(code) or 0,
+                            reden=inv and inv.reden, extra=extra.get(code)))
     if per == "familie":
         namen = {k: _(v[0]) for k, v in RECHTSFAMILIES.items()} | {"": _("Nog niet ingedeeld")}
         sleutel = lambda r: r.familie if r.familie in RECHTSFAMILIES else ""  # noqa: E731
