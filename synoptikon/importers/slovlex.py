@@ -228,11 +228,12 @@ def parse(data: bytes | str, wet_id: str, *, titel: str | None = None, bron_url:
     gevonden_versie = header.attrs.get("data-from") if header is not None else None
     titelnode = basis.eerste("predpisNadpis")
     titel_html = _norm(_tekst(titelnode)) if titelnode is not None else ""
+    versiepad = (versie or gevonden_versie or "").replace("-", "")
     return Geparseerd(
         wet_id=norm_id,
         titel=titel or titel_html or norm_id,
         versie=gevonden_versie or versie or "",
-        bron_url=bron_url or f"{STATIC}/{_jaar}/{_nummer}/{gevonden_versie or versie or ''}.html",
+        bron_url=bron_url or f"{STATIC}/{_jaar}/{_nummer}/{versiepad}.html",
         artikelen=_artikelen(basis),
         ruw=data if isinstance(data, bytes) else data.encode("utf-8"),
         ruw_extensie="html",

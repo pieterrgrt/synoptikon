@@ -474,6 +474,9 @@ def sleutel(stelsel: str, nummer: str) -> tuple | None:
         if not m:
             return None
         return (int(m.group(1)), _letters(m.group(2)))
+    if stelsel == "SK":
+        m = re.fullmatch(r"(?:Čl\.\s*)?(\d+)([a-z]{0,2})", nummer, re.I)
+        return (int(m.group(1)), _letters(m.group(2))) if m else None
     if not re.fullmatch(regels(stelsel).nummer, nummer):
         return None
     return _natuurlijk(nummer)
@@ -499,6 +502,8 @@ def formatteer_bereik(stelsel: str, nummers: Iterable[str]) -> str:
     if not gesorteerd:
         return ""
     lo, hi = gesorteerd[0], gesorteerd[-1]
+    if stelsel == "SK" and lo.startswith("Čl. ") and hi.startswith("Čl. "):
+        return f"Čl. {lo[4:]}" if lo == hi else f"Čl. {lo[4:]}{_STREEP}{hi[4:]}"
     enkel, meer = {"§": ("§", "§§"), "us": ("§", "§§"), "s": ("s", "ss"), "Art": ("Art.", "Art.")}.get(regels(stelsel).stijl, ("art.", "art."))
     return f"{enkel} {lo}" if lo == hi else f"{meer} {lo}{_STREEP}{hi}"
 
@@ -631,6 +636,9 @@ def lees(stelsel: str, tekst: str) -> Ref | None:
         # Een paragraaf binnen een artikel: "Art. 229 § 4 EGBGB" staat in de wettekst als "229 § 4" (importers/gii.py).
         if wet in _DE_ART and (m := _DE_ART_PAR.search(rest)):
             nummers = [f"{m.group(1)} § {m.group(2)}"]
+    if stelsel == "SK" and wet == "Ústava":
+        # De Slowaakse grondwet kent alleen Čl.-artikelen; CSP heeft zowel Čl. als §.
+        nummers = [n if n.startswith("Čl. ") else f"Čl. {n}" for n in nummers]
     tot = nummers[-1] if len(nummers) > 1 and nummers[-1] != nummers[0] else None
     return Ref(stelsel, nummers[0], wet, tot, detail)
 

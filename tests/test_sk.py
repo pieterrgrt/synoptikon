@@ -5,9 +5,10 @@ from sqlalchemy import delete
 
 from synoptikon import db as database
 from synoptikon.importers import bronnen_wereld, register, slovlex, store
-from synoptikon.models import Wettekst
+from synoptikon.models import Systematiek, Wettekst
 from synoptikon.services import dekking, gegevensbronnen
-from synoptikon.services.artikelen import herken
+from synoptikon.services.artikelen import formatteer_bereik, herken, lees, sleutel
+from synoptikon.services.systematiek import bouw_uit_wettekst
 
 FIX = Path(__file__).parent / "fixtures"
 
@@ -16,6 +17,7 @@ def test_parse_ipr_artikelen_pad_en_alineas():
     g = slovlex.parse((FIX / "sk_ipr_kort.html").read_bytes(), "1963/97")
     assert (g.wet_id, g.versie, g.ruw_extensie, g.stijl) == ("SK/ZZ/1963/97", "2026-07-15", "html", "§")
     assert g.titel == "o medzinárodnom práve súkromnom a procesnom"
+    assert g.bron_url == "https://static.slov-lex.sk/static/SK/ZZ/1963/97/20260715.html"
     assert [a.nummer for a in g.artikelen] == ["1", "5", "37a"]
     per = {a.nummer: a for a in g.artikelen}
     assert per["1"].opschrift == "Účel zákona" and per["1"].pad == "Úvodné ustanovenia"
@@ -31,6 +33,26 @@ def test_parse_grondwet_behoudt_clanak_nummer_en_pad():
     a1 = g.artikelen[0]
     assert a1.pad == "PRVÁ HLAVA › Prvý oddiel · ZÁKLADNÉ USTANOVENIA"
     assert a1.tekst.startswith("(1) Slovenská republika") and "\n\n(2) Neviaže" in a1.tekst
+
+
+def test_clanak_adressering_en_systematiek():
+    r = lees("SK", "Čl. 1 CSP")
+    assert (r.nummer, r.wet, r.citeer) == ("Čl. 1", "CSP", "Čl. 1 CSP")
+    for invoer in ("Čl. 1 Ústava", "art. 1 Ústava"):
+        r = lees("SK", invoer)
+        assert (r.nummer, r.wet, r.citeer) == ("Čl. 1", "Ústava", "Čl. 1 Ústava")
+    assert sleutel("SK", "Čl. 1") is not None
+    assert formatteer_bereik("SK", ["Čl. 1", "Čl. 2"]) == "Čl. 1–2"
+    with database.session() as s:
+        s.execute(delete(Wettekst).where(Wettekst.stelsel_code == "SK"))
+        s.execute(delete(Systematiek).where(Systematiek.stelsel_code == "SK"))
+        g = slovlex.parse((FIX / "sk_ustava_kort.html").read_bytes(), "1992/460")
+        w = store.sla_op(s, "SK", g, wet="Ústava")
+        resultaat = bouw_uit_wettekst(s, w)
+        assert resultaat.artikelen == 2  # beide Čl.-artikelen, geen overgeslagen nummers
+        s.execute(delete(Systematiek).where(Systematiek.stelsel_code == "SK"))
+        s.execute(delete(Wettekst).where(Wettekst.stelsel_code == "SK"))
+        s.commit()
 
 
 def test_parse_consumentenwet_neemt_alleen_eigen_clanak():
