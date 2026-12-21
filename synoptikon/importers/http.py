@@ -38,7 +38,7 @@ class Ongewijzigd(Exception):
 
 # Sommige bronnen vragen in robots.txt om een langere pauze (Crawl-delay): seconds per host.
 HOST_TUSSENTIJD = {"treaties.un.org": 2.0, "data.bka.gv.at": 2.0, "ris.bka.gv.at": 2.0, "www.legislation.gov.uk": 5.0,
-                   "data.gov.lt": 5.0, "get.data.gov.lt": 5.0, "www.donneesquebec.ca": 10.0}
+                   "data.gov.lt": 5.0, "get.data.gov.lt": 5.0, "www.donneesquebec.ca": 10.0, "www.flsenate.gov": 10.0}
 
 
 def _tussentijd(host: str = "") -> float:
