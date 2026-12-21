@@ -176,13 +176,17 @@ def test_kz_cn_ae_geen_bron():
 
 
 def test_cy_geen_bron():
-    from synoptikon.importers import bronnen_wereld as bw
+    from synoptikon.importers import bronnen_wereld as bw, register
+    from synoptikon.services import gegevensbronnen
 
     per_code = bw.per_code()
     assert per_code["CY"].status == "geen_bron"
     with session() as s:
         r = dekking.meet(s, "CY")
         assert r.methode == "geen_bron" and "Cloudflare" in r.reden
+    bron = gegevensbronnen.van("https://www.cylaw.org/nomoi/")
+    assert bron.hergebruik == "nee" and bron.geverifieerd
+    assert not any(w.stelsel == "CY" for w in register.WETTEN)
 
 
 def test_is_geen_bron():

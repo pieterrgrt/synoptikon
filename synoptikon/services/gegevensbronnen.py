@@ -175,6 +175,10 @@ BRONNEN: list[Gegevensbron] = [
                  "© Rechtsdienst der Regierung; geen openbare licentie vermeld", "onbekend",
                  licentie_url="https://www.gesetze.li/impressum",
                  toelichting="Konsolidiertes Recht als HTML (LGBl-Fassung); geen robots.txt (404, 18-12-2026)."),
+    Gegevensbron("www.cylaw.org", "CY", "CyLaw (Cyprus Bar Association)", "wetgeving",
+                 "alle rechten voorbehouden; geen crawlen of kopiëren zonder schriftelijke toestemming", "nee", True,
+                 "https://www.cylaw.org/terms.html",
+                 "robots.txt behoudt alle rechten voor tekst en datamining (21-12-2026); de wettenpagina's en terms.html geven een Cloudflare-challenge."),
     Gegevensbron("opendata.eselpoint.gov.cz", "CZ", "e-Sbírka, Ministerstvo vnitra ČR", "register", "open data (e-Sbírka)", "open"),
     # Overige stelsels: eerste inschatting, nog na te lezen
     Gegevensbron("data.bka.gv.at", "AT", "RIS Open Government Data (Bundeskanzleramt)", "register",
