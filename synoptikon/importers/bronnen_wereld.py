@@ -194,6 +194,18 @@ _BEKEND: dict[str, dict] = {
            "reden": "www.secretariasenado.gov.co geeft vanaf de server een time-out op de verbinding (21-12-2026)"},
     "RVE": {"status": "geen_bron", "bron": "coe.int Treaty Office (CETS)",
             "reden": "coe.int en rm.coe.int weigeren geautomatiseerde verzoeken (Cloudflare, 403; 17-12-2026); verdragen voor NL via de BWBV-reeks (#78)"},
+    "US-DE": {"bron": "Delaware Code (delcode.delaware.gov)",
+              "reden": "robots.txt bestaat niet (404); statische HTML per hoofdstuk; kern: DGCL, UCC-artikelen 1, 2, 2A en 9, LLC- en LP-wet (21-12-2026)"},
+    "US-FL": {"bron": "Florida Statutes (flsenate.gov/Laws)",
+              "reden": "robots.txt staat /Laws/ toe met Crawl-delay 10 (/api/ verboden, niet gebruikt); HTML per hoofdstuk; kern: chapters 95, 501, 605, 607, 671, 672, 679, 687 en 768 (21-12-2026)"},
+    "US-NY": {"status": "geen_bron", "bron": "nysenate.gov (open legislation)",
+              "reden": "nysenate.gov geeft een Cloudflare-controle (403, ook voor robots.txt; 21-12-2026) en de open legislation API vraagt een sleutel; geen sleutels of omwegen toegestaan"},
+    "US-TX": {"status": "geen_bron", "bron": "statutes.capitol.texas.gov",
+              "reden": "alleen een JavaScript-app: elk pad (ook /Docs/BC/htm/BC.1.htm en /robots.txt) geeft dezelfde app-shell en er is geen vaste tekst-URL of API gevonden (21-12-2026)"},
+    "CA-BC": {"status": "geen_bron", "bron": "BC Laws (bclaws.gov.bc.ca)",
+              "reden": "robots.txt (21-12-2026): `User-agent: *` / `Disallow: /`, alleen Googlebot en Bingbot toegestaan; geen omweg"},
+    "CA-ON": {"status": "gepland", "bron": "Ontario e-Laws (ontario.ca/laws)",
+              "reden": "bereikbaar, robots.txt (Crawl-delay 1) laat /laws/ toe; HTML per wet (bijv. /laws/statute/90c43); importer nog niet gebouwd (21-12-2026)"},
 }
 
 

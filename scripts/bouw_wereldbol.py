@@ -5,7 +5,7 @@ De platte atlas (`bouw_wereldkaart.py`) projecteert al op de server; de bol draa
 gebeurt in de browser (`static/js/bol.js`). Dit bestand levert alleen de ruwe vormen, vereenvoudigd en afgerond op
 0,1° (ca. 11 km: op een bol van een schermbreedte minder dan een pixel).
 
-Dezelfde bronnen en dezelfde uitzonderingen als de kaart: QC uit de admin-1-laag, EN en HK uit de subunits, EU als
+Dezelfde bronnen en dezelfde uitzonderingen als de kaart: QC, US-DE en US-FL uit de admin-1-laag, EN en HK uit de subunits, EU als
 de lidstaten samen. Per vorm ook een anker (zwaartepunt van het grootste deel) om de bol naartoe te draaien.
 
 Gebruik:  python3 -I scripts/bouw_wereldbol.py [--data /tmp/natural-earth] [--uit synoptikon/static/kaart/bol.json]
@@ -20,6 +20,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bouw_wereldkaart import (EU_LIDSTATEN, LANDEN, PROVINCIES, SUBUNITS, _code, haal,  # noqa: E402
                               ringen_van, vereenvoudig)
+
+
+# Deelstaten met een eigen stelsel: iso_3166_2 in de admin-1-laag → code in Synoptikon.
+DEELSTATEN = {"CA-QC": "QC", "US-DE": "US-DE", "US-FL": "US-FL"}
 
 
 def _opp(ring: list[tuple[float, float]]) -> float:
@@ -77,9 +81,10 @@ def main(argv=None) -> int:
         if code and (r := ringen(f.get("geometry") or {}, a.tol, a.min_opp)):
             landen.setdefault(code, []).extend(r)
     for f in haal(PROVINCIES, data)["features"]:
-        if ((f.get("properties") or {}).get("iso_3166_2") or "") == "CA-QC":
-            if r := ringen(f.get("geometry") or {}, a.tol, a.min_opp):
-                landen["QC"] = r
+        code = DEELSTATEN.get((f.get("properties") or {}).get("iso_3166_2") or "")
+        klein = code is not None and code != "QC"  # Delaware is kleiner dan het eilandminimum
+        if code and (r := ringen(f.get("geometry") or {}, a.tol / 4 if klein else a.tol, 0.0 if klein else a.min_opp)):
+            landen[code] = r
     wil = {"EN": ("ENG", "WLS"), "HK": ("HKG",), "MT": ("MLT",)}   # MT valt op 110m weg
     for f in haal(SUBUNITS, data)["features"]:
         su = (f.get("properties") or {}).get("SU_A3") or ""
