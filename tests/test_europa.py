@@ -180,6 +180,8 @@ def test_portugese_verwijzingen():
 
 
 def test_verwijzingen_zonder_importer():
-    assert _herken("§ 2910 OZ") == [("CZ", "2910", None)]
+    # OZ is zowel de Tsjechische Občanský zákoník als de Sloveense Obligacijski zakonik.
+    assert ("CZ", "2910", None) in _herken("§ 2910 OZ")
+    assert ("SI", "2910", None) in _herken("§ 2910 OZ")
     assert _herken("Ptk. 6:519") == [("HU", "6:519", None)]
     assert _herken("art. 1350 NCC") == [("RO", "1350", None)]
