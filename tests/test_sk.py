@@ -7,7 +7,7 @@ from synoptikon import db as database
 from synoptikon.importers import bronnen_wereld, register, slovlex, store
 from synoptikon.models import Systematiek, Wettekst
 from synoptikon.services import dekking, gegevensbronnen
-from synoptikon.services.artikelen import formatteer_bereik, herken, lees, sleutel
+from synoptikon.services.artikelen import Plaatser, formatteer_bereik, herken, lees, parse_bereik, sleutel
 from synoptikon.services.systematiek import bouw_uit_wettekst
 
 FIX = Path(__file__).parent / "fixtures"
@@ -36,13 +36,27 @@ def test_parse_grondwet_behoudt_clanak_nummer_en_pad():
 
 
 def test_clanak_adressering_en_systematiek():
-    r = lees("SK", "Čl. 1 CSP")
-    assert (r.nummer, r.wet, r.citeer) == ("Čl. 1", "CSP", "Čl. 1 CSP")
-    for invoer in ("Čl. 1 Ústava", "art. 1 Ústava"):
+    for invoer in ("Čl. 1 CSP", "čl. 1 CSP", "Čl.1 CSP"):
+        r = lees("SK", invoer)
+        assert (r.nummer, r.wet, r.citeer) == ("Čl. 1", "CSP", "Čl. 1 CSP")
+    for invoer in ("Čl. 1 Ústava", "art. 1 Ústava", "Čl.1 Ústava", "čl.1 Ústava"):
         r = lees("SK", invoer)
         assert (r.nummer, r.wet, r.citeer) == ("Čl. 1", "Ústava", "Čl. 1 Ústava")
     assert sleutel("SK", "Čl. 1") is not None
+    assert sleutel("SK", "Čl. 1") != sleutel("SK", "1")  # geen § 1 CSP bij een Čl.-verwijzing
+    assert parse_bereik("SK", "Čl. 1–2") == (sleutel("SK", "Čl. 1"), sleutel("SK", "Čl. 2"))
     assert formatteer_bereik("SK", ["Čl. 1", "Čl. 2"]) == "Čl. 1–2"
+    assert formatteer_bereik("SK", ["Čl. 1", "1"]) == ""
+
+    class K:
+        wet = None
+
+        def __init__(self, id, parent_id, code, bereik):
+            self.id, self.parent_id, self.code, self.bereik, self.label = id, parent_id, code, bereik, code
+
+    p = Plaatser("SK", [K(1, None, "X", None), K(2, 1, "X-1", "§§ 1–10")])
+    assert [k.code for k in p.pad("1")] == ["X", "X-1"]
+    assert p.pad("Čl. 1") == []
     with database.session() as s:
         s.execute(delete(Wettekst).where(Wettekst.stelsel_code == "SK"))
         s.execute(delete(Systematiek).where(Systematiek.stelsel_code == "SK"))

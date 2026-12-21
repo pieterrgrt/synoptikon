@@ -475,8 +475,9 @@ def sleutel(stelsel: str, nummer: str) -> tuple | None:
             return None
         return (int(m.group(1)), _letters(m.group(2)))
     if stelsel == "SK":
-        m = re.fullmatch(r"(?:Čl\.\s*)?(\d+)([a-z]{0,2})", nummer, re.I)
-        return (int(m.group(1)), _letters(m.group(2))) if m else None
+        m = re.fullmatch(r"(?:(Čl)\.\s*)?(\d+)([a-z]{0,2})", nummer, re.I)
+        # Čl. en § zijn binnen het CSP afzonderlijke reeksen; geef ze nooit dezelfde sleutel.
+        return (0 if m.group(1) else 1, int(m.group(2)), _letters(m.group(3))) if m else None
     if not re.fullmatch(regels(stelsel).nummer, nummer):
         return None
     return _natuurlijk(nummer)
@@ -489,6 +490,8 @@ def parse_bereik(stelsel: str, bereik: str | None) -> tuple[tuple, tuple] | None
         return None
     s = re.sub(r"^(art\.|artt\.|§§|§|ss?\b)\s*", "", bereik.strip(), flags=re.I)
     delen = [d.strip() for d in re.split(r"\s*–\s*|\s+-\s+", s)]
+    if stelsel == "SK" and delen[0].lower().startswith("čl.") and not delen[-1].lower().startswith("čl."):
+        delen[-1] = "Čl. " + delen[-1]
     lo, hi = sleutel(stelsel, delen[0]), sleutel(stelsel, delen[-1])
     if lo is None or hi is None:
         return None
@@ -502,6 +505,8 @@ def formatteer_bereik(stelsel: str, nummers: Iterable[str]) -> str:
     if not gesorteerd:
         return ""
     lo, hi = gesorteerd[0], gesorteerd[-1]
+    if stelsel == "SK" and lo.startswith("Čl. ") != hi.startswith("Čl. "):
+        return ""  # geen bereik tussen de Čl.- en §-reeks van het CSP
     if stelsel == "SK" and lo.startswith("Čl. ") and hi.startswith("Čl. "):
         return f"Čl. {lo[4:]}" if lo == hi else f"Čl. {lo[4:]}{_STREEP}{hi[4:]}"
     enkel, meer = {"§": ("§", "§§"), "us": ("§", "§§"), "s": ("s", "ss"), "Art": ("Art.", "Art.")}.get(regels(stelsel).stijl, ("art.", "art."))
@@ -579,6 +584,8 @@ def _detail(tekst: str) -> tuple[str | None, str]:
 
 def _normaliseer(stelsel: str, nr: str) -> str:
     """Eén schrijfwijze per stelsel: '2262 bis' → '2262bis' (BE), '1469 bis' → '1469-bis' (IT), '94bis' → '94 bis' (ES)."""
+    if stelsel == "SK":
+        nr = re.sub(r"^[Čč]l\.\s*", "Čl. ", nr)
     if stelsel == "LU":
         nr = re.sub(r"^([LRD])\.\s*", lambda m: m.group(1).upper(), nr, flags=re.I)
         nr = nr.replace(" ", "")

@@ -12,7 +12,7 @@ REGELS: dict[str, Regels] = {
         "ObčZ",
         ("Ústava", "ObchZ", "ZOS", "CSP", "ZMPS"),
         stijl="§",
-        nummer=r"(?:Čl\.\s*)?\d+[a-z]{0,2}",
+        nummer=r"(?:[Čč]l\.\s*)?\d+[a-z]{0,2}",
         namen={
             "ObčZ": "Občiansky zákonník (40/1964 Zb.)",
             "Ústava": "Ústava Slovenskej republiky (460/1992 Zb.)",
