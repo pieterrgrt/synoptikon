@@ -190,13 +190,17 @@ def test_cy_geen_bron():
 
 
 def test_is_geen_bron():
-    from synoptikon.importers import bronnen_wereld as bw
+    from synoptikon.importers import bronnen_wereld as bw, register
+    from synoptikon.services import gegevensbronnen
 
     per_code = bw.per_code()
     assert per_code["IS"].status == "geen_bron"
     with session() as s:
         r = dekking.meet(s, "IS")
         assert r.methode == "geen_bron" and "Cloudflare" in r.reden
+    bron = gegevensbronnen.van("https://www.althingi.is/lagasafn/")
+    assert bron.stelsel == "IS" and not bron.geverifieerd
+    assert not any(w.stelsel == "IS" for w in register.WETTEN)
 
 
 def test_wereldoverzicht_per_werelddeel_en_familie(client):
