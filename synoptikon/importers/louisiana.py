@@ -14,7 +14,9 @@ Een afdrukpagina bevat alleen de koppen die op dat punt veranderen. De parser
 houdt BOOK/TITLE/CHAPTER/SECTION/SUBSECTION daarom over de pagina's heen bij.
 Gecentreerde vervolgregels horen bij de voorgaande kop ("BOOK I." + "OF
 PERSONS"). De laatste alinea "Acts …" is de wetsgeschiedenis en geen artikeltekst.
-De ruwe TOC en afdrukpagina's blijven samen in een zip bewaard.
+De ruwe TOC en afdrukpagina's blijven samen in een zip bewaard. Rijen die in
+de TOC als `Repealed` zijn gemarkeerd, slaan we over: die hebben geen actuele
+artikeltekst.
 """
 from __future__ import annotations
 
@@ -68,10 +70,15 @@ def parse_toc(data: bytes | str, wet_id: str) -> list[Sectie]:
         raise ValueError(f"Onbekende Louisiana-code {wet_id!r}; verwacht CC of CCP")
     uit: list[Sectie] = []
     gezien: set[str] = set()
-    for document_id, soort, nummer in _TOC_ARTIKEL.findall(_html(data)):
-        if soort.upper() == wet_id and nummer not in gezien:
-            uit.append(Sectie(nummer, document_id))
-            gezien.add(nummer)
+    for rij in re.findall(r"<tr\b[^>]*>.*?</tr>", _html(data), flags=re.I | re.S):
+        # Ook ingetrokken artikelen blijven in de inhoudsopgave staan. Hun
+        # LawPrint-pagina heeft geen actuele artikeltekst en hoort niet in de import.
+        if re.search(r">\s*Repealed(?:\s|<)", rij, re.I):
+            continue
+        for document_id, soort, nummer in _TOC_ARTIKEL.findall(rij):
+            if soort.upper() == wet_id and nummer not in gezien:
+                uit.append(Sectie(nummer, document_id))
+                gezien.add(nummer)
     return uit
 
 

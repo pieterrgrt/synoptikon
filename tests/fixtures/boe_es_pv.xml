@@ -1,0 +1,37 @@
+<?xml version='1.0' encoding='utf-8'?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <texto>
+      <bloque id="tpreliminar" tipo="encabezado" titulo="TÍTULO PRELIMINAR">
+        <version id_norma="BOE-A-2015-8273" fecha_publicacion="20150703" fecha_vigencia="20151003">
+          <p class="titulo">TÍTULO PRELIMINAR</p>
+        </version>
+      </bloque>
+      <bloque id="ci" tipo="encabezado" titulo="CAPÍTULO I">
+        <version id_norma="BOE-A-2015-8273" fecha_publicacion="20150703" fecha_vigencia="20151003">
+          <p class="capitulo_num">CAPÍTULO I</p>
+          <p class="capitulo_tit">De las fuentes del Derecho Civil Vasco</p>
+        </version>
+      </bloque>
+      <bloque id="a1" tipo="precepto" titulo="Artículo 1">
+        <version id_norma="BOE-A-2015-8273" fecha_publicacion="20150703" fecha_vigencia="20151003">
+          <p class="articulo">Artículo 1. Fuentes jurídicas.</p>
+          <p class="parrafo">1. Constituyen el Derecho civil de la Comunidad Autónoma del País Vasco las disposiciones de esta ley, la costumbre y los principios generales del Derecho que lo inspiran.</p>
+          <p class="parrafo">2. La costumbre que no sea notoria deberá ser probada.</p>
+        </version>
+      </bloque>
+      <bloque id="a2" tipo="precepto" titulo="Artículo 2">
+        <version id_norma="BOE-A-2015-8273" fecha_publicacion="20150703" fecha_vigencia="20151003">
+          <p class="articulo">Artículo 2. La jurisprudencia.</p>
+          <p class="parrafo">1. La jurisprudencia depurará la interpretación e integrará los preceptos del Derecho civil vasco.</p>
+          <p class="parrafo">2. Por jurisprudencia, a los efectos del Derecho civil vasco, se ha de entender la doctrina reiterada que en su aplicación establezcan las resoluciones motivadas de los jueces y tribunales con jurisdicción en el País Vasco.</p>
+          <p class="parrafo">3. La Sala de lo Civil del Tribunal Superior de Justicia del País Vasco será la encargada de unificar la doctrina que de éstos emane, a través de los recursos pertinentes que en cada momento establezca la legislación procesal.</p>
+        </version>
+      </bloque>
+    </texto>
+  </data>
+</response>

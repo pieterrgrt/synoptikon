@@ -10,6 +10,8 @@
   Deputados, geconsolideerd. Planalto verbreekt de verbinding van buiten Brazilië.
 * US-LA: Louisiana Legislature (legis.la.gov), actuele afdruk-HTML per artikel uit de officiële inhoudsopgave.
   De site geeft geen afzonderlijke hergebruiklicentie; haar disclaimer en ontbrekende robots.txt zijn nagekeken.
+* US-CA: California Legislative Information, publieke PUBINFO-bulkzip (downloads.leginfo.legislature.ca.gov).
+  Het gewone leginfo-domein sluit geautomatiseerde toegang uit; alleen het downloadsubdomein wordt gebruikt.
 """
 from __future__ import annotations
 
@@ -54,4 +56,8 @@ WETTEN: list[Wet] = [
     # US-LA: de twee codes uit de officiële inhoudsopgave van de Louisiana Legislature
     Wet("US-LA", None, "louisiana", "CC", "Louisiana Civil Code", systematiek=True),
     Wet("US-LA", "La. C.C.P.", "louisiana", "CCP", "Louisiana Code of Civil Procedure", systematiek=True),
+    # US-CA: de drie gevraagde codes uit dezelfde PUBINFO-sessie-zip
+    Wet("US-CA", None, "california", "CIV", "California Civil Code", systematiek=True),
+    Wet("US-CA", "Cal. Com. Code", "california", "COM", "California Commercial Code", systematiek=True),
+    Wet("US-CA", "Cal. Civ. Proc. Code", "california", "CCP", "California Code of Civil Procedure", systematiek=True),
 ]

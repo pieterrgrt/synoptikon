@@ -18,7 +18,7 @@ Elk stelsel heeft zijn eigen nummering en citeerwijze:
 * **ES** (Código civil): `1902`, `94 bis`.
 * **EN**, **AU** (common law): geen codificatie; een `section` van een wet,
   `s 17 SGA 1979`, `s 18 ACL`, leden tussen haakjes (`s 2(1)(a)`).
-* **US**: `UCC § 2-401`, `Rest. 2d Contracts § 90`, `La. C.C. art. 2315`.
+* **US**: `UCC § 2-401`, `Rest. 2d Contracts § 90`; statelijke codes hebben een eigen stelsel.
 * **EU**: `art. 6 Rome I`, `art. 101 VWEU`, `art. 2:301 PECL`, `art. II.-3:301 DCFR`.
 
 Een `Ref` is (stelsel, wet, nummer[, tot], detail). `wet` is de afkorting
@@ -141,7 +141,7 @@ REGELS: dict[str, Regels] = {
         None,
         ("UCC", "Rest. 2d Contracts", "Rest. 2d Torts", "Rest. 3d Torts: Prod. Liab.", "Rest. 3d Torts: PEH", "Rest. 3d Torts: Apport.",
          "Rest. 3d Restitution", "Rest. 3d Agency", "Rest. 3d Property: Wills", "Rest. 3d Trusts", "UPC", "UMDA", "UPA 2017",
-         "Cal. Civ. Code", "Cal. Fam. Code", "9 U.S.C.", "11 U.S.C.", "15 U.S.C.", "17 U.S.C.", "28 U.S.C.", "35 U.S.C.",
+         "Cal. Fam. Code", "9 U.S.C.", "11 U.S.C.", "15 U.S.C.", "17 U.S.C.", "28 U.S.C.", "35 U.S.C.",
          "RULLCA", "RUPA"),
         stijl="us",
         nummer=r"\d+[A-Za-z]{0,2}(?:[-.]\d+[A-Za-z]?)*",
@@ -152,7 +152,7 @@ REGELS: dict[str, Regels] = {
                "Rest. 3d Restitution": "Restatement (Third) of Restitution and Unjust Enrichment (2011)", "Rest. 3d Agency": "Restatement (Third) of Agency (2006)",
                "Rest. 3d Property: Wills": "Restatement (Third) of Property: Wills and Other Donative Transfers", "Rest. 3d Trusts": "Restatement (Third) of Trusts",
                "UPC": "Uniform Probate Code", "UMDA": "Uniform Marriage and Divorce Act", "UPA 2017": "Uniform Parentage Act (2017)",
-               "Cal. Civ. Code": "California Civil Code", "Cal. Fam. Code": "California Family Code",
+               "Cal. Fam. Code": "California Family Code",
                "9 U.S.C.": "Federal Arbitration Act (Title 9 U.S. Code)", "11 U.S.C.": "Bankruptcy Code (Title 11 U.S. Code)",
                "15 U.S.C.": "Title 15 U.S. Code (Commerce and Trade)", "17 U.S.C.": "Title 17 U.S. Code (Copyright)",
                "28 U.S.C.": "Title 28 U.S. Code (Judiciary and Judicial Procedure)", "35 U.S.C.": "Title 35 U.S. Code (Patents)",

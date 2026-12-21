@@ -2,7 +2,8 @@
 
 https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/{id}/texto
 geeft de hele tekst als XML: een reeks <bloque>-elementen, elk met één of
-meer <version>s (de laatste is de geldende). Een blok van het type
+meer <version>s (de laatste die op de peildatum in werking is, is de geldende;
+de API bevat ook toekomstige versies). Een blok van het type
 `encabezado` is een kop (Libro, Título, Capítulo, Sección); een blok van het
 type `precepto` is een artikel. Het pad van een artikel is de stapel koppen
 erboven. Noten (`nota_pie`) en wijzigingsverwijzingen (`refPost`) horen niet
@@ -26,7 +27,7 @@ WEB = "https://www.boe.es/buscar/act.php?id={id}"
 # Kopniveaus naar klasse van de eerste <p>; lager getal = hoger niveau.
 _NIVEAU = {"libro": 1, "titulo": 2, "capitulo": 3, "seccion": 4, "subseccion": 5}
 # "Artículo 1902.", "Artículo 94 bis.", in oudere teksten "Artículo 1º." of "Art. 50."
-_ART = re.compile(r"^Art(?:[íi]culo|\.)\s*(\d+)(?:º|°|o(?=\.))?(?:\s+(bis|ter|quater|quinquies|sexies|septies|octies|nonies|novies|decies)\b)?\.?\s*(.*)$", re.I)
+_ART = re.compile(r"^Art(?:[íi]culo|\.)\s*(\d+(?:-\d+)*)(?:º|°|o(?=\.))?(?:\s+(bis|ter|quater|quinquies|sexies|septies|octies|nonies|novies|decies)\b)?\.?\s*(.*)$", re.I)
 _OVERSLAAN = {"nota_pie", "nota_pie_2", "refPost", "firma_rey", "firma_ministro"}
 
 
@@ -46,16 +47,20 @@ def _kop(versie: ET.Element) -> tuple[int, str] | None:
     return niveau, " ".join(d for d in delen if d)
 
 
-def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None) -> Geparseerd:
+def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None,
+          peildatum: date | None = None) -> Geparseerd:
     root = ET.fromstring(data)
+    peil = (peildatum or date.today()).strftime("%Y%m%d")
     stapel: list[tuple[int, str]] = []
     artikelen: list[Artikel] = []
     laatste = ""
     for blok in root.iter("bloque"):
         versies = blok.findall("version")
-        if not versies:
+        # De API bevat ook al gepubliceerde toekomstige wijzigingen. Alleen de
+        # laatste versie die op de peildatum in werking is, is de huidige tekst.
+        v = next((v for v in reversed(versies) if (v.get("fecha_vigencia") or "") <= peil), None)
+        if v is None:
             continue
-        v = versies[-1]
         laatste = max(laatste, v.get("fecha_vigencia") or "")
         soort = blok.get("tipo")
         if soort == "encabezado":

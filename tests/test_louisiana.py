@@ -31,6 +31,17 @@ def test_louisiana_parse_artikelen_pad_en_geschiedenis():
     assert "Acts 1987" not in per["24"].tekst
 
 
+def test_louisiana_toc_slaat_ingetrokken_artikelen_over():
+    from synoptikon.importers import louisiana
+
+    html = '''<table>
+    <tr><td><a href="Law.aspx?d=1">CCP 6</a></td><td><a href="Law.aspx?d=1">Text</a></td></tr>
+    <tr><td><a href="Law.aspx?d=112226">CCP 7</a></td><td><a href="Law.aspx?d=112226">Repealed by Acts 1997, No. 578, 5.</a></td></tr>
+    <tr><td><a href="Law.aspx?d=2">CCP 8</a></td><td><a href="Law.aspx?d=2">More text</a></td></tr>
+    </table>'''
+    assert louisiana.parse_toc(html, "CCP") == [louisiana.Sectie("6", "1"), louisiana.Sectie("8", "2")]
+
+
 def test_louisiana_haal_op_maakt_bronzip_zonder_netwerk(monkeypatch):
     from synoptikon.importers import louisiana
 

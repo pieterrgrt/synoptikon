@@ -1,0 +1,59 @@
+<?xml version='1.0' encoding='utf-8'?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <texto>
+      <bloque id="compilaciondeldecrechocivil" tipo="encabezado" titulo="Compilación del Decrecho Cívil ">
+        <version id_norma="BOE-A-1990-90001" fecha_publicacion="19901002" fecha_vigencia="19901022">
+          <p class="libro">
+            <strong class="anexo">COMPILACIÓN DEL DERECHO CIVIL DE BALEARES </strong>
+          </p>
+        </version>
+      </bloque>
+      <bloque id="tpreliminar" tipo="encabezado" titulo="TÍTULO PRELIMINAR">
+        <version id_norma="BOE-A-1990-90001" fecha_publicacion="19901002" fecha_vigencia="19901022">
+          <p class="titulo_num">TÍTULO PRELIMINAR</p>
+          <p class="titulo_tit">De la aplicación del Derecho civil de Baleares</p>
+        </version>
+      </bloque>
+      <bloque id="a1" tipo="precepto" titulo="Artículo 1">
+        <version id_norma="BOE-A-2017-10540" fecha_publicacion="20170805" fecha_vigencia="20170806">
+          <p class="articulo">Artículo 1.</p>
+          <p class="parrafo">1. El Derecho civil de las Illes Balears se integra por los derechos civiles históricos de las islas de Mallorca, de Menorca y de Eivissa y Formentera, de acuerdo con la tradicional división por libros de esta Compilación; por las normas autonómicas que afecten a la materia de derecho civil, en el marco de las competencias estatutarias; por la costumbre y por los principios generales de derecho civil propio.</p>
+          <p class="parrafo">2. Las fuentes del Derecho civil de las Illes Balears son: La Compilación y las normas autonómicas que afecten a la materia de derecho civil, la costumbre y los principios generales del derecho civil propio.</p>
+          <p class="parrafo">3. Reglas generales del derecho civil de las Illes Balears:</p>
+          <p class="parrafo_2">1.ª Las disposiciones del derecho civil propio son las normas de aplicación preferente.</p>
+          <p class="parrafo">2.ª Las disposiciones de los diferentes libros de esta Compilación constituyen el derecho común de las Illes Balears y se aplicarán, supletoriamente, a las demás leyes.</p>
+          <p class="parrafo">3.ª La integración del ordenamiento jurídico-civil balear se hará de acuerdo con los principios generales del derecho que lo informan.</p>
+          <p class="parrafo">4.ª En aplicación del derecho civil propio, este debe ser interpretado de acuerdo con los principios generales que lo informan y, si se trata de la interpretación de una institución histórica, debe tomarse en consideración la tradición jurídica singular, contenida en las antiguas leyes y costumbres insulares; la doctrina de los doctores y las decisiones de la Real Audiencia, cuando existieran para aquella institución.</p>
+          <p class="parrafo">5.ª Por defecto de norma de derecho civil propio, se aplicará, como derecho supletorio, el derecho civil estatal, siempre que su aplicación no sea contraria a los principios generales que informan el derecho civil propio y que el vacío normativo no sea querido por el legislador balear, en el marco de sus competencias.</p>
+          <p class="parrafo">6.ª La jurisprudencia del Tribunal Superior de Justicia de las Illes Balears y, en su caso, del Tribunal Supremo, complementará el ordenamiento civil balear.</p>
+          <blockquote>
+            <p class="nota_pie">Se modifica por el art. 1 de la Ley 7/2017, de 3 de agosto. <a class="refPost">Ref. BOE-A-2017-10540#ar</a>
+            </p>
+          </blockquote>
+        </version>
+      </bloque>
+      <bloque id="a2" tipo="precepto" titulo="Artículo 2">
+        <version id_norma="BOE-A-1993-13768" fecha_publicacion="19930528" fecha_vigencia="19930528">
+          <p class="articulo">Artículo 2.</p>
+          <p class="parrafo_2">
+            <strong>Las normas del Derecho civil de Baleares tendrán eficacia en el territorio de la Comunidad Autónoma y serán de aplicación a quienes residan en él sin necesidad de probar su vecindad civil. Se exceptúan los casos en que, conforme al Derecho interregional o internacional privado, deban aplicarse otras normas.</strong>
+          </p>
+          <p class="parrafo">La vecindad y los conflictos interinsulares de normas se regularán por el Código civil y demás disposiciones de aplicación general.</p>
+          <blockquote>
+            <p class="parrafo">Téngase en cuenta que se declara la suspensión de la vigencia y aplicación del inciso destacado, desde el 17 de octubre de 1990 para las partes y desde el 13 de noviembre de 1990 para los terceros, por providencia del TC de 5 de diciembre de 1990, que entiende al recurso de inconstitucionalidad 2401/1990 referido contra el art. 2 de la presente norma. <a class="refPost">Ref. BOE-A-1990-30308</a>. y por auto del TC de 11 de diciembre de 1990, que establece la eficacia suspensiva. <a class="refPost">Ref. BOE-A-1990-30309</a>. y que se mantiene por auto del TC de 12 de marzo de 1991. <a class="refPost">Ref. BOE-A-1991-7258</a>.</p>
+          </blockquote>
+          <blockquote>
+            <p class="nota_pie">Se declara el mantenimiento de la suspensión de la vigencia y aplicación del inciso destacado por auto del TC de 12 de marzo de 1991. <a class="refPost">Ref. BOE-A-1991-7258</a>.</p>
+            <p class="nota_pie">Se declara la suspensión de la vigencia y aplicación del inciso destacado, desde el 17 de octubre de 1990 para las partes y desde el 13 de noviembre de 1990 para los terceros, por providencia del TC de 5 de diciembre de 1990, que entiende al recurso de inconstitucionalidad 2401/1990 referido contra el art. 2 de la presente norma. <a class="refPost">Ref. BOE-A-1990-30308</a>. y por auto del TC de 11 de diciembre de 1990, que establece la eficacia suspensiva. <a class="refPost">Ref. BOE-A-1990-30309</a>.</p>
+            <p class="nota_pie_2"> </p>
+          </blockquote>
+        </version>
+      </bloque>
+    </texto>
+  </data>
+</response>
