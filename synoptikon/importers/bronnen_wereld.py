@@ -105,6 +105,8 @@ _BEKEND: dict[str, dict] = {
     "NZ": {"status": "importer", "bron": "New Zealand Legislation (legislation.govt.nz): PCO-XML en API",
            "reden": "open XML per wet; de API voor het register vraagt een sleutel"},
     "PL": {"status": "gepland", "bron": "ISAP / ELI-API van de Sejm"},
+    "BG": {"status": "importer", "bron": "Държавен вестник (dv.parliament.bg, oorspronkelijke publicaties)",
+           "reden": "alleen КМЧП (DV 42/2005) als bruikbare HTML-kernwet; de overige kernwetten ontbreken, zijn scans of hebben latere wijzigingen zonder consolidatie; geen geldende-wettenlijst (21-12-2026)"},
     "HR": {"status": "importer", "bron": "Narodne novine (narodne-novine.nn.hr, ELI-HTML)",
            "reden": "oorspronkelijke publicaties en oudere pročišćeni tekstovi, niet actueel geconsolideerd; latere wijzigingen niet verwerkt en geen machineleesbare geldende-wettenlijst (21-12-2026)"},
     "SK": {"status": "importer", "bron": "Slov-Lex (static.slov-lex.sk, geconsolideerde HTML)",
