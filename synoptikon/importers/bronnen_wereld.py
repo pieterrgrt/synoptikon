@@ -114,6 +114,8 @@ _BEKEND: dict[str, dict] = {
     "SI": {"status": "geen_bron", "bron": "Pravno-informacijski sistem (pisrs.si)",
            "reden": "pisrs.si gaf HTTP 407 Proxy Authentication Required op robots.txt en een gewone wettekst (21-12-2026); geen omweg om deze blokkade"},
     "LI": {"bron": "gesetze.li (Lilex, konsolidiertes Recht)"},
+    "MT": {"bron": "Legislation Malta (legislation.mt, ELI-pdf en sitemap)",
+           "reden": "Engelse geconsolideerde tekst; de ELI-FAQ biedt nog geen html/xml (21-12-2026)"},
     **{c: {"status": "gepland", "reden": f"{_GOLF_1} (#72)"} for c in ("CZ", "HU")},
     "RO": {"bron": "Portal Legislativ (legislatie.just.ro)"},
     "EE": {"bron": "Riigi Teataja (riigiteataja.ee, geconsolideerde XML)"},

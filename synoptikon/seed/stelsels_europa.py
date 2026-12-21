@@ -241,6 +241,24 @@ PT = [
     ("CC-PT-V", "Livro V · Direito das sucessões", "art. 2024–2334", []),
 ]
 
+# MT: de geconsolideerde hoofdwetten uit Legislation Malta; de koppen komen uit de pdf-import.
+MT = [
+    ("MT-GRONDWET", "Constitution", "", [
+        ("MT-CONST", "Constitution of Malta", "", [], "Const."),
+    ]),
+    ("MT-PRIVAAT", "Burgerlijk, handels- en vennootschapsrecht", "", [
+        ("MT-CC", "Civil Code (Cap. 16)", "", []),
+        ("MT-CCOM", "Commercial Code (Cap. 13)", "", [], "CCom"),
+        ("MT-CA", "Companies Act (Cap. 386)", "", [], "CA"),
+    ]),
+    ("MT-CONSUMENT", "Consumentenrecht", "", [
+        ("MT-CAA", "Consumer Affairs Act (Cap. 378)", "", [], "CAA"),
+    ]),
+    ("MT-PROCES", "Burgerlijk procesrecht", "", [
+        ("MT-COCP", "Code of Organization and Civil Procedure (Cap. 12)", "", [], "COCP"),
+    ]),
+]
+
 # LI: ABGB en de wetten eromheen; de hoofdstukken komen uit de import (`systematiek=True` in het register).
 LI = [
     ("LI-GRONDWET", "Verfassung", "", [
@@ -314,6 +332,7 @@ STELSELS = [
     ("HU", "Hongarije", "hu", "Polgári Törvénykönyv (2013. évi V. törvény): monistisch wetboek met het handelsrecht erin, naar Duits en Nederlands voorbeeld, nummering per boek (6:519); nog geen wettekst", True, "germaans"),
     ("RO", "Roemenië", "ro", "Noul Cod civil (Legea nr. 287/2009, 2011): monistisch wetboek naar het voorbeeld van de Code civil du Québec, opvolger van de Franse codificatie van 1864; geconsolideerde tekst van het Portal Legislativ", True, "romaans"),
     ("CY", "Cyprus", "el", "Gemengd stelsel met een civielrechtelijke kern en Engels common law en equity; geen wettekst (cylaw.org verbiedt crawlen en kopiëren zonder schriftelijke toestemming en blokkeert bovendien met Cloudflare)", True, "gemengd"),
+    ("MT", "Malta", "en", "Civil Code (1870) in continentaal-Romaanse traditie met Britse invloed en een tweetalige wettekst; geconsolideerde Engelse ELI-pdf van Legislation Malta", True, "gemengd"),
     ("IE", "Ierland", "en", "Common law en equity; statutes vullen aan (Constitution 1937, Companies Act 2014, Consumer Rights Act 2022); geen wetboek", True, "common_law"),
     ("AT", "Oostenrijk", "de", "Allgemeines bürgerliches Gesetzbuch (1811): natuurrechtelijke codificatie, gemoderniseerd door de Teilnovellen (1914–1916) en latere hervormingen", True, "germaans"),
     ("EE", "Estland", "et", "Tsiviilseadustik: geen één wetboek maar vijf samenhangende wetten (TsÜS, AÕS, VÕS, PKS, PärS) naar Duits en Nederlands voorbeeld; geconsolideerde XML uit Riigi Teataja", True, "germaans"),
@@ -323,6 +342,7 @@ STELSELS = [
 
 SYSTEMATIEK = {
     "AT": AT,
+    "MT": MT,
     "LI": LI,
     "DK": DK,
     "FI": FI,

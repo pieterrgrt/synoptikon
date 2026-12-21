@@ -182,6 +182,11 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("www.althingi.is", "IS", "Alþingi (lagasafn)", "wetgeving",
                  "voorwaarden niet bereikbaar; geautomatiseerde toegang geblokkeerd", "onbekend",
                  toelichting="robots.txt en lagasafn geven een Cloudflare-challenge (403, 21-12-2026); geen omweg gezocht."),
+    Gegevensbron("legislation.mt", "MT", "Legislation Malta (Office of the State Advocate)", "wetgeving",
+                 "© Office of the State Advocate; geen open licentie gevonden", "onbekend",
+                 licentie_url="https://legislation.mt/Home/FAQList",
+                 toelichting="ELI met RDFa en geconsolideerde Engelse pdf; robots.txt sluit alleen Sogou uit (21-12-2026). "
+                             "De ELI-FAQ noemt html en xml toekomstige formaten; de sitemap dient ook als register."),
     Gegevensbron("opendata.eselpoint.gov.cz", "CZ", "e-Sbírka, Ministerstvo vnitra ČR", "register", "open data (e-Sbírka)", "open"),
     # Overige stelsels: eerste inschatting, nog na te lezen
     Gegevensbron("data.bka.gv.at", "AT", "RIS Open Government Data (Bundeskanzleramt)", "register",

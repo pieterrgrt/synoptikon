@@ -13,7 +13,8 @@
   `art. 148 KK`); de gangbare kleine letters (`k.c.`) zijn niet opgenomen, omdat ze als eigen wet zouden tellen.
 * **PT** (CC): `art. 405.º CC`, `artigo 483.º do Código Civil`; letters met een streepje (`1305-A`; "1305.º-A" verliest
   de letter). "CC" deelt PT met ES.
-* **CZ** (OZ): `§ 2910 OZ`, `§ 1 ZOK`; **HU** (Ptk.): `Ptk. 6:519`, nummer boek:paragraaf; **RO** (NCC): `art. 1350 NCC`
+* **MT** (CC): `art. 1031 CC`, `article 4 CA`, `art. 66A COCP`; de Constitution heeft de afkorting `Const.`.
+ * **CZ** (OZ): `§ 2910 OZ`, `§ 1 ZOK`; **HU** (Ptk.): `Ptk. 6:519`, nummer boek:paragraaf; **RO** (NCC): `art. 1350 NCC`
   ("C. civ." is al van FR).
 * **EE** (geen hoofdwet; vijf wetten van het Tsiviilseadustik): `§ 36 VÕS`, `§ 1 PS`; `TsÜS`, `AÕS`, `PKS`, `PärS`, `ÄS`,
   `TKS`, `TsMS`, `REÕS` met hun afkorting.
@@ -108,6 +109,14 @@ REGELS: dict[str, Regels] = {
                "LDC": "Lei de Defesa do Consumidor", "CPC": "Código de Processo Civil", "CP": "Código Penal",
                "RJCCG": "Regime jurídico das cláusulas contratuais gerais (DL 446/85)", "CT": "Código do Trabalho",
                "CIRE": "Código da Insolvência e da Recuperação de Empresas"},
+    ),
+    "MT": Regels(
+        "CC",
+        ("Const.", "CCom", "CA", "CAA", "COCP"),
+        nummer=r"\d+[A-Z]?",
+        namen={"CC": "Civil Code (Cap. 16)", "Const.": "Constitution of Malta", "CCom": "Commercial Code (Cap. 13)",
+               "CA": "Companies Act (Cap. 386)", "CAA": "Consumer Affairs Act (Cap. 378)",
+               "COCP": "Code of Organization and Civil Procedure (Cap. 12)"},
     ),
     "CZ": Regels(
         "OZ",
