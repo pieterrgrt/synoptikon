@@ -105,6 +105,8 @@ _BEKEND: dict[str, dict] = {
     "NZ": {"status": "importer", "bron": "New Zealand Legislation (legislation.govt.nz): PCO-XML en API",
            "reden": "open XML per wet; de API voor het register vraagt een sleutel"},
     "PL": {"status": "gepland", "bron": "ISAP / ELI-API van de Sejm"},
+    "SK": {"status": "importer", "bron": "Slov-Lex (static.slov-lex.sk, geconsolideerde HTML)",
+           "reden": "geen compacte lijst van alleen geldende wetten; dekking daarom als eigen selectie, niet het volledige wettenregister (21-12-2026)"},
     "SI": {"status": "geen_bron", "bron": "Pravno-informacijski sistem (pisrs.si)",
            "reden": "pisrs.si gaf HTTP 407 Proxy Authentication Required op robots.txt en een gewone wettekst (21-12-2026); geen omweg om deze blokkade"},
     **{c: {"status": "gepland", "reden": f"{_GOLF_1} (#72)"} for c in ("CZ", "HU")},
