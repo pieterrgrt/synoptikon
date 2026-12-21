@@ -5,8 +5,9 @@ De platte atlas (`bouw_wereldkaart.py`) projecteert al op de server; de bol draa
 gebeurt in de browser (`static/js/bol.js`). Dit bestand levert alleen de ruwe vormen, vereenvoudigd en afgerond op
 0,1° (ca. 11 km: op een bol van een schermbreedte minder dan een pixel).
 
-Dezelfde bronnen en dezelfde uitzonderingen als de kaart: QC uit de admin-1-laag, EN en HK uit de subunits, EU als
-de lidstaten samen. Per vorm ook een anker (zwaartepunt van het grootste deel) om de bol naartoe te draaien.
+Dezelfde bronnen en dezelfde uitzonderingen als de kaart: QC en de Amerikaanse deelstaten uit de admin-1-laag,
+EN en HK uit de subunits, EU als de lidstaten samen. Per vorm ook een anker (zwaartepunt van het grootste deel)
+om de bol naartoe te draaien.
 
 Gebruik:  python3 -I scripts/bouw_wereldbol.py [--data /tmp/natural-earth] [--uit synoptikon/static/kaart/bol.json]
 """
@@ -77,9 +78,10 @@ def main(argv=None) -> int:
         if code and (r := ringen(f.get("geometry") or {}, a.tol, a.min_opp)):
             landen.setdefault(code, []).extend(r)
     for f in haal(PROVINCIES, data)["features"]:
-        if ((f.get("properties") or {}).get("iso_3166_2") or "") == "CA-QC":
+        iso = (f.get("properties") or {}).get("iso_3166_2") or ""
+        if iso == "CA-QC" or iso in {"US-LA", "US-CA"}:
             if r := ringen(f.get("geometry") or {}, a.tol, a.min_opp):
-                landen["QC"] = r
+                landen["QC" if iso == "CA-QC" else iso] = r
     wil = {"EN": ("ENG", "WLS"), "HK": ("HKG",), "MT": ("MLT",)}   # MT valt op 110m weg
     for f in haal(SUBUNITS, data)["features"]:
         su = (f.get("properties") or {}).get("SU_A3") or ""

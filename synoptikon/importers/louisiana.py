@@ -154,6 +154,14 @@ class _Code:
 
     def _kop(self, tekst: str) -> None:
         self._beëindig()
+        # "TITLE I. NATURAL …" is één html-alinea, maar bestaat net als
+        # "BOOK I." + "OF …" uit een nummer en een titel.
+        tekst = re.sub(
+            r"^((?:BOOK|TITLE|CHAPTER|PART|SECTION|SUBPART|SUBSECTION)\s+(?:[IVXLCDM]+|\d+)\.)\s+",
+            r"\1 · ",
+            tekst,
+            flags=re.I,
+        )
         vervolg = self._laatste_kop and self._stapel
         rang = _kop_rang(tekst)
         if rang is None and vervolg:

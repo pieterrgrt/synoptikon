@@ -712,6 +712,9 @@ def herken(tekst: str, stelsel: str | None = None) -> list[Ref]:
         return []  # "art. 3:40 Awb" zonder Awb: niet stil art. 3:40 BW
     if "NL" in kandidaten and "BE" in kandidaten:  # "BW" in beide: de nummering beslist
         kandidaten.remove("BE" if _NL_NR.search(t) and "WVV" not in t else "NL")
+    if "US-LA" in kandidaten and "IT" in kandidaten and re.search(r"(?<![\w.])La\.\s*C\.\s*C\.", t, re.I):
+        # De volledige Louisiana-naam gaat voor de kortere Italiaanse c.c., zoals de docstring van _wet_treffers bedoelt.
+        kandidaten.remove("IT")
     if not kandidaten:
         if _NL_NR.search(t):
             kandidaten = ["NL"]
