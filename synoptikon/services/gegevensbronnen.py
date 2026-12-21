@@ -220,6 +220,15 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("www.finlex.fi", "FI", "Finlex", "wetgeving", "nog na te gaan", "onbekend"),
     Gegevensbron("www.lawspot.gr", "GR", "Lawspot", "wetgeving", "particuliere uitgever", "nee",
                  toelichting="Geen officiële bron: vóór verkoop vervangen door het Griekse Staatsblad (et.gr) of toestemming vragen."),
+    Gegevensbron("api.et.gr", "GR", "Εθνικό Τυπογραφείο (apiLAW)", "wetgeving",
+                 "alleen persoonlijk, informatief en niet-commercieel gebruik (Όροι Χρήσης)", "nee", True,
+                 "https://et.gr/oroi-chrisis/",
+                 "Officiële ΦΕΚ als pdf/html zonder sleutel, hoogstens 100 verzoeken per minuut; geen geconsolideerde tekst. "
+                             "Daarom nog geen vervanger voor de bestaande geconsolideerde lawspot-import (21-12-2026)."),
+    Gegevensbron("diariodarepublica.pt", "PT", "Diário da República", "wetgeving",
+                 "voorwaarden niet in de JavaScript-toepassing gevonden", "onbekend",
+                 toelichting="Officiële publicatie; de site levert zonder JavaScript geen wettekst of robots.txt. "
+                             "De bestaande geconsolideerde PGDL-route blijft daarom in gebruik (21-12-2026)."),
     Gegevensbron("www.hcch.net", "HCCH", "HCCH (hcch.net)", "wetgeving", "© HCCH; voorwaarden nog na te lezen", "onbekend",
                  toelichting="Engelse tekst van de verdragen; Frans en Engels zijn authentiek."),
     Gegevensbron("www.elegislation.gov.hk", "HK", "Hong Kong e-Legislation", "wetgeving", "nog na te gaan", "onbekend"),
