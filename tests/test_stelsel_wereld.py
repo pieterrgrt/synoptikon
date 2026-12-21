@@ -65,3 +65,13 @@ def test_tweede_keer_geen_wijziging():
         assert _stand() == eerste
     finally:
         _herstel(bewaard)
+
+
+def test_golf_6_gulf_en_balkan_hebben_status_met_reden():
+    from synoptikon.importers.bronnen_wereld import per_code
+
+    bronnen = per_code()
+    for code in ("SA", "JO", "KW", "BH", "MK"):
+        assert bronnen[code].status == "geen_bron" and "21-12-2026" in bronnen[code].reden
+    for code in ("QA", "OM", "LB", "RS", "BA", "ME", "AL"):
+        assert bronnen[code].reden and "21-12-2026" in bronnen[code].reden
