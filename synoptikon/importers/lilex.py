@@ -280,7 +280,7 @@ def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     pagina = _haal(url).decode("utf-8", "replace")
     m = re.search(r'<h2\b[^>]*class="law-title[^"]*"[^>]*>(.*?)</h2>', pagina, re.I | re.S)
     if titel is None and m:
-        titel = _norm(re.sub(r"<[^>]+>", "", m.group(1)))
+        titel = _norm(htmlmodule.unescape(re.sub(r"<[^>]+>", "", m.group(1))))
     m_html = re.search(r'src="(/konso/html/[^"]+)"', pagina)
     if not m_html:
         raise ValueError(f"geen tekst-iframe op {url}")

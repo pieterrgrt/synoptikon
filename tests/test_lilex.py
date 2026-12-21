@@ -16,7 +16,7 @@ def test_lilex_verfassung_artikelen_koppen_en_rotzooi():
     a1, a2, a3 = g.artikelen
     assert a1.pad == "I. Hauptstück · Das Fürstentum"
     assert a1.tekst.startswith("1) Das Fürstentum Liechtenstein")
-    assert "\n\n2) Vaduz is de hoofdstad" in a1.tekst
+    assert "\n\n2) Vaduz ist der Hauptort und der Sitz des Landtages und der Regierung." in a1.tekst
     assert "2003 Nr. 186" not in a1.tekst and "1" not in a1.opschrift if a1.opschrift else True
     assert "abgeändert" not in a1.tekst  # voetnoot weg
     assert a2.pad == "I. Hauptstück · Das Fürstentum"
