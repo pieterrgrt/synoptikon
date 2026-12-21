@@ -187,7 +187,9 @@ BRONNEN: list[Gegevensbron] = [
                  licentie_url="https://legislation.mt/Home/FAQList",
                  toelichting="ELI met RDFa en geconsolideerde Engelse pdf; robots.txt sluit alleen Sogou uit (21-12-2026). "
                              "De ELI-FAQ noemt html en xml toekomstige formaten; de sitemap dient ook als register."),
-    Gegevensbron("opendata.eselpoint.gov.cz", "CZ", "e-Sbírka, Ministerstvo vnitra ČR", "register", "open data (e-Sbírka)", "open"),
+    Gegevensbron("opendata.eselpoint.gov.cz", "CZ", "e-Sbírka, Ministerstvo vnitra ČR", "wetgeving", "open data (e-Sbírka)", "open",
+                 toelichting="Dataset 002 voor de geldende versie, versie–fragmentstructuur en tekst via SPARQL; metadata 006 voor dekking. "
+                             "Geen volledige dagdumps nodig; robots.txt: Crawl-delay 1 en download na 05:00 (21-12-2026)."),
     # Overige stelsels: eerste inschatting, nog na te lezen
     Gegevensbron("data.bka.gv.at", "AT", "RIS Open Government Data (Bundeskanzleramt)", "register",
                  "CC BY 4.0 (Namensnennung 4.0 International)", "open", True,

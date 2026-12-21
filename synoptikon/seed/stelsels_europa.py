@@ -285,7 +285,8 @@ LI = [
     ]),
 ]
 
-# CZ, HU, RO: nog zonder importer; hoofdindeling van het burgerlijk wetboek met de hand uit de officiële indeling.
+# CZ: de hoofdindeling blijft als anker; de koppen worden uit de e-Sbírka-fragmenten aangevuld.
+# HU, RO: hoofdindeling van het burgerlijk wetboek met de hand uit de officiële indeling.
 # De eindnummers van de Hongaarse boeken (3:405, 4:243 …) na een eerste import controleren.
 CZ = [
     ("OZ-1", "Část první · Obecná část", "§§ 1–654", []),
@@ -328,7 +329,7 @@ STELSELS = [
     ("LT", "Litouwen", "lt", "Lietuvos Respublikos civilinis kodeksas (2000): burgerlijk wetboek naar het voorbeeld van het Nederlandse BW en het Duitse BGB, met een algemeen deel en boeken, artikelnummering per boek (1.1 … 6.1018); geconsolideerde tekst uit het Teisės aktų registras via data.gov.lt", True, "germaans"),
     ("LV", "Letland", "lv", "Latvijas Republikas Civillikums (1937, hersteld 1992): burgerlijk wetboek naar Duits-Zwitsers voorbeeld, in vier delen (ģimenes, mantojuma, lietu en saistību tiesības) met een inleiding; geconsolideerde tekst van likumi.lv", True, "germaans"),
     ("PT", "Portugal", "pt", "Código Civil (1966, Antunes Varela): pandektensysteem naar Duits voorbeeld binnen de Romaanse traditie, opvolger van het Código de Seabra (1867); tekst via de PGDL (geconsolideerd, geen officiële bron)", True, "romaans"),
-    ("CZ", "Tsjechië", "cs", "Občanský zákoník (zákon č. 89/2012 Sb.): hercodificatie naar het voorbeeld van het ABGB en de Duitstalige traditie, na het socialistische wetboek van 1964; nog geen wettekst (e-Sbírka nog niet aangesloten)", True, "germaans"),
+    ("CZ", "Tsjechië", "cs", "Občanský zákoník (zákon č. 89/2012 Sb.): hercodificatie naar het voorbeeld van het ABGB en de Duitstalige traditie, na het socialistische wetboek van 1964; geconsolideerde fragmenten uit de open data van e-Sbírka", True, "germaans"),
     ("HU", "Hongarije", "hu", "Polgári Törvénykönyv (2013. évi V. törvény): monistisch wetboek met het handelsrecht erin, naar Duits en Nederlands voorbeeld, nummering per boek (6:519); nog geen wettekst", True, "germaans"),
     ("RO", "Roemenië", "ro", "Noul Cod civil (Legea nr. 287/2009, 2011): monistisch wetboek naar het voorbeeld van de Code civil du Québec, opvolger van de Franse codificatie van 1864; geconsolideerde tekst van het Portal Legislativ", True, "romaans"),
     ("CY", "Cyprus", "el", "Gemengd stelsel met een civielrechtelijke kern en Engels common law en equity; geen wettekst (cylaw.org verbiedt crawlen en kopiëren zonder schriftelijke toestemming en blokkeert bovendien met Cloudflare)", True, "gemengd"),
