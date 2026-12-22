@@ -590,3 +590,77 @@ def test_aanvullen_nieuwe_stelsels_halen_wetten_buiten_de_kern(schoon, monkeypat
         s.execute(delete(Wettekst).where(Wettekst.stelsel_code == stelsel, Wettekst.wet_id == buiten))
         s.commit()
     bijwerken._aanvullen_bestand().unlink(missing_ok=True)
+
+
+# --- aanvullen: ES, CA en TR (#277) -----------------------------------------------------
+
+@pytest.mark.parametrize("stelsel,module,register_module,lijst,buiten,kern", [
+    ("ES", "boe", "boe_register", "geldende_wetten", "BOE-A-2099-1", "BOE-A-1889-4763"),
+    ("CA", "justicelaws", "justicelaws_register", "geldende_acts", "Z-999", "C-46"),
+    ("TR", "mevzuat", "mevzuat_register", "geldende_wetten", "99999", "4721"),
+])
+def test_aanvullen_es_ca_tr_halen_wetten_buiten_de_kern(schoon, monkeypatch, stelsel, module, register_module, lijst, buiten, kern):
+    import importlib
+
+    bijwerken._aanvullen_bestand().unlink(missing_ok=True)
+    m = importlib.import_module(f"synoptikon.importers.{module}")
+    reg = importlib.import_module(f"synoptikon.importers.{register_module}")
+    monkeypatch.setattr(reg, lijst, lambda *a, **k: {buiten, kern})
+    gehaald = []
+
+    def haal_een(i, titel=None):
+        gehaald.append(i)
+        return _g(wet_id=i)
+
+    monkeypatch.setattr(m, "haal_op", haal_een)
+    monkeypatch.setattr(ruimte, "controleer", lambda: None)
+    monkeypatch.setattr(ruimte, "data_gb", lambda: 1.0)
+    r = bijwerken.Ronde(database.session_factory(), bronnen=["aanvullen"], stelsels=[stelsel], melder=lambda t: None)
+    r.draai()
+    assert gehaald == [buiten]  # de kernwet loopt via `register`, niet via aanvullen
+    with database.session() as s:
+        assert s.scalars(select(Wettekst).where(Wettekst.stelsel_code == stelsel, Wettekst.wet_id == buiten)).first() is not None
+        s.execute(delete(Wettekst).where(Wettekst.stelsel_code == stelsel, Wettekst.wet_id == buiten))
+        s.commit()
+    bijwerken._aanvullen_bestand().unlink(missing_ok=True)
+
+
+def test_boe_uitgeschreven_artikelnummers_alleen_zonder_cijferartikelen():
+    from synoptikon.importers import boe
+
+    def xml(*koppen):
+        blokken = "".join(f'<bloque tipo="precepto"><version fecha_vigencia="19910315"><p class="articulo">{k}</p>'
+                          f'<p class="parrafo">Texto {n}.</p></version></bloque>' for n, k in enumerate(koppen))
+        return f"<response><data><texto>{blokken}</texto></data></response>".encode()
+
+    g = boe.parse(xml("Artículo primero. Objeto.", "Artículo vigésimo primero.", "Artículo treinta y uno.", "Artículo único bis.",
+                      "Artículo adicional."), "X")
+    assert [a.nummer for a in g.artikelen] == ["1", "21", "31", "único bis"]
+    assert g.artikelen[0].opschrift == "Objeto"
+    assert [a.nummer for a in boe.parse(xml("Artículo único.", "Artículo 2. Ámbito."), "X").artikelen] == ["2"]
+
+
+def test_mevzuat_titel_over_meer_regels():
+    from synoptikon.importers import mevzuat
+
+    html = ("<body><p>PASAPORT VE</p><p>HARÇLAR KANUNU[1][2]</p><p></p><p>Kanun Numarası : 1</p>"
+            "<p>MADDE 1- Metin.</p></body>").encode()
+    assert mevzuat.parse(html, "1").titel == "PASAPORT VE HARÇLAR KANUNU"
+
+
+def test_boe_uitgeschreven_artikelnummers_boven_59():
+    from synoptikon.importers import boe
+
+    def xml(*koppen):
+        blokken = "".join(f'<bloque tipo="precepto"><version fecha_vigencia="19541217"><p class="articulo">{k}</p>'
+                          f'<p class="parrafo">Texto {n}.</p></version></bloque>' for n, k in enumerate(koppen))
+        return f"<response><data><texto>{blokken}</texto></data></response>".encode()
+
+    g = boe.parse(xml("Artículo sesenta.", "Artículo cuarenta siete.", "Artículo ciento veintiocho.",
+                      "Artículo sexagésimo primero.", "Artículo centésimo segundo.", "Artículo cien."), "X")
+    assert [a.nummer for a in g.artikelen] == ["60", "47", "128", "61", "102", "100"]
+    g = boe.parse(xml("Artículo decimoctavo.", "Artículo vigesimoctavo.", "Artículo decimotercer."), "X")
+    assert [a.nummer for a in g.artikelen] == ["18", "28", "13"]
+    for kop in ("Artículo sesenta y pico.", "Artículo vigesimonono."):
+        with pytest.raises(ValueError):
+            boe.parse(xml("Artículo primero.", kop), "X")

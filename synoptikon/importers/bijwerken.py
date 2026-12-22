@@ -20,7 +20,7 @@ Loopt de bronnen af en vergelijkt per wet de bron met wat er in de database staa
   of meteen als de opgeslagen catalogus van vóór `cellar.DATUMS_SINDS` is.
 * `eu`: nieuwe handelingen en nieuwe consolidaties; ongewijzigde handelingen kosten geen verzoek.
 * `aanvullen`: als laatste, met de tijd die over is: wetten die het officiële register als geldend geeft en die nog
-  ontbreken (nu AT en DK, in die volgorde), één voor één en per wet opgeslagen, tot 15 minuten vóór `--max-minuten`.
+  ontbreken (de stelsels in `AANVULLEN_STELSELS`, in die volgorde), één voor één en per wet opgeslagen, tot 15 minuten vóór `--max-minuten`.
   Een wet die drie nachten mislukt komt met de reden in `ZonderTekst` (#275).
 
 Opgeslagen wordt alleen wat echt veranderd is: niet de versie alleen, maar de hash over de artikelen
@@ -65,7 +65,7 @@ from .ruimte import Stop
 
 Melder = Callable[[str], None]
 BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "pl", "eu-catalogus", "eu", "aanvullen")
-AANVULLEN_STELSELS = ("AT", "DK", "CH", "NO", "HK", "QC")  # volgorde van aanvullen; zie `_aanvullen`
+AANVULLEN_STELSELS = ("AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR")  # volgorde van aanvullen; zie `_aanvullen`
 AANVULLEN_POGINGEN = 3  # nachten dat een wet mag mislukken voor ze in ZonderTekst komt
 AANVULLEN_MARGE_MIN = 15  # aanvullen stopt zoveel minuten vóór het einde van de ronde
 
@@ -760,6 +760,18 @@ def _aanvullen_bron(stelsel: str) -> tuple[Callable[[], Iterable[str]], Callable
         from . import quebec, quebec_register
 
         return lambda: sorted(quebec_register.geldende_wetten()), quebec.haal_op
+    if stelsel == "ES":
+        from . import boe, boe_register
+
+        return lambda: sorted(boe_register.geldende_wetten()), boe.haal_op
+    if stelsel == "CA":
+        from . import justicelaws, justicelaws_register
+
+        return lambda: sorted(justicelaws_register.geldende_acts()), justicelaws.haal_op
+    if stelsel == "TR":
+        from . import mevzuat, mevzuat_register
+
+        return lambda: sorted(mevzuat_register.geldende_wetten()), mevzuat.haal_op
     raise ValueError(stelsel)
 
 
