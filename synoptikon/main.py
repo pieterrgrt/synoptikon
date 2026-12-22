@@ -162,7 +162,7 @@ def _foutpagina(request: Request, status: int, uitleg: str | None = None) -> Res
             or request.url.path.startswith("/api/")):
         return None
     _ = i18n._
-    if status in (404, 422):
+    if status == 404:
         titel, standaard = _("Deze pagina bestaat niet"), _("Het adres klopt niet, of de pagina is verwijderd.")
     elif status in (401, 403):
         titel, standaard = _("Dit mag niet met dit profiel"), _("Voor deze pagina of actie heb je andere rechten nodig.")
@@ -177,6 +177,18 @@ def _foutpagina(request: Request, status: int, uitleg: str | None = None) -> Res
 
 def _geweigerd(request: Request, reden: str) -> Response:
     return _foutpagina(request, 403, reden) or PlainTextResponse(reden, status_code=403)
+
+
+def _beveilig(response: Response) -> Response:
+    # Bescheiden beveiligingskoppen; nginx mag ze overschrijven.
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'",
+    )
+    return response
 
 
 class AuthMiddleware(BaseHTTPMiddleware):
@@ -215,15 +227,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
         if via_sso is not None:
             response.set_cookie(COOKIE, maak_sessie_token(via_sso), max_age=settings.session_days * 86400, httponly=True,
                                 secure=settings.cookie_secure, samesite="lax", path="/")
-        # Bescheiden beveiligingskoppen; nginx mag ze overschrijven.
-        response.headers.setdefault("X-Content-Type-Options", "nosniff")
-        response.headers.setdefault("Referrer-Policy", "same-origin")
-        response.headers.setdefault("X-Frame-Options", "DENY")
-        response.headers.setdefault(
-            "Content-Security-Policy",
-            "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'",
-        )
-        return response
+        return _beveilig(response)
 
 
 app.add_middleware(AuthMiddleware)
@@ -247,9 +251,9 @@ async def _ongeldig(request: Request, fout: RequestValidationError):
 
 @app.exception_handler(Exception)
 async def _kapot(request: Request, _fout: Exception):
-    # Draait buiten AuthMiddleware om, dus de taal opnieuw zetten. Starlette geeft de fout daarna door aan het log.
+    # Draait buiten AuthMiddleware om, dus de taal en de koppen opnieuw zetten. Starlette geeft de fout daarna door aan het log.
     i18n.zet_taal(_taal_van(request))
-    return _foutpagina(request, 500) or PlainTextResponse("Internal Server Error", status_code=500)
+    return _beveilig(_foutpagina(request, 500) or PlainTextResponse("Internal Server Error", status_code=500))
 
 
 @app.get("/gezond")

@@ -11,6 +11,7 @@
     knop.addEventListener('click', function () {
       var nieuw = huidig() === 'dark' ? 'light' : 'dark';
       root.dataset.theme = nieuw;
+      kleurAdresbalk(nieuw);  // thema.js
       try { localStorage.setItem('thema', nieuw); } catch (e) {}
     });
   }

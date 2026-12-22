@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_session
+from ..i18n import _
 from ..models import Antwoord, AntwoordBron, Begrip, Bron, Notitie, Vraag, VraagBegrip
 from ..services.helpers import actieve_stelsels, leeg_naar_none
 from ..services.vindplaats import soort as vindplaats_soort
@@ -57,7 +58,7 @@ def bron(
     vraag = _vraag(db, vraag_slug)
     stelsel = next((s for s in actieve_stelsels(db) if s.code == stelsel_code), None)
     if stelsel is None:
-        raise HTTPException(400, "Onbekend stelsel")
+        raise HTTPException(400, _("Onbekend stelsel"))
     b = Bron(
         stelsel_code=stelsel_code,
         soort=soort,
@@ -95,7 +96,7 @@ def begrip(
     vraag = _vraag(db, vraag_slug)
     stelsel = next((s for s in actieve_stelsels(db) if s.code == stelsel_code), None)
     if stelsel is None:
-        raise HTTPException(400, "Onbekend stelsel")
+        raise HTTPException(400, _("Onbekend stelsel"))
     g = db.scalar(select(Begrip).where(Begrip.stelsel_code == stelsel_code, Begrip.term == term.strip()))
     if g is None:
         g = Begrip(stelsel_code=stelsel_code, term=term.strip(), taal=(taal.strip().lower() or stelsel.taal), definitie=leeg_naar_none(definitie), vindplaats=leeg_naar_none(vindplaats))

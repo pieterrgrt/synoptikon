@@ -35,6 +35,7 @@ def test_kapotte_pagina(client):
     finally:
         main.app.router.routes.pop()
     assert r.status_code == 500 and "Une erreur" in r.text and "geheim" not in r.text
+    assert "script-src 'self'" in r.headers["content-security-policy"]
 
 
 def test_deelbeeld_en_pictogrammen(anoniem):
@@ -42,3 +43,32 @@ def test_deelbeeld_en_pictogrammen(anoniem):
     assert 'property="og:image" content="https://' in t and 'name="theme-color"' in t
     for pad in ("/static/deelbeeld.png", "/static/favicon.svg", "/favicon.ico", "/apple-touch-icon.png", "/static/manifest.json"):
         assert anoniem.get(pad).status_code == 200
+
+
+def test_geweigerd_en_ongeldig(client):
+    """403 uit de middleware, koppen van een HTTPException en een getal dat geen getal is."""
+    from fastapi import HTTPException, Request
+
+    from synoptikon import main
+
+    def dicht():
+        raise HTTPException(401, "Eerst inloggen", headers={"WWW-Authenticate": "Basic"})
+
+    def getal(n: int):
+        return n
+
+    main.app.router.add_api_route("/gezond/dicht", dicht)
+    main.app.router.add_api_route("/gezond/getal/{n}", getal, methods=["GET", "POST"])
+    try:
+        r = client.get("/gezond/dicht", headers=HTML)
+        assert r.status_code == 401 and r.headers["www-authenticate"] == "Basic" and "Eerst inloggen" in r.text
+        assert client.get("/gezond/getal/x", headers=HTML).status_code == 404
+        r = client.post("/gezond/getal/x", headers=HTML)
+        assert r.status_code == 422 and "Dit lukte niet" in r.text
+        assert client.get("/gezond/getal/x").status_code == 422
+    finally:
+        del main.app.router.routes[-2:]
+    for koppen, soort in ((HTML, "text/html"), ({}, "text/plain")):
+        r = main._geweigerd(Request({"type": "http", "method": "POST", "path": "/vragen", "query_string": b"",
+                                     "headers": [(k.encode(), v.encode()) for k, v in koppen.items()]}), "Dit profiel mag alleen lezen.")
+        assert r.status_code == 403 and r.media_type == soort and "Dit profiel mag alleen lezen." in r.body.decode()
