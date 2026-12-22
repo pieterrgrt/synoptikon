@@ -552,3 +552,41 @@ def test_aanvullen_boven_het_plafond_niets(aanvullen, monkeypatch):
     monkeypatch.setattr(ruimte, "data_gb", lambda: 41.0)
     _vul()
     assert gehaald == []
+
+
+# --- aanvullen: CH, NO, HK en QC (#276) -------------------------------------------------
+
+@pytest.mark.parametrize("stelsel,module,lijst,haal,buiten,kern", [
+    ("CH", "fedlex", "geldende_bundesgesetze", "haal_op", "eli/cc/1999/TEST-buiten", "eli/cc/24/233_245_233"),
+    ("NO", "lovdata", "geldende_ids", "haal_op", "2099-01-01-1", "1918-05-31-4"),
+    ("HK", "hkel", "geldende_ordinances", "haal_op", "cap9999", "cap26"),
+    ("QC", "quebec_register", "geldende_wetten", None, "TEST-QC-1", "C-25.01"),
+])
+def test_aanvullen_nieuwe_stelsels_halen_wetten_buiten_de_kern(schoon, monkeypatch, stelsel, module, lijst, haal, buiten, kern):
+    import importlib
+
+    from synoptikon.importers import quebec
+
+    bijwerken._aanvullen_bestand().unlink(missing_ok=True)
+    with database.session() as s:
+        s.execute(delete(Wettekst).where(Wettekst.stelsel_code == stelsel, Wettekst.wet_id.in_([buiten, kern])))
+        s.commit()
+    m = importlib.import_module(f"synoptikon.importers.{module}")
+    monkeypatch.setattr(m, lijst, lambda *a, **k: {buiten, kern})
+    gehaald = []
+
+    def haal_een(i, titel=None):
+        gehaald.append(i)
+        return _g(wet_id=i)
+
+    monkeypatch.setattr(quebec if stelsel == "QC" else m, haal or "haal_op", haal_een)
+    monkeypatch.setattr(ruimte, "controleer", lambda: None)
+    monkeypatch.setattr(ruimte, "data_gb", lambda: 1.0)
+    r = bijwerken.Ronde(database.session_factory(), bronnen=["aanvullen"], stelsels=[stelsel], melder=lambda t: None)
+    r.draai()
+    assert gehaald == [buiten]  # de kernwet loopt via `register`, niet via aanvullen
+    with database.session() as s:
+        assert s.scalars(select(Wettekst).where(Wettekst.stelsel_code == stelsel, Wettekst.wet_id == buiten)).first() is not None
+        s.execute(delete(Wettekst).where(Wettekst.stelsel_code == stelsel, Wettekst.wet_id == buiten))
+        s.commit()
+    bijwerken._aanvullen_bestand().unlink(missing_ok=True)

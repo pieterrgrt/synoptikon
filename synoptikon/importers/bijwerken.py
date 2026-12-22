@@ -65,7 +65,7 @@ from .ruimte import Stop
 
 Melder = Callable[[str], None]
 BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "pl", "eu-catalogus", "eu", "aanvullen")
-AANVULLEN_STELSELS = ("AT", "DK")  # volgorde van aanvullen; zie `_aanvullen`
+AANVULLEN_STELSELS = ("AT", "DK", "CH", "NO", "HK", "QC")  # volgorde van aanvullen; zie `_aanvullen`
 AANVULLEN_POGINGEN = 3  # nachten dat een wet mag mislukken voor ze in ZonderTekst komt
 AANVULLEN_MARGE_MIN = 15  # aanvullen stopt zoveel minuten vóór het einde van de ronde
 
@@ -743,6 +743,23 @@ def _aanvullen_bron(stelsel: str) -> tuple[Callable[[], Iterable[str]], Callable
         from . import retsinformation, retsinformation_register
 
         return lambda: sorted(retsinformation_register.geldende_love()), retsinformation.haal_op
+    if stelsel == "CH":
+        from . import fedlex
+
+        return (lambda: sorted(fedlex.geldende_bundesgesetze()),
+                lambda eli: (g if (g := fedlex.haal_op(eli)).artikelen else None))
+    if stelsel == "NO":
+        from . import lovdata
+
+        return lambda: sorted(lovdata.geldende_ids()), lovdata.haal_op
+    if stelsel == "HK":
+        from . import hkel
+
+        return lambda: sorted(hkel.geldende_ordinances()), hkel.haal_op
+    if stelsel == "QC":
+        from . import quebec, quebec_register
+
+        return lambda: sorted(quebec_register.geldende_wetten()), quebec.haal_op
     raise ValueError(stelsel)
 
 
@@ -760,6 +777,8 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
             continue
         lijst, haal = _aanvullen_bron(stelsel)
         kern = {w.id for w in register.WETTEN if w.stelsel == stelsel}
+        if stelsel == "CH":  # het register heeft `cc/24/…`, de opgeslagen wet_id is `eli/cc/24/…`
+            kern |= {f"eli/{i}" for i in kern}
         with r.fabriek() as s:
             al = set(s.scalars(select(Wettekst.wet_id).where(Wettekst.stelsel_code == stelsel)))
             zonder = set(s.scalars(select(ZonderTekst.wet_id).where(ZonderTekst.stelsel_code == stelsel)))
