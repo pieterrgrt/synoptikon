@@ -374,6 +374,17 @@ _BEKEND: dict[str, dict] = {
           "reden": "alle drie de domeinen lossen niet op (geen verbinding); geen andere officiële tekstbron gevonden; (22-12-2026)"},
     "CA-ON": {"status": "gepland", "bron": "Ontario e-Laws (ontario.ca/laws)",
               "reden": "bereikbaar, robots.txt (Crawl-delay 1) laat /laws/ toe; HTML per wet (bijv. /laws/statute/90c43); importer nog niet gebouwd (21-12-2026)"},
+    # Australische staten en territoria (#236): bereikbaarheid en robots.txt nagekeken op 22-12-2026
+    "AU-SA": {"bron": "South Australian Legislation (legislation.sa.gov.au)",
+              "reden": "robots.txt: Crawl-delay 10, /search uitgesloten; geldende tekst als pdf per wet; kern: Sale of Goods Act, Limitation of Actions Act, Fair Trading Act, Civil Liability Act (22-12-2026)"},
+    "AU-WA": {"bron": "Western Australian Legislation (legislation.wa.gov.au)",
+              "reden": "geen robots.txt (404); geconsolideerde Word-HTML per wet via de wetpagina; kern: Sale of Goods Act, Limitation Act, Fair Trading Act, Civil Liability Act (22-12-2026)"},
+    "AU-TAS": {"bron": "Tasmanian Legislation Online (legislation.tas.gov.au)",
+               "reden": "robots.txt: alleen /admin/ uitgesloten; geldende tekst als HTML per wet; kern: Sale of Goods Act, Civil Liability Act (22-12-2026)"},
+    "AU-ACT": {"status": "geen_bron", "bron": "ACT Legislation Register (legislation.act.gov.au)",
+               "reden": "elk verzoek, ook robots.txt, geeft `999 Request Blocked by Security Policy` (webapplicatiefirewall; 22-12-2026); geen omweg"},
+    "AU-NT": {"status": "onbekend", "bron": "Northern Territory Legislation (legislation.nt.gov.au)",
+              "reden": "bereikbaar; robots.txt sluit alleen twee controlebots uit; wetten als pdf/Word via /api/sitecore/Act/PDF?id=<n>, de lijst van id's en de tekstlaag zijn nog niet uitgezocht (22-12-2026)"},
     # Overige Canadese provincies en territoria (#235): bereikbaarheid en robots.txt nagekeken op 22-12-2026
     "CA-NL": {"bron": "Statutes of Newfoundland and Labrador (assembly.nl.ca/legislation/sr/statutes)",
               "reden": "robots.txt: alleen /search uitgesloten; één Word-HTML-bestand per wet; kern: Limitations Act, Sale of Goods Act, Consumer Protection and Business Practices Act, Corporations Act (22-12-2026)"},
