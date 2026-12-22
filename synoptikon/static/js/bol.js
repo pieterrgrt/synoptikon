@@ -179,8 +179,17 @@
       if (!l || c === 'EU' || !vorm(c)) continue;
       var kl = K.fam[l.familie] || K.fam.overig, uit = fam && l.familie !== fam;
       if (l.artikelen) {
-        ctx.fillStyle = uit ? land : meng(zee, kl, fam ? 1 : 0.4 + 0.6 * (l.tint || 0.2)); ctx.fill();
-        ctx.strokeStyle = zee; ctx.lineWidth = 0.7; ctx.stroke();
+        // volledig: gevuld naar tint; kernwetten: lichte vulling met arcering en een ononderbroken omtrek (ook zonder kleur te zien)
+        var kern = l.stand === 'kernwetten';
+        ctx.fillStyle = uit ? land : meng(zee, kl, kern ? (fam ? 0.5 : 0.25) : (fam ? 1 : 0.4 + 0.6 * (l.tint || 0.2))); ctx.fill();
+        if (kern && !uit) {
+          ctx.save(); ctx.clip(); ctx.strokeStyle = kl; ctx.lineWidth = 0.8; ctx.globalAlpha = 0.8;
+          ctx.beginPath();
+          for (var x = cx - 2 * R; x < cx + 2 * R; x += 4) { ctx.moveTo(x, cy - R); ctx.lineTo(x - 2 * R, cy + R); }
+          ctx.stroke(); ctx.restore();
+          vorm(c);
+        }
+        ctx.strokeStyle = kern ? kl : zee; ctx.lineWidth = kern ? 1.2 : 0.7; ctx.stroke();
       } else {
         ctx.fillStyle = land; ctx.fill();
         ctx.strokeStyle = uit ? zee : kl; ctx.lineWidth = 1.1; ctx.setLineDash([2.5, 2]); ctx.stroke(); ctx.setLineDash([]);
@@ -354,7 +363,7 @@
     wijs = c; vraag();
     if (gekozen) return;
     var l = c && data.stelsels[c];
-    if (l) onder.textContent = l.naam + ' (' + c + ') — ' + (l.artikelen ? getal(l.artikelen) + ' ' + T.artikelen : T.leeg);
+    if (l) onder.textContent = l.naam + ' (' + c + ') — ' + (l.artikelen ? getal(l.artikelen) + ' ' + T.artikelen + ' · ' + standTekst(l) : T.leeg);
     else familie(null);
   }
 
@@ -376,6 +385,12 @@
   // --- het paneel -------------------------------------------------------------------------------------------
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
+  function standTekst(l) {
+    if (l.stand === 'volledig') return (T.volledig || '') + (l.procent != null ? ' · ' + String(l.procent).replace('.', ',') + ' %' : '');
+    if (l.totaal) return getal(l.aanwezig) + ' ' + (T.van || '/') + ' ' + getal(l.totaal) + ' ' + T.registerwetten;
+    return (T.kern || '') + ' · ' + T.eigen;
+  }
+
   function kiesLand(code) {
     var l = data.stelsels[code];
     if (!l) return;
@@ -386,6 +401,7 @@
     if (!l.artikelen) {
       h += '<p class="stil">' + esc(T.leeg) + '</p>';
     } else {
+      h += '<p class="atlas-stand">' + esc(standTekst(l)) + '</p>';
       h += '<p class="atlas-cijfers"><b>' + getal(l.wetten) + '</b> ' + esc(T.wetten) + ' · <b>' + getal(l.artikelen) + '</b> ' + esc(T.artikelen) + '</p>';
       var max = l.top.length ? l.top[0].artikelen : 1;
       h += '<p class="atlas-paneel-kop">' + esc(T.grootste) + '</p><ol class="atlas-wetten">' + l.top.map(function (r) {

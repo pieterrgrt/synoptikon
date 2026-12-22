@@ -202,3 +202,25 @@ def test_de_voorkant_toont_drie_getallen_zonder_woord_achter_de_bol(client, kast
 def test_de_wachtlijst_toont_de_naam(anoniem):
     h = anoniem.get("/wachtlijst").text
     assert re.search(r'<h1 class="merk">.*Synoptikon</h1>', h)
+
+
+def test_stand_per_land():
+    """volledig = gemeten tegen register of beste bron en minstens 90 %; anders kernwetten; zonder tekst leeg."""
+    b = bibliotheek.bepaal_stand
+    assert b(100, "register", 90, 100) == "volledig"
+    assert b(100, "beste_bron", 95, 100) == "volledig"
+    assert b(100, "register", 89, 100) == "kernwetten"
+    assert b(6, "selectie", 6, 6) == "kernwetten"
+    assert b(6, None) == "kernwetten"
+    assert b(0, "register", 100, 100) == "leeg"
+    assert b(0, None) == "leeg"
+    assert bibliotheek.VOLLEDIG_VANAF == 0.9
+
+
+def test_overzicht_telt_per_stand(kast):
+    with database.session() as s:
+        o = bibliotheek.overzicht(s, vernieuw=True)
+    assert o.volledig + o.kernwetten + o.leeg_aantal == o.stelsels_totaal
+    assert o.volledig + o.kernwetten == o.stelsels
+    assert all(l.stand == ("leeg" if l.artikelen == 0 else l.stand) for l in o.landen)
+    assert all(v["stand"] in ("volledig", "kernwetten", "leeg") for v in o.landen_json.values())
