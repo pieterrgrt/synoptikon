@@ -37,20 +37,31 @@ _ART_WOORD = re.compile(r"^Art[íi]culo\s+([^\d.]+?)(?:\s+(bis|ter|quater|quinqu
 
 
 def _woorden() -> dict[str, str]:
+    """Rang- en hoofdtelwoorden tot en met 399, zonder accenten en spaties."""
     een = "primero segundo tercero cuarto quinto sexto septimo octavo noveno".split()
     uno = "uno dos tres cuatro cinco seis siete ocho nueve".split()
-    uit = {"unico": "único", "undecimo": "11", "duodecimo": "12"}
-    uit.update({w: str(i) for i, w in enumerate(een, 1)})
-    for tiental, woord in enumerate("decimo vigesimo trigesimo cuadragesimo quincuagesimo".split(), 1):
-        uit[woord] = str(tiental * 10)
-        uit.update({woord + w: str(tiental * 10 + i) for i, w in enumerate(een, 1)})
+    rang = {w: i for i, w in enumerate(een, 1)}
+    tientallen = "decimo vigesimo trigesimo cuadragesimo quincuagesimo sexagesimo septuagesimo octogesimo nonagesimo".split()
+    for tiental, woord in enumerate(tientallen, 1):
+        rang[woord] = tiental * 10
+        rang.update({woord + w: tiental * 10 + i for i, w in enumerate(een, 1)})
+    rang.update({"undecimo": 11, "duodecimo": 12})
     kaal = uno + ("diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte veintiuno veintidos "
                   "veintitres veinticuatro veinticinco veintiseis veintisiete veintiocho veintinueve").split()
-    uit.update({w: str(i) for i, w in enumerate(kaal, 1)})
-    for tiental, woord in ((30, "treinta"), (40, "cuarenta"), (50, "cincuenta")):
-        uit[woord] = str(tiental)
-        uit.update({f"{woord}y{w}": str(tiental + i) for i, w in enumerate(uno, 1)})
-    return uit
+    hoofd = {w: i for i, w in enumerate(kaal, 1)}
+    for tiental, woord in enumerate("treinta cuarenta cincuenta sesenta setenta ochenta noventa".split(), 3):
+        hoofd[woord] = tiental * 10
+        for i, w in enumerate(uno, 1):  # de bron laat de "y" soms weg: "cuarenta siete"
+            hoofd[f"{woord}y{w}"] = hoofd[woord + w] = tiental * 10 + i
+    uit = {}
+    for getallen, honderdtallen in ((rang, ("centesimo", "ducentesimo", "tricentesimo")),
+                                    (hoofd, ("ciento", "doscientos", "trescientos"))):
+        uit.update(getallen)
+        for honderdtal, woord in enumerate(honderdtallen, 1):
+            uit[woord] = honderdtal * 100
+            uit.update({woord + w: honderdtal * 100 + n for w, n in getallen.items()})
+    uit["cien"] = 100
+    return {"unico": "único", **{w: str(n) for w, n in uit.items()}}
 
 
 _WOORDEN = _woorden()
@@ -83,6 +94,10 @@ def _kopregel(t: str, woorden: bool) -> tuple[str, str | None] | None:
         kaal = unicodedata.normalize("NFD", nummer.lower()).encode("ascii", "ignore").decode()
         nummer = _WOORDEN.get("".join(kaal.split()))
         if nummer is None:
+            # "adicional", "final" en dergelijke horen niet bij de telling. Begint de kop wel met een telwoord, dan
+            # liever de hele wet laten mislukken dan haar zonder dat artikel opslaan.
+            if kaal.split()[0] in _WOORDEN:
+                raise ValueError(f"artikelnummer in woorden niet te lezen: {t[:80]}")
             return None
     if m.group(2):
         nummer += f" {m.group(2).lower()}"

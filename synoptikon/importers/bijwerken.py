@@ -20,7 +20,7 @@ Loopt de bronnen af en vergelijkt per wet de bron met wat er in de database staa
   of meteen als de opgeslagen catalogus van vóór `cellar.DATUMS_SINDS` is.
 * `eu`: nieuwe handelingen en nieuwe consolidaties; ongewijzigde handelingen kosten geen verzoek.
 * `aanvullen`: als laatste, met de tijd die over is: wetten die het officiële register als geldend geeft en die nog
-  ontbreken (nu AT en DK, in die volgorde), één voor één en per wet opgeslagen, tot 15 minuten vóór `--max-minuten`.
+  ontbreken (de stelsels in `AANVULLEN_STELSELS`, in die volgorde), één voor één en per wet opgeslagen, tot 15 minuten vóór `--max-minuten`.
   Een wet die drie nachten mislukt komt met de reden in `ZonderTekst` (#275).
 
 Opgeslagen wordt alleen wat echt veranderd is: niet de versie alleen, maar de hash over de artikelen

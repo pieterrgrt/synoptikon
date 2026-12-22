@@ -646,3 +646,18 @@ def test_mevzuat_titel_over_meer_regels():
     html = ("<body><p>PASAPORT VE</p><p>HARÇLAR KANUNU[1][2]</p><p></p><p>Kanun Numarası : 1</p>"
             "<p>MADDE 1- Metin.</p></body>").encode()
     assert mevzuat.parse(html, "1").titel == "PASAPORT VE HARÇLAR KANUNU"
+
+
+def test_boe_uitgeschreven_artikelnummers_boven_59():
+    from synoptikon.importers import boe
+
+    def xml(*koppen):
+        blokken = "".join(f'<bloque tipo="precepto"><version fecha_vigencia="19541217"><p class="articulo">{k}</p>'
+                          f'<p class="parrafo">Texto {n}.</p></version></bloque>' for n, k in enumerate(koppen))
+        return f"<response><data><texto>{blokken}</texto></data></response>".encode()
+
+    g = boe.parse(xml("Artículo sesenta.", "Artículo cuarenta siete.", "Artículo ciento veintiocho.",
+                      "Artículo sexagésimo primero.", "Artículo centésimo segundo.", "Artículo cien."), "X")
+    assert [a.nummer for a in g.artikelen] == ["60", "47", "128", "61", "102", "100"]
+    with pytest.raises(ValueError):
+        boe.parse(xml("Artículo primero.", "Artículo sesenta y pico."), "X")
