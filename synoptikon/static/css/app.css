@@ -204,7 +204,7 @@ main.synopse-pagina, main.kaart-pagina { padding: 1.5rem 1.2rem 3rem; flex: 1; }
 .knop.primair { background: var(--accent); border-color: var(--accent); color: var(--op-accent); }
 .knop.primair:hover { background: var(--inkt); border-color: var(--inkt); color: var(--papier); }
 .knop.klein { font-size: .85rem; min-height: 2rem; padding: .2rem .6rem; border-width: 1px; }
-@media (pointer: coarse) { .knop.klein, .knop-tekst, .stelsel-sprong a, .vaktabs a, .tabs a, .stelsel-tabs a { min-height: 2.75rem; } .knop-tekst { padding-block: .6rem; } }
+@media (pointer: coarse) { .knop.klein, .knop-tekst, .stelsel-sprong a, .vaktabs a, .tabs a, .stelsel-tabs a { display: inline-flex; align-items: center; min-height: 2.75rem; } .knop-tekst { padding-block: .6rem; } }
 .knop.groot { font-size: 1.05rem; padding: .6rem 1.2rem; width: 100%; }
 .knop.gevaar { color: var(--fout); border-color: var(--fout); }
 .knop-tekst { background: none; border: 0; color: var(--accent); font: inherit; font-size: .85rem; cursor: pointer; padding: 0 .2rem; }
@@ -388,7 +388,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .sys-lijst { list-style: none; padding-left: 1.2rem; margin: 0; border-left: 1px solid var(--lijn); }
 .sys-lijst.wortel { padding-left: 0; border-left: 0; }
 .sys-knoop { margin: .3rem 0; }
-.sys-label { font-family: var(--serif); padding: .15rem .4rem; border-radius: var(--radius); display: inline-block; }
+.sys-label { font-family: var(--serif); padding: .15rem .3rem; border-radius: var(--radius); }
 .diepte-0 > details > summary > .sys-label, .diepte-0 > .sys-blad > .sys-label { font-size: 1.2rem; font-weight: 500; }
 .diepte-1 > details > summary > .sys-label, .diepte-1 > .sys-blad > .sys-label { font-size: 1.05rem; }
 :is(.diepte-2, .diepte-3, .diepte-4, .diepte-5, .diepte-6) > details > summary > .sys-label, :is(.diepte-2, .diepte-3, .diepte-4, .diepte-5, .diepte-6) > .sys-blad > .sys-label { font-size: .95rem; color: var(--inkt-2); }
@@ -1105,12 +1105,12 @@ p.wijziging { margin: .3rem 0 0; font-family: var(--sans); }
 .ds-huis { position: relative; }
 .ds-dak { margin: 0 -.25rem; background: var(--inkt); color: var(--papier); text-align: center; font-family: var(--serif); font-size: 1.05rem; line-height: 1.45rem; }
 .ds-lagen { list-style: none; margin: 0; padding: 0; }
-.ds-laag { --ow: #3d3d3d; position: relative; height: var(--laag); padding: .1rem .35rem 0; border: solid var(--ds-muur, #000); border-width: 0 2px 2px;
-  background: var(--ow); color: #fff; font-size: .82rem; font-weight: 600; line-height: .95rem; white-space: nowrap; }
+.ds-laag { --ow: #3d3d3d; position: relative; height: var(--laag); padding: 0 .35rem; border: solid var(--ds-muur, #000); border-width: 0 2px 2px;
+  background: var(--ow); color: #fff; font-size: .82rem; font-weight: 600; line-height: .92rem; white-space: nowrap; }
 .ow-personen { --ow: #1c5fa8; } .ow-rechtspersonen { --ow: #1b6d7a; } .ow-erfrecht { --ow: #7a3f8c; }
 .ow-verbintenissen { --ow: #2d6b3c; } .ow-zakelijk { --ow: #8a4b10; } .ow-overig { --ow: #666; }
 .ds-laag.is-doel { --ow: #c42a1c; }
-.ds-kamers { position: absolute; inset: auto .35rem .2rem; display: flex; gap: 1.5px; height: .45rem; }
+.ds-kamers { position: absolute; inset: auto .35rem .12rem; display: flex; gap: 1.5px; height: .28rem; }
 .ds-kamers i { flex: 1 1 0; min-width: 1px; background: rgba(255, 255, 255, .5); }
 .ds-kamers i.is-doel { min-width: 5px; background: #fff; }
 /* De lijn: onder de verdieping naar buiten, langs de gevel omlaag tot de grond. */
@@ -1161,7 +1161,8 @@ p.wijziging { margin: .3rem 0 0; font-family: var(--sans); }
 @media (min-width: 60rem) {
   .doorsnede { --laag: 2rem; margin-bottom: 2rem; display: grid; grid-template-columns: 27rem minmax(0, 1fr); gap: 0 2.5rem; align-items: start; }
   .doorsnede h2 { grid-column: 1 / -1; font-size: 3.2rem; margin-bottom: 1.2rem; }
-  .ds-laag { font-size: .9rem; line-height: 1.15rem; }
+  .ds-laag { font-size: .9rem; line-height: 1.2rem; }
+  .ds-kamers { bottom: .2rem; height: .42rem; }
   /* Op een breed scherm staan de zinnen er meteen naast, voor browsers die een dichte <details> kunnen tonen. */
   @supports selector(::details-content) {
     .ds-zinnen::details-content { content-visibility: visible; display: block; height: auto; }

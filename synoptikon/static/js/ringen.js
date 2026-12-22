@@ -77,7 +77,6 @@
         // binnen het beeld houden: op een smal scherm loopt de buitenste baan anders over de rand
         var half = (k.el.offsetWidth || 0) * s / 2 + 4, x = Math.max(half, Math.min(fig.clientWidth - half, p[0]));
         k.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + p[1].toFixed(1) + 'px) translate(-50%,-50%) scale(' + s.toFixed(3) + ')';
-        k.el.style.opacity = (0.55 + 0.45 * (diep + 1) / 2).toFixed(2);
         k.el.style.zIndex = Math.round((diep + 1) * 50);
       });
     });
