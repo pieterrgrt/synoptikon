@@ -198,3 +198,25 @@ def test_oost_europa_en_kaukasus_golf_5():
     for c, woord in (("UA", "WAF"), ("MD", "Cloudflare"), ("AZ", "bereikbaar"), ("AM", "JavaScript")):
         assert per_code[c].status == "geen_bron" and woord in per_code[c].reden
     assert per_code["GE"].status == "importer" and "matsne.gov.ge" in per_code["GE"].bron
+
+
+def test_tellingen_per_werelddeel_en_kaart(client):
+    """#187: per werelddeel landen per stand; een deelstaat telt bij zijn ouder en de kaart linkt naar die regel."""
+    from synoptikon.services.dekking import Groep, Regel, standen
+
+    regels = [Regel("US", "Verenigde Staten", "onbekend"), Regel("US-PA", "Pennsylvania", "importer", ouder="US"),
+              Regel("CA", "Canada", "geen_bron"), Regel("MX", "Mexico", "onbekend"),
+              Regel("PL", "Polen", "importer", meting=Dekking(stelsel_code="PL", methode="selectie", totaal=0, aanwezig=0))]
+    standen(regels)
+    assert (regels[0].land, regels[0].doel) == ("selectie", "US-PA") and regels[1].land is None
+    assert regels[4].land == "geen_bron"  # eigen keuze zonder wetten: niets om te tonen
+    assert Groep("x", "x", regels).tellingen == {"gemeten": 0, "selectie": 1, "geen_bron": 2, "open": 1}
+    with session() as s:
+        s.merge(Dekking(stelsel_code="FR", methode="register", totaal=76, aanwezig=70))
+        s.commit()
+        groepen = {g.sleutel: g for g in dekking.wereld(s)}
+        tel = groepen["europa_west"].tellingen
+        assert tel["gemeten"] >= 1 and sum(tel.values()) == sum(1 for r in groepen["europa_west"].regels if r.land)
+    html = client.get("/dekking").text
+    assert '<a href="#dekking-FR"><title>' in html and 'class="kaart-gemeten"' in html
+    assert 'class="dekking-balken"' in html and "nog niet onderzocht" in html

@@ -1029,6 +1029,23 @@ p.wijziging { margin: .3rem 0 0; font-family: var(--sans); }
 .dekking-rij .mono { font-family: var(--mono); overflow-wrap: anywhere; }
 .dekking-mist { color: var(--accent); }
 .dekking-regel { margin: .2rem 0; }
+/* Kaart en balken (#187): vier standen, van zwart (gemeten) naar papier (nog niet onderzocht); tekst staat er altijd bij. */
+.dekking-kaart { margin: 0 0 1.2rem; }
+.dekking-kaart svg { display: block; width: 100%; height: auto; }
+.dekking-kaart path { stroke: var(--papier); stroke-width: .6; stroke-linejoin: round; }
+.dekking-kaart a:focus-visible path, .dekking-kaart a:hover path { stroke: var(--accent); stroke-width: 1.5; }
+.kaart-gemeten, .balk-gemeten { fill: var(--inkt); background: var(--inkt); }
+.kaart-selectie, .balk-selectie { fill: var(--inkt-3); background: var(--inkt-3); }
+.kaart-geen_bron, .balk-geen_bron { fill: var(--lijn); background: var(--lijn); }
+.kaart-open, .balk-open { fill: var(--papier-2); background: var(--papier-2); }
+.dekking-kaart path.kaart-open { stroke: var(--lijn); }
+.dekking-balken { list-style: none; margin: 0 0 2rem; padding: 0; }
+.dekking-balken li { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); gap: .15rem .8rem; align-items: center; margin: 0 0 .7rem; }
+.dekking-balk-naam { font-size: .9rem; }
+.dekking-balk { display: flex; height: .8rem; border: 1px solid var(--inkt); }
+.dekking-balk i { min-width: 2px; }
+.dekking-balken .klein { grid-column: 2; }
+@media (max-width: 720px) { .dekking-balken li { grid-template-columns: minmax(0, 1fr); } .dekking-balken .klein { grid-column: 1; } }
 @media (max-width: 720px) { .dekking-raster { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-inline: -.9rem; border-left: 0; } .dekking-raster li:nth-child(4n) { border-right: 0; } .dekking-cel { padding: .4rem; } .dekking-woord { font-size: .6875rem; letter-spacing: 0; } }
 .bronnentabel { width: 100%; border-collapse: collapse; font-size: .85rem; margin: .5rem 0 1rem; }
 .bronnentabel td { padding: .35rem .4rem; border-bottom: 1px solid var(--lijn); vertical-align: top; overflow-wrap: anywhere; }
