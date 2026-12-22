@@ -374,6 +374,27 @@ _BEKEND: dict[str, dict] = {
           "reden": "alle drie de domeinen lossen niet op (geen verbinding); geen andere officiële tekstbron gevonden; (22-12-2026)"},
     "CA-ON": {"status": "gepland", "bron": "Ontario e-Laws (ontario.ca/laws)",
               "reden": "bereikbaar, robots.txt (Crawl-delay 1) laat /laws/ toe; HTML per wet (bijv. /laws/statute/90c43); importer nog niet gebouwd (21-12-2026)"},
+    # Overige Canadese provincies en territoria (#235): bereikbaarheid en robots.txt nagekeken op 22-12-2026
+    "CA-NL": {"bron": "Statutes of Newfoundland and Labrador (assembly.nl.ca/legislation/sr/statutes)",
+              "reden": "robots.txt: alleen /search uitgesloten; één Word-HTML-bestand per wet; kern: Limitations Act, Sale of Goods Act, Consumer Protection and Business Practices Act, Corporations Act (22-12-2026)"},
+    "CA-AB": {"status": "onbekend", "bron": "King's Printer Alberta (kings-printer.alberta.ca)",
+              "reden": "geeft 503 `Service unavailable` voor elk pad, ook robots.txt (22-12-2026); opnieuw proberen, geen andere officiële tekstbron gevonden"},
+    "CA-MB": {"status": "onbekend", "bron": "Manitoba Laws (web2.gov.mb.ca/laws)",
+              "reden": "bereikbaar; robots.txt geeft een 302 naar een 404-pagina (geen beperkingen opgegeven), maar de oude URL-structuur (/laws/statutes/ccsm/c200e.php) geeft `File not found` en de nieuwe is nog niet gevonden (22-12-2026)"},
+    "CA-NB": {"status": "geen_bron", "bron": "Laws of New Brunswick (laws.gnb.ca)",
+              "reden": "Cloudflare-controle (403 `Just a moment...`, ook voor robots.txt; 22-12-2026); geen omweg"},
+    "CA-NS": {"status": "geen_bron", "bron": "Nova Scotia Legislature (nslegislature.ca)",
+              "reden": "nslegislature.ca en www.nslegislature.ca geven geen verbinding vanaf de server (time-out; 22-12-2026); CanLII geeft 403 en is geen officiële bron"},
+    "CA-PE": {"status": "geen_bron", "bron": "Prince Edward Island Legislation (princeedwardisland.ca/en/legislation)",
+              "reden": "elke pagina geeft een menselijke verificatie-uitdaging; de site verbiedt uitdrukkelijk dat die geautomatiseerd wordt doorlopen (22-12-2026); geen omweg"},
+    "CA-SK": {"status": "geen_bron", "bron": "Saskatchewan Publications (publications.saskatchewan.ca)",
+              "reden": "publications.saskatchewan.ca geeft geen verbinding vanaf de server (time-out; 22-12-2026); www.saskatchewan.ca is bereikbaar maar bevat geen wetteksten"},
+    "CA-NT": {"status": "onbekend", "bron": "Government of the Northwest Territories (gnwt.ca, justice.gov.nt.ca)",
+              "reden": "bereikbaar, robots.txt sluit alleen systeemmappen uit; de lijst van wetten staat op gnwt.ca/resources/complete-list-acts, de pdf-paden per wet en de tekstlaag zijn nog niet uitgezocht (22-12-2026)"},
+    "CA-NU": {"status": "geen_bron", "bron": "Nunavut Legislation (www.nunavutlegislation.ca)",
+              "reden": "Cloudflare-controle (403 `Just a moment...`, ook voor robots.txt; 22-12-2026); geen omweg"},
+    "CA-YT": {"status": "geen_bron", "bron": "Laws of Yukon (laws.yukon.ca)",
+              "reden": "Cloudflare-controle (403 `Just a moment...`, ook voor robots.txt; 22-12-2026); geen omweg"},
 }
 
 
