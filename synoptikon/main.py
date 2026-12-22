@@ -2,15 +2,19 @@
 from __future__ import annotations
 
 import threading
+from http import HTTPStatus
 from urllib.parse import quote
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, PlainTextResponse, RedirectResponse
+from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup, escape
+from starlette.exceptions import HTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from . import __version__, i18n, md
@@ -53,6 +57,7 @@ templates.env.globals["RELATIE_TYPES"] = RELATIE_TYPES
 templates.env.globals["versie"] = __version__
 templates.env.globals["ui_lang"] = settings.ui_lang
 templates.env.globals["auth_mode"] = settings.auth_mode
+templates.env.globals["publieke_url"] = settings.publieke_url  # het deelbeeld wil een volledig adres
 templates.env.globals["artikel_ref"] = ref_uit_bron
 templates.env.globals["vlag"] = vlag
 templates.env.globals["sc"] = stelsel_code
@@ -151,6 +156,41 @@ def _eerst_welkom(request: Request, profiel) -> bool:
             and not request.url.path.startswith(("/welkom", "/profiel", "/logout", "/api/", "/taal", "/beheer")))
 
 
+def _foutpagina(request: Request, status: int, uitleg: str | None = None) -> Response | None:
+    """De foutpagina voor wie een pagina opent. None voor een script (fetch, htmx, /api/): dat houdt zijn JSON."""
+    if ("text/html" not in request.headers.get("accept", "") or request.headers.get("hx-request")
+            or request.url.path.startswith("/api/")):
+        return None
+    _ = i18n._
+    if status == 404:
+        titel, standaard = _("Deze pagina bestaat niet"), _("Het adres klopt niet, of de pagina is verwijderd.")
+    elif status in (401, 403):
+        titel, standaard = _("Dit mag niet met dit profiel"), _("Voor deze pagina of actie heb je andere rechten nodig.")
+    elif status >= 500:
+        titel, standaard = _("Er ging iets mis"), _("De fout ligt bij Synoptikon. Probeer het over een minuut opnieuw.")
+    else:
+        titel, standaard = _("Dit lukte niet"), _("Ga terug en controleer wat je hebt ingevuld.")
+    return templates.TemplateResponse(request, "fout.html", {
+        "status": status, "titel": titel, "uitleg": uitleg or standaard,
+        "zoeken": status == 404 and is_ingelogd(request)}, status_code=status)
+
+
+def _geweigerd(request: Request, reden: str) -> Response:
+    return _foutpagina(request, 403, reden) or PlainTextResponse(reden, status_code=403)
+
+
+def _beveilig(response: Response) -> Response:
+    # Bescheiden beveiligingskoppen; nginx mag ze overschrijven.
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'",
+    )
+    return response
+
+
 class AuthMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         pad = request.url.path
@@ -170,10 +210,10 @@ class AuthMiddleware(BaseHTTPMiddleware):
             wijzigingen.zet_auteur(profiel)  # wie gedeelde inhoud wijzigt, komt in de geschiedenis
         if ingelogd and is_demo(profiel) and (pad.startswith(DEMO_DICHT) if request.method in ("GET", "HEAD")
                                               else not pad.startswith(DEMO_POST)):
-            response = PlainTextResponse(i18n._("In de demo kun je alleen lezen."), status_code=403)
+            response = _geweigerd(request, i18n._("In de demo kun je alleen lezen."))
         elif ingelogd and request.method not in ("GET", "HEAD") and not pad.startswith(_LEZER_POST) \
                 and profiel is not None and not profiel.mag_bewerken:
-            response = PlainTextResponse(i18n._("Dit profiel mag alleen lezen."), status_code=403)
+            response = _geweigerd(request, i18n._("Dit profiel mag alleen lezen."))
         elif ingelogd and _eerst_welkom(request, profiel):
             volgende = pad + (f"?{request.url.query}" if request.url.query else "")
             response = RedirectResponse(f"/welkom?volgende={quote(volgende)}", status_code=303)
@@ -187,18 +227,33 @@ class AuthMiddleware(BaseHTTPMiddleware):
         if via_sso is not None:
             response.set_cookie(COOKIE, maak_sessie_token(via_sso), max_age=settings.session_days * 86400, httponly=True,
                                 secure=settings.cookie_secure, samesite="lax", path="/")
-        # Bescheiden beveiligingskoppen; nginx mag ze overschrijven.
-        response.headers.setdefault("X-Content-Type-Options", "nosniff")
-        response.headers.setdefault("Referrer-Policy", "same-origin")
-        response.headers.setdefault("X-Frame-Options", "DENY")
-        response.headers.setdefault(
-            "Content-Security-Policy",
-            "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'",
-        )
-        return response
+        return _beveilig(response)
 
 
 app.add_middleware(AuthMiddleware)
+
+
+@app.exception_handler(HTTPException)
+async def _http_fout(request: Request, fout: HTTPException):
+    # De reden van een 404 is voor scripts ("Vraag niet gevonden", niet vertaald); een lege reden is de Engelse statustekst.
+    eigen = fout.status_code != 404 and fout.detail != HTTPStatus(fout.status_code).phrase
+    pagina = _foutpagina(request, fout.status_code, str(fout.detail) if eigen else None)
+    if pagina is None:
+        return await http_exception_handler(request, fout)
+    pagina.headers.update(fout.headers or {})
+    return pagina
+
+
+@app.exception_handler(RequestValidationError)
+async def _ongeldig(request: Request, fout: RequestValidationError):
+    return _foutpagina(request, 422 if request.method != "GET" else 404) or await request_validation_exception_handler(request, fout)
+
+
+@app.exception_handler(Exception)
+async def _kapot(request: Request, _fout: Exception):
+    # Draait buiten AuthMiddleware om, dus de taal en de koppen opnieuw zetten. Starlette geeft de fout daarna door aan het log.
+    i18n.zet_taal(_taal_van(request))
+    return _beveilig(_foutpagina(request, 500) or PlainTextResponse("Internal Server Error", status_code=500))
 
 
 @app.get("/gezond")

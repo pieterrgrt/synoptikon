@@ -31,7 +31,7 @@ def test_pictogrammen_zonder_login(anoniem):
     for icoon in anoniem.get("/static/manifest.json").json()["icons"]:
         assert anoniem.get(icoon["src"]).status_code == 200
     html = anoniem.get("/").text  # belandt op de loginpagina
-    assert 'href="/favicon.ico"' in html and 'rel="apple-touch-icon"' in html
+    assert 'href="/favicon.ico?v=' in html and 'rel="apple-touch-icon"' in html
 
 
 def test_synopse_toont_drie_lagen(client):

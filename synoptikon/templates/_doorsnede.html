@@ -1,0 +1,47 @@
+{# De doorsnede bovenaan de hoofdpagina en de wachtlijst (services/doorsnede.py). Verwacht `huizen`; `kop` is h1 of h2.
+   Zonder JavaScript: de keuze is een rij keuzerondjes, app.css toont het gekozen wetboek. #}
+{% if huizen %}
+{% set rol = {
+  'wie': _('wie'), 'gevolg': _('het gevolg'), 'termijn': _('hoe lang'),
+  'vanaf': _('vanaf wanneer'), 'mits': _('op voorwaarde dat'), 'tenzij': _('tenzij')
+} %}
+{% macro huis(h) %}
+<div class="ds-huis ds-wb ds-wb-{{ h.code }}" lang="{{ h.wetboek.taal }}" style="--onder:{{ h.onder }}">
+  <p class="ds-dak">{{ h.wetboek.naam }}</p>
+  <ol class="ds-lagen">
+    {% for v in h.verdiepingen %}
+    <li class="ds-laag ow-{{ v.onderwerp }}{% if v.doel >= 0 %} is-doel{% endif %}" style="--i:{{ loop.revindex0 }}">{{ v.naam }}
+      <span class="ds-kamers" aria-hidden="true">{% for n in v.kamers %}<i style="flex-grow:{{ n }}"{% if loop.index0 == v.doel %} class="is-doel"{% endif %}></i>{% endfor %}</span>
+      {% if v.doel >= 0 %}<span class="ds-lijn" style="--links:{{ v.links }}%" aria-hidden="true"></span>{% endif %}</li>
+    {% endfor %}
+  </ol>
+</div>
+{% endmacro %}
+{% macro antwoord(h) %}
+<p class="ds-antwoord ds-wb ds-wb-{{ h.code }}"><b lang="{{ h.wetboek.taal }}">{{ h.antwoord }}</b>
+  <span lang="{{ h.wetboek.taal }}">{{ h.wetboek.plek }}</span><br>
+  {% if openbaar %}<span>{{ h.citaat }}</span>{% else %}<a href="{{ h.url }}">{{ h.citaat }}</a>{% endif %}</p>
+{% endmacro %}
+{% macro zin(h) %}
+<div class="ds-zin ds-wb ds-wb-{{ h.code }}">
+  <h3>{{ vlag(h.code) }}{{ h.citaat }}</h3>
+  {% for r, tekst in h.wetboek.zin %}
+  <p class="ds-deel{% if r == 'termijn' %} is-termijn{% endif %}"><q lang="{{ h.wetboek.taal }}">{{ tekst }}</q>{% if r %} <span>{{ rol[r] }}</span>{% endif %}</p>
+  {% endfor %}
+</div>
+{% endmacro %}
+<section class="doorsnede" aria-labelledby="ds-vraag">
+  <{{ kop | default('h2') }} id="ds-vraag">{{ _('Wanneer wordt de vinder eigenaar?') }}</{{ kop | default('h2') }}>
+  {% for h in huizen[1:] %}<input type="radio" name="wetboek" id="wb-{{ h.code }}" class="ds-keuze"{% if loop.first %} checked{% endif %}>{% endfor %}
+  <div class="ds-plaat">
+    <div class="ds-straat">{{ huis(huizen[0]) }}{% for h in huizen[1:] %}{{ huis(h) }}{% endfor %}</div>
+    <div class="ds-grond">{{ antwoord(huizen[0]) }}{% for h in huizen[1:] %}{{ antwoord(h) }}{% endfor %}</div>
+    <div class="ds-tabs">{% for h in huizen[1:] %}<label for="wb-{{ h.code }}"><span aria-hidden="true">{{ h.code }}</span><span class="verborgen">{{ _('Vergelijken met') }} {{ h.wetboek.naam }} ({{ h.code }})</span></label>{% endfor %}</div>
+  </div>
+  <details class="ds-zinnen">
+    <summary>{{ _('De artikelen, deel voor deel') }}</summary>
+    <div class="ds-paar">{{ zin(huizen[0]) }}{% for h in huizen[1:] %}{{ zin(h) }}{% endfor %}</div>
+    <p class="stil klein">{{ _('Elke verdieping is een boek, elk vakje een titel, zo breed als het aantal artikelen. Een kleur is overal hetzelfde onderwerp; rood is het boek met de regel.') }}</p>
+  </details>
+</section>
+{% endif %}

@@ -6,10 +6,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from ..db import get_session
-from ..i18n import vt
+from ..i18n import _, vt
 from ..models import Antwoord, AntwoordBron, Begrip, Bron, Concordantie, Notitie, Stelsel, Vraag, VraagBegrip
 from ..auth import huidig_profiel
-from ..services import bibliotheek, claude, export, gelezen, onderzoek, wijzigingen
+from ..services import bibliotheek, claude, doorsnede, export, gelezen, onderzoek, wijzigingen
 from ..services.helpers import actieve_stelsels, leeg_naar_none, unieke_slug
 from ..services.stelselkeuze import ook_uit, stelselkeuze
 from . import render
@@ -57,7 +57,8 @@ def index(request: Request, db: Session = Depends(get_session)):
     p = huidig_profiel(request)
     return render(request, "index.html", gebieden=gebieden, aantal=len(vragen),
                   gelezen=gelezen.laatste(db, p.id) if p is not None else [],
-                  bib=bibliotheek.overzicht(db), bol=bibliotheek.bol_aanwezig())
+                  bib=bibliotheek.overzicht(db), bol=bibliotheek.bol_aanwezig(),
+                  huizen=doorsnede.huizen(db))
 
 
 @router.get("/vragen/nieuw")
@@ -115,7 +116,7 @@ async def onderzoek_start(request: Request, slug: str, db: Session = Depends(get
     form = await request.form()
     vraag = _laad_vraag(db, slug)
     if not claude.beschikbaar():
-        raise HTTPException(503, "Claude staat uit: er is geen API-sleutel ingesteld.")
+        raise HTTPException(503, _("Claude staat uit: er is geen API-sleutel ingesteld."))
     lopend = onderzoek.laatste(db, vraag)
     if lopend is None or lopend.status not in ("wacht", "bezig"):
         actief = {s.code for s in actieve_stelsels(db)}
