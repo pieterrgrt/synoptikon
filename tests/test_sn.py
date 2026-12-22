@@ -1,4 +1,4 @@
-"""SN: Primature du Sénégal (grondwet, fixture zonder netwerk); CI, CM, DZ, TN en OHADA als geen_bron (#225)."""
+"""SN: Primature du Sénégal (grondwet, fixture zonder netwerk); CI, CM, TN en OHADA als geen_bron (#225)."""
 from pathlib import Path
 
 from sqlalchemy import delete, select
@@ -79,7 +79,7 @@ def test_senegalese_verwijzingen():
 
 def test_inventaris_geen_bron_en_ohada():
     per = bronnen_wereld.per_code()
-    for c, woord in (("CI", "TLS-certificaat"), ("CM", "tekstlaag"), ("DZ", "40 s"), ("TN", "503"), ("OHADA", "scans")):
+    for c, woord in (("CI", "certificaat"), ("CM", "tekstlaag"), ("TN", "niet bereikbaar"), ("OHADA", "scans")):
         inv = per[c]
         assert bronnen_wereld.status(inv) == "geen_bron" and inv.bron
         assert woord in inv.reden and "22-12-2026" in inv.reden
@@ -95,7 +95,7 @@ def test_inventaris_geen_bron_en_ohada():
 
 
 def test_dekking_geen_bron_met_reden():
-    for c, woord in (("CI", "TLS-certificaat"), ("CM", "tekstlaag"), ("DZ", "40 s"), ("TN", "503")):
+    for c, woord in (("CI", "certificaat"), ("CM", "tekstlaag"), ("TN", "niet bereikbaar")):
         m = dekking._geen_bron(c)
         assert (m.methode, m.officieel) == ("geen_bron", set()) and woord in m.reden
     with database.session() as s:

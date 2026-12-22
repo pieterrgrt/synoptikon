@@ -50,7 +50,7 @@ def test_register_bronnen_en_inventaris():
     assert gegevensbronnen.van("https://www.palegis.us/statutes/consolidated/view-statute?txtType=HTM&ttl=13").stelsel == "US-PA"
     per = bronnen_wereld.per_code()
     assert bronnen_wereld.status(per["US-PA"]) == "importer"
-    for code in ("US-WA", "US-OR", "US-IL", "US-OH", "US-MA"):
+    for code in ("US-OR", "US-IL", "US-OH", "US-MA"):
         assert per[code].status == "geen_bron" and per[code].reden
 
 

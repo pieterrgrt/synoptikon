@@ -71,10 +71,7 @@ def test_golf_6_gulf_en_balkan_hebben_status_met_reden():
     from synoptikon.importers.bronnen_wereld import per_code
 
     bronnen = per_code()
-    for code in ("SA", "JO", "KW", "BH", "MK"):
-        assert bronnen[code].status == "geen_bron" and "21-12-2026" in bronnen[code].reden
-    for code in ("BA", "ME", "AL"):
-        assert bronnen[code].reden and "21-12-2026" in bronnen[code].reden
-    for code in ("QA", "OM", "LB", "RS"):  # bijgewerkt in #245
-        assert bronnen[code].reden and "22-12-2026" in bronnen[code].reden
-    assert bronnen["RS"].status == "geen_bron"
+    for code in ("SA", "JO", "KW", "MK"):
+        assert bronnen[code].status == "geen_bron" and "22-12-2026" in bronnen[code].reden
+    for code in ("BH", "BA", "ME", "AL", "QA", "OM", "LB", "RS"):  # tweede ronde van #62
+        assert bronnen[code].status == "gepland" and "22-12-2026" in bronnen[code].reden
