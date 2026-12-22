@@ -104,6 +104,13 @@ BRONNEN: list[Gegevensbron] = [
                  "API voor Dokumentas en Suvestine; Crawl-delay 5 volgens robots.txt van data.gov.lt (18-12-2026)."),
     Gegevensbron("e-tar.lt", "LT", "Teisės aktų registras (e-tar.lt)", "wetgeving", "officiële publicatie", "onbekend",
                  toelichting="Authentieke vindplaats van de Litouwse akten; e-tar.lt blokkeert geautomatiseerde toegang met een Cloudflare-challenge (403, 18-12-2026). De teksten komen via data.gov.lt."),
+    Gegevensbron("www.jerseylaw.je", "JE", "Jersey Legal Information Board (Current Laws)", "wetgeving",
+                 "Open States Assembly Licence (OSAL-J) v1", "open", True,
+                 "https://statesassembly.je/open-licence",
+                 "Officiële geconsolideerde teksten onder de Legislation (Jersey) Law 2021. robots.txt staat "
+                 "/laws/current/ en /_api/ toe en sluit oude versies en rechtspraak uit (22-12-2026); de "
+                 "copyrightpagina vraagt voor bulkgebruik een verzoek per e-mail, dus alleen de kernwetten en "
+                 "de metadata-query."),
     Gegevensbron("www.irishstatutebook.ie", "IE", "electronic Irish Statute Book (eISB)", "wetgeving",
                  "Oireachtas (Open Data) PSI Licence (CC BY 4.0)", "open", True,
                  "https://www.irishstatutebook.ie/open-data.html",

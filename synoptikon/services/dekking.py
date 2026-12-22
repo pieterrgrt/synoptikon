@@ -15,6 +15,7 @@ Per stelsel één methode:
 
   - LT: de geldende Įstatymai en de Konstitucija uit de open data van data.gov.lt (zonder wijzigingswetten);
   - IE: de geldende Acts of the Oireachtas uit de Classified List of In-Force Legislation van de Law Reform Commission (36 rubrieken; de Constitution staat er niet in);
+  - JE: de geldende Jersey Laws (L_) uit de zoek-API van jerseylaw.je (Current Laws; zonder Orders en Orders in Council);
   - JP: de geldende wetten (法律) en de grondwet uit de e-Gov 法令検索 (API v2);
   - AU: de geldende principal Acts van de Commonwealth in het Federal Register of Legislation;
   - NZ: de geldende principal public Acts uit de New Zealand Legislation API (v0);
@@ -218,6 +219,14 @@ def _ie(db: Session) -> Meting:
                   irish_statute_register.geldende_acts())
 
 
+def _je(db: Session) -> Meting:
+    from ..importers import jersey_register
+
+    return Meting("register",
+                  "jerseylaw.je zoek-API (Current Laws): geldende Jersey Laws (L_), zonder Orders (RO_) en Orders in Council (OinC_)",
+                  jersey_register.geldende_wetten())
+
+
 def _eu(db: Session) -> Meting:
     lijst = {c for (c,) in db.execute(select(EuHandeling.celex))}
     leeg = _zonder_tekst(db, "EU") & lijst
@@ -407,7 +416,7 @@ REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
-    "UNIDROIT": _unidroit, "UNCITRAL": _uncitral, "HK": _hk,
+    "UNIDROIT": _unidroit, "UNCITRAL": _uncitral, "HK": _hk, "JE": _je,
 }
 
 
