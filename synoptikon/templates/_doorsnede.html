@@ -1,9 +1,9 @@
-{# De doorsnede bovenaan de hoofdpagina en de wachtlijst (services/doorsnede.py). Verwacht `huizen`.
+{# De doorsnede bovenaan de hoofdpagina en de wachtlijst (services/doorsnede.py). Verwacht `huizen`; `kop` is h1 of h2.
    Zonder JavaScript: de keuze is een rij keuzerondjes, app.css toont het gekozen wetboek. #}
 {% if huizen %}
 {% set rol = {
-  'wie': _('wie'), 'verliezer': _('wie: de verliezer'), 'gevolg': _('het gevolg'), 'termijn': _('hoe lang'),
-  'vanaf': _('vanaf wanneer'), 'mits': _('op voorwaarde dat'), 'tenzij': _('tenzij'), 'tegen': _('tegen wie')
+  'wie': _('wie'), 'gevolg': _('het gevolg'), 'termijn': _('hoe lang'),
+  'vanaf': _('vanaf wanneer'), 'mits': _('op voorwaarde dat'), 'tenzij': _('tenzij')
 } %}
 {% macro huis(h) %}
 <div class="ds-huis ds-wb ds-wb-{{ h.code }}" lang="{{ h.wetboek.taal }}" style="--onder:{{ h.onder }}">
@@ -31,12 +31,12 @@
 </div>
 {% endmacro %}
 <section class="doorsnede" aria-labelledby="ds-vraag">
-  <h2 id="ds-vraag">{{ _('Wanneer wordt de vinder eigenaar?') }}</h2>
+  <{{ kop | default('h2') }} id="ds-vraag">{{ _('Wanneer wordt de vinder eigenaar?') }}</{{ kop | default('h2') }}>
   {% for h in huizen[1:] %}<input type="radio" name="wetboek" id="wb-{{ h.code }}" class="ds-keuze"{% if loop.first %} checked{% endif %}>{% endfor %}
   <div class="ds-plaat">
     <div class="ds-straat">{{ huis(huizen[0]) }}{% for h in huizen[1:] %}{{ huis(h) }}{% endfor %}</div>
     <div class="ds-grond">{{ antwoord(huizen[0]) }}{% for h in huizen[1:] %}{{ antwoord(h) }}{% endfor %}</div>
-    <div class="ds-tabs">{% for h in huizen[1:] %}<label for="wb-{{ h.code }}"><span aria-hidden="true">{{ h.code }}</span><span class="verborgen">{{ h.wetboek.naam }} ({{ h.code }})</span></label>{% endfor %}</div>
+    <div class="ds-tabs">{% for h in huizen[1:] %}<label for="wb-{{ h.code }}"><span aria-hidden="true">{{ h.code }}</span><span class="verborgen">{{ _('Vergelijken met') }} {{ h.wetboek.naam }} ({{ h.code }})</span></label>{% endfor %}</div>
   </div>
   <details class="ds-zinnen">
     <summary>{{ _('De artikelen, deel voor deel') }}</summary>

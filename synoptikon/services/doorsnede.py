@@ -32,6 +32,8 @@ class Wetboek:
     zin: tuple[tuple[str, str], ...]           # (rol, tekst); de rollen krijgen hun bijschrift in _doorsnede.html
 
 
+# Frankrijk ontbreekt met opzet: art. 2276 C. civ. geeft de verliezer drie jaar om de zaak terug te eisen, maar maakt de
+# vinder geen eigenaar.
 # Onderwerpen: algemeen, personen, rechtspersonen, erfrecht, zakelijk, verbintenissen, overig.
 WETBOEKEN: dict[str, Wetboek] = {
     "NL": Wetboek("BW", "nl", "5:6", "lid 1", "Boek 5, titel 2", (
@@ -56,15 +58,6 @@ WETBOEKEN: dict[str, Wetboek] = {
         ("gevolg", "das Eigentum an der Sache,"),
         ("tenzij", "es sei denn, dass vorher ein Empfangsberechtigter dem Finder bekannt geworden ist oder sein Recht "
                    "bei der zuständigen Behörde angemeldet hat."))),
-    "FR": Wetboek("Code civil", "fr", "2276", None, "Livre III, titre XXI", (
-        ("Titre préliminaire", "Titre préliminaire", "algemeen"), ("Livre Ier ", "I Personnes", "personen"),
-        ("Livre II ", "II Biens", "zakelijk"), ("Livre III ", "III Acquisition", "zakelijk"),
-        ("Livre IV ", "IV Sûretés", "zakelijk"), ("Livre V ", "V Mayotte", "overig")), (
-        ("verliezer", "Néanmoins, celui qui a perdu ou auquel il a été volé une chose"),
-        ("gevolg", "peut la revendiquer pendant"),
-        ("termijn", "trois ans"),
-        ("vanaf", "à compter du jour de la perte ou du vol,"),
-        ("tegen", "contre celui dans les mains duquel il la trouve"))),
     "CH": Wetboek("ZGB", "de", "722", "Abs. 1", "Vierter Teil, 1. Abteilung", (
         ("Einleitung", "Einleitung", "algemeen"), ("Erster Teil ", "1 Personenrecht", "personen"),
         ("Zweiter Teil ", "2 Familienrecht", "personen"), ("Dritter Teil ", "3 Erbrecht", "erfrecht"),

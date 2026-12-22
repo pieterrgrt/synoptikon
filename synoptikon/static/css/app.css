@@ -186,7 +186,7 @@ main.synopse-pagina, main.kaart-pagina { padding: 1.5rem 1.2rem 3rem; flex: 1; }
 .voet { color: var(--inkt-3); font-size: .82rem; padding: 1rem 1.2rem; border-top: 1px solid var(--lijn); }
 
 .paginakop { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
-.paginakop h1 { margin: 0; }
+.paginakop h1, .paginakop h2 { font-size: 2.2rem; margin: 0; }
 .kruimel { color: var(--inkt-3); font-size: .85rem; margin: 0 0 .3rem; }
 .kruimel a { color: inherit; }
 .kruimel .tag { text-transform: none; letter-spacing: 0; }
@@ -1099,7 +1099,7 @@ p.wijziging { margin: .3rem 0 0; font-family: var(--sans); }
 /* --- De doorsnede bovenaan de hoofdpagina en de wachtlijst (_doorsnede.html) --------------------------------------- */
 
 .doorsnede { --laag: 1.55rem; position: relative; max-width: 64rem; margin: 0 auto .3rem; }
-.doorsnede h2 { font-size: 1.95rem; line-height: 1; margin: 0 0 .7rem; }
+.doorsnede h1, .doorsnede h2 { font-size: 1.95rem; line-height: 1; margin: 0 0 .7rem; }
 .ds-straat, .ds-grond { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
 .ds-straat { align-items: end; border-bottom: 4px solid var(--inkt); padding-right: .5rem; }
 .ds-huis { position: relative; }
@@ -1137,15 +1137,12 @@ p.wijziging { margin: .3rem 0 0; font-family: var(--sans); }
 .ds-deel.is-termijn span { padding-top: 1.35rem; } .ds-deel.is-termijn span::before { top: 1.9rem; }
 .doorsnede .ds-wb:not(.ds-wb-NL) { display: none; }
 #wb-DE:checked ~ * .ds-wb.ds-wb-DE,
-#wb-FR:checked ~ * .ds-wb.ds-wb-FR,
 #wb-CH:checked ~ * .ds-wb.ds-wb-CH,
 #wb-ES:checked ~ * .ds-wb.ds-wb-ES { display: block; }
 #wb-DE:checked ~ * label[for="wb-DE"],
-#wb-FR:checked ~ * label[for="wb-FR"],
 #wb-CH:checked ~ * label[for="wb-CH"],
 #wb-ES:checked ~ * label[for="wb-ES"] { background: var(--accent); color: var(--op-accent); }
 #wb-DE:focus-visible ~ * label[for="wb-DE"],
-#wb-FR:focus-visible ~ * label[for="wb-FR"],
 #wb-CH:focus-visible ~ * label[for="wb-CH"],
 #wb-ES:focus-visible ~ * label[for="wb-ES"] { outline: 3px solid var(--inkt); outline-offset: -5px; }
 /* Een gekozen wetboek bouwt zich op, daarna loopt de lijn naar het antwoord. */
@@ -1159,7 +1156,7 @@ p.wijziging { margin: .3rem 0 0; font-family: var(--sans); }
 :root[data-theme="dark"] { --ds-muur: #fff; }
 @media (min-width: 60rem) {
   .doorsnede { --laag: 2rem; margin-bottom: 2rem; display: grid; grid-template-columns: 27rem minmax(0, 1fr); gap: 0 2.5rem; align-items: start; }
-  .doorsnede h2 { grid-column: 1 / -1; font-size: 3.2rem; margin-bottom: 1.2rem; }
+  .doorsnede h1, .doorsnede h2 { grid-column: 1 / -1; font-size: 3.2rem; margin-bottom: 1.2rem; }
   .ds-laag { font-size: .9rem; line-height: 1.2rem; }
   .ds-kamers { bottom: .2rem; height: .42rem; }
   /* Op een breed scherm staan de zinnen er meteen naast, voor browsers die een dichte <details> kunnen tonen. */
