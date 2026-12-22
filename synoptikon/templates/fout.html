@@ -1,0 +1,27 @@
+{# Foutpagina voor wie een pagina opent; scripts krijgen JSON (main._foutpagina). Los van base.html, zodat ze ook zonder profiel werkt. #}
+<!doctype html>
+<html lang="{{ huidige_taal() }}" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{ titel }} · Synoptikon</title>
+<link rel="stylesheet" href="/static/css/app.css?v={{ sv }}">
+{% include "_iconen.html" %}
+<script src="/static/js/thema.js?v={{ sv }}"></script>
+</head>
+<body class="foutpagina">
+<header class="kop"><a class="merk" href="/"><span class="merk-teken" aria-hidden="true">Σ</span> Synoptikon</a></header>
+<main class="pagina" id="inhoud">
+  <p class="fout-code">{{ status }}</p>
+  <h1>{{ titel }}</h1>
+  <p>{{ uitleg }}</p>
+  {% if zoeken %}
+  <form class="zoekveld" action="/opzoeken" method="get" role="search">
+    <input type="search" name="q" placeholder="{{ _('Opzoeken: artikel, wet, uitspraak…') }}" aria-label="{{ _('Opzoeken') }}" enterkeyhint="search">
+  </form>
+  {% endif %}
+  <p class="acties"><a class="knop" href="/">{{ _('Naar de hoofdpagina') }}</a></p>
+</main>
+</body>
+</html>
