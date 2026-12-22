@@ -45,7 +45,9 @@ def _woorden() -> dict[str, str]:
     for tiental, woord in enumerate(tientallen, 1):
         rang[woord] = tiental * 10
         rang.update({woord + w: tiental * 10 + i for i, w in enumerate(een, 1)})
-    rang.update({"undecimo": 11, "duodecimo": 12})
+        rang[woord[:-1] + "octavo"] = tiental * 10 + 8  # samengetrokken: "decimoctavo"
+        rang.update({woord + "primer": tiental * 10 + 1, woord + "tercer": tiental * 10 + 3})
+    rang.update({"undecimo": 11, "duodecimo": 12, "primer": 1, "tercer": 3})
     kaal = uno + ("diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte veintiuno veintidos "
                   "veintitres veinticuatro veinticinco veintiseis veintisiete veintiocho veintinueve").split()
     hoofd = {w: i for i, w in enumerate(kaal, 1)}
@@ -65,6 +67,9 @@ def _woorden() -> dict[str, str]:
 
 
 _WOORDEN = _woorden()
+_TELWOORDBEGIN = ("decim", "vigesim", "trigesim", "cuadragesim", "quincuagesim", "sexagesim", "septuagesim", "octogesim",
+                  "nonagesim", "centesim", "ducentesim", "tricentesim", "dieci", "veinti", "treinta", "cuarenta",
+                  "cincuenta", "sesenta", "setenta", "ochenta", "noventa", "ciento")
 _OVERSLAAN = {"nota_pie", "nota_pie_2", "refPost", "firma_rey", "firma_ministro"}
 
 
@@ -96,7 +101,8 @@ def _kopregel(t: str, woorden: bool) -> tuple[str, str | None] | None:
         if nummer is None:
             # "adicional", "final" en dergelijke horen niet bij de telling. Begint de kop wel met een telwoord, dan
             # liever de hele wet laten mislukken dan haar zonder dat artikel opslaan.
-            if kaal.split()[0] in _WOORDEN:
+            eerste = kaal.split()[0]
+            if eerste in _WOORDEN or eerste.startswith(_TELWOORDBEGIN):
                 raise ValueError(f"artikelnummer in woorden niet te lezen: {t[:80]}")
             return None
     if m.group(2):

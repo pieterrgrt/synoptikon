@@ -659,5 +659,8 @@ def test_boe_uitgeschreven_artikelnummers_boven_59():
     g = boe.parse(xml("Artículo sesenta.", "Artículo cuarenta siete.", "Artículo ciento veintiocho.",
                       "Artículo sexagésimo primero.", "Artículo centésimo segundo.", "Artículo cien."), "X")
     assert [a.nummer for a in g.artikelen] == ["60", "47", "128", "61", "102", "100"]
-    with pytest.raises(ValueError):
-        boe.parse(xml("Artículo primero.", "Artículo sesenta y pico."), "X")
+    g = boe.parse(xml("Artículo decimoctavo.", "Artículo vigesimoctavo.", "Artículo decimotercer."), "X")
+    assert [a.nummer for a in g.artikelen] == ["18", "28", "13"]
+    for kop in ("Artículo sesenta y pico.", "Artículo vigesimonono."):
+        with pytest.raises(ValueError):
+            boe.parse(xml("Artículo primero.", kop), "X")
