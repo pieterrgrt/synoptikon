@@ -65,7 +65,7 @@ from .ruimte import Stop
 
 Melder = Callable[[str], None]
 BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "pl", "eu-catalogus", "eu", "aanvullen")
-AANVULLEN_STELSELS = ("AT", "DK", "CH", "NO", "HK", "QC")  # volgorde van aanvullen; zie `_aanvullen`
+AANVULLEN_STELSELS = ("AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR")  # volgorde van aanvullen; zie `_aanvullen`
 AANVULLEN_POGINGEN = 3  # nachten dat een wet mag mislukken voor ze in ZonderTekst komt
 AANVULLEN_MARGE_MIN = 15  # aanvullen stopt zoveel minuten vóór het einde van de ronde
 
@@ -760,6 +760,18 @@ def _aanvullen_bron(stelsel: str) -> tuple[Callable[[], Iterable[str]], Callable
         from . import quebec, quebec_register
 
         return lambda: sorted(quebec_register.geldende_wetten()), quebec.haal_op
+    if stelsel == "ES":
+        from . import boe, boe_register
+
+        return lambda: sorted(boe_register.geldende_wetten()), boe.haal_op
+    if stelsel == "CA":
+        from . import justicelaws, justicelaws_register
+
+        return lambda: sorted(justicelaws_register.geldende_acts()), justicelaws.haal_op
+    if stelsel == "TR":
+        from . import mevzuat, mevzuat_register
+
+        return lambda: sorted(mevzuat_register.geldende_wetten()), mevzuat.haal_op
     raise ValueError(stelsel)
 
 
