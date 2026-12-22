@@ -9,7 +9,7 @@ from ..db import get_session
 from ..i18n import vt
 from ..models import Antwoord, AntwoordBron, Begrip, Bron, Concordantie, Notitie, Stelsel, Vraag, VraagBegrip
 from ..auth import huidig_profiel
-from ..services import bibliotheek, claude, export, gelezen, onderzoek, wijzigingen
+from ..services import bibliotheek, claude, doorsnede, export, gelezen, onderzoek, wijzigingen
 from ..services.helpers import actieve_stelsels, leeg_naar_none, unieke_slug
 from ..services.stelselkeuze import ook_uit, stelselkeuze
 from . import render
@@ -57,7 +57,8 @@ def index(request: Request, db: Session = Depends(get_session)):
     p = huidig_profiel(request)
     return render(request, "index.html", gebieden=gebieden, aantal=len(vragen),
                   gelezen=gelezen.laatste(db, p.id) if p is not None else [],
-                  bib=bibliotheek.overzicht(db), bol=bibliotheek.bol_aanwezig())
+                  bib=bibliotheek.overzicht(db), bol=bibliotheek.bol_aanwezig(),
+                  huizen=doorsnede.huizen(db))
 
 
 @router.get("/vragen/nieuw")
