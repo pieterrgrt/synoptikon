@@ -1221,5 +1221,13 @@
  "Ondertekend": "Firmato",
  "gemeten": "misurato",
  "alleen eigen keuze": "solo selezione propria",
- "Wereldkaart van de dekking": "Mappa mondiale della copertura"
+ "Wereldkaart van de dekking": "Mappa mondiale della copertura",
+ "kernwetten": "leggi fondamentali",
+ "leeg": "vuoto",
+ "eigen selectie": "selezione propria",
+ "van": "su",
+ "wetten in het register": "leggi nel registro",
+ "{n} kernwetten (eigen keuze)": "{n} leggi fondamentali (selezione propria)",
+ "Donkerder = meer opgeslagen. Gearceerd = alleen kernwetten (eigen selectie), gestippeld = leeg. De omlijning is de Europese Unie.": "Più scuro = più testo. Tratteggiato = solo leggi fondamentali (selezione propria), punteggiato = vuoto. Il contorno è l’Unione europea.",
+ "Donkerder = meer opgeslagen. Gearceerd = alleen kernwetten (eigen selectie), gestippeld = leeg. De ring is de Europese Unie: dat recht geldt naast het nationale.": "Più scuro = più testo. Tratteggiato = solo leggi fondamentali (selezione propria), punteggiato = vuoto. L’anello è l’Unione europea: questo diritto vale accanto a quello nazionale."
 }
