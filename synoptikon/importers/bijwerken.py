@@ -20,7 +20,7 @@ Loopt de bronnen af en vergelijkt per wet de bron met wat er in de database staa
   of meteen als de opgeslagen catalogus van vóór `cellar.DATUMS_SINDS` is.
 * `eu`: nieuwe handelingen en nieuwe consolidaties; ongewijzigde handelingen kosten geen verzoek.
 * `aanvullen`: als laatste, met de tijd die over is: wetten die het officiële register als geldend geeft en die nog
-  ontbreken (nu AT en DK, in die volgorde), één voor één en per wet opgeslagen, tot 15 minuten vóór `--max-minuten`.
+  ontbreken (de stelsels in `AANVULLEN_STELSELS`, in die volgorde), één voor één en per wet opgeslagen, tot 15 minuten vóór `--max-minuten`.
   Een wet die drie nachten mislukt komt met de reden in `ZonderTekst` (#275).
 
 Opgeslagen wordt alleen wat echt veranderd is: niet de versie alleen, maar de hash over de artikelen
@@ -65,7 +65,9 @@ from .ruimte import Stop
 
 Melder = Callable[[str], None]
 BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "pl", "eu-catalogus", "eu", "aanvullen")
-AANVULLEN_STELSELS = ("AT", "DK", "CH", "NO", "HK", "QC")  # volgorde van aanvullen; zie `_aanvullen`
+AANVULLEN_STELSELS = ("AT", "DK", "CH", "NO", "HK", "QC", "SE", "JP", "AU")  # volgorde van aanvullen; zie `_aanvullen`
+# ID staat er niet in (#278): in de proef van 22-12-2026 gaven 15 van 20 pdf's bruikbare tekst (75 %, grens 80 %);
+# bij vier ontbraken Pasal-nummers in de tekstlaag en één had geen Pasal 1 (er is geen OCR).
 AANVULLEN_POGINGEN = 3  # nachten dat een wet mag mislukken voor ze in ZonderTekst komt
 AANVULLEN_MARGE_MIN = 15  # aanvullen stopt zoveel minuten vóór het einde van de ronde
 
@@ -760,6 +762,18 @@ def _aanvullen_bron(stelsel: str) -> tuple[Callable[[], Iterable[str]], Callable
         from . import quebec, quebec_register
 
         return lambda: sorted(quebec_register.geldende_wetten()), quebec.haal_op
+    if stelsel == "SE":  # het register telt alleen lagar, balkar en grundlagar, geen förordningar
+        from . import riksdagen
+
+        return lambda: sorted(riksdagen.geldende_wetten()), riksdagen.haal_op
+    if stelsel == "JP":
+        from . import egov
+
+        return lambda: sorted(egov.geldende_wetten()), egov.haal_op
+    if stelsel == "AU":
+        from . import legau, legau_register
+
+        return lambda: sorted(legau_register.geldende_acts()), legau.haal_op
     raise ValueError(stelsel)
 
 
@@ -776,13 +790,21 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
         if not r.wil(stelsel):
             continue
         lijst, haal = _aanvullen_bron(stelsel)
-        kern = {w.id for w in register.WETTEN if w.stelsel == stelsel}
-        if stelsel == "CH":  # het register heeft `cc/24/…`, de opgeslagen wet_id is `eli/cc/24/…`
-            kern |= {f"eli/{i}" for i in kern}
+        # ook `_wet_id`: het register heeft `cc/24/…` (CH) en `1915:218` (SE), de opgeslagen wet_id is anders
+        kern = {i for w in register.WETTEN if w.stelsel == stelsel for i in (w.id, _wet_id(w))}
         with r.fabriek() as s:
             al = set(s.scalars(select(Wettekst.wet_id).where(Wettekst.stelsel_code == stelsel)))
             zonder = set(s.scalars(select(ZonderTekst.wet_id).where(ZonderTekst.stelsel_code == stelsel)))
-        ids = [i for i in lijst() if i not in al and i not in zonder and i not in kern]
+        try:
+            geldend = lijst()
+        except Exception as e:  # het register van dit stelsel is nu niet op te halen: de andere stelsels gaan door
+            r.meld(f"aanvullen {stelsel}: lijst niet op te halen: {_kort(e)}")
+            if not r.droog:
+                with r.fabriek() as s:
+                    s.add(Bijwerking(bron="aanvullen", stelsel=stelsel, fouten=1, melding=f"lijst niet op te halen: {_kort(e)}"))
+                    s.commit()
+            continue
+        ids = [i for i in geldend if i not in al and i not in zonder and i not in kern]
         r.rest[stelsel] = len(ids)
         r.meld(f"aanvullen {stelsel}: {len(ids)} te gaan ({len(al)} aanwezig, {len(zonder)} zonder tekst)")
 
