@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import date
 
 from sqlalchemy import select
+from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session
 
 from ..models import (
@@ -44,6 +45,24 @@ def _stelsels(db: Session) -> None:
         elif s.familie is None:
             s.familie, s.volgorde, s.naam, s.toelichting, s.actief = familie, (i + 1) * 10, naam, toelichting, actief
     db.flush()
+
+
+def ontbrekende_stelsels(db: Session) -> list[str]:
+    """Alleen de stelsels uit de seed die nog geen rij hebben; bestaande rijen blijven zoals ze zijn.
+
+    Loopt bij elke start (db.init_db): zonder rij weigert de database elke wettekst van een nieuw stelsel
+    (FOREIGN KEY constraint failed) en komt een nieuwe importer nooit in de nachtronde binnen.
+    """
+    bestaand = set(db.scalars(select(Stelsel.code)))
+    nieuw = []
+    for i, (code, naam, taal, toelichting, actief, familie) in enumerate(STELSELS):
+        if code not in bestaand:
+            # Webapp en nachttaak kunnen tegelijk starten: wie tweede is, slaat de rij over.
+            db.execute(insert(Stelsel).values(
+                code=code, naam=naam, taal=taal, volgorde=(i + 1) * 10, actief=actief, toelichting=toelichting,
+                familie=familie, soort=SOORT.get(code)).on_conflict_do_nothing())
+            nieuw.append(code)
+    return nieuw
 
 
 def _systematiek(db: Session) -> dict[str, Systematiek]:

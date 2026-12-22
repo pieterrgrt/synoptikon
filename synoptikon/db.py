@@ -339,6 +339,14 @@ def _stelsel_wereld(conn) -> None:
             conn.execute(text(f"UPDATE stelsel SET {sets} WHERE code = :code"), {**nieuw, "code": code})
 
 
+def _stelselrijen() -> None:
+    """Nieuwe stelsels uit de seed krijgen een rij; bestaande blijven zoals ze zijn."""
+    from .seed import ontbrekende_stelsels
+
+    with session() as s:
+        ontbrekende_stelsels(s)
+
+
 def init_db() -> None:
     """Maakt tabellen, FTS-tabellen en triggers aan, voegt nieuwe kolommen toe en zorgt voor de profielplekken (idempotent)."""
     eng = engine()
@@ -346,9 +354,11 @@ def init_db() -> None:
     with eng.begin() as conn:
         _migreer(conn)
         _vindplaats_typen(conn)
-        _stelsel_wereld(conn)
         for stmt in _splits_ddl(_FTS_DDL + _INDEXEN):
             conn.execute(text(stmt))
+    _stelselrijen()
+    with eng.begin() as conn:
+        _stelsel_wereld(conn)  # na de nieuwe rijen, zodat die ook soort, ouder en iso krijgen
     _profielen()
     _voorbeeldcasussen()
 
