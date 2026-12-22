@@ -73,5 +73,8 @@ def test_golf_6_gulf_en_balkan_hebben_status_met_reden():
     bronnen = per_code()
     for code in ("SA", "JO", "KW", "BH", "MK"):
         assert bronnen[code].status == "geen_bron" and "21-12-2026" in bronnen[code].reden
-    for code in ("QA", "OM", "LB", "RS", "BA", "ME", "AL"):
+    for code in ("BA", "ME", "AL"):
         assert bronnen[code].reden and "21-12-2026" in bronnen[code].reden
+    for code in ("QA", "OM", "LB", "RS"):  # bijgewerkt in #245
+        assert bronnen[code].reden and "22-12-2026" in bronnen[code].reden
+    assert bronnen["RS"].status == "geen_bron"
