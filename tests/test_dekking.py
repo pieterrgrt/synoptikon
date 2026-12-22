@@ -185,8 +185,8 @@ def test_wereldoverzicht_per_werelddeel_en_familie(client):
         assert "SYC" in {r.code for r in groepen["afrika"].regels}
     html = client.get("/dekking").text
     assert 'class="dekking-cel dekking-geen" href="#dekking-RU"' in html and "pravo.gov.ru weigert" in html
-    assert 'class="dekking-cel dekking-open" title="Bhutan"' in html  # nog niet onderzocht: geen link, geen regel
-    assert 'id="dekking-BT"' not in html
+    assert 'class="dekking-cel dekking-open" title="Burkina Faso"' in html  # nog niet onderzocht: geen link, geen regel
+    assert 'id="dekking-BF"' not in html
     familie = client.get("/dekking?per=familie").text
     assert "Nog niet ingedeeld" in familie and "Post-Sovjet" in familie
 
