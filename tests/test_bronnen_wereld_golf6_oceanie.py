@@ -1,8 +1,8 @@
 """Inventarisregels van Oceanië (#232)."""
 from synoptikon.importers import bronnen_wereld
 
-GEEN_BRON = ("FJ", "WS", "TO", "VU", "SB", "KI", "TV", "NR", "PW", "FM")
-GEPLAND = ("PG", "MH")
+GEEN_BRON = ("WS", "SB", "KI", "PW", "PG")
+GEPLAND = ("FJ", "TO", "VU", "TV", "NR", "FM", "MH")
 
 
 def test_geen_bron_met_gecontroleerde_reden():

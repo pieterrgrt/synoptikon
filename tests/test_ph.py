@@ -67,7 +67,7 @@ def test_register_bron_en_inventaris():
 def test_my_en_bd_geen_bron_met_reden():
     inv = bronnen_wereld.per_code()
     assert bronnen_wereld.status(inv["MY"]) == "geen_bron" and "processFile.php" in inv["MY"].reden
-    assert bronnen_wereld.status(inv["BD"]) == "geen_bron" and "geen licentie" in inv["BD"].reden
+    assert bronnen_wereld.status(inv["BD"]) == "geen_bron" and "zonder licentie" in inv["BD"].reden
 
 
 def test_ph_staat_in_stelsels_en_in_geen_profiel():
