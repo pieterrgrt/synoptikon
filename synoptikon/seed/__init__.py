@@ -46,6 +46,22 @@ def _stelsels(db: Session) -> None:
     db.flush()
 
 
+def ontbrekende_stelsels(db: Session) -> list[str]:
+    """Alleen de stelsels uit de seed die nog geen rij hebben; bestaande rijen blijven zoals ze zijn.
+
+    Loopt bij elke start (db.init_db): zonder rij weigert de database elke wettekst van een nieuw stelsel
+    (FOREIGN KEY constraint failed) en komt een nieuwe importer nooit in de nachtronde binnen.
+    """
+    bestaand = set(db.scalars(select(Stelsel.code)))
+    nieuw = []
+    for i, (code, naam, taal, toelichting, actief, familie) in enumerate(STELSELS):
+        if code not in bestaand:
+            db.add(Stelsel(code=code, naam=naam, taal=taal, volgorde=(i + 1) * 10, actief=actief, toelichting=toelichting, familie=familie, soort=SOORT.get(code)))
+            nieuw.append(code)
+    db.flush()
+    return nieuw
+
+
 def _systematiek(db: Session) -> dict[str, Systematiek]:
     """Legt de systematiekbomen aan of werkt ze bij.
 

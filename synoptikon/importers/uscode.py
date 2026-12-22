@@ -226,7 +226,7 @@ def _releasepad(pagina: str, n: int) -> str:
 
 def release_versie(pad: str) -> str:
     """Het versielabel dat `parse` ook uit de XML haalt, bijvoorbeeld 'Public Law 119-154'."""
-    m = re.search(r"@(\d+)-(\d+)\.zip$", pad)
+    m = re.search(r"@(\d+)-(\d+(?:not[\w-]+)?)\.zip$", pad)  # '119-162not155': tot en met 162, zonder 155
     if not m:
         raise ValueError(f"Geen Public Law-release in {pad!r}")
     return f"Public Law {m.group(1)}-{m.group(2)}"
@@ -234,9 +234,10 @@ def release_versie(pad: str) -> str:
 
 def release_nieuwer(pad: str, opgeslagen: str) -> bool:
     """Alleen een latere Public Law-release is nieuw; een gelijke of oudere bronrelease niet opnieuw downloaden."""
-    def nummer(versie: str) -> tuple[int, int] | None:
-        m = re.fullmatch(r"(?:Public Law\s+)?(\d+)-(\d+)", versie.strip())
-        return (int(m.group(1)), int(m.group(2))) if m else None
+    def nummer(versie: str) -> tuple[int, int, bool] | None:
+        m = re.fullmatch(r"(?:Public Law\s+)?(\d+)-(\d+)(not[\w-]+)?", versie.strip())
+        # Een volledige release is nieuwer dan dezelfde release met een uitgezonderde wet.
+        return (int(m.group(1)), int(m.group(2)), not m.group(3)) if m else None
 
     huidig = nummer(release_versie(pad))
     bestaand = nummer(opgeslagen)
