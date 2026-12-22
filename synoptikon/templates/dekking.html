@@ -14,6 +14,28 @@
   <li><i class="dekking-geen"></i>{{ _('geen bron of gepland') }}</li>
   <li><i class="dekking-open"></i>{{ _('nog niet onderzocht') }}</li>
 </ul>
+{% set standwoord = {'gemeten': _('gemeten'), 'selectie': _('alleen eigen keuze'), 'geen_bron': _('geen bron of gepland'), 'open': _('nog niet onderzocht')} %}
+{% if kaart %}
+{# Kaart en balken (#187): per land de beste stand van het land en zijn deelstaten; een tik opent de regel in de lijst. #}
+<figure class="dekking-kaart">
+  <svg viewBox="0 0 {{ kaart_maat[0] }} {{ kaart_maat[1] }}" role="group" aria-label="{{ _('Wereldkaart van de dekking') }}">
+    {% for code, pad, r in kaart %}
+    {% set stand = r.land if r else 'open' %}
+    {% if r and stand != 'open' %}<a href="#dekking-{{ r.doel }}"><title>{{ vt(r.naam) }}: {{ standwoord[stand] }}</title><path class="kaart-{{ stand }}" d="{{ pad }}"/></a>
+    {% else %}<path class="kaart-{{ stand }}" d="{{ pad }}"><title>{{ vt(r.naam) if r else code }}: {{ standwoord[stand] }}</title></path>{% endif %}
+    {% endfor %}
+  </svg>
+</figure>
+{% endif %}
+<ul class="dekking-balken">
+  {% for g in groepen if g.landen %}{% set tel = g.tellingen %}
+  <li>
+    <span class="dekking-balk-naam">{{ g.naam }}</span>
+    <span class="dekking-balk" aria-hidden="true">{% for s in standen if tel[s] %}<i class="balk-{{ s }}" style="flex-grow: {{ tel[s] }}"></i>{% endfor %}</span>
+    <span class="klein stil">{% for s in standen if tel[s] %}{{ tel[s] }} {{ standwoord[s] }}{% if not loop.last %} · {% endif %}{% endfor %}</span>
+  </li>
+  {% endfor %}
+</ul>
 {% for g in groepen %}
 <details class="dekking-groep"{% if g.gemeten %} open{% endif %}>
   <summary><h2>{{ g.naam }}</h2> <span class="klein stil">{{ _('{n} stelsels, {m} gemeten', n=g.regels|length, m=g.gemeten) }}</span></summary>

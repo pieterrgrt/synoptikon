@@ -48,11 +48,16 @@ def dekking_overzicht(request: Request, per: str = "werelddeel", db: Session = D
     wereld uit de inventaris, per werelddeel of per rechtsfamilie (services/dekking.py)."""
     import json
 
-    from ..services import dekking
+    from ..services import dekking, wereldkaart
 
     per = "familie" if per == "familie" else "werelddeel"
     groepen = dekking.wereld(db, per)
-    return render(request, "dekking.html", groepen=groepen, per=per, gemeten=dekking.GEMETEN,
+    landen = [r for g in groepen for r in g.regels if r.land]
+    # Kaart: landvorm → regel van dat land, eerst op code, anders op ISO-code (GB is het land van EN, SC en GB-NIR).
+    op_code = {r.iso: r for r in landen if r.iso} | {r.code: r for r in landen}
+    kaart = [(code, pad, op_code.get(code)) for code, pad in wereldkaart.paden().items()]
+    return render(request, "dekking.html", groepen=groepen, per=per, gemeten=dekking.GEMETEN, standen=dekking.STANDEN,
+                  kaart=kaart, kaart_maat=(wereldkaart.BREEDTE, wereldkaart.HOOGTE),
                   ontbrekend={r.code: json.loads(r.meting.ontbrekend or "[]") for g in groepen for r in g.regels if r.meting}
                   | {r.extra.sleutel: json.loads(r.extra.ontbrekend or "[]") for g in groepen for r in g.regels if r.extra})
 

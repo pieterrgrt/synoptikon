@@ -495,6 +495,41 @@ class Regel:
     tekens: int = 0  # opslag: tekens wettekst in de database (Wettekst.grootte)
     reden: str | None = None
     extra: DekkingRegister | None = None  # meting naast het stelsel (NL: verdragen)
+    land: str | None = None  # stand van het land met zijn deelstaten (alleen op een land; zie `standen`)
+    doel: str | None = None  # welke regel in de lijst die stand draagt (het land zelf of een deelstaat)
+
+    @property
+    def stand(self) -> str:
+        """Eén van STANDEN, voor balken en kaart: gemeten · alleen eigen keuze · geen bron · nog niet onderzocht."""
+        m = self.meting
+        if m is not None:
+            if m.methode in GEMETEN:
+                return "gemeten"
+            return "selectie" if m.methode == "selectie" and m.totaal else "geen_bron"
+        return {"importer": "selectie", "gepland": "geen_bron", "geen_bron": "geen_bron"}.get(self.status, "open")
+
+
+STANDEN = ("gemeten", "selectie", "geen_bron", "open")
+
+
+def standen(regels: list[Regel]) -> None:
+    """Zet per land (regel zonder ouder in de lijst) de beste stand van het land en zijn deelstaten: de kaart en de
+    balken tellen een deelstaat bij zijn ouder, zodat de VS niet als 'nog niet onderzocht' gelden als alleen een
+    paar staten gemeten zijn."""
+    ouders = {r.code: r.ouder for r in regels}
+    landen = {r.code: [r] for r in regels if ouders.get(r.ouder or "", "?") == "?"}
+
+    def wortel(code: str) -> str:
+        while code not in landen:
+            code = ouders[code]
+        return code
+    for r in regels:
+        if r.code not in landen:
+            landen[wortel(r.code)].append(r)
+    for code, leden in landen.items():
+        beste = min(leden, key=lambda r: STANDEN.index(r.stand))  # bij gelijke stand het land zelf (staat vooraan)
+        land = leden[0]
+        land.land, land.doel = beste.stand, beste.code
 
 
 @dataclass
@@ -506,6 +541,19 @@ class Groep:
     @property
     def gemeten(self) -> int:
         return sum(1 for r in self.regels if r.meting is not None and r.meting.methode != "geen_bron")
+
+    @property
+    def tellingen(self) -> dict[str, int]:
+        """Landen per stand (deelstaten tellen bij hun ouder), in de volgorde van STANDEN."""
+        tel = dict.fromkeys(STANDEN, 0)
+        for r in self.regels:
+            if r.land:
+                tel[r.land] += 1
+        return tel
+
+    @property
+    def landen(self) -> int:
+        return sum(self.tellingen.values())
 
 
 def wereld(db: Session, per: str = "werelddeel") -> list[Groep]:
@@ -531,6 +579,7 @@ def wereld(db: Session, per: str = "werelddeel") -> list[Groep]:
                             iso=(st and st.iso) or (inv and inv.iso),
                             familie=st and st.familie, meting=metingen.get(code), tekens=tekens.get(code) or 0,
                             reden=inv and inv.reden, extra=extra.get(code)))
+    standen(regels)
     if per == "familie":
         namen = {k: _(v[0]) for k, v in RECHTSFAMILIES.items()} | {"": _("Nog niet ingedeeld")}
         sleutel = lambda r: r.familie if r.familie in RECHTSFAMILIES else ""  # noqa: E731
