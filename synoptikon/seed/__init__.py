@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import date
 
 from sqlalchemy import select
+from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session
 
 from ..models import (
@@ -56,9 +57,11 @@ def ontbrekende_stelsels(db: Session) -> list[str]:
     nieuw = []
     for i, (code, naam, taal, toelichting, actief, familie) in enumerate(STELSELS):
         if code not in bestaand:
-            db.add(Stelsel(code=code, naam=naam, taal=taal, volgorde=(i + 1) * 10, actief=actief, toelichting=toelichting, familie=familie, soort=SOORT.get(code)))
+            # Webapp en nachttaak kunnen tegelijk starten: wie tweede is, slaat de rij over.
+            db.execute(insert(Stelsel).values(
+                code=code, naam=naam, taal=taal, volgorde=(i + 1) * 10, actief=actief, toelichting=toelichting,
+                familie=familie, soort=SOORT.get(code)).on_conflict_do_nothing())
             nieuw.append(code)
-    db.flush()
     return nieuw
 
 
