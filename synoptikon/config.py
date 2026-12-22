@@ -126,6 +126,8 @@ class Settings:
     # Bijwerkronde (#70): geheugengrens per bron-subproces, en het plafond voor volledige registers (S-004).
     geheugen_per_bron_mb: int = field(default_factory=lambda: int(_env("SYNOPTIKON_GEHEUGEN_PER_BRON_MB", "1536")))
     plafond_gb: float = field(default_factory=lambda: float(_env("SYNOPTIKON_PLAFOND_GB", "40")))
+    # Dekkingsmeting: minuten die één bron mag duren (services/dekking.py; trage bronnen staan daar in RUIME_GRENS).
+    dekking_minuten: float = field(default_factory=lambda: float(_env("SYNOPTIKON_DEKKING_MINUTEN", "45")))
 
     @property
     def archief_dir(self) -> Path:

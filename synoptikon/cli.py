@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import signal
 import sys
 from pathlib import Path
 
@@ -430,6 +431,12 @@ def cmd_dekking(args) -> int:
     """Meten hoe compleet elk stelsel is (services/dekking.py)."""
     from .services import dekking
 
+    if dekking.bijwerken_loopt():
+        print("dekking: overgeslagen, er loopt een bijwerkronde (.bijwerken.lock)", flush=True)
+        return 0
+    # In de container is dit proces PID 1, en dan negeert Linux SIGTERM zonder handler: `docker stop` en een time-out van
+    # systemd stopten alleen de docker-client, terwijl de meting onzichtbaar doorliep.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     database.init_db()
     with database.session() as s:
         rijen = dekking.meet_alles(s, [c.upper() for c in args.stelsel] if args.stelsel else None)

@@ -57,10 +57,20 @@ Per stelsel één methode:
 `wereld()` zet daar de hele inventaris naast, per werelddeel of per rechtsfamilie, zodat ook de stelsels zonder
 meting in het overzicht staan.
 
-`synoptikon dekking` meet en schrijft één rij per stelsel in `dekking`; de pagina /dekking toont ze."""
+`synoptikon dekking` meet en schrijft één rij per stelsel in `dekking`; de pagina /dekking toont ze.
+
+Een volledige meting duurt ongeveer twee uur, bijna alles wachten: `http.py` houdt zich aan de Crawl-delay van de
+bronnen, en alleen de feed van legislation.gov.uk (EN) is al 879 pagina's met 5 seconden ertussen, dus 73 minuten.
+`meet_alles` haalt elke lijst daarom op in een eigen proces met een tijdgrens (`tijdgrens`): een bron die echt hangt,
+wordt afgebroken en krijgt een `fout`, en de volgende komt gewoon aan de beurt."""
 from __future__ import annotations
 
+import fcntl
 import json
+import multiprocessing
+import os
+import signal
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -68,6 +78,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..config import settings
+from ..db import session_factory
+from ..importers import http
 from ..models import Dekking, DekkingRegister, EuHandeling, Stelsel, Wettekst, ZonderTekst, now
 
 _MAX_ONTBREKEND = 200
@@ -435,7 +447,82 @@ def _selectie(stelsel: str) -> Meting:
                   {_wet_id(w) for w in register.WETTEN if w.stelsel == stelsel})
 
 
-def meet(db: Session, stelsel: str) -> Dekking | DekkingRegister:
+def _meting(db: Session, stelsel: str) -> Meting:
+    return (REGISTERS[stelsel](db) if stelsel in REGISTERS else None) or _selectie(stelsel)
+
+
+class BronFout(Exception):
+    """Een fout uit het proces van een bron; de tekst is al compleet (niet elke uitzondering is te picklen)."""
+
+
+def _fouttekst(e: Exception) -> str:
+    return (str(e) if isinstance(e, BronFout) else f"{type(e).__name__}: {e}")[:500]
+
+
+# Minuten voor bronnen die door hun Crawl-delay langer bezig zijn dan `SYNOPTIKON_DEKKING_MINUTEN` toelaat.
+RUIME_GRENS = {"EN": 120.0}  # 73 minuten op 22-12-2026 (17.564 wetten, 20 per pagina, 5 s per pagina)
+
+
+def tijdgrens(stelsel: str) -> float:
+    """Hoeveel seconden het ophalen van de lijst van dit stelsel mag duren."""
+    return max(settings.dekking_minuten, RUIME_GRENS.get(stelsel, 0.0)) * 60
+
+
+def _kind(stelsel: str, schrijver) -> None:
+    """In het subproces: de lijst ophalen en (meting, fout, tijdvakken per host) terugsturen."""
+    try:
+        signal.signal(signal.SIGTERM, signal.SIG_DFL)  # niet de handler van de ouder (cli.cmd_dekking)
+        try:
+            with session_factory()() as db:
+                uit = (_meting(db, stelsel), None)
+        except Exception as e:
+            uit = (None, _fouttekst(e))
+        schrijver.send((*uit, http._volgende))
+    finally:
+        os._exit(0)  # geen atexit-handlers van de ouder in het kind
+
+
+def _meting_apart(stelsel: str) -> Meting:
+    """`_meting` in een eigen proces (fork) met een tijdgrens. Een proces is altijd te stoppen, ook als het vastzit in
+    DNS, in een langzaam druppelende download of in code die zelf uitzonderingen opvangt. De ouder mag tijdens de fork
+    geen databaseverbinding open hebben: SQLite verdraagt dat niet."""
+    ctx = multiprocessing.get_context("fork")
+    lezer, schrijver = ctx.Pipe(duplex=False)
+    p = ctx.Process(target=_kind, args=(stelsel, schrijver), name=f"dekking-{stelsel}")
+    p.start()
+    schrijver.close()
+    grens = tijdgrens(stelsel)
+    try:
+        if not lezer.poll(grens):
+            raise BronFout(f"tijdgrens: na {grens / 60:g} min nog niet klaar, afgebroken")
+        meting, fout, tijdvakken = lezer.recv()
+    except EOFError:
+        p.join()
+        raise BronFout(f"proces gestopt zonder uitkomst (exitcode {p.exitcode}), waarschijnlijk geheugen") from None
+    finally:
+        p.kill()  # ook bij SIGTERM of Ctrl-C; doet niets als het kind al klaar is
+        p.join()
+        lezer.close()
+    http._volgende.update(tijdvakken)  # de pauze per host loopt door naar de volgende bron (EN, SC en GB-NIR delen er een)
+    if fout:
+        raise BronFout(fout)
+    return meting
+
+
+def bijwerken_loopt() -> bool:
+    """Houdt een bijwerkronde (`Ronde.draai`) haar slot vast? Alleen kijken: de meting houdt zelf geen slot, zodat een
+    ronde niet twee uur op de meting hoeft te wachten."""
+    try:
+        with open(settings.data_dir / ".bijwerken.lock") as slot:
+            fcntl.flock(slot, fcntl.LOCK_SH | fcntl.LOCK_NB)
+    except FileNotFoundError:
+        return False
+    except BlockingIOError:
+        return True
+    return False
+
+
+def meet(db: Session, stelsel: str, haal: Callable[[Session, str], Meting] = _meting) -> Dekking | DekkingRegister:
     """Meet één stelsel en schrijft de rij; een fout bij het ophalen van de lijst komt in `fout`, de oude cijfers blijven."""
     if stelsel in EXTRA:
         rij = db.get(DekkingRegister, stelsel) or DekkingRegister(sleutel=stelsel, methode="selectie", totaal=0, aanwezig=0)
@@ -443,9 +530,9 @@ def meet(db: Session, stelsel: str) -> Dekking | DekkingRegister:
         rij = db.get(Dekking, stelsel) or Dekking(stelsel_code=stelsel, methode="selectie", totaal=0, aanwezig=0)
     db.add(rij)
     try:
-        m = (REGISTERS[stelsel](db) if stelsel in REGISTERS else None) or _selectie(stelsel)
+        m = haal(db, stelsel)
     except Exception as e:  # netwerk of bron weg: niet de hele meting laten vallen
-        rij.fout, rij.gemeten = f"{type(e).__name__}: {e}"[:500], now()
+        rij.fout, rij.gemeten = _fouttekst(e), now()
         return rij
     if stelsel in EXTRA:
         # De extra meting hoort bij een bestaand stelsel (NL) en taalversies dragen een achtervoegsel (BWBV….en).
@@ -469,12 +556,25 @@ def meet_alles(db: Session, stelsels: list[str] | None = None, melder: Callable[
                ) -> list[Dekking | DekkingRegister]:
     codes = stelsels or [c for (c,) in db.execute(select(Stelsel.code).where(Stelsel.actief.is_(True)).order_by(Stelsel.volgorde))]
     codes = list(codes) + [k for k, st in EXTRA.items() if stelsels is None or st in codes or k in codes]
+    melder(f"dekking: start, {len(codes)} metingen")
+    begin = time.monotonic()
     uit = []
     for code in codes:
-        rij = meet(db, code)
+        melder(f"{code}: begin (grens {tijdgrens(code) / 60:g} min)")
+        start = time.monotonic()
         db.commit()
-        melder(f"{code}: {rij.aanwezig}/{rij.totaal} ({rij.methode})" + (f" — fout: {rij.fout}" if rij.fout else ""))
+        db.get_bind().dispose()  # geen open verbinding tijdens de fork en het wachten
+        try:
+            rij = meet(db, code, lambda _db, st: _meting_apart(st))
+        except BaseException as e:  # SIGTERM, Ctrl-C of een databasefout: zeggen waar de meting was
+            melder(f"dekking: afgebroken bij {code} na {time.monotonic() - start:.0f}s ({type(e).__name__})")
+            raise
+        db.commit()
+        melder(f"{code}: {rij.aanwezig}/{rij.totaal} ({rij.methode}) in {time.monotonic() - start:.0f}s"
+               + (f" — fout: {rij.fout}" if rij.fout else ""))
         uit.append(rij)
+    melder(f"dekking: klaar, {len(uit)} metingen in {(time.monotonic() - begin) / 60:.0f} min, "
+           f"{sum(1 for r in uit if r.fout)} met fout")
     return uit
 
 
