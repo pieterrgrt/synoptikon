@@ -197,4 +197,4 @@ def test_oost_europa_en_kaukasus_golf_5():
     per_code = bw.per_code()
     for c, woord in (("UA", "WAF"), ("MD", "Cloudflare"), ("AZ", "bereikbaar"), ("AM", "JavaScript")):
         assert per_code[c].status == "geen_bron" and woord in per_code[c].reden
-    assert per_code["GE"].status == "gepland" and "matsne.gov.ge" in per_code["GE"].bron
+    assert per_code["GE"].status == "importer" and "matsne.gov.ge" in per_code["GE"].bron
