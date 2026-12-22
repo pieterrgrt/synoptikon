@@ -241,6 +241,32 @@ PT = [
     ("CC-PT-V", "Livro V · Direito das sucessões", "art. 2024–2334", []),
 ]
 
+# LI: ABGB en de wetten eromheen; de hoofdstukken komen uit de import (`systematiek=True` in het register).
+LI = [
+    ("LI-GRONDWET", "Verfassung", "", [
+        ("LI-LV", "Verfassung des Fürstentums Liechtenstein (1921)", "", [], "LV"),
+    ]),
+    ("LI-PRIVAAT", "Burgerlijk en handelsrecht", "", [
+        ("LI-ABGB", "Allgemeines bürgerliches Gesetzbuch (ABGB, 1811)", "", []),
+        ("LI-PGR", "Personen- und Gesellschaftsrecht (PGR, 1926)", "", [], "PGR"),
+        ("LI-SR", "Sachenrecht (SR, 1923)", "", [], "SR"),
+        ("LI-EHEG", "Ehegesetz (EheG, 1974)", "", [], "EheG"),
+    ]),
+    ("LI-CONSUMENT", "Consumentenrecht en intellectueel eigendom", "", [
+        ("LI-KKG", "Konsumkreditgesetz (KKG, 2012)", "", [], "KKG"),
+        ("LI-PHG", "Gesetz über die Produktehaftpflicht (1993)", "", [], "PHG"),
+        ("LI-UWG", "Gesetz gegen den unlauteren Wettbewerb (UWG, 1992)", "", [], "UWG"),
+        ("LI-URG", "Urheberrechtsgesetz (URG, 1999)", "", [], "URG"),
+        ("LI-MSCHG", "Markenschutzgesetz (MSchG, 1997)", "", [], "MSchG"),
+        ("LI-DESG", "Designgesetz (DesG, 2002)", "", [], "DesG"),
+    ]),
+    ("LI-PROCES", "Procesrecht en internationaal privaatrecht", "", [
+        ("LI-ZPO", "Zivilprozessordnung (ZPO, 1912)", "", [], "ZPO"),
+        ("LI-EO", "Exekutionsordnung (EO, 1972)", "", [], "EO"),
+        ("LI-IPRG", "Gesetz über das internationale Privatrecht (IPRG, 1996)", "", [], "IPRG"),
+    ]),
+]
+
 # CZ, HU, RO: nog zonder importer; hoofdindeling van het burgerlijk wetboek met de hand uit de officiële indeling.
 # De eindnummers van de Hongaarse boeken (3:405, 4:243 …) na een eerste import controleren.
 CZ = [
@@ -290,10 +316,12 @@ STELSELS = [
     ("AT", "Oostenrijk", "de", "Allgemeines bürgerliches Gesetzbuch (1811): natuurrechtelijke codificatie, gemoderniseerd door de Teilnovellen (1914–1916) en latere hervormingen", True, "germaans"),
     ("EE", "Estland", "et", "Tsiviilseadustik: geen één wetboek maar vijf samenhangende wetten (TsÜS, AÕS, VÕS, PKS, PärS) naar Duits en Nederlands voorbeeld; geconsolideerde XML uit Riigi Teataja", True, "germaans"),
     ("LU", "Luxemburg", "fr", "Code civil (1804): grotendeels de Franse Code Napoléon, sindsdien eigen hervormingen; geconsolideerde Akoma Ntoso-XML uit Legilux", True, "romaans"),
+    ("LI", "Liechtenstein", "de", "Allgemeines bürgerliches Gesetzbuch (1811, overgenomen uit Oostenrijk) met het Personen- und Gesellschaftsrecht (PGR, 1926); geconsolideerde tekst van Lilex (gesetze.li)", True, "germaans"),
 ]
 
 SYSTEMATIEK = {
     "AT": AT,
+    "LI": LI,
     "DK": DK,
     "FI": FI,
     "NO": NO,

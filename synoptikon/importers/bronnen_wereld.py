@@ -113,6 +113,7 @@ _BEKEND: dict[str, dict] = {
            "reden": "geen compacte lijst van alleen geldende wetten; dekking daarom als eigen selectie, niet het volledige wettenregister (21-12-2026)"},
     "SI": {"status": "geen_bron", "bron": "Pravno-informacijski sistem (pisrs.si)",
            "reden": "pisrs.si gaf HTTP 407 Proxy Authentication Required op robots.txt en een gewone wettekst (21-12-2026); geen omweg om deze blokkade"},
+    "LI": {"bron": "gesetze.li (Lilex, konsolidiertes Recht)"},
     **{c: {"status": "gepland", "reden": f"{_GOLF_1} (#72)"} for c in ("CZ", "HU")},
     "RO": {"bron": "Portal Legislativ (legislatie.just.ro)"},
     "EE": {"bron": "Riigi Teataja (riigiteataja.ee, geconsolideerde XML)"},

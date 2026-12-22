@@ -171,6 +171,10 @@ BRONNEN: list[Gegevensbron] = [
                  "Oireachtas (Open Data) PSI Licence voor wetstekst; CC BY 4.0 voor annotaties", "open", True,
                  "https://revisedacts.lawreform.ie/open-data-licence",
                  "Gebruikt voor de dekdingslijst (36 rubrieken); de geconsolideerde wetsteksten zelf nog niet geïmporteerd."),
+    Gegevensbron("www.gesetze.li", "LI", "Lilex (Rechtsdienst der Regierung, gesetze.li)", "wetgeving",
+                 "© Rechtsdienst der Regierung; geen openbare licentie vermeld", "onbekend",
+                 licentie_url="https://www.gesetze.li/impressum",
+                 toelichting="Konsolidiertes Recht als HTML (LGBl-Fassung); geen robots.txt (404, 18-12-2026)."),
     Gegevensbron("opendata.eselpoint.gov.cz", "CZ", "e-Sbírka, Ministerstvo vnitra ČR", "register", "open data (e-Sbírka)", "open"),
     # Overige stelsels: eerste inschatting, nog na te lezen
     Gegevensbron("data.bka.gv.at", "AT", "RIS Open Government Data (Bundeskanzleramt)", "register",

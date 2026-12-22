@@ -689,6 +689,9 @@ def _wet_treffers(t: str) -> list[str]:
             uit.append(code)
         elif r.hoofdwet and code not in ("FR", "IT") and re.search(patroon(r.hoofdwet), rest):
             uit.append(code)
+    if "AT" in uit and "LI" in uit:
+        # "ABGB" is zowel Oostenrijks als Liechtensteins; zonder Liechtensteins signaal houden we AT.
+        uit.remove("LI")
     return sorted(set(uit), key=list(REGELS).index)
 
 
