@@ -1,4 +1,4 @@
-"""Citeerregels voor Amerikaanse staten (#214): Delaware en Florida.
+"""Citeerregels voor Amerikaanse staten (#214): Delaware, Florida en Pennsylvania (13, 15 en 42 Pa.C.S.).
 
 Common law, geen codificatie met een hoofdwet: een section van een onderdeel van de staatscode. Delaware citeert
 `8 Del. C. § 102`, Florida `Fla. Stat. § 605.0102`; hier staat het onderdeel (`DGCL`, `FRLLCA`) erachter, omdat
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from .artikelen import Regels
 
+_NUMMER_PA = r"\d+[A-Z]?\d*(?:[-.]\d+[A-Z]?)*"  # 1301, 2A103, 5524, 1101.1
 _NUMMER = r"\d+[A-Z]?(?:[-.]\d+[A-Z]?)*"
 
 REGELS: dict[str, Regels] = {
@@ -32,5 +33,14 @@ REGELS: dict[str, Regels] = {
                "FL UCC 9": "Florida UCC: Secured Transactions (Fla. Stat. ch. 679)", "FL Lim.": "Limitations of Actions (Fla. Stat. ch. 95)",
                "FL Usury": "Interest and Usury (Fla. Stat. ch. 687)", "FL Neg.": "Negligence (Fla. Stat. ch. 768)",
                "FDUTPA": "Florida Deceptive and Unfair Trade Practices Act (Fla. Stat. ch. 501, part II)"},
+    ),
+    "US-PA": Regels(
+        None,
+        ("PA UCC", "PA Corp.", "PA Jud."),
+        stijl="§",
+        nummer=_NUMMER_PA,
+        namen={"PA UCC": "Pennsylvania Commercial Code (13 Pa.C.S.)",
+               "PA Corp.": "Pennsylvania Corporations and Unincorporated Associations (15 Pa.C.S.)",
+               "PA Jud.": "Pennsylvania Judiciary and Judicial Procedure (42 Pa.C.S.)"},
     ),
 }
