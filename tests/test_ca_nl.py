@@ -52,7 +52,7 @@ def test_register_bronnen_en_inventaris():
     assert gegevensbronnen.van("https://www.assembly.nl.ca/legislation/sr/statutes/s06.htm").stelsel == "CA-NL"
     per = bronnen_wereld.per_code()
     assert bronnen_wereld.status(per["CA-NL"]) == "importer"
-    for code in ("CA-NB", "CA-NS", "CA-PE", "CA-SK", "CA-NU", "CA-YT"):
+    for code in ("CA-NB", "CA-NS", "CA-PE", "CA-NU", "CA-YT", "CA-AB", "CA-NT"):
         assert per[code].status == "geen_bron" and per[code].reden and per[code].bron
-    for code in ("CA-AB", "CA-MB", "CA-NT"):
-        assert per[code].status == "onbekend" and per[code].reden
+    for code in ("CA-MB", "CA-SK"):
+        assert per[code].status == "gepland" and per[code].reden
