@@ -111,4 +111,4 @@ def test_register_bronnen_en_inventaris():
     for code in ("AU-SA", "AU-WA", "AU-TAS"):
         assert bronnen_wereld.status(per[code]) == "importer"
     assert per["AU-ACT"].status == "geen_bron" and per["AU-ACT"].reden and per["AU-ACT"].bron
-    assert per["AU-NT"].status == "onbekend" and per["AU-NT"].reden
+    assert per["AU-NT"].status == "gepland" and per["AU-NT"].reden
