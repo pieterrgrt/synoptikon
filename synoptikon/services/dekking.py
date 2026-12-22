@@ -271,6 +271,13 @@ def _za(db: Session) -> Meting:
     return Meting("beste_bron", bron, {_wet_id(w) for w in register.WETTEN if w.stelsel == "ZA"})
 
 
+def _mt(db: Session) -> Meting:
+    from ..importers import legislation_mt
+
+    return Meting("register", "Legislation.mt (ELI-sitemap): geconsolideerde hoofdwetten (cap) en de grondwet",
+                  legislation_mt.geldende_wetten())
+
+
 def _cz(db: Session) -> Meting:
     from ..importers import esbirka_register
 
@@ -411,7 +418,7 @@ def _hk(db: Session) -> Meting:
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "NZ": _nz, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
-    "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "EE": _ee, "LU": _lu, "LT": _lt, "IE": _ie, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
+    "MT": _mt, "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "EE": _ee, "LU": _lu, "LT": _lt, "IE": _ie, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
     "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr,
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,
