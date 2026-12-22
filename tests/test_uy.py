@@ -35,7 +35,7 @@ def test_citeerregel_uruguay():
 def test_inventaris_golf_5_latijns_amerika():
     inv = bronnen_wereld.per_code()
     assert bronnen_wereld.status(inv["UY"]) == "importer"
-    assert bronnen_wereld.status(inv["CR"]) == "gepland"
+    assert bronnen_wereld.status(inv["CR"]) == "importer"  # sinds #253
     for c in ("PY", "BO", "EC", "VE"):
         assert bronnen_wereld.status(inv[c]) == "geen_bron" and inv[c].bron
     for c in ("UY", "PY", "BO", "EC", "VE", "CR"):
