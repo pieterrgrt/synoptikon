@@ -392,8 +392,8 @@ _BEKEND: dict[str, dict] = {
           "reden": "beide bereikbaar, robots.txt van gazette.gov.mv `Disallow:` (alles toegestaan); wetteksten en URL-structuur nog niet uitgezocht; (22-12-2026)"},
     "BT": {"status": "geen_bron", "bron": "Bhutan wetgeving (nationalcouncil.bt, oag.gov.bt, bhutanlaws.gov.bt)",
           "reden": "alle drie de domeinen lossen niet op (geen verbinding); geen andere officiële tekstbron gevonden; (22-12-2026)"},
-    "CA-ON": {"status": "gepland", "bron": "Ontario e-Laws (ontario.ca/laws)",
-              "reden": "bereikbaar, robots.txt (Crawl-delay 1) laat /laws/ toe; HTML per wet (bijv. /laws/statute/90c43); importer nog niet gebouwd (21-12-2026)"},
+    "CA-ON": {"bron": "Ontario e-Laws (ontario.ca/laws)",
+              "reden": "robots.txt (Crawl-delay 1) sluit /laws/ niet uit; de pagina's zijn een JavaScript-app, de tekst komt uit de JSON-API van de app (`/laws/api/v2/legislation/en/doc-search/statute/<code>`); kern: Business Corporations Act, Sale of Goods Act, Consumer Protection Act 2002, Limitations Act 2002, Courts of Justice Act (22-12-2026)"},
     # Australische staten en Azië (#186, #201): bereikbaarheid, robots.txt en voorwaarden nagekeken op 22-12-2026
     "AU-QLD": {"bron": "Queensland Legislation (legislation.qld.gov.au)",
                "reden": "robots.txt sluit alleen /admin/, /view/html/compare/ en /view/pdf/ uit; CC BY 4.0; HTML van de hele wet per document-id (22-12-2026)"},
