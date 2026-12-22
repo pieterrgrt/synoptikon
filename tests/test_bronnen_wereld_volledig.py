@@ -10,3 +10,16 @@ def test_elk_stelsel_zonder_importer_heeft_bron_en_gedateerde_reden():
     for s in bw.INVENTARIS:
         if bw.status(s) in ("gepland", "geen_bron"):
             assert s.bron and s.reden and "-12-2026" in s.reden, s.code
+
+
+def test_gepland_zegt_of_er_tekst_gelezen_is():
+    for s in bw.INVENTARIS:
+        if bw.status(s) == "gepland":
+            assert s.reden.startswith(("tekst gelezen", "tekst nog niet gelezen")), s.code
+
+
+def test_onleesbare_of_voorbehouden_bronnen_zijn_geen_bron():
+    """Een 5xx op robots.txt, een verbod of een Content-Signal use=reference: geen importer zonder besluit."""
+    per = bw.per_code()
+    for c in ("TT", "ME", "US-AK", "US-OK", "US-PR", "KN", "MR", "TG"):
+        assert bw.status(per[c]) == "geen_bron", c
