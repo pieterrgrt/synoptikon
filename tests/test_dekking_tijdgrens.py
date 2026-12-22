@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from synoptikon.config import settings
-from synoptikon.db import session
+from synoptikon.db import engine, session
 from synoptikon.importers import http
 from synoptikon.models import Dekking
 from synoptikon.services import dekking
@@ -80,6 +80,18 @@ def test_pauze_per_host_gaat_mee_naar_de_volgende_bron(monkeypatch):
     assert http._volgende["voorbeeld.test"] == 123.0
 
 
+def test_geen_databaseverbinding_open_tijdens_het_ophalen(monkeypatch):
+    open_ = []
+
+    def apart(stelsel):
+        open_.append(engine().pool.checkedout() + engine().pool.checkedin())
+        return _goed(None)
+
+    monkeypatch.setattr(dekking, "_meting_apart", apart)
+    _meet("CH", "AT")
+    assert open_ == [0, 0]
+
+
 def test_grens_laat_de_crawl_delay_van_legislation_gov_uk_toe():
     paginas = 17564 / 20  # stand 22-12-2026
     assert dekking.tijdgrens("EN") > 1.25 * paginas * http.HOST_TUSSENTIJD["www.legislation.gov.uk"]
@@ -117,7 +129,7 @@ def hangt(db):
     print("kind", os.getpid(), flush=True)
     time.sleep(120)
 dekking.REGISTERS["CH"] = hangt
-sys.argv = ["synoptikon", "dekking", "CH"]
+sys.argv = ["synoptikon", "dekking", "--stelsel", "CH"]
 sys.exit(cli.main())
 """
     p = subprocess.Popen([sys.executable, "-c", code], env=omgeving, stdout=subprocess.PIPE, text=True)

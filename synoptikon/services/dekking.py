@@ -488,7 +488,7 @@ def _meting_apart(stelsel: str) -> Meting:
     geen databaseverbinding open hebben: SQLite verdraagt dat niet."""
     ctx = multiprocessing.get_context("fork")
     lezer, schrijver = ctx.Pipe(duplex=False)
-    p = ctx.Process(target=_kind, args=(stelsel, schrijver), name=f"dekking-{stelsel}")
+    p = ctx.Process(target=_kind, args=(stelsel, schrijver), name=f"dekking-{stelsel}", daemon=True)
     p.start()
     schrijver.close()
     grens = tijdgrens(stelsel)
@@ -524,15 +524,18 @@ def bijwerken_loopt() -> bool:
 
 def meet(db: Session, stelsel: str, haal: Callable[[Session, str], Meting] = _meting) -> Dekking | DekkingRegister:
     """Meet één stelsel en schrijft de rij; een fout bij het ophalen van de lijst komt in `fout`, de oude cijfers blijven."""
+    m, fout = None, None
+    try:
+        m = haal(db, stelsel)  # vóór de eerste query: tijdens de fork mag er geen verbinding open staan
+    except Exception as e:  # netwerk of bron weg: niet de hele meting laten vallen
+        fout = _fouttekst(e)
     if stelsel in EXTRA:
         rij = db.get(DekkingRegister, stelsel) or DekkingRegister(sleutel=stelsel, methode="selectie", totaal=0, aanwezig=0)
     else:
         rij = db.get(Dekking, stelsel) or Dekking(stelsel_code=stelsel, methode="selectie", totaal=0, aanwezig=0)
     db.add(rij)
-    try:
-        m = haal(db, stelsel)
-    except Exception as e:  # netwerk of bron weg: niet de hele meting laten vallen
-        rij.fout, rij.gemeten = _fouttekst(e), now()
+    if m is None:
+        rij.fout, rij.gemeten = fout, now()
         return rij
     if stelsel in EXTRA:
         # De extra meting hoort bij een bestaand stelsel (NL) en taalversies dragen een achtervoegsel (BWBV….en).
