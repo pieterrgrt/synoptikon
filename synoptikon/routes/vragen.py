@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from ..db import get_session
-from ..i18n import vt
+from ..i18n import _, vt
 from ..models import Antwoord, AntwoordBron, Begrip, Bron, Concordantie, Notitie, Stelsel, Vraag, VraagBegrip
 from ..auth import huidig_profiel
 from ..services import bibliotheek, claude, doorsnede, export, gelezen, onderzoek, wijzigingen
@@ -116,7 +116,7 @@ async def onderzoek_start(request: Request, slug: str, db: Session = Depends(get
     form = await request.form()
     vraag = _laad_vraag(db, slug)
     if not claude.beschikbaar():
-        raise HTTPException(503, "Claude staat uit: er is geen API-sleutel ingesteld.")
+        raise HTTPException(503, _("Claude staat uit: er is geen API-sleutel ingesteld."))
     lopend = onderzoek.laatste(db, vraag)
     if lopend is None or lopend.status not in ("wacht", "bezig"):
         actief = {s.code for s in actieve_stelsels(db)}
