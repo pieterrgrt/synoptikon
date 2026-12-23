@@ -42,19 +42,28 @@ def _geldt(item: dict, peildatum: date) -> bool:
     return not _WIJZIGING.search(item.get("metadata-název") or "")
 
 
-def geldende_zakony(data: bytes | None = None, peildatum: date | None = None) -> set[str]:
-    """De id's van alle geldende zákony en de Ústava (`sb/<jaar>/<nummer>`), volgens de e-Sbírka-metadata."""
+def geldende_wetten(data: bytes | None = None, peildatum: date | None = None) -> dict[str, tuple[str, date | None]]:
+    """Alle geldende zákony en de Ústava: `sb/<jaar>/<nummer>` → (titel, in werking sinds), uit de e-Sbírka-metadata."""
     if data is None:
         with client(timeout=120.0) as c:
             r = c.get(URL)
             r.raise_for_status()
             data = r.content
     peil = peildatum or date.today()
-    uit: set[str] = set()
+    uit: dict[str, tuple[str, date | None]] = {}
     for item in json.loads(gzip.decompress(data)).get("položky", []):
         if not _geldt(item, peil):
             continue
         eli = str(item.get("metadata-eli") or "")
         if "/sb/" in eli:
-            uit.add("sb/" + eli.split("/sb/", 1)[1])
+            wet_id = "sb/" + eli.split("/sb/", 1)[1]
+            titel = str(item.get("metadata-název") or wet_id)
+            if citatie := item.get("metadata-citace"):
+                titel = f"{titel[:270].rstrip()} (č. {citatie})"
+            uit[wet_id] = (titel, _datum(item.get("metadata-datum-účinnosti-od")))
     return uit
+
+
+def geldende_zakony(data: bytes | None = None, peildatum: date | None = None) -> set[str]:
+    """Alleen de id's (voor de dekkingsmeting)."""
+    return set(geldende_wetten(data, peildatum))

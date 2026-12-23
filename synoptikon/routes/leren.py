@@ -192,10 +192,19 @@ async def notities_aanleveren(request: Request, achtergrond: BackgroundTasks, db
     form = await request.form()
     vak = str(form.get("vak") or "").strip()
     bestanden = [b for b in form.getlist("bestand") if isinstance(b, UploadFile) and b.filename][:notities.MAX_BESTANDEN]
-    if not vak or not bestanden:
+    tekst = str(form.get("tekst") or "").strip()
+    if not vak or not (bestanden or tekst):
         raise HTTPException(400)
     pid = _pid(request)
     paden, fouten = [], []
+    geplakt = None
+    if tekst:
+        naam = notities.titel_van(str(form.get("titel") or ""), tekst)
+        geplakt, fout = notities.aanleveren(db, pid, naam + ".md", tekst.encode(), vak)
+        if geplakt:
+            paden.append(geplakt)
+        else:
+            fouten.append(_upload_fout(fout or "", naam))
     for b in bestanden:
         pad, fout = notities.aanleveren(db, pid, b.filename or "", await b.read(notities.MAX_BYTES + 1), vak)
         if pad:
@@ -205,14 +214,20 @@ async def notities_aanleveren(request: Request, achtergrond: BackgroundTasks, db
     db.commit()
     if paden:
         achtergrond.add_task(_notities_verwerken, pid, paden)
+    if geplakt and not fouten:  # één geplakte tekst: meteen naar de voorstellen daaruit
+        return RedirectResponse(f"/leren/voorstellen?notitie={quote(geplakt, safe='')}", status_code=303)
     return RedirectResponse("/leren/notities" + "".join(("&" if i else "?") + "fout=" + quote(f) for i, f in enumerate(fouten)),
                             status_code=303)
 
 
 @router.get("/leren/voorstellen")
-def voorstellen(request: Request, lijst: int | None = None, db: Session = Depends(get_session)):
+def voorstellen(request: Request, lijst: int | None = None, notitie: str = "", db: Session = Depends(get_session)):
     """Voorstellen uit notities beoordelen, gegroepeerd per notitie: per kaart overnemen of afwijzen (ook vegen), of
-    een hele notitie in één keer."""
+    een hele notitie in één keer. Met `notitie` alleen die uit één aangeleverde notitie; leest Claude haar nog, dan
+    ververst de pagina zichzelf (wachten.js)."""
+    stand = notities.stand(db, _pid(request), notitie) if notitie else None
+    if notitie and stand is None:
+        raise HTTPException(404)
     lijsten = [l for l in leren.lijsten_van(db, _pid(request)) if lijst is None or l.id == lijst]
     if lijst is not None and not lijsten:
         raise HTTPException(404)
@@ -220,10 +235,10 @@ def voorstellen(request: Request, lijst: int | None = None, db: Session = Depend
     groepen: dict[tuple[str, str], list] = {}
     for l in lijsten:
         for k in l.kaarten:
-            if k.status == "voorstel":
+            if k.status == "voorstel" and (stand is None or k.herkomst == stand.pad[:300]):
                 groepen.setdefault((l.naam, k.herkomst or ""), []).append((k, bouwer.zijden(k)))
     return render(request, "voorstellen.html", groepen=groepen, lijst=lijsten[0] if lijst is not None else None,
-                  aantal=sum(len(g) for g in groepen.values()))
+                  aantal=sum(len(g) for g in groepen.values()), stand=stand)
 
 
 @router.post("/leren/voorstellen")
