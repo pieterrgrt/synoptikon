@@ -19,6 +19,9 @@ Loopt de bronnen af en vergelijkt per wet de bron met wat er in de database staa
 * `eu-catalogus`: de catalogus uit Cellar (`eu.werk_catalogus_bij`), één keer per week (deel 1),
   of meteen als de opgeslagen catalogus van vóór `cellar.DATUMS_SINDS` is.
 * `eu`: nieuwe handelingen en nieuwe consolidaties; ongewijzigde handelingen kosten geen verzoek.
+* `find-case-law`: uitspraken van Find Case Law (VK) zodra het register de vergunning voor computationele analyse als
+  `open` heeft (`mag_importeren`); zolang de bron op `vergunning` staat, wordt hij stil overgeslagen en doet hij geen
+  enkel verzoek.
 * `aanvullen`: als laatste, met de tijd die over is: wetten die het officiële register als geldend geeft en die nog
   ontbreken (de stelsels in `AANVULLEN_STELSELS`, in die volgorde), één voor één en per wet opgeslagen, tot 15 minuten vóór `--max-minuten`.
   Een wet die drie nachten mislukt komt met de reden in `ZonderTekst` (#275).
@@ -65,7 +68,7 @@ from . import Geparseerd, ImportOvergeslagen, http, register, ruimte, store
 from .ruimte import Stop
 
 Melder = Callable[[str], None]
-BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "pl", "eu-catalogus", "eu", "aanvullen")
+BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "pl", "eu-catalogus", "eu", "find-case-law", "aanvullen")
 AANVULLEN_STELSELS = ("AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE", "JP", "AU")  # volgorde van aanvullen; zie `_aanvullen`
 # ID staat er niet in (#278): in de proef van 22-12-2026 gaven 15 van 20 pdf's bruikbare tekst (75 %, grens 80 %);
 # bij vier ontbraken Pasal-nummers in de tekstlaag en één had geen Pasal 1 (er is geen OCR).
@@ -643,6 +646,45 @@ def _eu_catalogus(r: Ronde) -> Iterator[Taak]:
     return iter(())
 
 
+def _find_case_law(r: Ronde) -> Iterator[Taak]:
+    """Uitspraken van Find Case Law: geen Wettekst. Zonder vergunning stil overslaan, zonder verzoek."""
+    from ..services import gegevensbronnen
+    from . import find_case_law
+
+    if not gegevensbronnen.mag_importeren(find_case_law.FEED):
+        return iter(())
+    t = Telling("find-case-law", "EN")
+    if r.droog:
+        t.gecontroleerd = 1
+    else:
+        begin = time.time()
+        with r.fabriek() as s:
+            for hof in find_case_law.NACHT_HOVEN:
+                r.bewaak()
+                try:
+                    res = find_case_law.importeer(s, hof=hof, limiet=r.limiet, melding=r.meld)
+                    s.commit()
+                    t.gecontroleerd += res.bekeken
+                    t.nieuw += res.nieuw
+                    t.fouten += res.fouten
+                    if res.overgeslagen:
+                        t.meldingen.append(f"{hof}: {res.overgeslagen} al aanwezig")
+                except Stop:
+                    raise
+                except Exception as e:
+                    s.rollback()
+                    t.fouten += 1
+                    t.meldingen.append(f"{hof}: {_kort(e)}"[:300])
+        with r.fabriek() as s:
+            s.add(Bijwerking(bron="find-case-law", stelsel="EN", gecontroleerd=t.gecontroleerd, nieuw=t.nieuw,
+                             fouten=t.fouten, duur=round(time.time() - begin, 1),
+                             melding="\n".join(t.meldingen) or None))
+            s.commit()
+    r.tellingen.append(t)
+    r.meld(f"find-case-law: {t.tekst()}" + (f" · {t.meldingen[0]}" if t.meldingen else ""))
+    return iter(())
+
+
 def _catalogus_verouderd(r: Ronde) -> bool:
     """Is de catalogus voor het laatst opgehaald met query's die foute datums gaven? Dan niet wachten op deel 1."""
     from ..models import EuHandeling
@@ -874,5 +916,5 @@ def _aanvullen_mislukt(r: Ronde, stelsel: str, wet_id: str, reden: str, vandaag:
 
 BRON_TAKEN: dict[str, Callable[[Ronde], Iterator[Taak]]] = {
     "register": _register, "fr": _fr, "de": _de, "nl": _nl, "nl-verdragen": _nl_verdragen, "pl": _pl,
-    "eu-catalogus": _eu_catalogus, "eu": _eu, "aanvullen": _aanvullen,
+    "eu-catalogus": _eu_catalogus, "eu": _eu, "find-case-law": _find_case_law, "aanvullen": _aanvullen,
 }
