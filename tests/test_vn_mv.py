@@ -57,3 +57,8 @@ def test_register_bron_inventaris_en_citeerregel():
         assert any(b.stelsel == code for b in gegevensbronnen.BRONNEN)
         assert bronnen_wereld.status(bronnen_wereld.per_code()[code]) == "importer"
     assert [(r.stelsel, r.wet, r.nummer) for r in herken("Điều 9 BLTTDS")] == [("VN", "BLTTDS", "9")]
+
+
+def test_bladkop_met_paginanummer_valt_weg():
+    regels = ["Điều 1. Giáo dục", "Nhà nước", "14 CÔNG BÁO/Số 1243 + 1244/Ngày 28-12-2015", "không thu học phí."]
+    assert congbao.artikelen(regels)[0].tekst == "Nhà nước không thu học phí."

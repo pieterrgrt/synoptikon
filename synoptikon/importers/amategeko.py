@@ -20,13 +20,18 @@ API = "https://apis.amategeko.gov.rw/v1/site/documents-files"
 _LINKS, _RECHTS = (0.31, 0.42, 0.33), (0.58, 0.70, 0.63)
 
 
+_NUMMER = re.compile(r"^\s*(?:\d{1,2}\s?[º°]|\(\d{1,2}\)|\([a-z]\)|\d{1,2}\)|\d{1,2}\s*$|[º°])")
+
+
 def kolom(stukken: list[tuple[float, float, str]], breedte: float, zoek: bool = False) -> list[str]:
     """``stukken`` (x, y, tekst) van één pagina → de regels van de middelste kolom, van boven naar beneden."""
     links = _marge(stukken, breedte, *_LINKS) if zoek else _LINKS[2] * breedte
     rechts = _marge(stukken, breedte, *_RECHTS) if zoek else _RECHTS[2] * breedte
+    uitsprong = 0.04 * breedte if zoek else 0.0  # opsommingsnummers staan links van de kantlijn van hun kolom
     regels: dict[int, list[tuple[float, str]]] = {}
     for x, y, tekst in stukken:
-        if links <= x < rechts:
+        schuif = uitsprong if _NUMMER.match(tekst) else 0.0
+        if links - schuif <= x < rechts - schuif:
             regels.setdefault(round(y), []).append((x, tekst.replace("\n", "")))
     return [" ".join("".join(t for _, t in sorted(regels[y], key=lambda s: s[0])).split()) for y in sorted(regels, reverse=True)]
 

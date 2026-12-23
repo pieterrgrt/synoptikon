@@ -18,7 +18,7 @@ _PDF = re.compile(r'href="(https://[^"]*/api/download/stream\?[^"]*\.pdf)"', re.
 _KOP = re.compile(r"^Điều\s+(\d{1,4})(?:\.(?:\s+(.*))?)?$")
 _NIVEAU = re.compile(r"^(PHẦN THỨ [^\W\d_]+(?: [^\W\d_]+)?|Phần thứ [^\W\d_]+(?: [^\W\d_]+)?|CHƯƠNG [IVXL]+|Chương [IVXL]+|MỤC \d+|Mục \d+|TIỂU MỤC \d+|Tiểu mục \d+)\.?\s*(.*)$")
 _RANG = {"PHẦN": 0, "CHƯƠNG": 1, "MỤC": 2, "TIỂU": 3}
-_BLADKOP = re.compile(r"^(?:CÔNG BÁO/Số.*|\d{1,4})$")
+_BLADKOP = re.compile(r"^(?:(?:\d{1,4}\s*)?CÔNG BÁO/Số.*|\d{1,4})$")
 # De slotformule van de Nationale Vergadering sluit de wet; wat volgt zijn andere stukken uit hetzelfde nummer.
 _SLOT = re.compile(r"^(?:Bộ luật|Luật|Hiến pháp) này (?:đã )?được Quốc hội\b")
 _ALINEA = re.compile(r"^(?:\d{1,2}\.|[a-zđ]\))\s")

@@ -22,3 +22,12 @@ def test_register_inventaris_en_citeerregel():
     assert bronnen_wereld.status(bronnen_wereld.per_code()["RW"]) == "importer"
     assert all(bronnen_wereld.status(bronnen_wereld.per_code()[c]) == "geen_bron" for c in ("TH", "MG"))
     assert {(r.stelsel, r.wet, r.nummer) for r in herken("art. 64 RwCont")} == {("RW", "RwCont", "64")}
+
+
+def test_uitspringende_nummers_horen_bij_hun_eigen_kolom():
+    stukken = []
+    for i in range(6):
+        y = 500 - 20 * i
+        stukken += [(300, y, f"{i} english"), (560, y, "francais")]
+    stukken += [(282, 500 - 20 * 6, "1º "), (300, 500 - 20 * 6, "stealing"), (542, 500 - 20 * 6, "2º"), (560, 500 - 20 * 6, "vol")]
+    assert amategeko.kolom(stukken, 842, zoek=True)[-1] == "1º stealing"
