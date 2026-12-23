@@ -222,8 +222,22 @@ def bewaar_verwijzingen(db: Session, u: Uitspraak, verwijzingen: list[Verwijzing
             v.naar_uitspraak_id = ids.get(normaliseer(v.naar_citatie).upper())
 
 
+def koppel_uitgaand(db: Session, van_ids: list[int]) -> int:
+    """De losse verwijzingen van deze uitspraken koppelen, na `vervang_verwijzingen`. Voor een hele reeks tegelijk, want de
+    parallelle vindplaatsen hebben geen index: `bewaar_verwijzingen` leest ze per uitspraak."""
+    los = db.execute(select(Verwijzing.id, Verwijzing.van_id, Verwijzing.naar_citatie).where(
+        Verwijzing.van_id.in_(van_ids), Verwijzing.naar_uitspraak_id.is_(None), Verwijzing.naar_citatie.is_not(None))).all()
+    ids = _vindplaatsen(db, {normaliseer(v.naar_citatie) for v in los}) if los else {}
+    raak = [{"id": v.id, "naar_uitspraak_id": doel} for v in los
+            if (doel := ids.get(normaliseer(v.naar_citatie).upper())) and doel != v.van_id]
+    if raak:
+        db.execute(update(Verwijzing), raak)
+    return len(raak)
+
+
 def vervang_verwijzingen(db: Session, u: Uitspraak, verwijzingen: list[Verwijzing]) -> None:
-    """Als `bewaar_verwijzingen`, maar zonder te koppelen: voor een bulkimport, die na afloop `koppel_alle` aanroept."""
+    """Als `bewaar_verwijzingen`, maar zonder te koppelen: voor een import van veel uitspraken, die daarna `koppel_uitgaand`
+    of `koppel_alle` aanroept."""
     db.query(Verwijzing).filter(Verwijzing.van_id == u.id).delete()
     for v in verwijzingen:
         v.van_id = u.id

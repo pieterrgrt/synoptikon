@@ -66,12 +66,12 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from ..config import settings
-from ..models import Bijwerking, Wettekst, ZonderTekst, now
+from ..models import Bijwerking, Uitspraak, Wettekst, ZonderTekst, now
 from . import Geparseerd, ImportOvergeslagen, http, register, ruimte, store
 from .ruimte import Stop
 
 Melder = Callable[[str], None]
-BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "partijen", "pl", "eu-catalogus", "eu", "find-case-law", "aanvullen")
+BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "partijen", "pl", "eu-catalogus", "eu", "find-case-law", "insc", "zacc", "nzsc", "aanvullen")
 AANVULLEN_STELSELS = ("AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE", "JP", "AU", "CZ",
                       "ES-CT", "ES-AR", "ES-NC", "ES-PV", "ES-GA", "ES-IB", "IT", "BR", "EN")  # volgorde van aanvullen; zie `_aanvullen`
 # ID staat er niet in (#278): in de proef van 22-12-2026 gaven 15 van 20 pdf's bruikbare tekst (75 %, grens 80 %);
@@ -822,6 +822,79 @@ def _find_case_law(r: Ronde) -> Iterator[Taak]:
     return iter(())
 
 
+# Nieuwe uitspraken per nacht. India: 43.610 in ongeveer 44 weken: elk ouder jaar heeft een vaste
+# weekdag, en die zijn niet even vol. Elke uitspraak kost een paar seconden.
+HOOGSTE_PER_NACHT = {"insc": 200, "zacc": 40, "nzsc": 40}
+
+
+def _hoogste(r: Ronde, naam: str, stelsel: str, importeer: Callable[..., object], **extra) -> Iterator[Taak]:
+    """Uitspraken van één hoogste rechter (uitspraak_opslag.py): geen Wettekst, dus geen taken voor de ronde."""
+    if not r.wil(stelsel):
+        return iter(())
+    t = Telling(naam, stelsel)
+    begin = time.time()
+    gestopt: Stop | None = None
+    if not r.droog:
+        r.bewaak()
+        with r.fabriek() as s:
+            def melding(regel: str) -> None:
+                r.meld(regel)
+                if "bekeken," not in regel:
+                    t.meldingen.append(regel.strip()[:300])
+
+            voor = _hoeveel(s, stelsel)
+            try:
+                res = importeer(s, melding=melding, max_nieuw=min(HOOGSTE_PER_NACHT[naam], r.limiet or HOOGSTE_PER_NACHT[naam]),
+                                bewaak=r.bewaak, **extra)
+                t.gecontroleerd, t.nieuw, t.fouten = res.bekeken, res.nieuw, res.fouten
+            except Stop as e:
+                s.rollback()
+                gestopt = e
+                t.nieuw = t.gecontroleerd = _hoeveel(s, stelsel) - voor
+                t.meldingen.insert(0, f"gestopt: {e}")
+            except Exception as e:  # de lijst van de bron zelf is niet op te halen
+                s.rollback()
+                t.nieuw = t.gecontroleerd = _hoeveel(s, stelsel) - voor
+                t.fouten += 1
+                t.meldingen.insert(0, _kort(e))
+            s.add(Bijwerking(bron=naam, stelsel=stelsel, gecontroleerd=t.gecontroleerd, nieuw=t.nieuw, fouten=t.fouten,
+                             duur=round(time.time() - begin, 1), melding="\n".join(t.meldingen[:8]) or None))
+            s.commit()
+    r.tellingen.append(t)
+    r.meld(f"{naam}: {t.tekst()}" + (f" · {t.meldingen[0]}" if t.meldingen else ""))
+    if gestopt:
+        raise gestopt
+    return iter(())
+
+
+def _hoeveel(s: Session, stelsel: str) -> int:
+    return s.scalar(select(func.count()).select_from(Uitspraak).where(Uitspraak.stelsel_code == stelsel))
+
+
+def _insc(r: Ronde) -> Iterator[Taak]:
+    """India: elke nacht het lopende en het vorige jaar, een ouder jaar één keer per week (elk jaar is een eigen lijst).
+    Boven het plafond geen oudere jaren."""
+    from . import insc
+
+    nieuwste, ouder = insc.jaren()[:2], insc.jaren()[2:]
+    if r.boven_plafond:
+        ouder = []
+    return _hoogste(r, "insc", "IN", insc.importeer, welke=nieuwste + [j for j in ouder if r.aan_de_beurt(f"IN:{j}")])
+
+
+def _zacc(r: Ronde) -> Iterator[Taak]:
+    from . import zacc
+
+    return _hoogste(r, "zacc", "ZA", zacc.importeer)
+
+
+def _nzsc(r: Ronde) -> Iterator[Taak]:
+    """Elke nacht: de lijst van het hof gaat maar 90 dagen terug."""
+    from . import nzsc
+
+    return _hoogste(r, "nzsc", "NZ", nzsc.importeer)
+
+
 def _catalogus_verouderd(r: Ronde) -> bool:
     """Is de catalogus voor het laatst opgehaald met query's die foute datums gaven? Dan niet wachten op deel 1."""
     from ..models import EuHandeling
@@ -1112,5 +1185,6 @@ def _aanvullen_mislukt(r: Ronde, stelsel: str, wet_id: str, reden: str, vandaag:
 BRON_TAKEN: dict[str, Callable[[Ronde], Iterator[Taak]]] = {
     "register": _register, "fr": _fr, "de": _de, "nl": _nl, "nl-verdragen": _nl_verdragen, "partijen": _partijen,
     "pl": _pl,
-    "eu-catalogus": _eu_catalogus, "eu": _eu, "find-case-law": _find_case_law, "aanvullen": _aanvullen,
+    "eu-catalogus": _eu_catalogus, "eu": _eu, "find-case-law": _find_case_law,
+    "insc": _insc, "zacc": _zacc, "nzsc": _nzsc, "aanvullen": _aanvullen,
 }
