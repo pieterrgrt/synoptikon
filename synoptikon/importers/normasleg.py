@@ -10,7 +10,8 @@ urn:lex:br:federal:lei:2002-01-10;10406 (Código Civil), …:lei:1990-09-11;8078
 De HTML is een reeks <p>: koppen ("TÍTULO I" met de titel op de volgende regel), artikelen ("Art. 1.022. …",
 "Art. 4º-A …") en daarna de leden (§, incisos, alíneas). Wijzigingsnoten tussen haakjes aan het eind ("(Inciso
 acrescido pela Lei nº 14.181, de 2021)") vallen weg; ingesloten afbeeldingen ook. `versie` is de opslagdatum van het
-Word-document (`o:LastSaved`), de stand van de compilatie.
+Word-document (`o:LastSaved`), de stand van de compilatie. Zonder compilatie nemen we de "Publicação Original"; dan is
+`versie` de publicatiedatum en eindigt `bron_url` op `ORIGINEEL`.
 """
 from __future__ import annotations
 
@@ -103,9 +104,25 @@ def parse(data: bytes | str, wet_id: str, bron_url: str | None = None, titel: st
                       ruw=ruw, ruw_extensie="html")
 
 
-def tekst_url(meta: dict) -> str:
-    """De bijgewerkte tekst uit de metadata; de API geeft het pad zonder /public."""
-    enc = next(e for e in meta.get("encoding", []) if e.get("version") == "Current" and e.get("contentUrl"))
+# Merkteken in `bron_url`: dit is de tekst zoals gepubliceerd, niet de bijgewerkte (services/wetboek.py toont dat).
+ORIGINEEL = "#publicacao-original"
+
+
+def _encoding(meta: dict) -> dict:
+    """De bijgewerkte tekst (`Current`), anders de oorspronkelijke publicatie. `encoding` is een lijst of een object.
+
+    `Current` ontbreekt vooral bij nooit gewijzigde wetten, maar soms ook bij gewijzigde (Lei 9.317/1996 heeft alleen
+    `Original` en een rectificatie; nagekeken 23-12-2026). Daarom krijgt elke `Original` het voorbehoud."""
+    enc = meta.get("encoding") or []
+    per = {e.get("version"): e for e in (enc if isinstance(enc, list) else [enc]) if e.get("contentUrl")}
+    gevonden = per.get("Current") or per.get("Original")
+    if gevonden is None:
+        raise ValueError("de bron geeft geen tekst (geen Current of Original)")
+    return gevonden
+
+
+def _url(enc: dict) -> str:
+    """De API geeft het pad zonder /public."""
     return enc["contentUrl"].replace("/api/binario/", "/api/public/binario/")
 
 
@@ -113,6 +130,11 @@ def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     with client(timeout=180.0) as c:
         r = c.get(API.format(urn=wet_id))
         r.raise_for_status()
-        r = c.get(tekst_url(r.json()))
+        enc = _encoding(r.json())
+        r = c.get(_url(enc))
         r.raise_for_status()
-    return parse(r.content, wet_id, WEB.format(urn=wet_id), titel)
+    if enc.get("version") == "Current":
+        return parse(r.content, wet_id, WEB.format(urn=wet_id), titel)
+    g = parse(r.content, wet_id, WEB.format(urn=wet_id) + ORIGINEEL, titel)
+    g.versie = enc.get("datePublished") or wet_id.split(":")[-1].split(";")[0]
+    return g
