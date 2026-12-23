@@ -8,9 +8,9 @@ def test_kop_en_tekst_op_een_regel_zonder_inhoudsopgave_en_voetnoten():
     regels = pdfinline._schoon(["CONTENTS", "1. Short title", "It is hereby enacted as follows:", "CHAPTER I", "OF WIDGETS",
                                 "11. Short title.__ This Act may be cited.", "1[2A. Widgets. Widgets are free.]",
                                 "1Subs. by an Ordinance.", "vervolg van de voetnoot", "Page 2 of 9"]) + pdfinline._schoon(
-                                ["3. Repeal.—Gone.", "44. Indemnity. A promise.", "THE SCHEDULE", "45. Weg."])
+                                ["3. Repeal.—Gone.", "46. Indemnity. A promise.", "THE SCHEDULE", "47. Weg."])
     a = pdfinline.artikelen(regels)
-    assert [x.nummer for x in a] == ["1", "2A", "3", "44"]
+    assert [x.nummer for x in a] == ["1", "2A", "3", "46"]
     assert (a[0].opschrift, a[0].tekst) == ("Short title", "This Act may be cited.")
     assert a[0].pad == "CHAPTER I OF WIDGETS" and "voetnoot" not in a[1].tekst
 
