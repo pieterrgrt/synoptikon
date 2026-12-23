@@ -26,10 +26,6 @@ BRONNEN: dict[str, tuple[str, str]] = {
     "ec-constitucion": ("https://www.asambleanacional.gob.ec/sites/default/files/private/asambleanacional/filesasambleanacionalnameuid-20/transparencia-2015/literal-a/a2/Const-Enmienda-2015.pdf",
                         "tekst met de enmiendas van 2015"),
     "gq-ley-fundamental": ("https://boe.gob.gq/files/LEY%20FUNDAMENTAL.pdf", "Ley Núm. 1/2012"),
-    "ec-constitucion": ("https://www.asambleanacional.gob.ec/sites/default/files/private/asambleanacional/"
-                        "filesasambleanacionalnameuid-20/transparencia-2015/literal-a/a2/Const-Enmienda-2015.pdf",
-                        "tekst met de enmiendas van 2015"),
-    "gq-ley-fundamental": ("https://boe.gob.gq/files/LEY%20FUNDAMENTAL.pdf", "Ley Núm. 1/2012"),
     "tl-constituicao": ("https://www.mj.gov.tl/jornal/public/docs/ConstituicaoRDTL_Portugues.pdf", "tekst van 2002"),
     "tl-civil": ("https://www.mj.gov.tl/jornal/files/Codigo_Civil.pdf", "Lei n.º 10/2011"),
 }
@@ -37,15 +33,15 @@ BRONNEN: dict[str, tuple[str, str]] = {
 # Kop van een artikel aan het begin van een regel. Alleen met hoofdletter: in lopende tekst
 # staat "artículo 5" in kleine letters.
 _KOP = re.compile(
-    r"^\s*(?:[\da-z]{1,2}(?=Art))?(?:ART[ÍI]CULO|Art[íi]culo|ARTIGO|Artigos?|ARTICLE|Article|Art(?=\.))\.?\s*(\d{1,6})(?!\d)"
+    r"^\s*(?:[\da-z]{1,2}(?=Art))?(?:ART[ÍI]CULO|Art[íi]culo|ARTIGO|Artigos?|ARTICLE|Article|A[rl]t(?=\.))\.?\s*(\d{1,6})(?!\d)"
     # bis/ter, of een letter ("119-A", "123 A"), eventueel met een voetnootcijfer erachter ("119-A12.")
     r"(\s*(?:bis|ter|quater|BIS|TER)\b|(?:\s?-\s?|\s)?[A-K](?=\d{0,3}\s*[.\-–])\d{0,3})?\s*(.*)$"
 )
 # Voetnootteken dat de pdf aan het nummer plakt: "ARTICULO 51.5 Para …".
 _VOETTEKEN = re.compile(r"^\s*[.º°o]{0,2}\d{0,2}(?=\s|$)")
 _NIVEAU = re.compile(r"^\s*(PARTE|LIBRO|LIVRO|LIVRE|T[ÍI]TULO|TITRE|SUBT[ÍI]TULO|CAP[ÍI]TULO|CHAPITRE|SUBSEC[CÇ][ÃA]O|SUBSECCI[ÓO]N|"
-                     r"T[íi]tulo(?=\s+[IVX])|Cap[íi]tulo|SUBDIVIS[ÃA]O|DIVIS[ÃA]O|SEC[CÇ][IÃ]?[ÓO]?N?|SECÇÃO|SECCIÓN|SECTION)"
-                     r"\s+([IVXLC\d]+|PRIMER[OA]|SEGUND[OA]|TERCER[OA]|CUART[OA]|QUINT[OA]|SEXT[OA]|S[ÉE]PTIM[OA]|OCTAV[OA]|NOVEN[OA]|D[ÉE]CIM[OA]|FINAL|PRELIMINAR|GERAL|ESPECIAL|[ÚU]NICO)\b\.?\s*(.*)$")
+                     r"T[íi]tulo(?=\s+[IVX]+\s*$)|SUBDIVIS[ÃA]O|DIVIS[ÃA]O|SEC[CÇ][IÃ]?[ÓO]?N?|SECÇÃO|SECCIÓN|SECTION)"
+                     r"\s+([IVXLC\d]+|PRIMER[OA]|SEGUND[OA]|TERCER[OA]|CUART[OA]|QUINT[OA]|SEXT[OA]|S[ÉE]PTIM[OA]|OCTAV[OA]|NOVEN[OA]|D[ÉE]CIM[OA]|UND[ÉE]CIM[OA]|DUOD[ÉE]CIM[OA]|DECIMO[A-ZÉ]+|FINAL|PRELIMINAR|GERAL|ESPECIAL|[ÚU]NICO)\b\.?\s*(.*)$")
 _RANG = {"PARTE": -1, "LIBRO": 0, "LIVRO": 0, "LIVRE": 0, "TITULO": 1, "TÍTULO": 1, "TITRE": 1, "SUBTITULO": 2, "SUBTÍTULO": 2,
          "CAPITULO": 3, "CAPÍTULO": 3, "CHAPITRE": 3, "SUBSECÇÃO": 5, "SUBSECCIÓN": 5, "SUBSECCÃO": 5, "DIVISÃO": 6, "SUBDIVISÃO": 7}
 _PAGINA = re.compile(r"^\s*(?:-\s*)?(?:1\s+)?\d{1,4}(?:\s*-|\s+1)?\s*$")  # "125 1": paginanummer in de EC-grondwet
@@ -58,7 +54,8 @@ _VOETNOOT = re.compile(
     r"(?:Los?|El|Las?)\s+Art[íi]culos?\b"
     r"|Art[íi]culos?\s+\d+.{0,60}?(?:[Rr]eformad|[Dd]erogad|[Aa]dicionad|[Ii]nterpretad|L[ée]ase)"
     r"|(?:Reformado|Derogado|Adicionado|Interpretado|Ratificado)\b|Reforma del art|Mediante Decreto))"
-    r"|^\s*\d{0,2}\s*(?:Numeral|Art[íi]culo|Inciso|Literal)\s+(?:sustituido|agregado|reformado|eliminado|derogado)\b")
+    r"|^\s*(?:=\s*)?\d{0,2}\s*(?:[ÚU]ltimo\s+)?(?:[Nn]umeral|Art[íi]culo|[Ii]nciso|Literal)\s+"
+    r"(?:sustituido|agregado|incorporado|suprimido|reformado|eliminado|derogado)\b")
 
 def _haal(url: str) -> bytes:
     with client(timeout=180.0) as c:
@@ -82,11 +79,15 @@ def _regels(paginas: list[list[str]], voetnoot_artikel: bool = False) -> list[st
     drempel = max(5, len(paginas) // 3)
     uit: list[str] = []
     for pagina in paginas:
+        # "simple.\t SECCIÓN SEXTA": in de EC-pdf staat een kop soms achter de laatste zin.
+        pagina = [deel for r in pagina for deel in re.split(r"\t\s*(?=(?:SECCIÓN|CAPÍTULO|TÍTULO) )", r)]
         for i, regel in enumerate(pagina):
             kaal = regel.strip()
             if voetnoot_artikel and _PAGINA.match(regel) and _VOETNOOT_ARTIKEL.match(next(
                     (v for v in pagina[i + 1:] if v.strip()), "")):
                 break
+            if kaal.startswith("Documento firmado"):
+                continue  # GQ: ondertekeningsregel op elke pagina, met een eigen code
             if kaal and not kaal.strip("_"):
                 continue  # een losse streeplijn staat ook midden in een tabel (HN arbeidswet art. 454)
             if _VOETNOOT.match(regel):
@@ -105,7 +106,7 @@ def _tekst(regels: list[str]) -> str:
         if not regel:
             nieuw = True
             continue
-        if nieuw or re.match(r"^(?:\d{1,2}[).]|\d{1,2}\s*[-–—]|[a-z]\))\s", regel):
+        if nieuw or re.match(r"^(?:\d{1,2}(?:[).]|\.-)|\d{1,2}\s*[-–—]|[a-z]\))\s", regel):
             alineas.append(regel)
         elif alineas[-1].endswith("-") and regel[:1].islower():
             alineas[-1] = alineas[-1][:-1] + regel

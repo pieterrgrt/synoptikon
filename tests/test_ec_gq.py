@@ -12,6 +12,23 @@ def test_voetnootcijfer_voor_de_kop_en_kopjes_in_gewone_letters():
     assert a[0].pad == "Título I Elementos del Estado › CAPÍTULO PRIMERO Principios"
 
 
+def test_koppen_na_tab_alt_en_rangtelwoorden():
+    regels = ["CAPÍTULO PRIMERO", "Art. 1.- Uno.\t SECCIÓN SEXTA", "Justicia", "Art. 2.- Ver el", "Capítulo IV Título II de este Código.",
+              "SECCIÓN DUODÉCIMA", "Transporte", "Alt. 3.- Tres.", "5 Último inciso suprimido por la enmienda.", "Voetnoot."]
+    a = pdfwet.artikelen(pdfwet._regels([regels]))
+    assert [x.nummer for x in a] == ["1", "2", "3"]
+    assert a[1].pad.endswith("SECCIÓN SEXTA Justicia") and a[1].tekst == "Ver el Capítulo IV Título II de este Código."
+    assert a[2].pad.endswith("SECCIÓN DUODÉCIMA Transporte") and a[2].tekst == "Tres."
+
+
+def test_ley_fundamental_genummerde_leden():
+    regels = ["TÍTULO PRIMERO", "PRINCIPIOS FUNDAMENTALES", "Artículo 1.-", "1. Guinea Ecuatorial es un Estado soberano.",
+              "2.- Se reconoce.", "Documento firmado", "Artículo 2.-", "La soberanía pertenece al pueblo."]
+    a = pdfwet.artikelen(pdfwet._regels([regels]))
+    assert [x.nummer for x in a] == ["1", "2"] and a[0].tekst == "1. Guinea Ecuatorial es un Estado soberano.\n\n2.- Se reconoce."
+    assert a[0].pad == "TÍTULO PRIMERO PRINCIPIOS FUNDAMENTALES"
+
+
 def test_register_bron_en_inventaris():
     for stelsel, wet in (("EC", "CRE"), ("GQ", "LFGE")):
         w = [w for w in register.WETTEN if w.stelsel == stelsel]
