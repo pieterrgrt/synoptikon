@@ -309,7 +309,8 @@ def parse_pdf(data: bytes, wet_id: str, bron_url: str | None = None, titel: str 
             part, groep = f"PART {part_m.group(1).replace('Y', 'V')}", None
         else:
             kop = _is_kop(regel)
-            if not kop and vorige and len(_letters(regel)) > 5 and _letters(regel) == inhoud.get(vorige[0] + 1):
+            if not kop and vorige and len(_letters(regel)) > 5 and _letters(regel) == inhoud.get(vorige[0] + 1) \
+                    and not any(r.startswith(f"{vorige[0] + 1}. ") for r in regels[i + 1:i + 4]):  # anders is het een tussenkop
                 kop = str(vorige[0] + 1), re.sub(r"^[\W\d]+", "", regel)
             nieuwe = False
             if kop:
