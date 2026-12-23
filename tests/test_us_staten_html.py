@@ -126,16 +126,27 @@ _CO_VERSIES = """<p><strong>6-1-105. Practices. </strong>(1) A person:</p><p>(a)
 <p><strong>6-1-1709. Later. [Editor's note: This section is effective January 1, 2027.] </strong>Later.</p>""".encode()
 
 
+_SLOT = "(3) [Editor's note: For the applicability of this subsection (3), see part 17.] Slot."
+
+
 def test_colorado_neemt_de_versie_die_nu_geldt(monkeypatch):
     _op(monkeypatch, date(2026, 12, 31))
     oud = _per(us_staten.parse(_CO_VERSIES, "CO:6-1"))
-    assert oud["6-1-105"].tekst.split("\n\n") == ["(1) A person:", "(a) Lies;", "(2) Oud lid.", "(3) Slot."]
+    assert oud["6-1-105"].tekst.split("\n\n") == ["(1) A person:", "(a) Lies;", "(2) Oud lid.", _SLOT]
     assert list(oud) == ["6-1-105", "6-1-1701"] and (oud["6-1-1701"].opschrift, oud["6-1-1701"].tekst) == ("Oud", "Oud.")
     _op(monkeypatch, date(2027, 1, 1))
     nieuw = _per(us_staten.parse(_CO_VERSIES, "CO:6-1"))
     assert nieuw["6-1-105"].tekst.split("\n\n") == [
-        "(1) A person:", "(a) Lies;", "(b) Violates part 17:", "(I) Onderdeel;", "(2)", "(a) Nieuw lid.", "(3) Slot."]
+        "(1) A person:", "(a) Lies;", "(b) Violates part 17:", "(I) Onderdeel;", "(2)", "(a) Nieuw lid.", _SLOT]
     assert [(a.opschrift, a.tekst) for a in list(nieuw.values())[1:]] == [("Nieuw", "Nieuw."), ("Later", "Later.")]
+
+
+def test_colorado_nieuwe_aanhef_laat_de_onderdelen_staan(monkeypatch):
+    _op(monkeypatch, date(2026, 12, 31))
+    noot = "[Editor's note: This version of the introductory portion to subsection (1) is effective {}January 1, 2027.]"
+    pagina = (f"<p><strong>13-80-101. Limits. </strong>(1) {noot.format('until ')} Oud:</p><p>(1) {noot.format('')} Nieuw:</p>"
+              "<p>(a) Onderdeel.</p>").encode()
+    assert us_staten.parse(pagina, "CO:13-80").artikelen[0].tekst == "(1) Oud:\n\n(a) Onderdeel."
 
 
 def test_colorado_noot_zonder_datum_blijft_staan():

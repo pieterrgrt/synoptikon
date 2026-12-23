@@ -346,6 +346,8 @@ class _Leden:
         for noot in _CO_NOOT.findall(tekst):
             if _geldt(noot, self.dag):
                 continue
+            if "introductory portion" in noot.lower():  # alleen de aanhef; de onderdelen eronder horen bij beide versies
+                return ""
             if lid := _CO_LID.search(noot):
                 self.weg = self.weg or lid[1].count("(")
             elif re.search(r"\bthis section\b", noot, re.I):
@@ -354,8 +356,9 @@ class _Leden:
 
     @staticmethod
     def _noot(m: re.Match) -> str:
-        """Een versie zonder vaste datum (`effective ninety days following certification`) houdt haar noot: beide staan er."""
-        return m[0] if re.search(r"\bis effective\b", m[1]) and not _GELDT.search(m[1]) else " "
+        """Alleen de noot waarop gekozen is, valt weg. Een versie zonder vaste datum (`effective ninety days following
+        certification`) of een noot over de toepasselijkheid houdt die noot: anders staat er een lid zonder uitleg."""
+        return " " if _GELDT.search(m[1]) else m[0]
 
 
 def colorado(bron: list[Blok], deel: str) -> list[Artikel]:
