@@ -1,5 +1,6 @@
-"""Amerikaanse staten met een eigen stelsel (#214): Delaware, Florida en Pennsylvania; sinds #280 ook Texas, South Carolina, Indiana,
-Connecticut en Colorado. Bronnen: zie `importers/register_us_staten.py`."""
+"""Amerikaanse staten met een eigen stelsel (#214): Delaware, Florida, Pennsylvania, Louisiana en Californië (Louisiana
+en Californië: #184), Texas, South Carolina, Indiana, Connecticut en Colorado (#280). Bronnen: zie
+`importers/register_us_staten.py` en `importers/register_amerika.py`."""
 
 # code, naam, taal, toelichting, actief, rechtsfamilie (zelfde vorm als seed/stelsels.py)
 STELSELS = [
@@ -11,6 +12,10 @@ STELSELS = [
     ("US-IN", "Indiana", "en", "Statelijk common law; Indiana Code: UCC (Title 26), vennootschappen, consumentenkoop en verjaring", True, "common_law"),
     ("US-CT", "Connecticut", "en", "Statelijk common law; General Statutes met het laatste supplement: UCC (Title 42a), consumentenrecht, vennootschappen en verjaring", True, "common_law"),
     ("US-CO", "Colorado", "en", "Statelijk common law; Colorado Revised Statutes: UCC (Title 4), consumentenbescherming, limited liability companies en verjaring", True, "common_law"),
+    ("US-LA", "Louisiana", "en", "Louisiana Civil Code: civil law uit de Franse en Spaanse codificaties, met common-law-invloed; gemengd stelsel binnen de Verenigde Staten", True, "gemengd"),
+    ("US-CA", "Californië", "en", "California Civil Code (1872, Field Code), Commercial Code en Code of Civil Procedure uit de publieke PUBINFO-bulkdownload", True, "common_law"),
 ]
+
+SOORT = {"US-LA": "deelstaat", "US-CA": "deelstaat"}
 
 SYSTEMATIEK = {}
