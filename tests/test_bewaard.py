@@ -6,6 +6,8 @@ from synoptikon import db as database
 from synoptikon.models import Bron, Kaart, Leerlijst, Markering, Wettekst, WettekstArtikel
 from synoptikon.services import bewaard
 
+pytestmark = pytest.mark.usefixtures("schone_leerstof")
+
 
 @pytest.fixture
 def materiaal():
