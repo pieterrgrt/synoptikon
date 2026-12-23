@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import delete, select
 
 from synoptikon import db as database
-from synoptikon.importers import bijwerken, bulk, bwb, ruimte
+from synoptikon.importers import bijwerken, bulk, bwb, ruimte, store
 from synoptikon.models import Wettekst, ZonderTekst
 from synoptikon.services.artikelen import citeer
 
@@ -363,3 +363,21 @@ def test_verdrag_zonder_tekst_niet_elke_nacht_opnieuw(schoon, monkeypatch):
     assert ronde()[0].nieuw == 1
     with database.session() as s:
         assert s.get(ZonderTekst, ("NL", "BWBV0001046")) is None
+
+
+def test_teksteenheid_op_de_paginas(client, schoon):
+    [(_, _, g)] = bwb.parse_verdrag(_nota("The Ministry presents its compliments."), "BWBV0001046")
+    g.wet_id = "BWBV0001046.en"
+    with database.session() as s:
+        w = store.sla_op(s, "NL", g, wet=None, taal="en", kern=False, vervang=True)
+        s.commit()
+        wid = w.id
+    try:
+        for adres in (f"/wetteksten/{wid}", f"/stelsels/NL/wet/{wid}", "/artikelen/NL/BWBV0001046"):
+            r = client.get(adres)
+            assert r.status_code == 200 and "presents its compliments" in r.text, adres
+            assert "art. BWBV" not in r.text, adres
+    finally:
+        with database.session() as s:
+            s.delete(s.get(Wettekst, wid))
+            s.commit()
