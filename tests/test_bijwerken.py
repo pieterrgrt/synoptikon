@@ -7,7 +7,7 @@ from sqlalchemy import delete, select
 
 from synoptikon import db as database
 from synoptikon.importers import Artikel, Geparseerd, bijwerken, bwb, http, legi, ruimte, store
-from synoptikon.models import Bijwerking, Wettekst, ZonderTekst
+from synoptikon.models import Bijwerking, Systematiek, Wettekst, ZonderTekst
 from synoptikon.services import wetboek
 
 
@@ -733,6 +733,33 @@ def test_aanvullen_cz_haalt_ontbrekende_en_verouderde_wetten(schoon, monkeypatch
         assert s.get(ZonderTekst, ("CZ", "sb/1900/1")) is None
         assert s.scalars(select(Wettekst).where(Wettekst.wet_id == "sb/1900/1")).one().versie == "2026-01-01"
         s.execute(delete(Wettekst).where(Wettekst.stelsel_code == "CZ", Wettekst.wet_id.like("sb/1900/%")))
+        s.commit()
+
+
+def test_cz_herbouwt_de_systematiek_ook_bij_gelijke_tekst(schoon):
+    """De Ústava die al in de database staat krijgt haar bereiken in čl. zonder dat de tekst verandert (#303)."""
+    def g(versie):
+        return Geparseerd(wet_id="sb/1900/3", titel="Ústava", versie=versie, bron_url=None, stijl="Art",
+                          artikelen=[Artikel("1", "Text.", pad="HLAVA PRVNÍ"), Artikel("2", "Text.", pad="HLAVA PRVNÍ")])
+
+    taak = bijwerken.Taak(sleutel="CZ:sb/1900/3", stelsel="CZ", wet_id="sb/1900/3", ophalen=lambda: g("2026-01-01"),
+                          wet=lambda g, b: "Ústava", historie=True, systematiek=True)
+    r = bijwerken.Ronde(database.session_factory(), melder=lambda t: None)
+    eigen = Systematiek.wet == "Ústava", Systematiek.stelsel_code == "CZ"
+    with database.session_factory()() as s:
+        voor = set(s.scalars(select(Systematiek.id).where(*eigen)))
+    assert r.verwerk(taak, bijwerken.Telling("register", "CZ")) == "nieuw"
+    with database.session_factory()() as s:
+        for knoop in s.scalars(select(Systematiek).where(*eigen)):
+            knoop.bereik = "§§ 1–2"  # zoals vóór #303
+        s.commit()
+    assert r.verwerk(taak, bijwerken.Telling("register", "CZ")) == "ongewijzigd"
+    with database.session_factory()() as s:
+        nieuw = [k for k in s.scalars(select(Systematiek).where(*eigen)) if k.id not in voor]
+        assert nieuw and {k.bereik for k in nieuw} == {"čl. 1–2"}
+        for knoop in reversed(nieuw):
+            s.delete(knoop)
+        s.execute(delete(Wettekst).where(Wettekst.wet_id == "sb/1900/3"))
         s.commit()
 
 

@@ -194,7 +194,8 @@ class Ronde:
             if g.wet_id != taak.wet_id:  # de importer bepaalt het id (bijv. normalisatie van een URN)
                 bestaand = self._bestaand(s, taak.stelsel, g.wet_id)
             uitkomst, w = vergelijk(s, taak.stelsel, g, taak.wet(g, bestaand), bestaand, kern=taak.kern, historie=taak.historie, taal=taal)
-            if taak.systematiek and uitkomst != "ongewijzigd" and w is not None:
+            # CZ komt alleen bij een nieuwe versie of een oud adres terug; ook dan herbouwen (bereiken in čl.)
+            if taak.systematiek and (uitkomst != "ongewijzigd" or taak.stelsel == "CZ") and w is not None:
                 from ..services.systematiek import bouw_uit_wettekst
                 bouw_uit_wettekst(s, w)
             s.commit()
