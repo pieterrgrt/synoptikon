@@ -882,7 +882,7 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
             except httpx.TransportError as e:
                 netfouten += 1
                 _aanvullen_vastgelopen(r, stelsel, i, _vandaag())
-                if i in vastgelopen and gelukt:
+                if gelukt and vastgelopen.get(i, _vandaag()) < _vandaag():  # op een eerdere dag ook al
                     _aanvullen_mislukt(r, stelsel, i, _kort(e), _vandaag())
                 raise
             except Exception as e:

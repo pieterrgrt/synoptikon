@@ -724,7 +724,10 @@ def test_aanvullen_trage_wetten_vooraan_houden_de_rest_niet_tegen(aanvullen, mon
         return list(geprobeerd), {k[3:]: p["n"] for k, p in bijwerken._lees_pogingen().items()}
 
     assert nacht("2026-12-23") == (["TEST-c", "TEST-d"], {"TEST-c": 0, "TEST-d": 0})  # stopt vóór e
-    assert nacht("2026-12-24") == (["TEST-e", "TEST-c", "TEST-d"], {"TEST-c": 1, "TEST-d": 1})
+    nieuw.add("TEST-aa")
+    assert nacht("2026-12-23", 1) == (["TEST-aa", "TEST-e", "TEST-c"], {"TEST-c": 0, "TEST-d": 0})  # zelfde dag: telt niet
+    nieuw.add("TEST-ab")
+    assert nacht("2026-12-24") == (["TEST-ab", "TEST-c", "TEST-d"], {"TEST-c": 1, "TEST-d": 1})
     assert nacht("2026-12-25", 1) == (["TEST-c"], {"TEST-c": 1, "TEST-d": 1})  # niets gelukt: telt niet
     nieuw.add("TEST-f")
     assert nacht("2026-12-26", 1) == (["TEST-f", "TEST-d"], {"TEST-c": 1, "TEST-d": 2})  # d is nu aan de beurt
