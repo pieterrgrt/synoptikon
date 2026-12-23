@@ -55,9 +55,9 @@ def test_lijst_direct_onder_de_paragraaf_en_lijst_in_lijst():
 
 
 def test_tabel_wijziging_van_andere_wet_en_exponent():
-    assert _tekst('<article class="legalP">Grunnlag:<table><tr><td>10.000</td><td>23</td></tr></table></article>'
+    assert _tekst('<article class="legalP">Grunnlag:<table><tr><td>10.000<br/>kroner</td><td>23</td></tr></table></article>'
                   '<article class="document-change"><article class="defaultP">§ 3 skal lyde:</article><article class="legalP">Ny.</article></article>'
-                  ) == "Grunnlag:\n10.000 | 23\n\n§ 3 skal lyde:\nNy."
+                  ) == "Grunnlag:\n10.000 kroner | 23\n\n§ 3 skal lyde:\nNy."
     assert _tekst('<article class="legalP">100 m<sup>2</sup> areal<sup class="footnotereference">1</sup>.'
                   '</article><article class="futureLegalArticle">Ny § 1.</article>') == "100 m2 areal."
 

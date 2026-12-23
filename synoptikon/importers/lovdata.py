@@ -56,6 +56,10 @@ def _weg(el: ET.Element) -> bool:
 _ALINEA = {"article", "p", "div", "tr", "table", "caption", "br"}
 
 
+def _cel(el: ET.Element) -> str:
+    return (el.text or "") + "".join((" " if _weg(k) else f" {_cel(k)} " if k.tag in _ALINEA else _cel(k)) + (k.tail or "") for k in el)
+
+
 def _lid(el: ET.Element) -> str:
     """Eén ledd (of een lijst direct onder de paragraaf) in de volgorde van de bron: elk onderdeel op een eigen regel met
     zijn eigen teken ("a.", "1.", "-"), een lijst in een lijst ingesprongen, tabelcellen met " | " ertussen."""
@@ -77,13 +81,14 @@ def _lid(el: ET.Element) -> str:
                 sluit()
                 lijst(k, diepte + 1)
             elif not _weg(k):
-                if k.tag in _ALINEA:
-                    sluit()
-                loop(k, diepte)
-                if k.tag in ("td", "th") and k is not e[-1]:
-                    buf += " | "
-                if k.tag in _ALINEA:
-                    sluit()
+                if k.tag in ("td", "th"):  # een cel blijft op één regel, ook met <br> of alinea's erin
+                    buf += _cel(k) + (" | " if k is not e[-1] else "")
+                else:
+                    if k.tag in _ALINEA:
+                        sluit()
+                    loop(k, diepte)
+                    if k.tag in _ALINEA:
+                        sluit()
             buf += k.tail or ""
 
     def lijst(el: ET.Element, diepte: int) -> None:
