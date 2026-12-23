@@ -208,7 +208,7 @@ BRONNEN: list[Gegevensbron] = [
                  toelichting="robots.txt sluit het pad van de pdf niet uit (23-12-2026). Alleen de Constitution of Kenya, 2010."),
     Gegevensbron("www.constcourt.md", "MD", "Curtea Constituțională a Republicii Moldova", "wetgeving",
                  "officiële website van het Hof; geen hergebruiklicentie gevonden", "onbekend",
-                 toelichting="robots.txt sluit niets uit (23-12-2026). Engelse vertaling van de grondwet; de Roemeense tekst is de officiële."),
+                 toelichting="robots.txt sluit niets uit (23-12-2026). Engelse vertaling van de grondwet met wijzigingen tot 2002; de Roemeense tekst is de officiële."),
     Gegevensbron("gzk.rks-gov.net", "XK", "Gazeta Zyrtare e Republikës së Kosovës (gzk.rks-gov.net)", "wetgeving",
                  "officiële publicatie; geen expliciete hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt verbiedt alleen systeemmappen en /gzk.asmx (23-12-2026). Oorspronkelijke tekst van de akt, niet geconsolideerd; de voorwaarden van de site zijn niet nagelezen (niet geverifieerd)."),

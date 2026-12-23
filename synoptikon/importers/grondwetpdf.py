@@ -12,8 +12,8 @@ from .http import client
 BRONNEN = {
     "ke-constitution": ("The Constitution of Kenya, 2010", "2010-08-27",
                         "https://www.parliament.go.ke/sites/default/files/2023-03/The_Constitution_of_Kenya_2010.pdf"),
-    # Engelse vertaling van het Hof; de laatste wijziging die de voetnoten noemen is van 2018.
-    "md-constitution": ("Constitution of the Republic of Moldova (English translation)", "2018-11-30",
+    # Engelse vertaling van het Hof; de laatste wijziging die de voetnoten noemen is van 12-12-2002.
+    "md-constitution": ("Constitution of the Republic of Moldova (English translation)", "2002-12-12",
                         "https://www.constcourt.md/public/files/file/Actele%20Curtii/acte_en/MDA_Constitution_EN.pdf"),
 }
 

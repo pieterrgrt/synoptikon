@@ -223,7 +223,7 @@ _BEKEND: dict[str, dict] = {
     "XK": {"status": "importer", "bron": "Gazeta Zyrtare (gzk.rks-gov.net)",
         "reden": "importer `gzk_xk`: wet op de verbintenissen (ActID 2828, 1059 artikelen) en Grondwet (ActID 3702, 162 artikelen) als oorspronkelijke publicatie in HTML; robots.txt laat het toe; wetten op handelsvennootschappen, consumentenbescherming en civiele procedure nog niet opgenomen: hun ActID is alleen via het zoekformulier (postbacks) te vinden (23-12-2026, #308)"},
     "MD": {"status": "importer", "bron": "Curtea Constituțională (constcourt.md)",
-        "reden": "Engelse vertaling van de grondwet (141 artikelen, art. 82 en 83 ontbreken in de bron) als pdf; legis.md blokkeert met Cloudflare, de codes ontbreken (23-12-2026)"},
+        "reden": "Engelse vertaling van de grondwet (143 artikelen met 106-1 en 106-2, wijzigingen tot 2002; art. 82 en 83 ontbreken in de bron) als pdf; legis.md blokkeert met Cloudflare, de codes ontbreken (23-12-2026)"},
     "MC": {"status": "gepland", "bron": "LégiMonaco (legimonaco.mc)",
         "reden": "tekst gelezen: het Code civil staat als volledige HTML op /code/code-civil/ (1350 artikelen); geen robots.txt; importer in #234 (22-12-2026)"},
     "ME": {"status": "geen_bron", "bron": "Službeni list Crne Gore (sluzbenilist.me)",
