@@ -5,21 +5,29 @@ from datetime import date
 from pathlib import Path
 
 import httpx
+import pytest
 
 from synoptikon.importers import bronnen_wereld, esbirka, register
 from synoptikon.importers.bijwerken import _wet_id
-from synoptikon.services import gegevensbronnen
-from synoptikon.services.artikelen import citeer
+from synoptikon.models import Wettekst
+from synoptikon.services import gegevensbronnen, wetboek
+from synoptikon.services.artikelen import citeer, formatteer_bereik, parse_bereik
 
 FIX = Path(__file__).parent / "fixtures"
-IRI = "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01"
+
+
+@pytest.fixture(autouse=True)
+def lege_versielijst():
+    esbirka.versie_bestand().unlink(missing_ok=True)
+    yield
+    esbirka.versie_bestand().unlink(missing_ok=True)
 
 
 def test_kies_nieuwste_geldende_versie_niet_toekomstige():
-    data = (FIX / "esbirka_oz_002.json").read_bytes()
-    assert esbirka.kies_versie(data, "sb/2012/89", date(2026, 12, 21)) == IRI
-    assert esbirka.kies_versie(data, "sb/2012/89", date(2026, 1, 1)) == IRI
-    assert esbirka.kies_versie(data, "sb/2012/89", date(2025, 12, 31)).endswith("/2025-07-01")
+    datums = esbirka._index((FIX / "esbirka_oz_002.json").read_bytes())["sb/2012/89"]
+    assert esbirka.kies_datum(datums, date(2026, 12, 21)) == "2026-01-01"
+    assert esbirka.kies_datum(datums, date(2026, 1, 1)) == "2026-01-01"
+    assert esbirka.kies_datum(datums, date(2025, 12, 31)) == "2025-07-01"
 
 
 def test_parse_fragmenten_koppen_alineas_en_verwijzingen():
@@ -43,8 +51,20 @@ def test_haal_op_koppelt_versie_en_fragmenten(monkeypatch):
     bindings = json.loads((FIX / "esbirka_oz_sparql.json").read_text())["results"]["bindings"]
     monkeypatch.setattr(esbirka, "_haal_fragmenten", lambda iri: bindings)
     g = esbirka.haal_op("sb/2012/89", titel="Občanský zákoník", peildatum=date(2026, 12, 21))
-    assert gezien == [esbirka.ACT]
     assert g.versie == "2026-01-01" and len(g.artikelen) == 3
+    assert g.bron_url == "https://e-sbirka.gov.cz/sb/2012/89/2026-01-01"
+    assert gegevensbronnen.van(g.bron_url).stelsel == "CZ"
+    esbirka.haal_op("sb/2012/89", peildatum=date(2026, 12, 21))
+    assert gezien == [esbirka.ACT]  # één keer per ronde, ook voor de tweede wet
+    assert json.loads(esbirka.versie_bestand().read_text())["sb/2012/89"][:1] == ["0000-00-00"]
+
+
+def test_alleen_de_afgekondigde_tekst_telt_als_de_wet_al_geldt():
+    assert esbirka.kies_datum(["0000-00-00"], date(2026, 12, 23), ingegaan=True) == "0000-00-00"
+    assert esbirka.kies_datum(["0000-00-00"], date(2026, 12, 23)) is None
+    assert esbirka.kies_datum(["0000-00-00", "2027-01-01"], date(2026, 12, 23), ingegaan=True) is None
+    assert esbirka.versienaam("0000-00-00") == "vyhlášené znění"
+    assert esbirka.bron_url("sb/1933/243", "0000-00-00") == "https://e-sbirka.gov.cz/sb/1933/243"
 
 
 def test_register_en_bron_sluiten_op_dekkingsids_aan():
@@ -116,6 +136,14 @@ def test_bladeren_op_volgordesleutel_over_drie_paginas(monkeypatch):
     monkeypatch.setattr(esbirka, "client", lambda **k: httpx.Client(transport=httpx.MockTransport(antwoord)))
     assert esbirka._haal_fragmenten("x") == rijen
     assert len(vragen) == 3 and not any("OFFSET" in v for v in vragen)
+
+
+def test_grondwet_bereik_in_clanky_en_afgekondigde_tekst_zonder_datum():
+    assert formatteer_bereik("CZ", ["5", "1"], "Ústava") == "čl. 1–5"
+    assert parse_bereik("CZ", "čl. 1–5") == parse_bereik("CZ", "§§ 1–5")
+    assert formatteer_bereik("CZ", ["1", "5"]).startswith("§§ ")
+    regel = wetboek.peil(Wettekst(stelsel_code="CZ", versie="vyhlášené znění", bron_url="https://e-sbirka.gov.cz/sb/1933/243"))
+    assert regel.startswith("vyhlášené znění · ") and "sinds" not in regel
 
 
 def test_grondwet_citeert_in_clanky():
