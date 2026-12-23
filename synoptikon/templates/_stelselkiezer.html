@@ -3,6 +3,16 @@
 <form method="post" action="{{ kiezer_actie }}" class="formulier stelselkiezer" data-stelselkiezer>
   {% if terug is defined and terug %}<input type="hidden" name="volgende" value="{{ terug }}">{% endif %}
   <input type="search" class="kiezer-zoek" placeholder="{{ _('Zoek een stelsel: naam, code of familie') }}" aria-label="{{ _('Zoek een stelsel') }}" hidden>
+  {% if kaart %}
+  {# Extra ingang bij de lijst (wunderkammer#45): een tik zet het vinkje hieronder aan of uit. Alleen met JavaScript, en verborgen voor
+     schermlezers: daar is de lijst de ingang. #}
+  <figure class="kiezer-kaart" aria-hidden="true" data-aan="{{ _('gekozen') }}" data-uit="{{ _('niet gekozen') }}" hidden>
+    <svg viewBox="0 0 {{ kaart_maat[0] }} {{ kaart_maat[1] }}">
+      {% for pad, s in kaart %}<path d="{{ pad }}"{% if s %} data-land="{{ s.code }}" data-naam="{{ vt(s.naam) }}"{% if s.code in gekozen %} class="aan"{% endif %}{% endif %}/>{% endfor %}
+    </svg>
+    <figcaption class="hint" data-kaart-stand>{{ _('Tik op een land om het te kiezen. Kleine landen en deelstaten staan in de lijst.') }}</figcaption>
+  </figure>
+  {% endif %}
   {% for r in per_regio(beschikbaar) %}
   {% set n = r.stelsels | selectattr('code', 'in', gekozen) | list | length %}
   <details class="kiezer-regio" data-regio="{{ r.sleutel }}" {% if n %}open{% endif %}>

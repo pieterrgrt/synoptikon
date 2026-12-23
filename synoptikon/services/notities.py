@@ -341,9 +341,10 @@ def _een(db: Session, profiel_id: int, n: NotitieBestand | None, b: Bestand) -> 
     """Eén notitie door Claude; geeft het aantal voorstellen. Bij een fout (ClaudeFout of de API zelf) staat die bij de
     notitie, zodat de volgende ronde het opnieuw probeert, en gaat de fout door naar de aanroeper."""
     if n is None:
-        n = NotitieBestand(profiel_id=profiel_id, pad=b.pad, hash=b.hash)
+        n = NotitieBestand(profiel_id=profiel_id, pad=b.pad)
         db.add(n)
-    n.vak, n.hash, n.verwerkt = b.vak, b.hash, now()
+    # Tijdens het lezen blijft de hash leeg: elke ronde met Claude commit al, en een lege hash betekent 'leest nog' (stand).
+    n.vak, n.hash, n.verwerkt = b.vak, "", now()
     try:
         kaarten = verwerk_notitie(db, profiel_id, b)
     except Exception as e:
@@ -355,7 +356,7 @@ def _een(db: Session, profiel_id: int, n: NotitieBestand | None, b: Bestand) -> 
         db.add(n)
         db.commit()
         raise
-    n.voorstellen, n.fout = len(kaarten), None
+    n.voorstellen, n.fout, n.hash = len(kaarten), None, b.hash
     db.commit()
     return len(kaarten)
 
@@ -374,10 +375,16 @@ def upload_map(profiel_id: int) -> Path:
 
 def _bestandsnaam(naam: str) -> str:
     """Alleen de naam, zonder map en zonder tekens die in een pad iets betekenen; altijd eindigend op .md."""
-    naam = re.sub(r"[^\w .,()&+-]", "_", Path(naam.replace("\\", "/")).name).strip(" .")[:150] or "notitie"
+    naam = re.sub(r"[^\w .,()&+§-]", "_", Path(naam.replace("\\", "/")).name).strip(" .")[:150] or "notitie"
     if naam.lower().endswith((".txt", ".markdown")):
         naam = naam.rsplit(".", 1)[0]
     return naam if naam.lower().endswith(".md") else naam + ".md"
+
+
+def titel_van(titel: str, tekst: str) -> str:
+    """De naam van een geplakte tekst: de titel, of anders de eerste regel met inhoud, zonder kopteken."""
+    regel = titel.strip() or next((r for r in (x.strip(" \t#*_>-") for x in tekst.splitlines()) if r), "")
+    return re.sub(r"\s+", " ", regel.replace("/", "-").replace("\\", "-"))[:80].strip(" .")
 
 
 def aanleveren(db: Session, profiel_id: int, naam: str, inhoud: bytes, vak: str) -> tuple[str | None, str | None]:
@@ -410,6 +417,13 @@ def aanleveren(db: Session, profiel_id: int, naam: str, inhoud: bytes, vak: str)
 def aangeleverd(db: Session, profiel_id: int) -> list[NotitieBestand]:
     return list(db.scalars(select(NotitieBestand).where(
         NotitieBestand.profiel_id == profiel_id, NotitieBestand.pad.startswith(UPLOAD)).order_by(NotitieBestand.verwerkt.desc())))
+
+
+def stand(db: Session, profiel_id: int, pad: str) -> NotitieBestand | None:
+    """De aangeleverde notitie bij dit pad: een lege `hash` betekent dat Claude haar nog leest."""
+    if not pad.startswith(UPLOAD):
+        return None
+    return db.scalar(select(NotitieBestand).where(NotitieBestand.profiel_id == profiel_id, NotitieBestand.pad == pad))
 
 
 def verwerk_upload(db: Session, profiel_id: int, pad: str) -> int:
