@@ -9,7 +9,8 @@ BLADEN = [
     [("1 Short title.............. 5", 77, 11), ("2 Shares.............. 5", 77, 11), ("3 Repeal.............. 6", 77, 11)],
     [("Companies Act Section 1", 77, 10), ("2020 Revised Edition Page 5", 231, 10), ("to", 85, 22),
      ("PART I - PRELIMINARY", 200, 14), ("1 Short title", 77, 11), ("This Act may be cited as the", 105, 11),
-     ("Companies Act.", 105, 11), ("2 Shares", 77, 11), ("(1) A company may issue", 105, 11), ("shares.", 133, 11),
+     ("Companies Act.", 105, 11), ("2 Shares of the", 77, 11), ("company", 105, 11), ("(1) A company may issue shares under subsection", 105, 11),
+     ("(2) of this Act.", 133, 11), ("161-171 Repealed", 77, 11),
      ("(Sec.9)", 300, 11), ("3 Repeal", 77, 11), ("SCHEDULE 1", 200, 14), ("4 Vervolg van de bijlage", 77, 11)],
 ]
 
@@ -18,10 +19,10 @@ def test_secties_paden_en_versie(monkeypatch):
     monkeypatch.setattr(pacleg, "_bladzijden", lambda data: BLADEN)
     g = pacleg.parse(b"%PDF", "TO-C-1995-0014", titel="Companies Act")
     assert (g.versie, g.ruw_extensie) == ("2020-01-01", "pdf")
-    assert [(a.nummer, a.opschrift) for a in g.artikelen] == [("1", "Short title"), ("2", "Shares"), ("3", "Repeal")]
+    assert [(a.nummer, a.opschrift) for a in g.artikelen] == [("1", "Short title"), ("2", "Shares of the company"), ("3", "Repeal")]
     een, twee, drie = g.artikelen
     assert een.tekst == "This Act may be cited as the Companies Act." and een.pad == "PART I - PRELIMINARY"
-    assert twee.tekst == "(1) A company may issue shares."
+    assert twee.tekst == "(1) A company may issue shares under subsection (2) of this Act."
     assert drie.tekst == "(repealed)"
     monkeypatch.setattr(pacleg, "_bladzijden", lambda data: [[("niets", 77, 11)]])
     with pytest.raises(RuntimeError):

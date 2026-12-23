@@ -24,6 +24,9 @@ BASIS = "https://ago.gov.to"
 LIJST = BASIS + "/cms/legislation/current-revised-edition/by-title.html"
 _SECTIE = re.compile(r"^(\d+[A-Z]{0,2}) +([A-Z“\"(\[].*)$")
 _NIVEAU = re.compile(r"^(PART|DIVISION|CHAPTER) +([IVXL]+|\d+)[A-Z]?\b")
+_VERWIJST = re.compile(r"(?:\b(?:[Pp]aragraphs?|[Ss]ubparagraphs?|[Ss]ubsections?|[Ss]ections?|[Cc]lauses?|than|one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|sixty|ninety)"
+                       r"|\)(?:,| or| and| to))$")
+_VERVALLEN = re.compile(r"^\d+[A-Z]*(?: ?[-–] ?\d+[A-Z]*)? +Repealed\b")
 _EINDE = re.compile(r"^(?:SCHEDULE\b|SCHEDULES\b|ENDNOTES\b|Endnotes\b|LEGISLATION HISTORY\b)")
 
 
@@ -109,16 +112,19 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             continue
         if re.fullmatch(r"\(Sec\.? ?\d+[A-Z]?\)", r):
             continue  # verwijzing bij een bijlagekop
+        if huidig and _VERVALLEN.match(r) and not _SECTIE.match(r):
+            sluit()  # "161-171 Repealed"
+            continue
         if artikelen and _EINDE.match(r):
             sluit()
             break
         if huidig is None or (r.isupper() and len(r) > 3):
             continue
-        if inspringing < 8 and not huidig["regels"]:
+        if not huidig["regels"] and (inspringing < 8 or r[:1].islower()):
             huidig["kop"] += " " + r  # kop over twee regels
             continue
         vorige = huidig["regels"]
-        if not vorige or r.startswith("(") or vorige[-1].endswith((".", ";", ":", "—", "–")):
+        if not vorige or (r.startswith("(") and not _VERWIJST.search(vorige[-1])) or vorige[-1].endswith((".", ";", ":", "—", "–")):
             vorige.append(r)
         else:
             vorige[-1] += " " + r
