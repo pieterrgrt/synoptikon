@@ -28,6 +28,7 @@ _ARTIKEL = re.compile(r"^(?:ال)?مادة\s*\(\s*(\d+)\s*(مكررا?(?:\s*\(?\
 # In het Burgerlijk Wetboek staat een kopje soms in dezelfde alinea vóór het artikel: "… أحكام عامة المادة (١)".
 _ERACHTER = re.compile(r"^(.*?)\s+المادة\s*\(\s*(\d+)\s*\)$")
 _VOETNOOT = re.compile(r"^\[\d+\]")
+_NOOT = r"\s*\[[0-9٠-٩]+\]"
 # Rang van een kop: een nieuw boek of hoofdstuk wist wat eronder hing.
 _KOPPEN = (("الكتاب", 0), ("القسم", 1), ("الباب", 2), ("الفصل", 3), ("الفرع", 4))
 
@@ -60,14 +61,25 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             artikelen.append(Artikel(nummer=nummer, tekst="\n\n".join(alineas), pad=pad))
         nummer, alineas = None, []
 
+    def rang(tekst: str) -> int | None:
+        # Met een spatie erachter: "القسمة" (de verdeling) is geen "القسم" (afdeling).
+        return next((r for woord, r in _KOPPEN if tekst.startswith(woord + " ")), None)
+
     def zet_kop(tekst: str) -> bool:
         nonlocal koppen
-        # Met een spatie erachter: "القسمة" (de verdeling) is geen "القسم" (afdeling).
-        rang = next((r for woord, r in _KOPPEN if tekst.startswith(woord + " ")), None)
-        if rang is None:
+        tekst = re.sub(_NOOT, "", tekst).strip(" ·")
+        if rang(tekst) is None:
             return False
-        koppen = {k: v for k, v in koppen.items() if k < rang}
-        koppen[rang] = tekst
+        # Eén alinea kan meer niveaus dragen ("الباب الأول · … · الفصل الأول · …"): elk niveau apart.
+        niveaus: list[tuple[int, list[str]]] = []
+        for deel in tekst.split(" · "):
+            if (r := rang(deel)) is not None:
+                niveaus.append((r, [deel]))
+            else:
+                niveaus[-1][1].append(deel)
+        for r, delen in niveaus:
+            koppen = {k: v for k, v in koppen.items() if k < r}
+            koppen[r] = " · ".join(delen)
         return True
 
     vorige = 0
@@ -79,6 +91,8 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             # "[١] … بموجب المرسوم السلطاني رقم ٥ / ٢٠٢٢": het jaartal staat achter de schuine streep.
             jaren += [int(j) for j in re.findall(r"/\s*((?:19|20)\d{2})", tekst.translate(_CIJFERS))]
             continue
+        if not any(c.isalpha() for c in tekst):
+            continue  # onder het laatste artikel staan zoekwoorden als "29/2013 2013/29"
         westers = tekst.translate(_CIJFERS)
         m = _ARTIKEL.match(westers)
         kop = tekst if tag != "p" or len(tekst) <= 120 else ""
@@ -99,7 +113,7 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
         elif zet_kop(kop) or tag.startswith("h"):
             sluit()
         elif nummer is not None:
-            alineas.append(re.sub(r"\s*\[[0-9٠-٩]+\]", "", tekst))
+            alineas.append(re.sub(_NOOT, "", tekst))
     sluit()
     return Geparseerd(wet_id=wet_id, titel=titel or wet_id, versie=str(max(jaren)),
                       bron_url=bron_url or f"{BASIS}{wet_id}/", artikelen=artikelen, ruw=data, ruw_extensie="html")

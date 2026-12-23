@@ -29,6 +29,17 @@ def test_oman_herhaald_artikel_voetnoot_en_nummer_achteraan():
     assert g.versie == "2022"
 
 
+def test_oman_koppen_per_niveau_en_geen_zoekwoorden():
+    pagina = ('<div class="entry-content"><p>الباب الأول<br>أ<br><br>الفصل الأول<br>ب[٧]</p><p>المادة (١)</p><p>أول.</p>'
+              '<p>الفصل الثاني<br>ج</p><p>المادة (٢)</p><p>ثان.</p><p>2013/29 29/2013 ٢٠١٣/٢٩</p>'
+              '<p>الفرع الأول<br>القانون<br>المادة (٣)</p><p>ثالث.</p></div><!-- .entry-content -->').encode()
+    g = om.parse(pagina, "2013/rd2013029")
+    assert [a.pad for a in g.artikelen] == [
+        "الباب الأول · أ › الفصل الأول · ب", "الباب الأول · أ › الفصل الثاني · ج",
+        "الباب الأول · أ › الفصل الثاني · ج › الفرع الأول · القانون"]
+    assert g.artikelen[1].tekst == "ثان."
+
+
 def test_qatar_artikelen_uit_de_boom():
     g = al_meezan.parse((FIX / "qa_penal_kort.json").read_bytes(), "415d8273")
     assert [a.nummer for a in g.artikelen] == ["1", "2", "3", "4", "9", "10", "11", "12"]
@@ -56,8 +67,8 @@ def test_register_inventaris_bron_en_verwijzing():
     assert len([w for w in register.WETTEN if w.stelsel == "OM"]) == 9
     assert len([w for w in register.WETTEN if w.stelsel == "QA"]) == 8
     assert gegevensbronnen.is_tweede("https://qanoon.om/p/2021/l2021006/")
-    assert not gegevensbronnen.is_tweede(al_meezan.API)
-    assert gegevensbronnen.mag_importeren(al_meezan.API)
+    assert not gegevensbronnen.is_tweede(al_meezan.PAGINA)
+    assert gegevensbronnen.mag_importeren(al_meezan.PAGINA)
     w = Wettekst(bron_url="https://qanoon.om/p/2021/l2021006/", versie="2021")
     assert wetboek.peil(w) == "tekst uit een tweede bron, bijgewerkt tot 2021"
     assert [(r.stelsel, r.nummer, r.wet) for r in herken("art. 2 Basic")] == [("OM", "2", "Basic")]

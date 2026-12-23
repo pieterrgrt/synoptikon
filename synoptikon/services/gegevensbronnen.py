@@ -343,9 +343,9 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("qanoon.om", "OM", "Qanoon.om, tweede bron", "wetgeving",
                  "officiële teksten zijn in Oman publiek domein", "open", True, "https://qanoon.om/aboutqanoon/",
                  "Geen officiële uitgave; robots.txt weert alleen /wp-admin/ (23-12-2026). De teksten uit mjla.gov.om zijn pdf's zonder bruikbare tekstlaag.", tweede=True),
-    Gegevensbron("api.moj.gov.qa", "QA", "Al Meezan (ministerie van Justitie van Qatar)", "wetgeving",
+    Gegevensbron("www.almeezan.qa", "QA", "Al Meezan (ministerie van Justitie van Qatar)", "wetgeving",
                  "officiële teksten van de staat; geen licentie gepubliceerd", "onbekend", False, "https://www.almeezan.qa/",
-                 "De API achter almeezan.qa, zonder inloggen; almeezan.qa/robots.txt staat alles toe, api.moj.gov.qa heeft er geen (23-12-2026)."),
+                 "De tekst komt uit de API achter de site (api.moj.gov.qa), zonder inloggen; almeezan.qa/robots.txt staat alles toe, api.moj.gov.qa heeft er geen (23-12-2026)."),
 ]
 
 _PER_DOMEIN = {b.domein: b for b in BRONNEN}

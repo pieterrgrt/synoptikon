@@ -21,6 +21,7 @@ from . import Artikel, Geparseerd
 from .http import client
 
 API = "https://api.moj.gov.qa/api/v1/Legislation/"
+PAGINA = "https://www.almeezan.qa/legislations/"  # wat de lezer opent; de API geeft kale JSON
 _TITEL = re.compile(r"^مادة\s*(\d+)\s*(.*)$")
 
 
@@ -62,11 +63,11 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             datums.append(a["publishDate"][:10])
     versie = max(datums) if datums else (wet.get("publishDate") or "")[:10]
     return Geparseerd(wet_id=wet_id, titel=titel or " ".join(wet["title"].split()), versie=versie,
-                      bron_url=bron_url or API + wet_id, artikelen=artikelen, ruw=data, ruw_extensie="json")
+                      bron_url=bron_url or PAGINA + wet_id, artikelen=artikelen, ruw=data, ruw_extensie="json")
 
 
 def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     with client(timeout=180.0) as c:
         r = c.get(API + wet_id, headers={"Accept-Language": "ar"})
         r.raise_for_status()
-    return parse(r.content, wet_id, API + wet_id, titel)
+    return parse(r.content, wet_id, PAGINA + wet_id, titel)
