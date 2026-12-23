@@ -56,3 +56,26 @@ def test_register_inventaris_en_verwijzing():
     assert all(w.id in jo_fr.BRONNEN for w in register.WETTEN if w.importer == "jo_fr")
     assert len([w for w in register.WETTEN if w.importer == "jo_fr"]) == len(jo_fr.BRONNEN) == 8
     assert ("ML", "111-1", "CP") in [(r.stelsel, r.nummer, r.wet) for r in herken("art. 111-1 CP")]
+
+
+def test_tikfouten_in_de_nummering_van_de_bron():
+    regels = ["Article 1: Un.", "Article : 2 Deux.", "Articule 3 : Trois.", "Article 4: Quatre.", "Article 4: Cinq.",
+              "Article 6: Six.", "Article 6: Zes bis.", "Article 8 : Huit.", "Article 9 : Neuf.", "Article 1 0 : Dix."]
+    g = jo_fr.parse(b"", "ml-famille", paginas=[regels])
+    assert [a.nummer for a in g.artikelen] == ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
+    assert g.artikelen[4].tekst == "Cinq."
+
+
+def test_meervoud_subkoppen_paginakop_en_titel_over_twee_regels():
+    regels = ["CHAPITRE II DE L'ABSENT ET DU", "NON PRESENT", "Article 111-1 : Nul.", "Article 112-1 : Un.",
+              "2113 Décembre 2024   JOURNAL OFFICIEL DE LA REPUBLIQUE DU MALI", "Suite.",
+              "SOUS-SECTION I : DE LA RECLUSION", "Articles 113-1 : Deux.", "Articles 5 et 6 sont abrogés."]
+    g = jo_fr.parse(b"", "ml-penal", paginas=[regels])
+    assert [(a.nummer, a.tekst) for a in g.artikelen][1:] == [("112-1", "Un. Suite."), ("113-1", "Deux. Articles 5 et 6 sont abrogés.")]
+    assert g.artikelen[0].pad == "CHAPITRE II DE L'ABSENT ET DU NON PRESENT"
+    assert g.artikelen[2].pad.endswith("› SOUS-SECTION I DE LA RECLUSION")
+
+
+def test_inhoudsopgave_voor_de_promulgatie_levert_geen_pad():
+    regels = ["LIVRE V DE L'ARBITRAGE", "a adopté la loi dont la teneur suit :", "Article 1: Un."]
+    assert jo_fr.parse(b"", "gn-civil", paginas=[regels]).artikelen[0].pad is None

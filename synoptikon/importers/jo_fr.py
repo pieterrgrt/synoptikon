@@ -30,26 +30,38 @@ BRONNEN: dict[str, tuple[str, str, bool]] = {
     "ml-procedure-civile": (_ML + "mali-code-1999-procedure-civile-maj-2009.pdf", "2009", False),
 }
 
-_KOP = re.compile(r"^\s*(?:ARTICLE|Article|ART\.?(?![A-Za-z])|Art\.?(?![a-z]))\s*"
+_KOP = re.compile(r"^\s*(?:ARTICLE|Articles?(?!\s+\d+[\d -]*\s+(?:et|à)\b)|Articule|ART\.?(?![A-Za-z])|Art\.?(?![a-z]))\s*(?::\s*)?"
                   r"(1\s?er\b|[Pp]remier\b|PREMIER\b|\d{1,4}(?:\s?-\s?\d{1,3})?)"
                   r"(\s*(?:bis|ter|quater|BIS|TER)\b)?\s*(.*)$")
 # Wat na het nummer een verwijzing is en geen kop: "Article 5 de la loi", "Art. 12, alinéa 2".
 _VERWIJZING = re.compile(r"^\s*(?:[;,)]|(?:de|du|des|à|et|ou|ci|est|sont)\b)")
-_NIVEAU = re.compile(r"^\s*(LIVRE|Livre|TITRE|Titre|SOUS-TITRE|Sous-titre|CHAPITRE|Chapitre|SECTION|Section)\s+"
+_NIVEAU = re.compile(r"^\s*(LIVRE|Livre|TITRE|Titre|SOUS-TITRE|Sous-titre|CHAPITRE|Chapitre|SECTION|Section|"
+                     r"SOUS[- ]SECTION|Sous[- ]section|SOUS TITRE)\s+"
                      r"(PREMIER|PREMIERE|PREMIÈRE|Premier|Première|premier|première|PRELIMINAIRE|Préliminaire|[IVXL]+|\d+)(?:ER|er)?\b"
                      r"\s*[:\-–.]?\s*(.*)$")
-_RANG = {"LIVRE": 0, "TITRE": 1, "SOUS-TITRE": 2, "CHAPITRE": 3, "SECTION": 4}
+_RANG = {"LIVRE": 0, "TITRE": 1, "SOUS-TITRE": 2, "CHAPITRE": 3, "SECTION": 4, "SOUS-SECTION": 5}
 # Kop- en voetregels die per pagina verschillen en daarom niet als herhaling opvallen.
-_PAGINAKOP = re.compile(r"^\s*(?:Page\s*\d+(?:\s*sur\s*\d+)?|JO\s+Spécial\b.*JOURNAL OFFICIEL.*?\d+\s*$)")
+_PAGINAKOP = re.compile(r"^[\s\d]*(?:Décembre \d{4})?\s*JOURNAL OFFICIEL DE LA REPUBLIQUE DU MALI[\s\d]*(?:Décembre \d{4})?\s*"
+                       r"|^\s*(?:Page\s*\d+(?:\s*sur\s*\d+)?|JO\s+Spécial\b.*JOURNAL OFFICIEL.*?\d+\s*$)")
 # Ondertekening na het slotartikel, of de inhoudsopgave achterin.
 _SLOT = re.compile(r"^(?:Le |La )?(?:Président (?:de la|du)\b.{0,60}$|Fait à\b|(?:A |À )?(?:Bamako|Conakry|Koulouba), le\b|T?ABLE DES MATI[EÈ]RES)")
+
+
+# Een titel die hierop eindigt, loopt op de volgende regel door.
+_LOOPT_DOOR = re.compile(r"(?:\b(?:de|du|des|la|le|les|et|à|au|aux|en|contre|par|pour|sur|ou|un|une)|[-,’'])$", re.I)
 
 
 def _niveautitel(titel: str, volgende: list[str]) -> tuple[str, int]:
     """(titel, aantal verbruikte regels): zonder titel op de kopregel is het de eerstvolgende regel, met de
     hoofdletterregels daaronder; nooit een artikel of een volgende kop."""
     if titel:
-        return titel, 0
+        n = 0
+        while n < len(volgende) and volgende[n] and not (_KOP.match(volgende[n]) or _NIVEAU.match(volgende[n])) and (
+                _LOOPT_DOOR.search(titel) or (titel == titel.upper() and volgende[n] == volgende[n].upper()
+                                              and any(c.isalpha() for c in volgende[n]))):
+            titel += f" {volgende[n]}"
+            n += 1
+        return titel.strip(" .:-–"), n
     blok: list[str] = []
     gebruikt = 0
     for n, regel in enumerate(volgende, 1):
@@ -68,7 +80,19 @@ def _sleutel(nummer: str) -> tuple[int, int]:
 
 
 def _schoon(paginas: list[list[str]]) -> list[list[str]]:
-    return [[_PAGINAKOP.sub("", r.replace("\t", " ").replace("\u2010", "-")) for r in pagina] for pagina in paginas]
+    uit = []
+    for pagina in paginas:
+        regels = [(r, _PAGINAKOP.sub("", r.replace("\t", " ").replace("\u2010", "-").replace("\uf6ba", "-"))) for r in pagina]
+        # Een weggehaalde kopregel mag geen witregel achterlaten: die zou de alinea breken.
+        uit.append([schoon for r, schoon in regels if schoon or not r.strip()])
+    return uit
+
+
+def _volgend_nummer(regels: list[str], vanaf: int) -> int | None:
+    for regel in regels[vanaf:vanaf + 80]:
+        if (kop := _KOP.match(regel)) and not _VERWIJZING.match(kop[3]) and kop[1].isdigit():
+            return int(kop[1])
+    return None
 
 
 def artikelen(regels: list[str], sprong: int = 30) -> list[Artikel]:
@@ -84,7 +108,18 @@ def artikelen(regels: list[str], sprong: int = 30) -> list[Artikel]:
         if kop and not _VERWIJZING.match(kop[3]):
             nummer = "1" if not kop[1][-1].isdigit() else re.sub(r"\s", "", kop[1])
             achter = (kop[2] or "").strip().lower()
+            eerste_tekst = kop[3]
+            # "Article 80 6:" en "Article 128 7": een spatie in het nummer.
+            if (deel := re.match(r"^(\d)(?=\s*[:.])", eerste_tekst)) and vorige and "-" not in nummer \
+                    and int(nummer + deel[1]) == vorige[0][0] + 1:
+                nummer += deel[1]
+                eerste_tekst = eerste_tekst[1:]
             sleutel = _sleutel(nummer)
+            # De bron nummert soms twee keer hetzelfde ("138, 138, 140"): het tweede is het ontbrekende nummer.
+            if vorige and not achter and "-" not in nummer and sleutel == vorige[0] \
+                    and _volgend_nummer(regels, i + 1) == sleutel[0] + 2:
+                nummer = str(sleutel[0] + 1)
+                sleutel = _sleutel(nummer)
             if sleutel == (1, 0) and not achter and vorige and vorige[0] > (1, 0):
                 reeksen.append([])
                 vorige = None
@@ -94,7 +129,7 @@ def artikelen(regels: list[str], sprong: int = 30) -> list[Artikel]:
                 volgt = (vorige[0] < sleutel and sleutel[0] - vorige[0][0] <= (100 if sleutel[1] else sprong)) or \
                         (sleutel == vorige[0] and achter > vorige[1])
             if volgt:
-                eerste = kop[3].lstrip(" .:-–—")
+                eerste = eerste_tekst.lstrip(" .:-–—")
                 lopend = [eerste] if eerste else []
                 pad = " › ".join(niveaus[r] for r in sorted(niveaus)) or None
                 reeksen[-1].append((Artikel(nummer=f"{nummer} {achter}".strip(), tekst="", pad=pad), lopend))
@@ -104,12 +139,15 @@ def artikelen(regels: list[str], sprong: int = 30) -> list[Artikel]:
         niveau = None if re.search(r"\t\s*\d+$|\.{5,}", regel) else _NIVEAU.match(regel)  # inhoudsopgave
         if niveau:
             woord, telwoord = niveau[1].upper(), niveau[2]
-            rang = _RANG.get(woord, 4)
+            rang = _RANG.get(woord.replace(" ", "-"), 4)
             titel, n = _niveautitel(niveau[3].strip(" .:-–"), regels[i + 1:i + 7])
             i += n
             for r in [r for r in niveaus if r >= rang]:
                 del niveaus[r]
             niveaus[rang] = f"{niveau[1]} {telwoord} {titel}".strip()
+            lopend = None
+        elif "teneur suit" in regel:
+            niveaus.clear()  # de koppen hierboven waren de inhoudsopgave of de promulgatie
             lopend = None
         elif lopend is not None:
             if _SLOT.match(regel):
