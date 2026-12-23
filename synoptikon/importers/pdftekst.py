@@ -7,6 +7,7 @@ geëxtraheerde tekst. Verdere opschoning hoort bij de importer van de bron.
 from __future__ import annotations
 
 import io
+import re
 from math import hypot
 
 from pypdf import PdfReader
@@ -22,13 +23,17 @@ def regels(data: bytes, spaties: bool = False, opmaak: bool = False, min_corps: 
     return [[regel if spaties else regel.rstrip() for regel in tekst.split("\n")] for tekst in teksten]
 
 
+_RANG = re.compile(r"\s*(?:st|nd|rd|th)\b")
+
+
 def _zonder_klein(pagina, min_corps: float) -> str:
     stukken: list[str] = []
     hoogte: list[float] = []  # van het laatst bewaarde stuk
 
     def bezoek(tekst, cm, tm, _font, corps):
         if tekst.strip():
-            if corps * hypot(tm[0], tm[1]) * hypot(cm[0], cm[1]) < min_corps:
+            # "31st March": na het superscript meldt pypdf de rest van de regel in diens kleine korps
+            if corps * hypot(tm[0], tm[1]) * hypot(cm[0], cm[1]) < min_corps and not _RANG.match(tekst):
                 if "\n" in tekst:
                     stukken.append("\n")
                 return

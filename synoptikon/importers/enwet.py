@@ -92,13 +92,13 @@ def _regels(paginas: list[list[str]]) -> list[str]:
     tellen: dict[str, int] = {}
     for pagina in paginas:
         rand = [r.strip() for r in pagina if r.strip()]
-        for regel in {re.sub(r"\d+", "", r) for r in rand[:3] + rand[-2:]}:
+        for regel in {re.sub(r"\d+", "", r) for r in rand[:5] + rand[-2:]}:
             tellen[regel] = tellen.get(regel, 0) + 1
     drempel = max(3, len(paginas) // 4)
     uit: list[str] = []
     for pagina in paginas:
         vol = [i for i, r in enumerate(pagina) if r.strip()]
-        rand = set(vol[:3] + vol[-2:])
+        rand = set(vol[:5] + vol[-2:])
         for i, regel in enumerate(pagina):
             kaal = " ".join(regel.split())
             if not kaal or _RUIS.search(kaal):
@@ -131,7 +131,7 @@ def _zijkop(regels: list[str]) -> str | None:
 
 
 def artikelen(regels: list[str], vorm: str = "sectie", sprong: int = 10,
-              hoofdstuk_boven_deel: bool = False) -> list[Artikel]:
+              hoofdstuk_boven_deel: bool = False, zonder_kantlijn: bool = False) -> list[Artikel]:
     koppatroon = _KOPPEN[vorm]
     reeksen: list[list[tuple[str, str | None, list[str]]]] = [[]]
     niveaus: dict[int, str] = {}
@@ -151,7 +151,7 @@ def artikelen(regels: list[str], vorm: str = "sectie", sprong: int = 10,
                 niveaus, vorige, lopend = {r: t for r, t in niveaus.items() if r in vers}, None, None
             if (vorige is None and nummer[0] == 1) or (vorige and vorige < nummer and nummer[0] <= vorige[0] + sprong):
                 pad = " › ".join(niveaus[r] for r in sorted(niveaus)) or None
-                rest = kop.group(2).strip()
+                rest = re.sub(r"^[–—-]+\s*(?=\()", "", kop.group(2).strip())  # "52.–(1)"
                 volgende = regels[i + 1] if i + 1 < len(regels) else ""
                 # "12. Short title" met de tekst op de volgende regel; anders begint de tekst op de kopregel.
                 opschrift = _zijkop(lopend) if lopend else None
@@ -161,7 +161,8 @@ def artikelen(regels: list[str], vorm: str = "sectie", sprong: int = 10,
                         opschrift += " " + regels[i + 1 + overslaan]
                         overslaan += 1
                 elif rest and len(rest) < 90 and rest[0].isupper() and rest[-1] not in ".,;:—–-" \
-                        and re.match(r"^(?:\(1\)|[A-Z][a-z]*\s)", volgende):
+                        and re.match(r"^\(1\)" if zonder_kantlijn else r"^(?:\(1\)|[A-Z][a-z]*\s)", volgende):
+                    # zonder kantlijn stonden de opschriften daar; dan is alleen vóór "(1)" een kopregel een opschrift
                     opschrift, rest = rest, ""
                 lopend = [rest] if rest else []
                 reeksen[-1].append((kop.group(1), opschrift, pad, lopend))
@@ -208,7 +209,7 @@ def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
     return Geparseerd(
         wet_id=wet_id, titel=titel or wet_id, versie=bron.versie, bron_url=bron.url,
         artikelen=artikelen(_regels(pdftekst.regels(data, min_corps=bron.min_corps)[bron.vanaf:]), bron.vorm, bron.sprong,
-                           bron.hoofdstuk_boven_deel),
+                           bron.hoofdstuk_boven_deel, zonder_kantlijn=bool(bron.min_corps)),
         ruw=data, ruw_extensie="pdf",
     )
 

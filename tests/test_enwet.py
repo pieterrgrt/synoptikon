@@ -61,3 +61,17 @@ def test_kantlijn_in_kleiner_korps_valt_weg():
                 visitor_text(tekst, identiteit, [1, 0, 0, 1, 0, y], None, corps)
 
     assert pdftekst._zonder_klein(Pagina(), 9).split("\n") == ["20. (1) No person ", "(2) Nothing."]
+
+
+def test_rangtelwoord_kopregel_en_eerste_regel_blijven_in_de_tekst():
+    class Pagina:
+        def extract_text(self, visitor_text):
+            identiteit = [1, 0, 0, 1, 0, 0]
+            for tekst, corps in (("by 31", 12), ("st March of the year", 7)):
+                visitor_text(tekst, identiteit, [1, 0, 0, 1, 0, 500], None, corps)
+
+    assert pdftekst._zonder_klein(Pagina(), 10.5) == "by 31st March of the year"
+    paginas = [["No. 7", "Bankruptcy Act", "2009 No. 7", "Bankruptcy Act", f"text {i}"] for i in "abcdefgh"]
+    assert "Bankruptcy Act" not in enwet._regels(paginas)
+    regels = ["1. This Act may be cited as the Employment and Labour", "Relations Act."]
+    assert enwet.artikelen(regels, zonder_kantlijn=True)[0].tekst == " ".join(regels)[3:]
