@@ -124,7 +124,7 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             huidig["kop"] += " " + r  # kop over twee regels
             continue
         vorige = huidig["regels"]
-        if not vorige or (r.startswith("(") and not _VERWIJST.search(vorige[-1])) or vorige[-1].endswith((".", ";", ":", "—", "–")):
+        if not vorige or (r.startswith("(") and (not _VERWIJST.search(vorige[-1]) or re.match(r"\(\w+\) [A-Z]", r))) or vorige[-1].endswith((".", ";", ":", "—", "–")):
             vorige.append(r)
         else:
             vorige[-1] += " " + r
