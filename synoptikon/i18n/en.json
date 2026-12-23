@@ -1303,5 +1303,14 @@
  "Tik op een land om het te kiezen. Kleine landen en deelstaten staan in de lijst.": "Tap a country to select it. Small countries and federal states are in the list.",
  "Ververs de pagina om de stand te zien.": "Refresh the page to see the status.",
  "Voorbehouden, verklaringen en bezwaren": "Reservations, declarations and objections",
- "voorbehoud": "reservation"
+ "voorbehoud": "reservation",
+ "Contact": "Contact",
+ "E-mail:": "Email:",
+ "Naam (mag leeg blijven)": "Name (optional)",
+ "Bericht": "Message",
+ "Versturen": "Send",
+ "Je bericht is verstuurd. Het antwoord komt per mail.": "Your message has been sent. The answer will come by email.",
+ "Je gegevens worden alleen gebruikt om te antwoorden.": "Your details are only used to answer you.",
+ "Schrijf een bericht van hooguit {n} tekens.": "Write a message of at most {n} characters.",
+ "Je bericht is niet verstuurd. Probeer het later opnieuw of mail naar {adres}.": "Your message was not sent. Try again later or email {adres}."
 }
