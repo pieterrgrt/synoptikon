@@ -27,6 +27,8 @@ BRONNEN: dict[str, tuple[str, str]] = {
                         "tekst met de enmiendas van 2015"),
     "gq-ley-fundamental": ("https://boe.gob.gq/files/LEY%20FUNDAMENTAL.pdf", "Ley Núm. 1/2012"),
     "tl-constituicao": ("https://www.mj.gov.tl/jornal/public/docs/ConstituicaoRDTL_Portugues.pdf", "tekst van 2002"),
+    "na-constitution": ("https://www.lac.org.na/laws/annoSTAT/Namibian%20Constitution.pdf",
+                        "tekst met de wijzigingen tot 2014 (Legal Assistance Centre)"),
     "tl-civil": ("https://www.mj.gov.tl/jornal/files/Codigo_Civil.pdf", "Lei n.º 10/2011"),
 }
 
@@ -46,7 +48,7 @@ _RANG = {"PARTE": -1, "LIBRO": 0, "LIVRO": 0, "LIVRE": 0, "TITULO": 1, "TÍTULO"
          "CAPITULO": 3, "CAPÍTULO": 3, "CHAPITRE": 3, "SUBSECÇÃO": 5, "SUBSECCIÓN": 5, "SUBSECCÃO": 5, "DIVISÃO": 6, "SUBDIVISÃO": 7}
 _PAGINA = re.compile(r"^\s*(?:-\s*)?(?:1\s+)?\d{1,4}(?:\s*-|\s+1)?\s*$")  # "125 1": paginanummer in de EC-grondwet
 # Slotbepalingen na het laatste artikel, niet bij dat artikel.
-_SLOTKOP = re.compile(r"^(?:DISPOSICI[ÓO]N(?:ES)?\s+(?:TRANSITORIAS?|DEROGATORIAS?|FINAL(?:ES)?)\s*:?|R[ÉE]GIMEN DE TRANSICI[ÓO]N)$")
+_SLOTKOP = re.compile(r"^(?:SCHEDULE \d+|DISPOSICI[ÓO]N(?:ES)?\s+(?:TRANSITORIAS?|DEROGATORIAS?|FINAL(?:ES)?)\s*:?|R[ÉE]GIMEN DE TRANSICI[ÓO]N)$")
 # Voetnoot onderaan een pagina: cijfer, spatie en dan wat er met een artikel gebeurde. Onderdelen van de wet zelf
 # zijn "1)" of "1." genummerd.
 _VOETNOOT = re.compile(
@@ -230,14 +232,24 @@ def artikelen(regels: list[str], sprong: int = 10) -> list[Artikel]:
     return uit
 
 
+def _kop_als_eerste_alinea(lijst: list[Artikel]) -> list[Artikel]:
+    """NA: "Article 2 National Symbols" met het opschrift achter het nummer en de leden eronder."""
+    for a in lijst:
+        kop, sep, rest = a.tekst.partition("\n\n")
+        if sep and len(kop) < 150 and kop[-1] not in ".;:":
+            a.opschrift, a.tekst = kop, rest
+    return lijst
+
+
 def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
     url, versie = BRONNEN[wet_id]
+    lijst = artikelen(_regels(pdftekst.regels(data), wet_id in _VOETNOTEN_PER_ARTIKEL))
     return Geparseerd(
         wet_id=wet_id,
         titel=titel or wet_id,
         versie=versie,
         bron_url=url,
-        artikelen=artikelen(_regels(pdftekst.regels(data), wet_id in _VOETNOTEN_PER_ARTIKEL)),
+        artikelen=_kop_als_eerste_alinea(lijst) if wet_id == "na-constitution" else lijst,
         ruw=data,
         ruw_extensie="pdf",
     )

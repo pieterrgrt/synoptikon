@@ -2,7 +2,7 @@
 from synoptikon.importers import bronnen_wereld
 
 GEEN_BRON = ("MZ", "BW", "MW", "LS", "SZ", "SD", "SS", "SO")
-GEPLAND = ("NA", "MG", "MU", "SYC", "ET")  # AO (#317) en ZW (#318) hebben een importer
+GEPLAND = ("MG", "MU", "SYC", "ET")  # AO (#317) en ZW (#318) hebben een importer; NA heeft sinds #312 een importer
 
 
 def test_status_met_gecontroleerde_reden():
