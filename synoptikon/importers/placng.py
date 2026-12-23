@@ -12,6 +12,7 @@ wordt overgeslagen. `PART`-koppen worden het `pad`; bijlagen vallen weg.
 from __future__ import annotations
 
 import re
+from collections import Counter
 from html.parser import HTMLParser
 from urllib.parse import quote
 
@@ -22,10 +23,15 @@ BASE = "https://placng.org/lawsofnigeria/"
 VERSIE = "LFN 2004, stand 31 december 2002"
 
 _SECTIE = re.compile(r"^(\d{1,3})\.\s+(.+)$")
-_PART = re.compile(r"^PA\s*RT\s+([IVXLCDM]+|\d+)$")
+_PART = re.compile(r"^(?:P\s?)?A\s?RT\s*([IVXLCDMY]+|\d+)$")  # "PARTY" en "A RT Y" zijn PART V
 _DOORLOOP = re.compile(r"(?:[-‐]|\b(?:of|or|and|the|to|in|on|for|from|with|by|a|an))$")
 _STOP = {"SCHEDULE", "SCHEDULES", "FIRST SCHEDULE", "SECOND SCHEDULE", "THIRD SCHEDULE",
          "SUBSIDIARY LEGISLATION"}
+# Alleen een regel die een bijlagekop is: "First Schedule to this Act may, …" is gewone wettekst.
+_BIJLAGE = re.compile(r"^(?:(?:FIRST|SECOND|THIRD)\s+)?SCHEDULES?(?:\s*[-‐–\[(].*)?$|^(?:First|Second|Third) Schedule$|^SUBSIDIARY LEGISLATION$")
+# Boven en onder elke pagina: "CAP.Ll", de naam van de wet, "[Issue 1] Ll-5" (met OCR-varianten)
+_PAGINARAND = re.compile(r"^CAP\s?\.|^[\[(]?\s?[Il1i]ssue\b|^[\[(][Il1i]ssue|^[A-Z][\dIl]{1,2}\s?[-‐–]\s?[\dIl]+(?:\s*[\[(].*)?$")
+_TUSSENKOP = re.compile(r"^[A-Z][^.;:]{2,68}[a-z]$")
 _VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param",
          "source", "track", "wbr"}
 
@@ -159,10 +165,15 @@ def parse_html(html: str, wet_id: str, bron_url: str | None = None, titel: str |
     huidig: Artikel | None = None
     huidige_alineas: list[str] = []
     part: str | None = None
+    groep: str | None = None
 
     def beëindig() -> None:
-        nonlocal huidig, huidige_alineas
+        nonlocal huidig, huidige_alineas, groep
         if huidig is not None:
+            # een tussenkop ("Negotiation of Bills") of de herhaalde wetsnaam onder de laatste sectie hoort niet bij de tekst
+            while len(huidige_alineas) > 1 and (_TUSSENKOP.match(huidige_alineas[-1]) or huidige_alineas[-1].isupper()):
+                kop = huidige_alineas.pop()
+                groep = groep if kop.isupper() else kop
             huidig.tekst = "\n\n".join(huidige_alineas)
         huidig, huidige_alineas = None, []
 
@@ -172,15 +183,17 @@ def parse_html(html: str, wet_id: str, bron_url: str | None = None, titel: str |
             break
         if (part_m := _PART.match(tekst)):
             beëindig()
-            part = f"PART {part_m.group(1)}"
+            groep = None
+            part = f"PART {part_m.group(1).replace('Y', 'V')}"
             continue
         kop = _kop(blok)
         if kop:
             beëindig()
             nummer, opschrift = kop
-            huidig = Artikel(nummer=nummer, tekst="", opschrift=opschrift, pad=part)
+            opschrift, lid = _splits(opschrift)
+            huidig = Artikel(nummer=nummer, tekst="", opschrift=opschrift, pad=" › ".join(filter(None, (part, groep))) or None)
             per_nummer[nummer] = huidig
-            huidige_alineas = []
+            huidige_alineas = [lid] if lid else []
         elif huidig is not None:
             huidige_alineas.append(tekst)
     beëindig()
@@ -194,6 +207,29 @@ def parse_html(html: str, wet_id: str, bron_url: str | None = None, titel: str |
         ruw=html.encode("utf-8"),
         ruw_extensie="html",
     )
+
+
+def _letters(tekst: str) -> str:
+    return re.sub(r"[\W\d_]", "", tekst).lower()
+
+
+def _splits(opschrift: str) -> tuple[str, str | None]:
+    """"Interpretation (1) In this Act-" → het opschrift en de lidtekst die erachter staat."""
+    kop, _, lid = opschrift.partition(" (1) ")
+    return (kop, f"(1) {lid}") if lid else (opschrift, None)
+
+
+def _zonder_paginaranden(paginas: list[list[str]]) -> list[str]:
+    schoon = [[r for r in map(_norm, p) if r] for p in paginas]
+    boven = Counter(r for p in schoon for r in p[:3])
+    uit: list[str] = []
+    for p in schoon:
+        for i, regel in enumerate(p):
+            rand = i < 3 or i >= len(p) - 2
+            if rand and (_PAGINARAND.search(regel) or (i < 3 and boven[regel] >= 5)):
+                continue
+            uit.append(regel)
+    return uit
 
 
 def _is_kop(regel: str) -> tuple[str, str] | None:
@@ -242,8 +278,11 @@ def _tekst(regels: list[str]) -> str:
 
 def parse_pdf(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None) -> Geparseerd:
     paginas = pdftekst.regels(data)
-    regels = [_norm(regel) for pagina in paginas for regel in pagina]
-    regels = regels[_begin(regels):]
+    regels = _zonder_paginaranden(paginas)
+    begin = _begin(regels)
+    # Opschriften uit de inhoudsopgave: daarmee is een kop te herkennen waarvan het nummer in de tekst ontbreekt.
+    inhoud = {int(k[0]): _letters(k[1]) for k in map(_is_kop, regels[:begin]) if k}
+    regels = regels[begin:]
 
     artikelen: list[Artikel] = []
     nummer: str | None = None
@@ -252,6 +291,7 @@ def parse_pdf(data: bytes, wet_id: str, bron_url: str | None = None, titel: str 
     regels_artikel: list[str] = []
     vorige: tuple[int, str] | None = None
     part: str | None = None
+    groep: str | None = None
     i = 0
 
     def beëindig() -> None:
@@ -262,25 +302,32 @@ def parse_pdf(data: bytes, wet_id: str, bron_url: str | None = None, titel: str 
 
     while i < len(regels):
         regel = regels[i]
-        if (regel.upper() in _STOP or regel.upper().startswith(("FIRST SCHEDULE", "SECOND SCHEDULE"))) and artikelen:
+        if _BIJLAGE.match(regel) and artikelen:
             break
         if (part_m := _PART.match(regel)):
             beëindig()
-            part = f"PART {part_m.group(1)}"
+            part, groep = f"PART {part_m.group(1).replace('Y', 'V')}", None
         else:
             kop = _is_kop(regel)
+            if not kop and vorige and len(_letters(regel)) > 5 and _letters(regel) == inhoud.get(vorige[0] + 1):
+                kop = str(vorige[0] + 1), re.sub(r"^[\W\d]+", "", regel)
             nieuwe = False
             if kop:
                 sleutel = _sleutel(kop[0])
                 nieuwe = (vorige is None and sleutel == (1, "")) or (vorige is not None and sleutel > vorige)
             if nieuwe:
+                # een tussenkop ("Recruiting") staat los tussen het vorige artikel en deze kop
+                if len(regels_artikel) > 1 and _TUSSENKOP.match(regels_artikel[-1]) and regels_artikel[-2].endswith((".", ".]", ".)")):
+                    groep = regels_artikel.pop()
                 beëindig()
                 nummer, opschrift = kop
                 # het opschrift loopt door op de volgende regel: "… credit-sale transac-" + "tions"
                 while i + 1 < len(regels) and _DOORLOOP.search(opschrift) and not regels[i + 1].startswith("("):
                     i += 1
                     opschrift = (opschrift[:-1] if opschrift[-1] in "-‐" else opschrift + " ") + regels[i]
-                pad = part
+                opschrift, lid = _splits(opschrift)
+                regels_artikel = [lid] if lid else []
+                pad = " › ".join(filter(None, (part, groep))) or None
                 vorige = _sleutel(nummer)
             elif nummer is not None and regel:
                 if regel.isdigit() and len(regel) <= 3:

@@ -27,7 +27,7 @@ from .http import client
 BASIS = "https://adala.justice.gov.ma"
 
 _ACHTER = r"bis|ter|quater|quinquies|sexies|septies|octies|nonies"
-_KOP = re.compile(rf"^(?:Article|ARTICLE)\s+(premier|PREMIER|1er|\d+(?:[-.]\d+)*)\s*({_ACHTER})?\s*(\d{{1,3}})?\s*(?:[:.\-–]\s*(.*))?$")
+_KOP = re.compile(rf"^(?:Article|ARTICLE)\s+([Pp]remier|PREMIER|1er|\d+(?:[-.]\d+)*)\s*({_ACHTER})?\s*(\d{{1,3}})?\s*(?:[:.\-–]\s*(.*))?$")
 # "Articles 185 à 20083": vervallen artikelen bij elkaar, met noot 83
 _BEREIK = re.compile(r"^Articles\s+(\d+)\s+(à|et)\s+(\d+)$")
 _RANG = {"PARTIE": 0, "LIVRE": 1, "TITRE": 2, "SOUS-TITRE": 3, "CHAPITRE": 4, "SECTION": 5, "SOUS-SECTION": 6, "PARAGRAPHE": 7}

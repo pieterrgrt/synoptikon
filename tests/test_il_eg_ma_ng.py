@@ -63,6 +63,10 @@ def test_marokko_voetnootcijfer_aan_nummer_en_vervallen_artikelen():
     assert a[4].tekst == "[Articles 4 à 6 abrogés.]"
 
 
+def test_marokko_article_premier_met_hoofdletter():
+    assert [x.nummer for x in adala.artikelen([["Article Premier", "Un.", "Article 2", "Deux."]])] == ["1", "2"]
+
+
 def test_marokko_noot_aan_ingevoegd_artikel():
     a = adala.artikelen([["Article 1", "Un.", "Article 1-1238", "Un bis.", "Article 1-2", "Un ter.", "Article 2", "Deux."]])
     assert [x.nummer for x in a] == ["1", "1-1", "1-2", "2"]
@@ -95,6 +99,19 @@ def test_nigeria_pdf_inhoudsopgave_en_doorlopend_opschrift(monkeypatch):
     a = placng.parse(b"%PDF-1.4", "H4.pdf").artikelen
     assert [(x.nummer, x.opschrift) for x in a] == [("1", "Control of credit‐sale transactions"), ("2", "Short title")]
     assert a[0].tekst == "The Minister may by regulations published in the Gazette make provision:\n\n(a) for sums;"
+
+
+def test_nigeria_pdf_paginaranden_tussenkoppen_en_bijlage(monkeypatch):
+    monkeypatch.setattr(placng.pdftekst, "regels", lambda data: [
+        ["ARRANGEMENT OF SECTIONS", "1. Use of forms", "2. Form of grant", "3. Interpretation", "An Act"],
+        ["CAP.Ll", "1. Use of forms", "The forms contained in the instructions and in every other part of the", "[Issue 1] Ll-5"],
+        ["CAP.Ll", "First Schedule to this Act may be used.", "General provisions", "Form of grant", "A patent shall be granted.",
+         "3. Interpretation (1) In this Act-", "(2) Two.", "FIRST SCHEDULE-continued", "4. Form"]])
+    a = placng.parse(b"%PDF-1.4", "L1.pdf").artikelen
+    assert [(x.nummer, x.opschrift, x.pad) for x in a] == [
+        ("1", "Use of forms", None), ("2", "Form of grant", "General provisions"), ("3", "Interpretation", "General provisions")]
+    assert a[0].tekst == "The forms contained in the instructions and in every other part of the First Schedule to this Act may be used."
+    assert a[2].tekst == "(1) In this Act-\n\n(2) Two."
 
 
 @pytest.mark.parametrize("code,aantal,tweede", [("IL", 30, True), ("EG", 1, True), ("MA", 15, False), ("NG", 9, True)])
