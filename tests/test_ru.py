@@ -49,3 +49,10 @@ def test_naad_tussen_twee_stukken_en_tussenkopjes():
     assert (a.opschrift, a.tekst) == ("Патронаж над совершеннолетними", "Договор.")
     assert b.tekst == "2. Утратил силу. (В редакции закона)"
     assert b.pad == "8. Производственные кооперативы"
+
+
+def test_alinea_die_met_razdel_begint_is_geen_kop():
+    g = _parse("<p>Раздел III. Общая часть</p><p>Статья 1050. Раздел</p><p>Раздел имущества производится.</p>"
+               "<p>Статья 1051. X</p><p>Tekst.</p><p>Раздел второй</p><p>Статья 1052. Y</p><p>Tekst.</p>")
+    assert g.artikelen[0].tekst == "Раздел имущества производится."
+    assert [a.pad for a in g.artikelen] == ["Раздел III. Общая часть"] * 2 + ["Раздел второй"]

@@ -26,7 +26,9 @@ _STUK = re.compile(r'(?s)reader_act_body"><div>(.*?)</div></div>')
 _PAGINAS = re.compile(r'data-pages="(\d+)"')
 _BLOK = re.compile(r"(?s)<(h[1-6]|p)\b[^>]*>(.*?)</\1>")
 _ARTIKEL = re.compile(r"^Статья\s+(\d+(?:\.\d+)*(?:-\d+)?)\s*\.?\s*(.*)$", re.S)
-_KOP = re.compile(r"^(?:(РАЗДЕЛ|Раздел)|(ПОДРАЗДЕЛ|Подраздел)|(ГЛАВА|Глава)|(§))\s*\S")
+# Na "Раздел" enz. hoort een nummer: "Раздел имущества…" (art. 1050) is een gewone alinea.
+_RANG = r"(?:\d|[IVXІХ]+(?![а-яё])|(?i:перв|втор|трет|четв|пят)[а-яё]+\b)"
+_KOP = re.compile(r"^(?:(?:(РАЗДЕЛ|Раздел)|(ПОДРАЗДЕЛ|Подраздел)|(ГЛАВА|Глава))\s*" + _RANG + r"|(§)\s*\S)")
 
 
 # Tussenkopje binnen een paragraaf: "8. Производственные кооперативы". Een lid eindigt op een leesteken of op ")".
