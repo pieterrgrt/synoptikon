@@ -79,6 +79,7 @@ AANVULLEN_STELSELS = ("AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE"
 AANVULLEN_POGINGEN = 3  # nachten dat een wet mag mislukken voor ze in ZonderTekst komt
 AANVULLEN_MARGE_MIN = 15  # aanvullen stopt zoveel minuten vóór het einde van de ronde
 ES_VERVERSEN_DAGEN = 7  # zo vaak worden aangevulde Spaanse wetten opnieuw gelezen; zie `_es_verouderd`
+AANVULLEN_VERVERSEN_DAGEN = 30  # in zoveel nachten komt elke aangevulde wet weer langs; zie `_oudste_eerst`
 AANVULLEN_NETFOUTEN = 5  # zoveel netwerkfouten op rij: de bron ligt eruit, door naar het volgende stelsel
 
 
@@ -403,7 +404,7 @@ def vergelijk(s: Session, stelsel: str, g: Geparseerd, wet: str | None, bestaand
         bestaand.hash, bestaand.aantal, bestaand.grootte = store.db_hash(s, bestaand.id)
     if store.inhoud_hash(g.artikelen) == bestaand.hash:
         bestaand.gecontroleerd = now()
-        if stelsel == "CZ" or stelsel.split("-")[0] == "ES":  # andere versiedatum, zelfde tekst: vastleggen, anders morgen weer opgehaald
+        if stelsel in AANVULLEN_STELSELS:  # andere versiedatum, zelfde tekst: vastleggen, anders morgen weer opgehaald
             bestaand.versie, bestaand.bron_url = g.versie, g.bron_url
         return "ongewijzigd", bestaand
     if historie and g.versie != bestaand.versie:
@@ -449,6 +450,34 @@ def _cz_verouderd(r: Ronde, ids: Iterable[str]) -> set[str]:
     opgeslagen, index = _cz_opgeslagen(r), esbirka.versies()
     return {i for i in ids if i in opgeslagen and (datum := esbirka.kies_datum(index.get(i, []), ingegaan=True))
             and not esbirka.is_actueel(i, datum, *opgeslagen[i])}
+
+
+def _no_verouderd(r: Ronde, ids: Iterable[str]) -> set[str]:
+    """Van de opgeslagen Noorse wetten in `ids` die met een oudere lezer zijn gelezen of waarvan de dataset een andere
+    versie geeft. Kost geen verzoeken: de dataset met alle wetten is één download."""
+    from . import lovdata
+
+    ids = set(ids)
+    with r.fabriek() as s:
+        rijen = s.execute(select(Wettekst.wet_id, Wettekst.versie, func.coalesce(Wettekst.gecontroleerd, Wettekst.opgehaald))
+                          .where(Wettekst.stelsel_code == "NO").order_by(Wettekst.opgehaald, Wettekst.id)).all()
+    nieuwste = {wet_id: (versie, gezien) for wet_id, versie, gezien in rijen if wet_id in ids}
+    versies = lovdata.versies(nieuwste)
+    return {i for i, (versie, gezien) in nieuwste.items()
+            if (versie != versies.get(i) or gezien is None or gezien < lovdata.LEZER_SINDS)}
+
+
+def _oudste_eerst(r: Ronde, stelsel: str, ids: Iterable[str]) -> list[str]:
+    """Van de opgeslagen wetten in `ids` een dertigste deel, wat het langst niet nagekeken is voorop. Zo komt een wijziging
+    in de bron binnen een maand binnen, zonder dat een nacht volloopt; wat deze week al nagekeken of geprobeerd is, blijft
+    liggen. Een wet die niet te verversen is, houdt zo haar oude tekst en geen plek bezet."""
+    pogingen = _lees_pogingen()
+    ids, grens = set(ids), (now() - timedelta(days=7)).replace(tzinfo=None)
+    with r.fabriek() as s:
+        rijen = s.execute(select(Wettekst.wet_id, func.max(func.coalesce(Wettekst.gecontroleerd, Wettekst.opgehaald)))
+                          .where(Wettekst.stelsel_code == stelsel).group_by(Wettekst.wet_id)).all()
+    oud = sorted((max(gezien.date().isoformat(), pogingen.get(f"{stelsel}:{i}", {}).get("net", "")), i) for i, gezien in rijen if i in ids)
+    return [i for dag, i in oud[:-(-len(oud) // AANVULLEN_VERVERSEN_DAGEN)] if dag < grens.date().isoformat()]
 
 
 def _es_verouderd(r: Ronde, stelsel: str, ids: Iterable[str]) -> set[str]:
@@ -973,8 +1002,8 @@ def _aanvullen_bron(stelsel: str) -> tuple[Callable[[], Iterable[str]], Callable
 
 def _aanvullen(r: Ronde) -> Iterator[Taak]:
     """Per stelsel (volgorde `AANVULLEN_STELSELS`) de wetten die het register geldend noemt en die nog niet in de
-    database staan, op volgorde van id. Wat in het register staat (kernwetten) loopt via `register`; wat in
-    `ZonderTekst` staat niet meer. Een mislukte wet telt hooguit één poging per nacht; de derde keer wordt ze
+    database staan, op volgorde van id, en daarna een deel van wat er al staat om het te verversen (`_oudste_eerst`).
+    Wat in het register staat (kernwetten) loopt via `register`; wat in `ZonderTekst` staat niet meer. Een mislukte wet telt hooguit één poging per nacht; de derde keer wordt ze
     `ZonderTekst` met de reden. Stopt `AANVULLEN_MARGE_MIN` minuten vóór het einde van de ronde.
 
     Een netwerkfout zegt niets over de wet en telt niet. De wet komt de volgende nacht wel achteraan, zodat een paar
@@ -996,7 +1025,9 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
         try:
             geldend = list(lijst())
             verouderd = (_cz_verouderd(r, set(geldend) - kern) if stelsel == "CZ"
-                         else _es_verouderd(r, stelsel, set(geldend) - kern) if stelsel.split("-")[0] == "ES" else set())
+                         else _no_verouderd(r, set(geldend) - kern) if stelsel == "NO"
+                         else _es_verouderd(r, stelsel, set(geldend) - kern) if stelsel.split("-")[0] == "ES"
+                         else set(_oudste_eerst(r, stelsel, set(geldend) - kern)))
         except Exception as e:  # het register van dit stelsel is nu niet op te halen: de andere stelsels gaan door
             r.meld(f"aanvullen {stelsel}: lijst niet op te halen: {_kort(e)}")
             if not r.droog:
@@ -1006,8 +1037,9 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
             continue
         pogingen = _lees_pogingen()
         vastgelopen = {i: net for i in geldend if (net := pogingen.get(f"{stelsel}:{i}", {}).get("net"))}
-        # Eerst wat nog niet vastliep, in de volgorde van het register; dan wat het langst geleden geprobeerd is.
-        ids = sorted((i for i in geldend if (i not in al or i in verouderd) and i not in zonder and i not in kern), key=lambda i: vastgelopen.get(i, ""))
+        # Eerst wat ontbreekt en nog niet vastliep, in de volgorde van het register; dan wat het langst geleden geprobeerd
+        # is; als laatste wat er al staat en ververst wordt.
+        ids = sorted((i for i in geldend if (i not in al or i in verouderd) and i not in zonder and i not in kern), key=lambda i: (i in verouderd, vastgelopen.get(i, "")))
         r.rest[stelsel] = len(ids)
         r.meld(f"aanvullen {stelsel}: {len(ids)} te gaan ({len(al)} aanwezig, {len(zonder)} zonder tekst)")
 
@@ -1027,8 +1059,10 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
                 raise
             except Exception as e:
                 netfouten = 0
-                if i not in verouderd:  # een wet die er al staat houdt haar oude tekst en wordt niet `ZonderTekst`
+                if i not in verouderd:
                     _aanvullen_mislukt(r, stelsel, i, _kort(e), _vandaag())
+                else:  # een wet die er al staat houdt haar oude tekst en wordt niet `ZonderTekst`
+                    _aanvullen_vastgelopen(r, stelsel, i, _vandaag())
                 raise
             netfouten = 0
             gelukt += 1
