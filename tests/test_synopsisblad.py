@@ -17,7 +17,7 @@ def test_inkorten_op_lid_en_zin():
 
 def test_geen_knip_na_een_afkorting():
     for zin in ("Nach §§ 929 ff. BGB gilt dies.", "Die sog. Vindikation gilt.", "Selon l'art. L. Le texte.", "Cass. Civ. Paris décide.",
-                "Der Käufer gem. Absatz eins haftet.", "Smith Co. Ltd. Is bound; However not here."):
+                "Der Käufer gem. Absatz eins haftet.", "Siehe Buchst. A dort.", "Smith Co. Ltd. Is bound; However not here."):
         assert inkorten(zin, None, 3) == (zin, None, False), zin
     assert inkorten("Dat is zo.\n  \"Dit\" ook.", None, 500)[0] == "Dat is zo.\n  \"Dit\" ook.", "regeleinden blijven staan"
 

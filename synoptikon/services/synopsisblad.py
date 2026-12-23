@@ -17,8 +17,8 @@ KNIP = " […]"
 # Mogelijk einde van een zin: een punt met een hoofdletter erna. Een kort woord ervoor telt alleen als het geen afkorting is
 # en met een kleine letter begint ("is." wel, "ff.", "Abs." en "Ltd." niet). Bij twijfel geen einde: dan wordt er later geknipt.
 PUNT = re.compile(r"([^\W\d_]+)[.]\s+(?=[«„\"(]|[^\W\d_a-zß-ÿ])")
-AFKORTINGEN = {"abs", "al", "art", "bzw", "cass", "cf", "civ", "co", "com", "cons", "etc", "ex", "ff", "gem", "inc", "jo", "lit",
-               "ltd", "no", "nr", "op", "par", "red", "resp", "seg", "sent", "sig", "sigs", "sog", "ss", "urt", "vgl"}
+AFKORTINGEN = {"abs", "al", "art", "bijv", "buchst", "bzw", "ca", "cass", "cf", "civ", "co", "com", "cons", "etc", "evtl", "ex", "ff", "gem", "ggf", "halbs", "inc", "incl", "jo", "lit",
+               "ltd", "no", "nr", "op", "par", "proc", "red", "resp", "seg", "sent", "sig", "sigs", "sog", "ss", "urt", "vgl"}
 
 
 @dataclass
@@ -57,7 +57,7 @@ def _zinnen(lid: str) -> list[str]:
     uit, van = [], 0
     for m in PUNT.finditer(lid):
         woord = m[1]
-        if len(woord) > 4 or (woord.islower() and woord not in AFKORTINGEN and len(woord) > 1):
+        if woord.lower() not in AFKORTINGEN and (len(woord) > 4 or (woord.islower() and len(woord) > 1)):
             uit.append(lid[van:m.end()])
             van = m.end()
     return [*uit, lid[van:]]
