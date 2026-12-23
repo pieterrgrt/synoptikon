@@ -3,6 +3,7 @@ import io
 import zipfile
 from pathlib import Path
 
+import httpx
 import pytest
 
 from synoptikon.importers import quebec
@@ -69,7 +70,7 @@ def test_eerst_ranges_dan_een_keer_de_hele_zip(bron, monkeypatch):
 def test_afgebroken_download_blijft_niet_hangen(bron, monkeypatch):
     monkeypatch.setattr(quebec, "_opgehaald", quebec.HELE_ZIP_VANAF)
     bron(_zip()[:200])
-    with pytest.raises(zipfile.BadZipFile):
+    with pytest.raises(httpx.TransportError):
         quebec.haal_op("C-12")
     assert quebec._zip is None
     bron(_zip())

@@ -22,6 +22,8 @@ import xml.etree.ElementTree as ET
 import zipfile
 from datetime import date
 
+import httpx
+
 from . import Artikel, Geparseerd
 from .http import client
 
@@ -183,7 +185,10 @@ def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
             else:
                 r = c.get(url)
                 r.raise_for_status()
-                zipfile.ZipFile(io.BytesIO(r.content))  # een afgebroken download niet bewaren
+                try:
+                    zipfile.ZipFile(io.BytesIO(r.content))
+                except zipfile.BadZipFile as e:  # ligt aan de bron, niet aan de wet: na een paar keer stopt de ronde met QC
+                    raise httpx.ReadError(f"Données Québec: geen geldige zip ({len(r.content)} bytes)") from e
                 _zip = r.content
     if _zip is not None:
         status, data = _lees(zipfile.ZipFile(io.BytesIO(_zip)), wet_id)
