@@ -120,7 +120,7 @@ def test_importeer_met_vergunning(monkeypatch, opgeruimd):
         assert u.tekst and len(u.tekst.split("\n\n")) == 20
         vw = list(s.scalars(select(Verwijzing).where(Verwijzing.van_id == u.id)))
         uitspraken = {v.naar_citatie for v in vw if v.soort == "uitspraak"}
-        assert uitspraken == {"[2026] EWCA Civ 1015", "[2014] UKSC 58", "[2013] UKSC 8"}
+        assert uitspraken == {"[2026] EWCA Civ 1015", "[2014] UKSC 58", "[2013] UKSC 8", "[1996] AC 421"}
         assert "[2026] EWCA Civ 1673" not in uitspraken
 
         # Tweede keer: al aanwezig, dus niets nieuws en geen XML-verzoek.
