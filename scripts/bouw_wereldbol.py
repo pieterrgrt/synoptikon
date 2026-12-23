@@ -5,7 +5,7 @@ De platte atlas (`bouw_wereldkaart.py`) projecteert al op de server; de bol draa
 gebeurt in de browser (`static/js/bol.js`). Dit bestand levert alleen de ruwe vormen, vereenvoudigd en afgerond op
 0,1° (ca. 11 km: op een bol van een schermbreedte minder dan een pixel).
 
-Dezelfde bronnen en dezelfde uitzonderingen als de kaart: QC, CA-NL, CA-ON, AU-QLD, AU-SA, AU-WA, AU-TAS, AU-NT, US-DE, US-FL, US-PA, US-LA en US-CA uit de admin-1-laag, EN, SC, GB-NIR, HK, MT en JE uit de subunits, EU als
+Dezelfde bronnen en dezelfde uitzonderingen als de kaart: QC, CA-NL, CA-ON, AU-QLD, AU-SA, AU-WA, AU-TAS, AU-NT, US-DE, US-FL, US-PA, US-TX, US-SC, US-IN, US-CT, US-CO, US-LA en US-CA uit de admin-1-laag, EN, SC, GB-NIR, HK, MT en JE uit de subunits, EU als
 de lidstaten samen. Per vorm ook een anker (zwaartepunt van het grootste deel) om de bol naartoe te draaien.
 
 Gebruik:  python3 -I scripts/bouw_wereldbol.py [--data /tmp/natural-earth] [--uit synoptikon/static/kaart/bol.json]
@@ -23,7 +23,8 @@ from bouw_wereldkaart import (EU_LIDSTATEN, LANDEN, PROVINCIES, SUBUNITS, _code,
 
 
 # Deelstaten met een eigen stelsel: iso_3166_2 in de admin-1-laag → code in Synoptikon.
-DEELSTATEN = {"CA-QC": "QC", "CA-NL": "CA-NL", "CA-ON": "CA-ON", "AU-QLD": "AU-QLD", "AU-SA": "AU-SA", "AU-WA": "AU-WA", "AU-TAS": "AU-TAS", "AU-NT": "AU-NT", "US-DE": "US-DE", "US-FL": "US-FL", "US-PA": "US-PA", "US-LA": "US-LA", "US-CA": "US-CA"}
+DEELSTATEN = {"CA-QC": "QC", "CA-NL": "CA-NL", "CA-ON": "CA-ON", "AU-QLD": "AU-QLD", "AU-SA": "AU-SA", "AU-WA": "AU-WA", "AU-TAS": "AU-TAS", "AU-NT": "AU-NT", "US-DE": "US-DE", "US-FL": "US-FL", "US-PA": "US-PA",
+              "US-TX": "US-TX", "US-SC": "US-SC", "US-IN": "US-IN", "US-CT": "US-CT", "US-CO": "US-CO", "US-LA": "US-LA", "US-CA": "US-CA"}
 
 
 def _opp(ring: list[tuple[float, float]]) -> float:
@@ -85,7 +86,7 @@ def main(argv=None) -> int:
         klein = code is not None and code != "QC"  # Delaware is kleiner dan het eilandminimum
         if code and (r := ringen(f.get("geometry") or {}, a.tol / 4 if klein else a.tol, 0.0 if klein else a.min_opp)):
             landen[code] = r
-    wil = {"EN": ("ENG", "WLS"), "SC": ("SCT",), "GB-NIR": ("NIR",), "HK": ("HKG",), "MT": ("MLT",), "JE": ("JEY",), "LI": ("LIE",), "MH": ("MHL",), "TO": ("TON",), "NR": ("NRU",), "VA": ("VAT",), "KM": ("COM",), "FM": ("FSM",), "LC": ("LCA",), "CV": ("CPV",), "DM": ("DMA",)}   # CV, DM, MT, JE, LI, MH, TO, NR en VA vallen op 110m weg
+    wil = {"EN": ("ENG", "WLS"), "SC": ("SCT",), "GB-NIR": ("NIR",), "HK": ("HKG",), "MT": ("MLT",), "JE": ("JEY",), "LI": ("LIE",), "MH": ("MHL",), "TO": ("TON",), "NR": ("NRU",), "VA": ("VAT",), "MC": ("MCO",), "MO": ("MAC",), "KM": ("COM",), "FM": ("FSM",), "LC": ("LCA",), "CV": ("CPV",), "DM": ("DMA",), "GD": ("GRD",)}   # CV, DM, GD, MT, JE, LI, MH, TO, NR en VA vallen op 110m weg
     for f in haal(SUBUNITS, data)["features"]:
         su = (f.get("properties") or {}).get("SU_A3") or ""
         for code, units in wil.items():
@@ -94,14 +95,16 @@ def main(argv=None) -> int:
     for code in wil:
         if code + "_" in landen:
             landen[code] = landen.pop(code + "_")
-    # Vaticaanstad is kleiner dan de afronding op 0,1°: een klein vierkant (0,3°) om het midden, zodat het stelsel zichtbaar blijft.
-    if "VA" not in landen:
+    # Vaticaanstad, Monaco en Macau zijn kleiner dan de afronding op 0,1°: een klein vierkant (0,3°) om het midden, zodat het stelsel zichtbaar blijft.
+    for code, unit in (("VA", "VAT"), ("MC", "MCO"), ("MO", "MAC")):
+        if code in landen:
+            continue
         for f in haal(SUBUNITS, data)["features"]:
-            if (f.get("properties") or {}).get("SU_A3") == "VAT":
+            if (f.get("properties") or {}).get("SU_A3") == unit:
                 pts = [pt for ring in ringen_van(f.get("geometry") or {}) for pt in ring]
                 if pts:
                     x, y = round(sum(p[0] for p in pts) / len(pts), 1), round(sum(p[1] for p in pts) / len(pts), 1)
-                    landen["VA"] = [[x - 0.15, y - 0.15, x + 0.15, y - 0.15, x + 0.15, y + 0.15, x - 0.15, y + 0.15]]
+                    landen[code] = [[x - 0.15, y - 0.15, x + 0.15, y - 0.15, x + 0.15, y + 0.15, x - 0.15, y + 0.15]]
 
     ankers = {c: x for c, d in landen.items() if (x := anker(d))}
     uit = dict(bron="Natural Earth (publiek domein)", eu=[c for c in EU_LIDSTATEN if c in landen],
