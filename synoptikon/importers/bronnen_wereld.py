@@ -189,7 +189,7 @@ _BEKEND: dict[str, dict] = {
     "AU-WA": {"bron": "Western Australian Legislation (legislation.wa.gov.au)",
               "reden": "geen robots.txt (404); geconsolideerde Word-HTML per wet via de wetpagina; kern: Sale of Goods Act, Limitation Act, Fair Trading Act, Civil Liability Act (22-12-2026)"},
     "AU-TAS": {"bron": "Tasmanian Legislation Online (legislation.tas.gov.au)",
-               "reden": "robots.txt: alleen /admin/ uitgesloten; geldende tekst als HTML per wet; kern: Sale of Goods Act, Civil Liability Act (22-12-2026)"},
+               "reden": "robots.txt: alleen /admin/ uitgesloten; geldende tekst als HTML per wet; kern: Sale of Goods Act, Civil Liability Act (22-12-2026), Limitation Act en Australian Consumer Law (Tasmania) Act (23-12-2026)"},
     "AU-ACT": {"status": "geen_bron", "bron": "ACT Legislation Register (legislation.act.gov.au)",
                "reden": "elk verzoek, ook robots.txt, geeft `999 Request Blocked by Security Policy` (webapplicatiefirewall; 22-12-2026); geen omweg"},
     # Overige Canadese provincies en territoria (#235): bereikbaarheid en robots.txt nagekeken op 22-12-2026
@@ -529,8 +529,8 @@ _BEKEND: dict[str, dict] = {
         "reden": "de lijst van wetten laadde eerder, maar gnwt.ca geeft nu 502 op de lijst en op de wetten zelf; geen tekst kunnen lezen; later opnieuw proberen (22-12-2026)"},
     "CA-SK": {"status": "gepland", "bron": "Saskatchewan Publications (publications.saskatchewan.ca)",
         "reden": "tekst nog niet gelezen: bereikbaar na aanvulling van het tussencertificaat, geen robots.txt; een JavaScript-app met een API (/api/v1/products) waarvan het tekstpad nog gezocht moet worden (22-12-2026)"},
-    "AU-NT": {"status": "gepland", "bron": "Northern Territory Legislation (legislation.nt.gov.au)",
-        "reden": "tekst nog niet gelezen, wel de pagina per wet (/en/Legislation/SALE-OF-GOODS-ACT-1972) met een Word- en pdf-bestand via een id; robots.txt laat het toe en het gebied geeft iedereen toestemming om wetgeving te publiceren, onder voorwaarden; importer in #266 (22-12-2026)"},
+    "AU-NT": {"bron": "Northern Territory Legislation (legislation.nt.gov.au)",
+              "reden": "robots.txt sluit alleen controlebots uit; het gebied staat publiceren van wetgeving toe onder voorwaarden; geldende tekst als pdf per wet; kern: Sale of Goods Act, Limitation Act, Consumer Affairs and Fair Trading Act, Personal Injuries (Liabilities and Damages) Act (23-12-2026)"},
     # Amerikaanse staten, tweede ronde (22-12-2026)
     "US-AL": {"status": "geen_bron", "bron": "Code of Alabama (alaleg.gov)",
         "reden": "de pagina laadt maar de tekst komt uit een GraphQL-dienst die een gewoon verzoek weigert (403); een pdf van de hele code bestaat niet meer (404) (22-12-2026)"},
