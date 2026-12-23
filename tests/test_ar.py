@@ -37,3 +37,8 @@ def test_register_bron_en_citeren_ar():
     bron = gegevensbronnen.van(argentina.BASIS + argentina.GRONDWET)
     assert bron is not None and bron.stelsel == "AR" and bron.hergebruik == "open"
     assert [(r.stelsel, r.nummer, r.wet) for r in herken("art. 14 bis CN")] == [("AR", "14 bis", "CN")]
+
+
+def test_parte_general_als_naam_en_quater_zonder_accent():
+    g = argentina.parse(_pagina("LIBRO PRIMERO", "PARTE GENERAL", "ARTICULO 10 quáter.- Tekst."), "x/texto")
+    assert [(a.nummer, a.pad) for a in g.artikelen] == [("10 quater", "LIBRO PRIMERO: PARTE GENERAL")]

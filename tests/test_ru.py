@@ -39,3 +39,13 @@ def test_register_bron_en_citeren_ru():
     bron = gegevensbronnen.van(kremlin.BASIS + "7279")
     assert bron is not None and bron.stelsel == "RU" and bron.hergebruik == "open"
     assert [(r.stelsel, r.nummer) for r in herken("ст. 123.7-1 ГК РФ")] == [("RU", "123.7-1")]
+
+
+def test_naad_tussen_twee_stukken_en_tussenkopjes():
+    heel = kremlin.plak(["<p>Статья 41. Патронаж над совершеннолетни</p>", "<p>ми</p><p>Догов</p>",
+                         "<p>ор.</p><p>8. Производственные кооперативы</p><p>(Дополнение подпараграфом - закон)</p>"
+                         "<p>Статья 42. X</p><p>2. Утратил силу. (В редакции закона)</p>"])
+    a, b = _parse(heel).artikelen
+    assert (a.opschrift, a.tekst) == ("Патронаж над совершеннолетними", "Договор.")
+    assert b.tekst == "2. Утратил силу. (В редакции закона)"
+    assert b.pad == "8. Производственные кооперативы"

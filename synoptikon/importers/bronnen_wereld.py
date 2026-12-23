@@ -233,7 +233,7 @@ _BEKEND: dict[str, dict] = {
     "RS": {"status": "gepland", "bron": "Pravno-informacioni sistem (pravno-informacioni-sistem.rs)",
         "reden": "tekst nog niet gelezen: de officiële databank van het Službeni glasnik is bereikbaar met ELI-adressen; robots.txt staat alleen de ELI-paden uitdrukkelijk open; de pagina's zijn een JavaScript-app waarvan de tekst-API nog gezocht moet worden (22-12-2026)"},
     "RU": {"status": "importer", "bron": "kremlin.ru (Банк документов)",
-        "reden": "importer voor de Grondwet en het Burgerlijk Wetboek als HTML; CC BY 4.0; vijf seconden per verzoek (23-12-2026)"},
+        "reden": "importer voor de Grondwet en het Burgerlijk Wetboek als HTML; CC BY 4.0; tien seconden per verzoek (23-12-2026)"},
     "SM": {"status": "gepland", "bron": "Consiglio Grande e Generale (consigliograndeegenerale.sm)",
         "reden": "tekst nog niet gelezen: archief van wetten en decreten met zoekformulier; robots.txt sluit een lijst AI-bots uit en noemt geen regels voor andere clients; importer in #234 (22-12-2026)"},
     "SI": {"status": "gepland", "bron": "Pravno-informacijski sistem (pisrs.si)",

@@ -142,7 +142,7 @@ BRONNEN: list[Gegevensbron] = [
                  toelichting="robots.txt: Crawl-delay 10. Código Civil y Comercial, Grondwet en consumentenwet als HTML. Bronvermelding: Argentina.gob.ar (23-12-2026)."),
     Gegevensbron("kremlin.ru", "RU", "Президент России, Банк документов (kremlin.ru)", "wetgeving",
                  "CC BY 4.0 (voettekst van de site)", "open",
-                 toelichting="robots.txt sluit alleen zoeken, abonnementen en kopieerroutes uit; vijf seconden per verzoek. Grondwet en Burgerlijk Wetboek als HTML. Bronvermelding: kremlin.ru (23-12-2026)."),
+                 toelichting="robots.txt sluit alleen zoeken, abonnementen en kopieerroutes uit; tien seconden per verzoek. Grondwet en Burgerlijk Wetboek als HTML. Bronvermelding: kremlin.ru (23-12-2026)."),
     Gegevensbron("www.arlis.am", "AM", "ARLIS (juridische informatiedatabank van Armenië)", "wetgeving",
                  "officiële databank; geen licentie, alleen een copyrightregel van het ministerie van Justitie", "onbekend",
                  toelichting="Geen robots.txt (404, 23-12-2026). Burgerlijk Wetboek en Grondwet als HTML; wetteksten zijn in Armenië niet auteursrechtelijk beschermd (niet geverifieerd)."),

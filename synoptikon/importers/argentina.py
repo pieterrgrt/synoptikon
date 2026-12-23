@@ -54,9 +54,12 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             if huidig is not None or blokken:
                 break
         if a := _ARTIKEL.match(regel):
-            nummer = a.group(1) + (f" {a.group(2).lower()}" if a.group(2) else "")
+            nummer = a.group(1) + (f" {a.group(2).lower().replace('á', 'a')}" if a.group(2) else "")
             huidig = [nummer, [a.group(3)] if a.group(3) else [], " › ".join(pad[k] for k in sorted(pad))]
             blokken.append(huidig)
+            open_kop = None
+        elif open_kop is not None and re.fullmatch(r"(?i)parte (general|especial)", regel):  # naam van het Libro
+            pad[open_kop] += f": {regel}"
             open_kop = None
         elif (k := _KOP.match(regel)) and len(regel) < 120 and not regel.endswith((".", ";", ":", ",")):
             open_kop = k.lastindex - 1
