@@ -1,10 +1,8 @@
 """CH: Fedlex, Akoma Ntoso-XML van de systematische rechtsverzameling (SR).
 
-De XML-bestanden staan in de filestore onder het ELI van de akte en de
-datum van de stand (`…/eli/cc/24/233_245_233/20260701/de/xml/…xml`). Welke
-standen er zijn en welk bestand erbij hoort, staat in de SPARQL-endpoint van
-Fedlex; we nemen de laatste stand die vandaag geldt (Fedlex publiceert ook
-standen die pas later in werking treden).
+De XML-bestanden staan in de filestore van fedlex.data.admin.ch, en die sluit
+robots.txt daar uit: `haal_op` haalt daarom niets op (#305). De lijst van
+geldende Bundesgesetze komt uit de SPARQL-endpoint, die wel mag.
 
 Structuur: book › part › title › chapter › (level met fedlex:role="marginal")
 › article. De `marginal`-levels zijn de Zwitserse randtitels ("A. Inhalt des
@@ -22,20 +20,12 @@ import re
 import xml.etree.ElementTree as ET
 from datetime import date
 
-from . import Artikel, Geparseerd
+from . import Artikel, Geparseerd, ImportOvergeslagen
 from .http import client
 
 SPARQL = "https://fedlex.data.admin.ch/sparqlendpoint"
-WEB = "https://www.fedlex.admin.ch/eli/{eli}/{taal}"
 A = "{http://docs.oasis-open.org/legaldocml/ns/akn/3.0}"
 _STRUCTUUR = {"book", "part", "title", "subtitle", "chapter", "subchapter", "section", "subsection"}
-
-_QUERY = """PREFIX jolux: <http://data.legilux.public.lu/resource/ontology/jolux#>
-SELECT ?d ?f WHERE {{
-  ?c jolux:isMemberOf <https://fedlex.data.admin.ch/eli/{eli}> ; jolux:dateApplicability ?d ;
-     jolux:isRealizedBy ?e . ?e jolux:isEmbodiedBy ?m . ?m jolux:isExemplifiedBy ?f .
-  FILTER(CONTAINS(STR(?f), "/{taal}/xml/"))
-}} ORDER BY DESC(?d)"""
 
 
 def _tekst(el: ET.Element | None) -> str:
@@ -131,20 +121,9 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
 
 
 def haal_op(eli: str, titel: str | None = None, taal: str = "de") -> Geparseerd:
-    """`eli`: bijv. 'cc/24/233_245_233' (ZGB)."""
-    eli = eli.strip("/").removeprefix("eli/")
-    vandaag = date.today().isoformat()
-    with client(timeout=300.0) as c:
-        r = c.post(SPARQL, data={"query": _QUERY.format(eli=eli, taal=taal)}, headers={"Accept": "application/sparql-results+json", "User-Agent": "Synoptikon/0.1"})
-        r.raise_for_status()
-        standen = [(b["d"]["value"][:10], b["f"]["value"]) for b in r.json()["results"]["bindings"]]
-        geldig = [s for s in standen if s[0] <= vandaag] or standen
-        if not geldig:
-            raise ValueError(f"Geen XML-stand gevonden voor eli/{eli}")
-        datum, url = max(geldig)
-        x = c.get(url)
-        x.raise_for_status()
-    return parse(x.content, f"eli/{eli}", WEB.format(eli=eli, taal=taal), titel, datum)
+    """Haalt niets op. De XML van `eli` staat alleen onder `fedlex.data.admin.ch/filestore`, en dat pad sluit
+    robots.txt uit (#305). Wat al in de database staat, blijft staan."""
+    raise ImportOvergeslagen(f"eli/{eli.strip('/').removeprefix('eli/')}: ophalen staat stil, robots.txt van fedlex.data.admin.ch sluit /filestore uit (#305)")
 
 
 _BUNDESGESETZE = """PREFIX jolux: <http://data.legilux.public.lu/resource/ontology/jolux#>
