@@ -195,6 +195,7 @@ def _artikel_lezen(db: Session, verwijzing: str, stelsel: str = "") -> dict:
         if wa is None:
             uit.append({"citeer": r.citeer, "gevonden": False})
             continue
+        r = wetboek.met_stijl(r, wa)
         pad = wa.pad or " › ".join(k.label for k in ctx.pad(r))
         uit.append({
             "citeer": r.citeer, "gevonden": True, "stelsel": r.stelsel, "wet": wetboek.toon_titel(wa.wettekst),

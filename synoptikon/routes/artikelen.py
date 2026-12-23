@@ -212,8 +212,7 @@ def artikel(request: Request, stelsel: str, nummer: str, wet: str | None = None,
         if ref.nummer != nummer:
             return RedirectResponse(ref.url, status_code=303)
     if wa := corr.wettekst_artikel(db, ref):  # de citeerstijl van de wet waaruit de pagina de tekst toont
-        eigen = wetboek.ref(wa.wettekst, ref.nummer)
-        ref = replace(ref, stijl=eigen.stijl, los=eigen.los)
+        ref = wetboek.met_stijl(ref, wa)
     p = huidig_profiel(request)
     if p is not None and not is_demo(p):  # het demoprofiel is gedeeld: niemands lijst
         gelezen_service.onthoud(db, p.id, ref, ref.citeer)
