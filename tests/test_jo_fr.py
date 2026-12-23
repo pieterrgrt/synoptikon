@@ -178,3 +178,8 @@ def test_tussenkoppen_horen_niet_bij_het_artikel():
               "Du Président de la République.", "Art. 3. — Fin."]
     dz = jo_fr.artikelen(regels, kapitaalkop=True)
     assert [a.tekst for a in dz] == ["Le droit de grâce par le Président.", "La Haute Cour connaît des actes Du Président de la République.", "Fin."]
+
+
+def test_los_streepje_aan_het_eind_plakt_niet():
+    regels = ["ARTICLE 1", "Le prêt de consommation ou simplement -", "prêt, constaté par procès-verbal."]
+    assert jo_fr.artikelen(regels)[0].tekst == "Le prêt de consommation ou simplement prêt, constaté par procès-verbal."

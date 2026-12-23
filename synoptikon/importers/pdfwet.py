@@ -125,6 +125,8 @@ class Koppeltekens:
         return (met > zonder) - (met < zonder) if links and rechts else 0
 
     def echt(self, voor: str, na: str) -> bool:
+        if not _AFGEBROKEN.search(voor):  # een los streepje ("la peine -") hoort bij geen woord
+            return False
         elders = self._elders(voor, na)
         return elders > 0 if elders else not self.breekt_af
 
