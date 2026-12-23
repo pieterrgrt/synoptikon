@@ -40,6 +40,9 @@ def test_se_zonder_paragrafen():
     [a] = riksdagen.parse(d, "sfs-1959-1").artikelen
     assert (a.nummer, a.tekst) == ("sfs-1959-1", "Första stycket.\n\nAndra stycket.")
     assert citeer("SE", a.nummer) == "SFS 1959:1"
+    met = _se('Avtalet gäller. <h3 name="overgang"><a name="overgang">Övergångsbestämmelser</a></h3>2009:1<br />1. Kraft.'
+              '<h4 name="Bilaga"><a name="Bilaga">Bilaga</a></h4><p><a name="S3"></a></p>AGREEMENT')
+    assert riksdagen.parse(met, "sfs-1959-1").artikelen[0].tekst == "Avtalet gäller.\n\nBilaga\n\nAGREEMENT"
     assert riksdagen.parse(_se('<p><a name="S1"></a></p>'), "sfs-2006-909").artikelen == []
 
 
@@ -64,6 +67,10 @@ def test_jp_alleen_leden():
     lid = "<Paragraph><ParagraphNum>{}</ParagraphNum><ParagraphSentence><Sentence>{}</Sentence></ParagraphSentence></Paragraph>"
     [a] = egov.parse(_jp(lid.format("", "本文。") + lid.format("２", "次項。")), "204AC0000000018").artikelen
     assert (a.nummer, a.tekst) == ("204AC0000000018", "本文。\n\n２ 次項。") and citeer("JP", a.nummer) == a.nummer
+    tabel = ("<Paragraph><ParagraphNum/><ParagraphSentence><Sentence>次の表。</Sentence></ParagraphSentence><TableStruct><Table><TableRow>"
+             "<TableColumn><Sentence>甲</Sentence></TableColumn><TableColumn><Sentence>一</Sentence></TableColumn></TableRow></Table></TableStruct>"
+             "<List><ListSentence><Sentence>乙</Sentence></ListSentence></List></Paragraph>")
+    assert egov.parse(_jp(tabel), "204AC0000000018").artikelen[0].tekst == "次の表。\n甲 | 一\n乙"
     assert egov.parse(_jp(""), "204AC0000000018").artikelen == []
 
 

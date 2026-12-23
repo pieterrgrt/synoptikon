@@ -71,9 +71,10 @@ def _kopnummer(tekst: str) -> str | None:
 
 
 def _geheel(h: str) -> str:
-    """De tekst van een lag zonder paragrafen: na de metadata (tot <hr />), tot de overgangsbepalingen."""
+    """De tekst van een lag zonder paragrafen: na de metadata (tot <hr />), zonder het blok overgangsbepalingen (tot de volgende kop) maar met de bijlage
+    die erachter staat: bij een verdragswet is dat het verdrag zelf."""
     h = h.split("<hr />", 1)[-1]
-    h = re.split(r'<h[34][^>]*>\s*(?:<a[^>]*>)?\s*Övergångsbestämmelser|<h3 name="overgang"', h)[0]
+    h = re.sub(r'<h[34][^>]*>\s*(?:<a[^>]*>)?\s*Övergångsbestämmelser.*?(?=<h[34] name="(?!Övergång)|\Z)', "", h, flags=re.S)
     return _schoon(re.sub(r"<h[34][^>]*>(.*?)</h[34]>", r"<br /><br />\1<br /><br />", h, flags=re.S))
 
 
