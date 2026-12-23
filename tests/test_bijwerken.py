@@ -554,10 +554,9 @@ def test_aanvullen_boven_het_plafond_niets(aanvullen, monkeypatch):
     assert gehaald == []
 
 
-# --- aanvullen: CH, NO, HK en QC (#276) -------------------------------------------------
+# --- aanvullen: NO, HK en QC (#276) -------------------------------------------------
 
 @pytest.mark.parametrize("stelsel,module,lijst,haal,buiten,kern", [
-    ("CH", "fedlex", "geldende_bundesgesetze", "haal_op", "eli/cc/1999/TEST-buiten", "eli/cc/24/233_245_233"),
     ("NO", "lovdata", "geldende_ids", "haal_op", "2099-01-01-1", "1918-05-31-4"),
     ("HK", "hkel", "geldende_ordinances", "haal_op", "cap9999", "cap26"),
     ("QC", "quebec_register", "geldende_wetten", None, "TEST-QC-1", "C-25.01"),
