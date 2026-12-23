@@ -14,9 +14,11 @@ MAX_STELSELS = 3
 HOOFDREGEL = "hoofdregel"
 RUIMTE = {1: 1100, 2: 620, 3: 380}  # tekens per vakje, bij zoveel stelsels
 KNIP = " […]"
-# Einde van een zin: een punt na een woord en een hoofdletter erna, maar niet na "art.", "Abs.", "civ." en dergelijke.
-_AFKORTING = "".join(rf"(?<!\b{a}\.)" for a in ("art", "Abs", "Nr", "al", "civ", "com", "jo", "vgl", "bzw", "resp", "par", "nr", "no"))
-ZIN = re.compile(r"(?<=[^\W\d_]{2}[.;])" + _AFKORTING + r"\s+(?=[«„\"(]|[^\W\d_a-zß-ÿ])")
+# Mogelijk einde van een zin: een punt met een hoofdletter erna. Een kort woord ervoor telt alleen als het geen afkorting is
+# en met een kleine letter begint ("is." wel, "ff.", "Abs." en "Ltd." niet). Bij twijfel geen einde: dan wordt er later geknipt.
+PUNT = re.compile(r"([^\W\d_]+)[.]\s+(?=[«„\"(]|[^\W\d_a-zß-ÿ])")
+AFKORTINGEN = {"abs", "al", "art", "bzw", "cass", "cf", "civ", "co", "com", "cons", "etc", "ex", "ff", "gem", "inc", "jo", "lit",
+               "ltd", "no", "nr", "op", "par", "red", "resp", "seg", "sent", "sig", "sigs", "sog", "ss", "urt", "vgl"}
 
 
 @dataclass
@@ -50,9 +52,20 @@ def _rol(ab: AntwoordBron) -> str:
     return (ab.rol or "").split("(")[0].strip().lower()
 
 
+def _zinnen(lid: str) -> list[str]:
+    """Knipt achter elke zin; de stukken samen zijn weer precies het lid."""
+    uit, van = [], 0
+    for m in PUNT.finditer(lid):
+        woord = m[1]
+        if len(woord) > 4 or (woord.islower() and woord not in AFKORTINGEN and len(woord) > 1):
+            uit.append(lid[van:m.end()])
+            van = m.end()
+    return [*uit, lid[van:]]
+
+
 def _leden(tekst: str) -> list[list[str]]:
     """De leden, elk als lijst van zinnen."""
-    return [ZIN.split(lid) for lid in re.split(r"\n\s*\n", tekst.strip())]
+    return [_zinnen(lid) for lid in re.split(r"\n\s*\n", tekst.strip())]
 
 
 def _eerste(leden: list[list[str]], n: int) -> str:
@@ -61,7 +74,7 @@ def _eerste(leden: list[list[str]], n: int) -> str:
     for lid in leden:
         if over <= 0:
             break
-        uit.append(" ".join(lid[:over]))
+        uit.append("".join(lid[:over]).rstrip())
         over -= len(lid)
     return "\n\n".join(uit) + (KNIP if n < sum(map(len, leden)) else "")
 
@@ -86,13 +99,14 @@ def _passend(leden: list[list[str]], ruimte: int) -> int:
 
 
 def inkorten(tekst: str, vertaling: str | None, ruimte: int) -> tuple[str, str | None, bool]:
-    """Tekst en vertaling tot dezelfde zin. Tellen ze niet evenveel zinnen, dan wordt de vertaling los geknipt."""
+    """Tekst en vertaling tot dezelfde zin. Tellen ze niet evenveel zinnen, dan wordt de vertaling los geknipt; dat zegt de
+    vlag ook, want dan hoort de uitleg bij […] erbij."""
     leden = _leden(tekst)
     n, alle = _passend(leden, ruimte), sum(map(len, leden))
     if vertaling:
         vl = _leden(vertaling)
         vertaling = _eerste(vl, n if sum(map(len, vl)) == alle else _passend(vl, ruimte))
-    return _eerste(leden, n), vertaling, n < alle
+    return _eerste(leden, n), vertaling, n < alle or bool(vertaling and vertaling.endswith(KNIP))
 
 
 def stelsels_voor(vraag: Vraag, gevraagd: list[str]) -> list[Antwoord]:

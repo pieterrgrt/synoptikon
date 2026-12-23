@@ -407,7 +407,7 @@ def synopsisblad_pdf(request: Request, slug: str, stelsels: str = "", vertaling:
 
     sjabloon = templates.get_template("synopsisblad.html")
     try:
-        for krap in (1, .6, 0):  # verder inkorten tot het op één blad past; 0 is overal één zin
+        for krap in (1, .6, 0):  # tot het op één blad past; 0 is overal één zin. Past ook dat niet, dan liever een tweede blad dan een halve zin
             html = sjabloon.render(request=request, **_synopsisblad(vraag, stelsels, vertaling, True, krap))
             document = export.html_naar_document(html, base_url=str(request.base_url))
             if len(document.pages) == 1:
