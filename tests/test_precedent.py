@@ -110,3 +110,11 @@ def test_zorg_voegt_nieuwe_gerechten_toe_zonder_fk_fout(tmp_path):
         # SG en IN hebben nog geen stelselrij en hun gerechten zijn daarom weggelaten.
         assert s.get(Gerecht, "SG-SC") is None
         assert s.get(Gerecht, "IN-SC") is None
+
+
+def test_gerechten_staan_er_maar_een_keer_in():
+    """Twee PR's met hetzelfde gerecht mogen elkaar na de merge niet stil overlappen."""
+    codes = [g[0] for g in gerechten.GERECHTEN]
+    assert len(codes) == len(set(codes))
+    hoven = [(g[1], g[3]) for g in gerechten.GERECHTEN]
+    assert len(hoven) == len(set(hoven))
