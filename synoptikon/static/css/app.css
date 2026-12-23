@@ -186,6 +186,7 @@ main.pagina { max-width: 64rem; width: 100%; margin: 0 auto; padding: 1.5rem 1.2
 main.pagina.smal { max-width: 40rem; }
 main.synopse-pagina, main.kaart-pagina { padding: 1.5rem 1.2rem 3rem; flex: 1; }
 .voet { color: var(--inkt-3); font-size: .82rem; padding: 1rem 1.2rem; border-top: 1px solid var(--lijn); }
+.voet p { margin: .4rem 0 0; }
 
 .paginakop { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .paginakop h1, .paginakop h2 { font-size: 2.2rem; margin: 0; }

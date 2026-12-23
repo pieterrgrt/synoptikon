@@ -66,6 +66,7 @@ templates.env.globals["wetref"] = wetboek.ref
 templates.env.globals["wet_titel"] = wetboek.toon_titel
 templates.env.globals["wet_afk"] = wetboek.toon_afkorting
 templates.env.globals["peil"] = wetboek.peil
+templates.env.globals["FEDLEX_VOORBEHOUD"] = wetboek.FEDLEX_VOORBEHOUD
 templates.env.globals["partijregels"] = partijen.regels
 templates.env.globals["extra_titel"] = extra_titel
 templates.env.globals["citaat_bron"] = citeren.bron
