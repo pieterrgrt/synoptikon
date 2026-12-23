@@ -54,6 +54,13 @@ def test_voetnootblok_valt_weg():
     assert a[0].tekst == "Tekst die doorloopt op de volgende pagina."
 
 
+def test_streeplijn_midden_in_een_tabel_gooit_niets_weg():
+    regels = ["Artículo 1. Tabel:", "________________", "187 Ceguera de un ojo.", "____________ 63Reformado. Decreto 245/1998.",
+              "Voetnoot."]
+    a = pdfwet.artikelen(pdfwet._regels([regels]))
+    assert "187 Ceguera" in a[0].tekst and "Voetnoot" not in a[0].tekst and "___" not in a[0].tekst
+
+
 def test_paden_in_een_portugees_wetboek():
     a = pdfwet.artikelen(["LIVRO I", "PARTE GERAL", "TÍTULO I", "Das leis", "CAPÍTULO I", "Fontes", "Artigo 1º", "Um.",
                           "SUBSECÇÃO II", "Negócios", "Artigo 2º", "Dois.", "LIVRO II", "Direito das obrigações",

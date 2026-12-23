@@ -45,7 +45,7 @@ _PAGINA = re.compile(r"^\s*(?:-\s*)?\d{1,4}(?:\s*-)?\s*$")
 # Voetnoot onderaan een pagina: cijfer, spatie en dan wat er met een artikel gebeurde. Onderdelen van de wet zelf
 # zijn "1)" of "1." genummerd.
 _VOETNOOT = re.compile(
-    r"^\s*(?:_{8,}|\d{1,3}(?:/\d{1,3})*\.?\s*(?:"
+    r"^\s*(?:_{8,}\s*)?(?:\d{1,3}(?:/\d{1,3})*\.?\s*(?:"
     r"(?:Los?|El|Las?)\s+Art[íi]culos?\b"
     r"|Art[íi]culos?\s+\d+.{0,60}?(?:[Rr]eformad|[Dd]erogad|[Aa]dicionad|[Ii]nterpretad|L[ée]ase)"
     r"|(?:Reformado|Derogado|Adicionado|Interpretado|Ratificado)\b|Reforma del art|Mediante Decreto))")
@@ -77,6 +77,8 @@ def _regels(paginas: list[list[str]], voetnoot_artikel: bool = False) -> list[st
             if voetnoot_artikel and _PAGINA.match(regel) and _VOETNOOT_ARTIKEL.match(next(
                     (v for v in pagina[i + 1:] if v.strip()), "")):
                 break
+            if kaal and not kaal.strip("_"):
+                continue  # een losse streeplijn staat ook midden in een tabel (HN arbeidswet art. 454)
             if _VOETNOOT.match(regel):
                 break  # de rest van de pagina is het voetnootblok
             if _PAGINA.match(regel) or (tellen.get(kaal, 0) > drempel and not _KOP.match(regel) and not _NIVEAU.match(regel)):
