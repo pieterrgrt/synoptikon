@@ -1,0 +1,67 @@
+{
+ "act": {
+  "ActId": "2707",
+  "ActName": "SALE OF GOODS ACT 1979",
+  "Sections": [
+   {
+    "FileName": "vol810821000.htm",
+    "IsRepealed": "false",
+    "LegalId": "LOF_LOF.VOL8.SGM_LOF.CAP230.SGAFJ79.BODY",
+    "Position": "1805",
+    "SectionData": [
+     {
+      "FileName": "vol810821003.htm",
+      "IsRepealed": "false",
+      "LegalId": "LOF_LOF.VOL8.SGM_LOF.CAP230.SGAFJ79.PT2",
+      "Position": "1296",
+      "SectionData": [
+       {
+        "FileName": "vol810821003.htm",
+        "IsRepealed": "false",
+        "LegalId": "LOF_LOF.VOL8.SGM_LOF.CAP230.SGAFJ79.PT2.D1",
+        "Position": "1705",
+        "SectionData": [
+         {
+          "FileName": "vol810821003.htm",
+          "IsRepealed": "false",
+          "LegalId": "LOF_LOF.VOL8.SGM_LOF.CAP230.SGAFJ79.S3",
+          "Position": "2133",
+          "SectionData": [],
+          "Status": "Active",
+          "Title": "[SAG 3] s 3 Sale and agreement to sell"
+         },
+         {
+          "FileName": "vol810821003.htm",
+          "IsRepealed": "false",
+          "LegalId": "LOF_LOF.VOL8.SGM_LOF.CAP230.SGAFJ79.S4",
+          "Position": "4469",
+          "SectionData": [],
+          "Status": "Active",
+          "Title": "[SAG 4] s 4 Capacity to buy and sell- sale of necessaries to persons incompetent to contract"
+         }
+        ],
+        "Status": "Active",
+        "Title": "DIVISION 1 CONTRACT OF SALE [ss 3– 6]"
+       }
+      ],
+      "Status": "Active",
+      "Title": "PART 2 SALE OF GOODS [ss 3– 60]"
+     }
+    ],
+    "Status": "Active",
+    "Title": "SALE OF GOODS ACT 1979"
+   }
+  ],
+  "Status": "Active"
+ },
+ "secties": {
+  "LOF_LOF.VOL8.SGM_LOF.CAP230.SGAFJ79.S3": {
+   "section_html": "<section class=\"section\" title=\"[SAG 3] s 3 Sale and agreement to sell\"><div class=\"title\"><h3 class=\"sectiontitle\"><span class=\"edpnum\"><span class=\"hidden\" data-refpt_id=\"LOF.CAP230.SGAFJ79.S3\" daya-type=\"ext\"> </span><span id=\"8\">[SAG 3] </span></span><span id=\"9\">Sale and agreement to sell</span><span class=\"designum\"><span id=\"10\">3 </span></span></h3></div><div class=\"hiddendiv\" data-value=\"LOF_LOF.VOL8.SGM_LOF.CAP230.SGAFJ79.S3.1\"></div><div class=\"subsect\"><span class=\"designum\"><span class=\"hidden\" data-refpt_id=\"LOF.CAP230.SGAFJ79.S3.1\" daya-type=\"ext\"> </span><span id=\"11\">(1) </span></span><span id=\"12\">A contract of sale of goods is a contract whereby the seller transfers or agrees to transfer the property in goods to the buyer for a money consideration called the price. There may be a contract of sale between one part owner and another.</span></div><div class=\"hiddendiv\" data-value=\"LOF_LOF.VOL8.SGM_LOF.CAP230.SGAFJ79.S3.2\"></div><div class=\"subsect\"><span class=\"designum\"><span class=\"hidden\" data-refpt_id=\"LOF.CAP230.SGAFJ79.S3.2\" daya-type=\"ext\"> </span><span id=\"13\">(2) </span></span><span id=\"14\">A contract of sale may be absolute or conditional.</span></div><div class=\"hiddendiv\" data-value=\"LOF_LOF.VOL8.SGM_LOF.CAP230.SGAFJ79.S3.3\"></div><div class=\"subsect\"><span class=\"designum\"><span class=\"hidden\" data-refpt_id=\"LOF.CAP230.SGAFJ79.S3.3\" daya-type=\"ext\"> </span><span id=\"15\">(3) </span></span><span id=\"16\">Where, under a contract of sale, the property in the goods is transferred from the seller to the buyer, the contract is called a sale; but, where the transfer of the property in the goods is to take place at a future time or subject to some condition thereafter to be fulfilled, the contract is called an agreement to sell.</span></div><div class=\"hiddendiv\" data-value=\"LOF_LOF.VOL8.SGM_LOF.CAP230.SGAFJ79.S3.4\"></div><div class=\"subsect\"><span class=\"designum\"><span class=\"hidden\" data-refpt_id=\"LOF.CAP230.SGAFJ79.S3.4\" daya-type=\"ext\"> </span><span id=\"17\">(4) </span></span><span id=\"18\">An agreement to sell becomes a sale when the time elapses or the conditions are fulfilled subject to which the property in the goods is to be transferred.</span></div></section><div class=\"hiddendiv\" data-value=\"LOF_LOF.VOL8.SGM_LOF.CAP230.SGAFJ79.S4\"></div>",
+   "act_last_updated": "31 May 2019"
+  },
+  "LOF_LOF.VOL8.SGM_LOF.CAP230.SGAFJ79.S4": {
+   "section_html": "<section class=\"section\" title=\"[SAG 4] s 4 Capacity to buy and sell- sale of necessaries to persons incompetent to contract\"><div class=\"title\"><h3 class=\"sectiontitle\"><span class=\"edpnum\"><span class=\"hidden\" data-refpt_id=\"LOF.CAP230.SGAFJ79.S4\" daya-type=\"ext\"> </span><span id=\"19\">[SAG 4] </span></span><span id=\"20\">Capacity to buy and sell- sale of necessaries to persons incompetent to contract</span><span class=\"designum\"><span id=\"21\">4 </span></span></h3></div><span class=\"p-sea-fix\"><span id=\"22\">Capacity to buy and sell is regulated by the general law concerning capacity to contract and to transfer and acquire property, provided that, where necessaries are sold and delivered to an infant or minor or to a person who by reason of mental incapacity or drunkenness is incompetent to contract, he or she must pay a reasonable price therefor.</span></span><span class=\"p-sea-fix\"><span id=\"23\">“Necessaries”, in this section, means goods suitable to the condition in life of such infant or minor or other person and to his or her actual requirements at the time of the sale and delivery.</span></span></section><div class=\"hiddendiv\" data-value=\"LOF_LOF.VOL8.SGM_LOF.CAP230.SGAFJ79.S5\"></div>",
+   "act_last_updated": "31 May 2019"
+  }
+ }
+}

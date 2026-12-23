@@ -496,8 +496,8 @@ _BEKEND: dict[str, dict] = {
     "MO": {"status": "gepland", "bron": "Boletim Oficial (bo.dsaj.gov.mo)",
         "reden": "tekst gelezen: het Código Civil als volledige HTML (/bo/i/99/31/codcivpt/codciv0001.asp); de eigen robots.txt van bo.dsaj.gov.mo laat alles toe; de eerdere 403 'Denied by custom_acl' kwam van een andere host, www.bo.dsaj.gov.mo, die nu naar de algemene site van de dienst leidt (22-12-2026)"},
     # Oceanië, tweede ronde (22-12-2026)
-    "FJ": {"status": "gepland", "bron": "Laws of Fiji (laws.gov.fj)",
-        "reden": "tekst nog niet gelezen, wel de lijst: de open API van de site geeft alle wetten (/api/get_all_acts) en per wet /api/get_act_by_id/<id>; geen robots.txt; de eerdere foutpagina's zijn daarmee verklaard (22-12-2026)"},
+    "FJ": {"status": "importer", "bron": "Laws of Fiji (laws.gov.fj)",
+        "reden": "geconsolideerde wetten per sectie via de open API van de site, de grondwet als pdf; geen robots.txt (23-12-2026)"},
     "KI": {"status": "geen_bron", "bron": "Parliament of Kiribati (parliament.gov.ki)",
         "reden": "bereikbaar, maar de pagina Acts heeft geen bestanden; PacLII valt af (Content-Signal: use=reference) (22-12-2026)"},
     "MH": {"bron": "Acts of the Nitijela (rmiparliament.org)",
