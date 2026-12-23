@@ -67,7 +67,7 @@ BRONNEN: dict[str, Bron] = {
 _KOPPEN = {
     "sectie": re.compile(r"^(\d{1,4}[A-Z]{0,2})\s?\.(?!\d)\s*(.*)$"),
     "artikel": re.compile(r"^Article (\d{1,4}[A-Z]{0,2})()$"),
-    "artikelkop": re.compile(r"^Article (\d{1,4}[A-Z]{0,2})\s?\.\s*(.*)$"),
+    "artikelkop": re.compile(r"^Article (\d{1,4}[A-Z]{0,2})\s?[.:]\s*(.*)$"),
 }
 _NIVEAU = re.compile(r"^(BOOK|PART|CHAPTER|TITLE|SUB[- ]PART)\s+([IVXLC]+[A-Z]?|\d+[A-Z]?|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN)\b"
                      r"\s*[-–—:]?\s*(.*)$")
