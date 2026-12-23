@@ -198,8 +198,8 @@ BRONNEN: list[Gegevensbron] = [
                  "officiële overheidswebsite; geen expliciete hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt staat alles toe behalve de Joomla-beheerpaden; de grondwet is alleen preambule-HTML en de wetten zijn scans zonder tekstlaag (22-12-2026)."),
     Gegevensbron("www.joradp.dz", "DZ", "Journal officiel de la République algérienne (joradp.dz)", "wetgeving",
-                 "niet te bereiken; voorwaarden niet vast te stellen", "onbekend",
-                 toelichting="De host resolvet, maar de TCP-verbinding blijft hangen (meer dan 40 s op poort 80 en https); robots.txt niet op te halen (404/403, 22-12-2026)."),
+                 "officiële teksten van de staat; geen licentie gepubliceerd", "onbekend", False, "https://www.joradp.dz/",
+                 "Het staatsblad als pdf; op 22-12-2026 onbereikbaar, op 23-12-2026 wel; geen robots.txt gevonden."),
     Gegevensbron("www.legislation.tn", "TN", "Législation tunisienne (legislation.tn)", "wetgeving",
                  "niet bereikbaar (HTTP 503); voorwaarden niet vast te stellen", "onbekend",
                  toelichting="Geeft HTTP 503 (tijdelijk overbelast of in onderhoud), ook op robots.txt; iort.gov.tn heeft geen DNS en www.iort.gov.tn is een WebDev 12 JavaScript-app zonder vaste tekst-URL's per wet (22-12-2026)."),
@@ -449,6 +449,13 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("sgg-mali.ml", "ML", "Secrétariat général du gouvernement", "wetgeving",
                  "officiële teksten van de staat; geen licentie gepubliceerd", "onbekend", False, "https://sgg-mali.ml/",
                  "Codes als pdf onder /codes/; robots.txt laat het toe (23-12-2026)."),
+    # Congo en de Comoren (#314); joradp.dz staat bij Algerije hierboven
+    Gegevensbron("sgg.cg", "CG", "Journal officiel (secrétariat général du gouvernement)", "wetgeving",
+                 "officiële teksten van de staat; geen licentie gepubliceerd", "onbekend", False, "https://sgg.cg/",
+                 "Pdf's met tekstlaag; robots.txt laat het toe (23-12-2026)."),
+    Gegevensbron("justice.gouv.km", "KM", "Ministère de la Justice", "wetgeving",
+                 "officiële teksten van de staat; geen licentie gepubliceerd", "onbekend", False, "https://justice.gouv.km/",
+                 "Pdf's onder /wp-content/uploads/; robots.txt weert alleen /wp-admin/ (23-12-2026). Het Code civil is een uitgave van Droit-Afrique.com die het ministerie zelf aanbiedt; de voorwaarden van die uitgever zijn niet nagelezen."),
 ]
 
 _PER_DOMEIN = {b.domein: b for b in BRONNEN}

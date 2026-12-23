@@ -54,8 +54,34 @@ def test_register_inventaris_en_verwijzing():
             assert s.get(Stelsel, code) is not None
             assert bronnen_wereld.status(per[code]) == "importer"
     assert all(w.id in jo_fr.BRONNEN for w in register.WETTEN if w.importer == "jo_fr")
-    assert len([w for w in register.WETTEN if w.importer == "jo_fr"]) == len(jo_fr.BRONNEN) == 8
+    assert len([w for w in register.WETTEN if w.importer == "jo_fr"]) == len(jo_fr.BRONNEN) == 12
     assert ("ML", "111-1", "CP") in [(r.stelsel, r.nummer, r.wet) for r in herken("art. 111-1 CP")]
+
+
+def test_keuze_uit_het_franse_code_civil_springt_in_de_nummering():
+    g = _parse("km_civil", "km-civil")
+    assert [a.nummer for a in g.artikelen] == ["1", "2", "3", "4", "5", "6", "7", "8", "11", "14", "15", "16", "102", "103"]
+
+
+def test_congo_article_premier():
+    g = _parse("cg_constitution", "cg-constitution")
+    assert [a.nummer for a in g.artikelen] == ["1", "2", "3"]
+
+
+def test_paginakoppen_van_de_staatsbladen():
+    regels = ["Article 1: Un.", "4 Journal officiel de la République du Congo Edition spéciale N° 8-2015", "Suite.",
+              "5 JOURNAL OFFICIEL DE LA REPUBLIQUE ALGERIENNE N° 82", "Fin.", "Imprimé dans les ateliers", "B.P.: 2087"]
+    g = jo_fr.parse(b"", "cg-constitution", paginas=[regels])
+    assert g.artikelen[0].tekst == "Un. Suite. Fin."
+
+
+def test_register_congo_comoren_algerije_en_benin():
+    per = bronnen_wereld.per_code()
+    with database.session() as s:
+        for code in ("CG", "KM", "DZ"):
+            assert s.get(Stelsel, code) is not None
+            assert bronnen_wereld.status(per[code]) == "importer"
+    assert bronnen_wereld.status(per["BJ"]) == "geen_bron" and "23-12-2026" in per["BJ"].reden
 
 
 def test_tikfouten_in_de_nummering_van_de_bron():
@@ -82,7 +108,55 @@ def test_inhoudsopgave_voor_de_promulgatie_levert_geen_pad():
 
 
 def test_paragraaf_is_een_eigen_niveau():
-    regels = ["SECTION I : DES PEINES", "Article 1: Un.", "PARAGRAPHE I : DES JOURS-AMENDE", "Article 2: Deux."]
+    regels = ["SECTION I : DES PEINES", "Article 1: Un.", "PARAGRAPHE I : DES JOURS-AMENDE", "Article 2: Deux.",
+              "Sous-paragraphe 1 : Du montant", "Article 3: Trois."]
     g = jo_fr.parse(b"", "gn-penal", paginas=[regels])
     assert g.artikelen[0].tekst == "Un."
     assert g.artikelen[1].pad == "SECTION I DES PEINES › PARAGRAPHE I DES JOURS-AMENDE"
+    assert g.artikelen[2].pad.endswith("› Sous-paragraphe 1 Du montant") and g.artikelen[1].tekst == "Deux."
+
+
+def test_een_regel_die_met_president_begint_kapt_het_artikel_niet_af():
+    regels = ["Article 1: La loi est promulguée par le", "Président de la République,", "selon la Constitution.",
+              "Le Président de la République veille.", "Le Président du Tribunal statue.", "Article 2: Fin.",
+              "Le Président de la République,", "Untel."]
+    g = jo_fr.parse(b"", "ml-penal", paginas=[regels])
+    assert [a.tekst for a in g.artikelen] == [
+        "La loi est promulguée par le Président de la République, selon la Constitution. "
+        "Le Président de la République veille. Le Président du Tribunal statue.", "Fin."]
+
+
+def test_voetregels_van_congo_en_de_comoren():
+    regels = ["Article 1: Un", "Journal officiel de la République du CongoDe novembre 2015  3",
+              "Code civil 1/138", "publié au", "Journal officiel de la République du Congo."]
+    g = jo_fr.parse(b"", "cg-constitution", paginas=[regels])
+    assert g.artikelen[0].tekst == "Un publié au Journal officiel de la République du Congo."
+
+
+def test_paragraafteken_en_tikfouten_in_de_comorese_strafvordering():
+    regels = ["CHAPITRE : V DE L'OUVERTURE", "Article 1: Un.", "§ 1er : Du Président", "ARTTICLE 2 Deux.", "ARTILE 3 : Trois."]
+    g = jo_fr.parse(b"", "km-procedure-penale", paginas=[regels])
+    assert [(a.nummer, a.tekst) for a in g.artikelen] == [("1", "Un."), ("2", "Deux."), ("3", "Trois.")]
+    assert g.artikelen[1].pad == "CHAPITRE V DE L'OUVERTURE › § 1 Du Président"
+
+
+def test_arabische_glyfnamen_worden_een_melding():
+    regels = ["Art. 1. — Il jure :", "/لعلاللهاب مسقu064f.damma/", "u064a.initial.yeh", "Art. 2. — Deux."]
+    g = jo_fr.parse(b"", "dz-constitution", paginas=[regels])
+    assert g.artikelen[0].tekst == "Il jure : [Arabische tekst niet overgenomen; zie de bron]"
+
+
+def test_afgebroken_verwijzing_naar_een_boek_is_geen_kop():
+    regels = ["Article 1: Par dérogation au Titre II du", "Livre 1 du présent Code :", "a) un.", "§2 : Des peines", "Article 2: Deux."]
+    g = jo_fr.parse(b"", "ml-penal", paginas=[regels])
+    assert "Livre 1 du présent Code" in g.artikelen[0].tekst and "a) un." in g.artikelen[0].tekst
+    assert "§2" not in g.artikelen[0].tekst and g.artikelen[1].pad.endswith("§ 2 Des peines")
+
+
+def test_algerije_tussenkop_en_vertaling_van_de_eed():
+    regels = ["Art. 1. — Il jure :", "LE HAUT CONSEIL DE SECURITE", "Art. 2. — Deux.", "Fait à Alger.",
+              "Traduction des termes du serment prévu à l'article 1 de la Constitution :", "« Je jure. »",
+              "Imprimerie Officielle", "BP 376"]
+    g = jo_fr.parse(b"", "dz-constitution", paginas=[regels])
+    assert g.artikelen[0].tekst.startswith("Il jure :") and g.artikelen[0].tekst.endswith("« Je jure. »")
+    assert "CONSEIL" not in g.artikelen[0].tekst and g.artikelen[1].tekst == "Deux."
