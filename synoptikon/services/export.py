@@ -116,11 +116,16 @@ def vraag_naar_markdown(vraag: Vraag, stelsels: list[str] | None = None, vertaal
 
 
 def html_naar_pdf(html: str, base_url: str) -> bytes:
+    return html_naar_document(html, base_url).write_pdf()
+
+
+def html_naar_document(html: str, base_url: str):
+    """Het opgemaakte WeasyPrint-document; `len(document.pages)` zegt hoeveel pagina's het zijn."""
     try:
         from weasyprint import HTML  # type: ignore
     except ImportError as e:  # pragma: no cover - afhankelijk van systeembibliotheken
         raise RuntimeError(_("WeasyPrint is niet geïnstalleerd; gebruik de Markdown-export of print de pagina.")) from e
-    return HTML(string=html, base_url=base_url).write_pdf()
+    return HTML(string=html, base_url=base_url).render()
 
 
 # --- Wunderkammer ---------------------------------------------------------
