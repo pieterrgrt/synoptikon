@@ -12,7 +12,7 @@ from ..i18n import _
 from ..models import RECHTSFAMILIES, Antwoord, AntwoordBron, Bron, Stelsel, Systematiek, Vraag
 from ..models import Wettekst
 from ..services import correspondentie as corr
-from ..auth import huidig_profiel
+from ..auth import huidig_profiel, is_beheerder
 from ..services import leren, wetboek, zoeken
 from ..services.artikelen import herken, plaatser, ref_uit_bron
 from ..services import stelselkeuze
@@ -43,12 +43,13 @@ def overzicht(request: Request, db: Session = Depends(get_session)):
 
 
 @router.get("/dekking")
-def dekking_overzicht(request: Request, per: str = "werelddeel", db: Session = Depends(get_session)):
+def dekking_overzicht(request: Request, per: str = "werelddeel", hulp: str = "", melding: str = "", db: Session = Depends(get_session)):
     """Hoe compleet elk stelsel is: officieel register tegenover wat er in Synoptikon staat, voor alle stelsels ter
     wereld uit de inventaris, per werelddeel of per rechtsfamilie (services/dekking.py)."""
     import json
 
-    from ..services import dekking, wereldkaart
+    from ..importers import bronnen_wereld
+    from ..services import bronhulp, dekking, wereldkaart
 
     per = "familie" if per == "familie" else "werelddeel"
     groepen = dekking.wereld(db, per)
@@ -56,10 +57,44 @@ def dekking_overzicht(request: Request, per: str = "werelddeel", db: Session = D
     # Kaart: landvorm → regel van dat land, eerst op code, anders op ISO-code (GB is het land van EN, SC en GB-NIR).
     op_code = {r.iso: r for r in landen if r.iso} | {r.code: r for r in landen}
     kaart = [(code, pad, op_code.get(code)) for code, pad in wereldkaart.paden().items()]
-    return render(request, "dekking.html", groepen=groepen, per=per, gemeten=dekking.GEMETEN, standen=dekking.STANDEN,
+    return render(request, "dekking.html", hulp=hulp if hulp in bronhulp.SOORTEN else "", melding=melding, hulp_soorten=bronhulp.SOORTEN,
+                  hulp_eerst=bronhulp.HULP, hulp_rest=[s for s in bronhulp.SOORTEN if s not in bronhulp.HULP],
+                  hulp_groepen=bronhulp.groepen([r for g in groepen for r in g.regels]), sites={c: bronhulp.site(c, b.bron) for c, b in bronnen_wereld.per_code().items()},
+                  tips=bronhulp.tips(db) if is_beheerder(request) else {}, mag_aandragen=is_beheerder(request), groepen=groepen, per=per, gemeten=dekking.GEMETEN, standen=dekking.STANDEN,
                   kaart=kaart, kaart_maat=(wereldkaart.BREEDTE, wereldkaart.HOOGTE),
                   ontbrekend={r.code: json.loads(r.meting.ontbrekend or "[]") for g in groepen for r in g.regels if r.meting}
                   | {r.extra.sleutel: json.loads(r.extra.ontbrekend or "[]") for g in groepen for r in g.regels if r.extra})
+
+
+@router.post("/dekking/bron")
+def bron_aandragen(request: Request, stelsel: str = Form(...), url: str = Form(...), naam: str = Form(""), versie: str = Form(""),
+                   voorwaarden: str = Form(""), db: Session = Depends(get_session)):
+    from ..importers import bronnen_wereld
+    from ..services import bronhulp
+
+    if not is_beheerder(request):
+        raise HTTPException(403)
+    if stelsel not in bronnen_wereld.per_code():
+        raise HTTPException(404)
+    goed = bronhulp.draag_aan(db, stelsel, url, naam, versie, voorwaarden)
+    adres = f"/dekking?hulp={bronhulp.soort(stelsel)}"
+    return RedirectResponse(f"{adres}#hulp-{stelsel}" if goed else f"{adres}&melding=fout#helpen", status_code=303)
+
+
+@router.post("/dekking/bron/{tid}/weg")
+def bron_weghalen(request: Request, tid: int, db: Session = Depends(get_session)):
+    from ..models import BronTip
+    from ..services import bronhulp
+
+    if not is_beheerder(request):
+        raise HTTPException(403)
+    t = db.get(BronTip, tid)
+    if t is None:
+        raise HTTPException(404)
+    code = t.stelsel_code
+    db.delete(t)
+    db.commit()
+    return RedirectResponse(f"/dekking?hulp={bronhulp.soort(code)}#hulp-{code}", status_code=303)
 
 
 @router.get("/stelsels/{code}/wetten")

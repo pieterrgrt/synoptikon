@@ -68,6 +68,9 @@ def _uit_gegevens() -> set[str]:
     from .services.klausur import OORDEEL
 
     uit |= set(OORDEEL.values())
+    from .services import bronhulp
+
+    uit |= {w for paar in bronhulp.SOORTEN.values() for w in paar}
     uit |= set(SOORTEN.values()) | set(SOORTEN)  # ook de sleutels: de systematiek toont b.soort
     uit |= {"eigen", "officieel", "literatuur"}  # herkomst van een bronvertaling
     from .routes.begrippen import KAART_TEKSTEN
