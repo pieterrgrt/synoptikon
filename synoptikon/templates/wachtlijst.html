@@ -63,6 +63,7 @@
   </section>
   {% endif %}
 
+  {% if huizen | selectattr("code", "equalto", "CH") | list %}<p class="stil klein">{{ _("Zwitserse wettekst (Fedlex):") }} <span lang="de">{{ FEDLEX_VOORBEHOUD }}</span></p>{% endif %}
   <footer class="wl-voet">
     <a href="/login">{{ _('Al een account? Inloggen') }}</a>
     <form method="post" action="/taal" class="taalkeuze">
