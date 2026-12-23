@@ -6,7 +6,7 @@ artikelbereiken: met de hand uit de officiële inhoudsopgave waar geen open bron
 
 # code, naam, taal, toelichting, actief, rechtsfamilie
 STELSELS = [
-    ("RU", "Rusland", "ru", "Гражданский кодекс РФ (1994–2006, vier delen): naar Nederlands en Duits model, hervormd in 2013–2015; geen open bron bereikbaar (pravo.gov.ru weigert verbindingen van buiten Rusland)", True, "post_sovjet"),
+    ("RU", "Rusland", "ru", "Гражданский кодекс РФ (1994–2006, vier delen): naar Nederlands en Duits model, hervormd in 2013–2015; Synoptikon heeft de Grondwet en het Burgerlijk Wetboek via kremlin.ru (CC BY 4.0, Russisch)", True, "post_sovjet"),
     ("TR", "Turkije", "tr", "Türk Medeni Kanunu (2001) en Türk Borçlar Kanunu (2011): de Zwitserse ZGB en het OR, sinds 1926 overgenomen en vertaald; tekst van mevzuat.gov.tr, geconsolideerd", True, "germaans"),
     ("AE", "Verenigde Arabische Emiraten", "ar", "قانون المعاملات المدنية (decreet-wet 25/2025, sinds 1 juni 2026; opvolger van de wet van 1985): naar de Majalla en het Jordaanse wetboek, met de islamitische fiqh als aanvullende bron; geen tekst (uaelegislation.gov.ae blokkeert geautomatiseerde toegang via Cloudflare)", True, "islamitisch"),
     ("ZA", "Zuid-Afrika", "en", "Geen codificatie: Romeins-Hollands gemeen recht met Engelse invloed, getoetst aan de Grondwet van 1996; vijf geconsolideerde kernwetten uit justice.gov.za", True, "gemengd"),

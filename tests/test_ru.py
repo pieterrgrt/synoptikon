@@ -1,0 +1,41 @@
+"""Rusland (#310): parser van kremlin.ru, register en citeerwijze."""
+from __future__ import annotations
+
+from synoptikon.importers import bronnen_wereld, kremlin, register
+from synoptikon.services import gegevensbronnen
+from synoptikon.services.artikelen import herken
+
+
+def _parse(tekst: str, wet_id: str = "7279"):
+    return kremlin.parse(tekst.encode(), wet_id)
+
+
+def test_koppen_lid_en_ondertekening():
+    g = _parse("<h4>Раздел I. Общие положения</h4><p>Глава 1. Законодательство</p><p>Статья 1. Начала</p>"
+               "<p>1.&nbsp;Первая часть.</p><p>Президент Российской Федерации назначает.</p>"
+               "<p>Президент Российской Федерации Б.Ельцин</p><p>Москва, Кремль</p>")
+    [a] = g.artikelen
+    assert (a.nummer, a.opschrift, a.pad) == ("1", "Начала", "Раздел I. Общие положения › Глава 1. Законодательство")
+    assert a.tekst == "1. Первая часть.\n\nПрезидент Российской Федерации назначает."
+
+
+def test_verdwenen_superscript_wordt_een_onderverdeling():
+    koppen = ["8", "81", "9", "65", "1061", "1062", "107", "123", "1237-1", "124"]
+    g = _parse("".join(f"<p>Статья {n}. X</p><p>Tekst.</p>" for n in koppen))
+    assert [a.nummer for a in g.artikelen] == ["8", "8.1", "9", "65", "106.1", "106.2", "107", "123", "123.7-1", "124"]
+
+
+def test_grondwet_superscript_in_de_html():
+    g = _parse('<div itemprop="articleBody"><h3><span>Статья 67</span></h3><p>Tekst.</p>'
+               '<h3><span>Статья 67<sup>1</sup></span></h3><p>Tekst.</p></div></article>', kremlin.GRONDWET_ID)
+    assert [a.nummer for a in g.artikelen] == ["67", "67.1"]
+    assert g.bron_url == kremlin.GRONDWET
+
+
+def test_register_bron_en_citeren_ru():
+    ru = [w for w in register.WETTEN if w.stelsel == "RU"]
+    assert [(w.wet, w.id) for w in ru] == [(None, "7279"), (None, "8804"), (None, "24743"), ("Конституция РФ", "constitution")]
+    assert bronnen_wereld.status(bronnen_wereld.per_code()["RU"]) == "importer"
+    bron = gegevensbronnen.van(kremlin.BASIS + "7279")
+    assert bron is not None and bron.stelsel == "RU" and bron.hergebruik == "open"
+    assert [(r.stelsel, r.nummer) for r in herken("ст. 123.7-1 ГК РФ")] == [("RU", "123.7-1")]
