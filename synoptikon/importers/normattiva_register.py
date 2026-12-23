@@ -28,6 +28,7 @@ import time
 import zipfile
 from datetime import date
 
+from .afbakening import Selectie, afbaken
 from .http import client
 
 API = "https://api.normattiva.it/t/normattiva.api/bff-opendata/v1"
@@ -60,8 +61,15 @@ def _urn_uit_rij(rij: dict) -> str | None:
     return _urn(soort, jaar, maand, dag, str(onderdelen[3]))
 
 
-def _zoek_alle(denominatie: str, haal, peil: date, per_pagina: int) -> set[str]:
-    uit: set[str] = set()
+def _titel(rij: dict) -> str:
+    """"[Colla quale sono …  (061U0006)  ]" → "Colla quale sono …"."""
+    t = (rij.get("titoloAtto") or "").strip().removeprefix("[").removesuffix("]")
+    return re.sub(r"\s*\(\w{7,}\)\s*$", "", t.strip()).lstrip("( ").strip()
+
+
+def _zoek_alle(denominatie: str, haal, peil: date, per_pagina: int) -> dict[str, tuple[str, int]]:
+    """URN → (titel, jaar)."""
+    uit: dict[str, tuple[str, int]] = {}
     pagina = 1
     while True:
         if haal is not None:
@@ -83,7 +91,7 @@ def _zoek_alle(denominatie: str, haal, peil: date, per_pagina: int) -> set[str]:
         for rij in rijen:
             urn = _urn_uit_rij(rij)
             if urn:
-                uit.add(urn)
+                uit[urn] = (_titel(rij), int(rij["annoProvvedimento"]))
         totaal = int(data.get("numeroAttiTrovati") or 0)
         if not rijen or pagina * per_pagina >= totaal:
             break
@@ -91,13 +99,17 @@ def _zoek_alle(denominatie: str, haal, peil: date, per_pagina: int) -> set[str]:
     return uit
 
 
+def _wetten(haal, peildatum: date | None, per_pagina: int) -> dict[str, tuple[str, int]]:
+    peil = peildatum or date.today()
+    uit: dict[str, tuple[str, int]] = {}
+    for denominatie in SOORTEN:
+        uit.update(_zoek_alle(denominatie, haal, peil, per_pagina))
+    return uit
+
+
 def geldende_wetten(haal=None, peildatum: date | None = None, per_pagina: int = 1000) -> set[str]:
     """De URN's van alle geldende leggi en decreti legislativi; `haal(denominatie, pagina) -> dict` is voor tests."""
-    peil = peildatum or date.today()
-    uit: set[str] = set()
-    for denominatie in SOORTEN:
-        uit |= _zoek_alle(denominatie, haal, peil, per_pagina)
-    return uit
+    return set(_wetten(haal, peildatum, per_pagina))
 
 
 def geldende_codici(data: bytes | None = None) -> set[str]:
@@ -119,7 +131,12 @@ def geldende_codici(data: bytes | None = None) -> set[str]:
     return uit
 
 
-def geldende_atti(haal=None, codici: bytes | None = None, peildatum: date | None = None,
-                  per_pagina: int = 1000) -> set[str]:
-    """Alle geldende leggi, decreti legislativi en Codici in de URN-vorm van `normattiva.py`."""
-    return geldende_wetten(haal, peildatum, per_pagina) | geldende_codici(codici)
+def afgebakend(haal=None, codici: bytes | None = None, peildatum: date | None = None,
+               per_pagina: int = 1000) -> Selectie:
+    """Wat meetelt voor meting en aanvullen: de Codici, plus de leggi en decreti legislativi die niet door de
+    titelregels van `afbakening` vallen (#369)."""
+    wetboeken = geldende_codici(codici)
+    wetten = _wetten(haal, peildatum, per_pagina)
+    uit = afbaken("IT", {u: w for u, w in wetten.items() if u not in wetboeken})
+    uit.binnen |= wetboeken
+    return uit
