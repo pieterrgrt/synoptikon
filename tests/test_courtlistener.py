@@ -10,6 +10,7 @@ from sqlalchemy import delete, func, select
 from synoptikon.db import session
 from synoptikon.importers import courtlistener as cl
 from synoptikon.models import Gerecht, Uitspraak, Verwijzing
+from synoptikon.seed.leading_cases import LEADING_CASES
 from synoptikon.services import gegevensbronnen, gerechten, precedent, uitspraken
 
 VERSIE = "2026-09-30"
@@ -176,17 +177,37 @@ def test_leading_case_zonder_tekst_wordt_aangevuld(client, map_):
         gerechten.zorg(s)
         for bron_id, titel in (("358 U.S. 1", "Cooper et al. v. Aaron et al."), ("347 U.S. 483", "Iets anders v. Heel Anders")):
             s.add(Uitspraak(stelsel_code="US", bron_id=bron_id, gerecht_code="US-SCOTUS", citatie=titel, titel=titel, taal="en",
-                            samenvatting="Eigen samenvatting.", bron_url="https://static.case.law/x"))
+                            samenvatting=LEADING_CASES[0]["samenvatting"], bron_url="https://static.case.law/x"))
         s.commit()
         ids = dict(s.execute(select(Uitspraak.bron_id, Uitspraak.id).where(Uitspraak.stelsel_code == "US")).all())
         with _client([], breuk=False) as c:
             cl.importeer(s, c=c, melding=lambda m: None)
         s.expire_all()
         cooper = s.get(Uitspraak, ids["358 U.S. 1"])
-        assert cooper.tekst and cooper.samenvatting == "Eigen samenvatting." and "105746" in cooper.bron_url
+        assert cooper.tekst and cooper.samenvatting == LEADING_CASES[0]["samenvatting"] and "105746" in cooper.bron_url
         assert s.scalar(select(Uitspraak).where(Uitspraak.bron_id == "CourtListener 105746")) is None
         assert s.get(Uitspraak, ids["347 U.S. 483"]).tekst is None
         assert s.scalar(select(Uitspraak).where(Uitspraak.bron_id == "CourtListener 105221")).tekst
+
+
+def test_leading_case_met_gelijke_citatie_krijgt_tekst_en_houdt_eigen_samenvatting(client, map_):
+    """Zijn citatie en vindplaatsen al gelijk, dan is de zaak zonder tekst toch niet af; de syllabus vervangt de eigen
+    samenvatting niet, ook niet bij opnieuw inlezen."""
+    eigen = LEADING_CASES[0]["samenvatting"]
+    with session() as s:
+        gerechten.zorg(s)
+        for bron_id, titel, jaar, parallel in (("358 U.S. 1", "Cooper v. Aaron", 1958, None),
+                                               ("347 U.S. 483", "Brown v. Board of Education", 1954, '["74 S. Ct. 686"]')):
+            s.add(Uitspraak(stelsel_code="US", bron_id=bron_id, gerecht_code="US-SCOTUS", citatie=f"{titel}, {bron_id} ({jaar})", titel=titel,
+                            taal="en", samenvatting=eigen, parallel=parallel, bron_url="https://static.case.law/x"))
+        s.commit()
+        for opnieuw in (False, True):
+            with _client([], breuk=False) as c:
+                cl.importeer(s, c=c, opnieuw=opnieuw, melding=lambda m: None)
+            s.expire_all()
+            for bron_id in ("358 U.S. 1", "347 U.S. 483"):
+                u = s.scalar(select(Uitspraak).where(Uitspraak.bron_id == bron_id))
+                assert u.tekst and u.samenvatting == eigen
 
 
 def test_afgekapt_bestand_telt_niet_als_klaar(client, map_):

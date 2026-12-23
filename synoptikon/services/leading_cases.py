@@ -32,6 +32,20 @@ def vind(db: Session, stelsel: str, citatie: str) -> Uitspraak | None:
     return next((u for u in kandidaten if doel in uitspraken.sleutels(u)), None)
 
 
+def _via_parallel(db: Session, zaken: list[dict]) -> dict[tuple[str, str], int]:
+    """(stelsel, bron_id) → uitspraak die deze zaak als parallelle vindplaats heeft. In één keer voor alle zaken: die kolom
+    heeft geen index, en van de VS kunnen er honderdduizenden uitspraken staan."""
+    gezocht = {(z["stelsel"], uitspraken.normaliseer(z["bron_id"])) for z in zaken}
+    uit: dict[tuple[str, str], int] = {}
+    if gezocht:
+        for uid, stelsel, parallel in db.execute(select(Uitspraak.id, Uitspraak.stelsel_code, Uitspraak.parallel).where(
+                Uitspraak.stelsel_code.in_({s for s, _ in gezocht}), Uitspraak.parallel.is_not(None)).execution_options(yield_per=10_000)):
+            for c in uitspraken.lees_parallel(parallel):
+                if (stelsel, c) in gezocht:
+                    uit.setdefault((stelsel, c), uid)
+    return uit
+
+
 def citatie(z: dict) -> str:
     """'Donoghue v Stevenson [1932] AC 562' · 'Palsgraf v. Long Island Railroad Co., 248 N.Y. 339 (1928)'."""
     if z["stelsel"] == "US":
@@ -47,19 +61,26 @@ def is_eigen_samenvatting(u: Uitspraak) -> bool:
 
 
 def zorg(db: Session) -> list[Uitspraak]:
-    """Zet de zaken uit de seed die er nog niet zijn erbij; geeft de nieuwe. Een bestaande rij krijgt alleen wat leeg is,
-    en zolang er geen ingelezen tekst is volgt ze de seed (citatie, samenvatting en bron kunnen daar verbeterd zijn)."""
+    """Zet de zaken uit de seed die er nog niet zijn erbij; geeft de nieuwe. Een bestaande rij volgt de
+    seed zolang er geen ingelezen tekst is; daarna krijgt ze alleen wat leeg is, en altijd de eigen samenvatting: die toont het
+    thema, niet de inhoudsindicatie van de bron."""
     from ..seed.leading_cases import LEADING_CASES
 
     gerechten.zorg(db)
     nieuw = []
+    op_id = {}
+    for stelsel in COMMON_LAW:
+        ids = [z["bron_id"] for z in LEADING_CASES if z["stelsel"] == stelsel]
+        op_id |= {(stelsel, u.bron_id): u for u in db.scalars(select(Uitspraak).where(Uitspraak.stelsel_code == stelsel, Uitspraak.bron_id.in_(ids)))}
+    parallel = _via_parallel(db, [z for z in LEADING_CASES if (z["stelsel"], z["bron_id"]) not in op_id])
     for z in LEADING_CASES:
         waarden = dict(
             gerecht_code=z["gerecht"], citatie=citatie(z), titel=z["titel"], samenvatting=z["samenvatting"], bron_url=z["bron_url"],
             parallel=json.dumps(z["parallel"], ensure_ascii=False) if z.get("parallel") else None,
             datum=date.fromisoformat(z["datum"]) if len(z["datum"]) == 10 else None,  # van oude zaken is soms alleen het jaar bekend
         )
-        u = vind(db, z["stelsel"], z["bron_id"])
+        sleutel = (z["stelsel"], z["bron_id"])
+        u = op_id.get(sleutel) or (db.get(Uitspraak, parallel[sleutel]) if sleutel in parallel else None)
         if u is None:
             # Webapp en nachttaak kunnen tegelijk starten: wie tweede is, slaat de rij over.
             r = db.execute(insert(Uitspraak).values(
@@ -70,7 +91,7 @@ def zorg(db: Session) -> list[Uitspraak]:
                 nieuw.append(u)
             continue
         for veld, waarde in waarden.items():
-            if waarde and getattr(u, veld) != waarde and (u.tekst is None or getattr(u, veld) is None):
+            if waarde and getattr(u, veld) != waarde and (u.tekst is None or getattr(u, veld) is None or veld == "samenvatting"):
                 setattr(u, veld, waarde)
     db.flush()
     return nieuw

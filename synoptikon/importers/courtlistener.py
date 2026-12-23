@@ -38,7 +38,7 @@ from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..models import Uitspraak, now
-from ..services import gegevensbronnen, gerechten
+from ..services import gegevensbronnen, gerechten, leading_cases
 from ..services import uitspraken as dienst
 from . import http
 
@@ -369,7 +369,8 @@ def bewaar(db: Session, g: Gelezen, bron_id: str, bestaand: int | None = None) -
     u.bron_id, u.gerecht_code, u.citatie = bron_id, HOVEN[g.hof][0], citatie(g)
     u.parallel = _parallel(g, bron_id)
     u.datum, u.zaaknummer, u.titel = g.datum, (g.nummer or "")[:120] or None, g.naam[:400] or None
-    u.samenvatting = g.samenvatting or u.samenvatting  # zonder syllabus blijft de eigen samenvatting van een leading case
+    if not leading_cases.is_eigen_samenvatting(u):  # die van een leading case gaat voor de syllabus
+        u.samenvatting = g.samenvatting
     u.tekst, u.taal, u.bron_url, u.opgehaald = g.tekst, "en", g.bron_url, now()
     db.add(u)
     db.flush()
@@ -441,7 +442,7 @@ def _opslaan(db: Session, w: sqlite3.Connection, res: Resultaat, limiet: int | N
         uid, oud, *rest = bekend.get(g.id) or zonder_tekst.get((g.officieel or "", _partij(g.naam)), (None, None))
         # Op één bladzijde van U.S. of F.3d kunnen meer zaken staan: de meest geciteerde krijgt de vindplaats als id.
         bron_id = g.officieel if g.officieel and (g.officieel == oud or g.officieel not in bezet) else f"CourtListener {g.id}"
-        if uid and bron_id == oud and rest == [citatie(g), _parallel(g, bron_id)] and not opnieuw:
+        if g.id in bekend and bron_id == oud and rest == [citatie(g), _parallel(g, bron_id)] and not opnieuw:
             res.overgeslagen += 1
             continue
         try:

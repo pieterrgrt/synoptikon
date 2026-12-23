@@ -66,6 +66,7 @@ def test_leerstukken_verwijzen_naar_zaken(stelsel):
 
 def test_geladen_met_metadata_en_zonder_tekst():
     with database.session() as s:
+        leading_cases.zorg(s)  # andere testbestanden halen uitspraken weg uit de gedeelde database
         for z in LEADING_CASES:
             u = leading_cases.vind(s, z["stelsel"], z["bron_id"])
             assert u is not None and u.tekst is None and u.bron_url == z["bron_url"]
@@ -168,10 +169,20 @@ def test_start_vult_aan_zonder_verwijderde_leden_terug_te_zetten():
 def test_ingelezen_uitspraak_blijft_van_de_importer():
     with database.session() as s:
         u = leading_cases.vind(s, "EN", "[2018] UKSC 4")
-        u.tekst, u.titel, u.samenvatting = "[1] …", "Robinson (Appellant) v Chief Constable", None
+        u.tekst, u.titel, u.samenvatting = "[1] …", "Robinson (Appellant) v Chief Constable", "Inhoudsindicatie van de bron."
         s.flush()
         leading_cases.zorg(s)
         assert u.titel == "Robinson (Appellant) v Chief Constable" and "Caparo" in u.samenvatting
+        s.rollback()
+
+
+def test_bestaande_uitspraak_met_de_zaak_als_parallelle_vindplaats():
+    """Staat de zaak er al onder een andere citatie, dan komt er geen tweede rij."""
+    with database.session() as s:
+        u = leading_cases.vind(s, "EN", "[2018] UKSC 4")
+        u.bron_id, u.parallel = "ANDERE-ID", '["[2018]  UKSC 4"]'
+        s.flush()
+        assert leading_cases.zorg(s) == []
         s.rollback()
 
 
