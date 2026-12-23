@@ -118,6 +118,10 @@ zijn ook zonder login bereikbaar, zodat een startpagina, dashboard of
 telefoonbeginscherm het pictogram kan ophalen. `static/deelbeeld.png`
 (1200 × 630) is het beeld bij een gedeelde link.
 
+**Synopsisblad.** `/vragen/<slug>/synopsisblad` (en `.pdf`) zet hooguit drie
+stelsels op één liggend A4: `?stelsels=NL,DE,FR&vertaling=nl`. Lange artikelen
+worden op een zinsgrens ingekort, zichtbaar met […] (`services/synopsisblad.py`).
+
 **PDF via WeasyPrint.** Dezelfde HTML als de printweergave; de Pango-
 bibliotheken zitten in het Docker-image. Ontbreekt WeasyPrint, dan geeft de
 PDF-route een 501 en blijft de rest werken (Markdown en de printweergave met

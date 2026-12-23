@@ -96,6 +96,14 @@
     window.location.href = url.toString();
   });
 
+  // Het synopsisblad krijgt de eerste drie kolommen die hier aan staan, in deze volgorde en met deze vertaling.
+  var blad = document.getElementById('synopsisblad');
+  if (blad) blad.addEventListener('click', function () {
+    var codes = kolommen().filter(function (k) { return !k.hidden && !k.hasAttribute('data-leeg'); }).slice(0, 3)
+      .map(function (k) { return k.dataset.kolom; });
+    blad.search = '?' + new URLSearchParams({ stelsels: codes.join(','), vertaling: vertaal ? vertaal.value : 'nl' });
+  });
+
   // Slepen van kolomkoppen (HTML5 drag & drop; op touch valt dit weg, daar staat de volgorde vast).
   var gesleept = null;
   synopse.addEventListener('dragstart', function (e) {
