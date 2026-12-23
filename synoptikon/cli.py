@@ -179,7 +179,7 @@ def cmd_import_alles(args) -> int:
             fouten += 1
             continue
         with database.session() as s:
-            t = store.sla_op(s, w.stelsel, g, w.wet)
+            t = store.sla_op(s, w.stelsel, g, w.wet, taal=w.taal)
             print(f"{w.stelsel} {w.wet or '(hoofdwet)'} · {t.titel} ({t.versie}): {len(t.artikelen)} artikelen")
             if w.systematiek and args.systematiek:
                 _systematiek(s, t)
