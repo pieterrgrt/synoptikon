@@ -9,7 +9,9 @@
   and Unincorporated Associations) en Title 42 (Judiciary and Judicial Procedure, met de verjaringstermijnen in ch. 55).
 * US-OR, US-IL, US-OH en US-MA: geen bron (zie `importers/bronnen_wereld.py` voor de reden per staat).
 * US-NY: nysenate.gov zit achter een Cloudflare-controle (403) en de open legislation API vraagt een sleutel: geen bron.
-* US-WA en US-TX: gepland; de open bestandsdiensten achter de sites staan in `importers/bronnen_wereld.py`.
+* US-WA: gepland; de open bestandsdienst achter de site staat in `importers/bronnen_wereld.py`.
+* US-TX, US-SC, US-IN, US-CT en US-CO (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
+  `services/gegevensbronnen.py`.
 """
 from __future__ import annotations
 
@@ -40,5 +42,46 @@ WETTEN: list[Wet] = [
         ("PA UCC", "13", "Pennsylvania Consolidated Statutes, Title 13: Commercial Code (UCC)"),
         ("PA Corp.", "15", "Pennsylvania Consolidated Statutes, Title 15: Corporations and Unincorporated Associations"),
         ("PA Jud.", "42", "Pennsylvania Consolidated Statutes, Title 42: Judiciary and Judicial Procedure"),
+    ]],
+    *[Wet("US-TX", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("TX UCC 1", "TX:BC.1", "Uniform Commercial Code: General Provisions (Bus. & Com. Code ch. 1)"),
+        ("TX UCC 2", "TX:BC.2", "Uniform Commercial Code: Sales (Bus. & Com. Code ch. 2)"),
+        ("TX UCC 9", "TX:BC.9", "Uniform Commercial Code: Secured Transactions (Bus. & Com. Code ch. 9)"),
+        ("TX DTPA", "TX:BC.17", "Deceptive Trade Practices (Bus. & Com. Code ch. 17, incl. DTPA)"),
+        ("TX Corp.", "TX:BO.21", "For-Profit Corporations (Bus. Orgs. Code ch. 21)"),
+        ("TX LLC", "TX:BO.101", "Limited Liability Companies (Bus. Orgs. Code ch. 101)"),
+        ("TX Lim.", "TX:CP.16", "Limitations (Civ. Prac. & Rem. Code ch. 16)"),
+    ]],
+    *[Wet("US-SC", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("SC UCC 1", "SC:36.1", "Uniform Commercial Code: General Provisions (Title 36, Chapter 1)"),
+        ("SC UCC 2", "SC:36.2", "Uniform Commercial Code: Sales (Title 36, Chapter 2)"),
+        ("SC UCC 9", "SC:36.9", "Uniform Commercial Code: Secured Transactions (Title 36, Chapter 9)"),
+        ("SCUTPA", "SC:39.5", "South Carolina Unfair Trade Practices Act (Title 39, Chapter 5)"),
+        ("SC LLC", "SC:33.44", "Uniform Limited Liability Company Act of 1996 (Title 33, Chapter 44)"),
+        ("SC Lim.", "SC:15.3", "Limitation of Civil Actions (Title 15, Chapter 3)"),
+    ]],
+    *[Wet("US-IN", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("IN UCC", "IN:26-1", "Uniform Commercial Code (IC 26-1)"),
+        ("IN Corp.", "IN:23-1", "Indiana Business Corporation Law (IC 23-1)"),
+        ("IN LLC", "IN:23-18", "Indiana Business Flexibility Act: Limited Liability Companies (IC 23-18)"),
+        ("IN Cons.", "IN:24-5", "Consumer Sales (IC 24-5, incl. Deceptive Consumer Sales Act)"),
+        ("IN Lim.", "IN:34-11", "Limitation of Actions (IC 34-11)"),
+    ]],
+    *[Wet("US-CT", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("CT UCC 2", "CT:art_002", "Uniform Commercial Code: Sales (Title 42a, Article 2)"),
+        ("CT UCC 9", "CT:art_009", "Uniform Commercial Code: Secured Transactions (Title 42a, Article 9)"),
+        ("CUTPA", "CT:chap_735a", "Connecticut Unfair Trade Practices Act (Chapter 735a)"),
+        ("CT Cons.", "CT:chap_742", "Consumer Contracts (Chapter 742)"),
+        ("CT CBCA", "CT:chap_601", "Connecticut Business Corporation Act (Chapter 601)"),
+        ("CT LLC", "CT:chap_613a", "Connecticut Uniform Limited Liability Company Act (Chapter 613a)"),
+        ("CT Lim.", "CT:chap_926", "Statute of Limitations (Chapter 926)"),
+    ]],
+    *[Wet("US-CO", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("CO UCC 1", "CO:4-1", "Uniform Commercial Code: General Provisions (C.R.S. title 4, article 1)"),
+        ("CO UCC 2", "CO:4-2", "Uniform Commercial Code: Sales (C.R.S. title 4, article 2)"),
+        ("CO UCC 9", "CO:4-9", "Uniform Commercial Code: Secured Transactions (C.R.S. title 4, article 9)"),
+        ("CCPA (CO)", "CO:6-1", "Colorado Consumer Protection Act (C.R.S. title 6, article 1)"),
+        ("CO LLC", "CO:7-80", "Colorado Limited Liability Company Act (C.R.S. title 7, article 80)"),
+        ("CO Lim.", "CO:13-80", "Limitations: Personal Actions (C.R.S. title 13, article 80)"),
     ]],
 ]
