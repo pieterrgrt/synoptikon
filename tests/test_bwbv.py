@@ -390,3 +390,40 @@ def test_teksteenheid_met_geneste_lijst_en_tabel():
            b'</verdragtekst></verdrag></toestand>')
     [(_, _, g)] = bwb.parse_verdrag(xml, "BWBV0000002")
     assert g.artikelen[0].tekst == "De partijen:\n\na. leveren\n1\u00b0 graan;\n\nGraan | 10 ton"
+
+
+def test_verdrag_zonder_nederlandse_versie_niet_elke_nacht_opnieuw(schoon, monkeypatch):
+    opgehaald = []
+    monkeypatch.setattr(bwb, "geldende", lambda c=None, soorten=bwb.SOORTEN: [
+        bwb.Regeling("BWBV0000003", "Notawisseling", "verdrag", "1991-07-11", URL)])
+
+    class NepClient:
+        def get(self, link):
+            opgehaald.append(link)
+            return httpx.Response(200, request=httpx.Request("GET", link), content=_nota("Only in English."))
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(bijwerken.http, "client", lambda **kw: NepClient())
+    monkeypatch.setattr(ruimte, "controleer", lambda: None)
+
+    def ronde():
+        bijwerken.Ronde(database.session_factory(), bronnen=["nl-verdragen"], melder=lambda t: None).draai()
+
+    try:
+        ronde()
+        with database.session() as s:
+            w = s.scalars(select(Wettekst).where(Wettekst.wet_id == "BWBV0000003.en")).one()
+            w.gecontroleerd = bwb.LEZER_SINDS
+            s.commit()
+        ronde()
+        assert len(opgehaald) == 1
+        with database.session() as s:
+            w = s.scalars(select(Wettekst).where(Wettekst.wet_id == "BWBV0000003.en")).one()
+            assert w.gecontroleerd > bwb.LEZER_SINDS  # als gecontroleerd gemarkeerd, ook met achtervoegsel
+    finally:
+        with database.session() as s:
+            for w in s.scalars(select(Wettekst).where(Wettekst.wet_id.like("BWBV0000003%"))):
+                s.delete(w)
+            s.commit()

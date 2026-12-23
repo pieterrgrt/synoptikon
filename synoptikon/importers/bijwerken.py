@@ -233,6 +233,10 @@ class Ronde:
         if self.droog or not wet_ids:
             return
         with self.fabriek() as s:
+            if stelsel == "NL":  # de taalversies van een verdrag (BWBV….en) zijn mee gecontroleerd
+                gevraagd = set(wet_ids)
+                wet_ids = wet_ids + [w for w in s.scalars(select(Wettekst.wet_id).where(
+                    Wettekst.stelsel_code == "NL", Wettekst.wet_id.like("BWBV%.%"))) if w.split(".")[0] in gevraagd]
             for i in range(0, len(wet_ids), 500):
                 s.execute(update(Wettekst).where(Wettekst.stelsel_code == stelsel, Wettekst.wet_id.in_(wet_ids[i:i + 500]))
                           .values(gecontroleerd=now()))
@@ -634,7 +638,13 @@ def _nl_verdragen(r: Ronde) -> Iterator[Taak]:
     if not r.wil("NL"):
         return
     with r.fabriek() as s:
-        al = _nl_versies(s)
+        # Een verdrag zonder Nederlandse versie staat er alleen als BWBV….en of .fr: tellen op het id vóór de punt, en
+        # verouderd zodra één taalversie met een oudere lezer is ingelezen.
+        al: dict[str, str | None] = {}
+        for wet_id, versie in _nl_versies(s).items():
+            basis = wet_id.split(".")[0]
+            vorige = al.get(basis, versie)
+            al[basis] = None if versie is None or vorige is None else max(vorige, versie)
         leeg = dict(s.execute(select(ZonderTekst.wet_id, ZonderTekst.gezien).where(ZonderTekst.stelsel_code == "NL")).all())
     c = http.client(timeout=120.0)
     try:
