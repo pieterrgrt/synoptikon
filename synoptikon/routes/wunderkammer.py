@@ -12,7 +12,8 @@ Formaat `synoptikon-wunderkammer`, versie 1:
     GET  /api/wk/themen      {"format", "version", "exported", "correspondenties": [{id, titel, rechtsgebied, toelichting,
                               artikelen: [{stelsel, wet, nummer, tot, detail, rol, opmerking}]}], "begrippen": [paren]}
     POST /api/wk/artikelen   {"refs": [{stelsel, wet, nummer}]} (wet leeg = hoofdwet: BGB, BW, Code civil; max. 500)
-                             → {"artikelen": [{stelsel, wet, nummer, opschrift, tekst, pad: [..], versie, bron_url}]}
+                             → {"artikelen": [{stelsel, wet, nummer, opschrift, tekst, pad: [..], versie, bron_url,
+                               voorbehoud}]} (voorbehoud: verplichte vermelding van de bron, nu alleen Fedlex, anders null)
 
 De begrippenparen hebben de vorm van `/begrippen/export.json` (zie services/export.py).
 
@@ -55,6 +56,7 @@ from ..models import Begrip, BegripRelatie, Profiel, now
 from ..services import export, leren
 from ..services.artikelen import Ref
 from ..services.correspondentie import alle_correspondenties, wettekst_artikel
+from ..services.wetboek import voorbehoud
 
 router = APIRouter(prefix="/api/wk")
 FORMAT = "synoptikon-wunderkammer"
@@ -104,7 +106,8 @@ def artikelen(body: dict = Body(...), db: Session = Depends(get_session)):
             continue
         uit.append(dict(stelsel=ref.stelsel, wet=ref.wet, nummer=ref.nummer, opschrift=a.opschrift, tekst=a.tekst,
                         pad=[re.sub(r"\s+", " ", p).strip() for p in (a.pad or "").split("›") if p.strip()],
-                        versie=a.wettekst.versie, bron_url=a.wettekst.bron_url))
+                        versie=a.wettekst.versie, bron_url=a.wettekst.bron_url,
+                        voorbehoud=voorbehoud(a.wettekst)))
     return dict(format=FORMAT, version=1, artikelen=uit)
 
 

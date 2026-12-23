@@ -697,7 +697,44 @@ def test_aanvullen_netwerkfout_is_geen_mislukte_nacht(aanvullen, monkeypatch):
     monkeypatch.setattr(bijwerken, "AANVULLEN_NETFOUTEN", 2)
     _vul()
     assert len(geprobeerd) == 2
-    assert not bijwerken._lees_pogingen()
+    assert {p["n"] for p in bijwerken._lees_pogingen().values()} == {0}  # wel onthouden, niet geteld
+
+
+def test_aanvullen_trage_wetten_vooraan_houden_de_rest_niet_tegen(aanvullen, monkeypatch):
+    """Wetten die op een netwerkfout lopen komen de volgende nacht achteraan, om de beurt; ze tellen alleen mee als de
+    bron in dezelfde ronde wel andere wetten gaf (#331)."""
+    from synoptikon.importers import ris, ris_register
+
+    nieuw, geprobeerd, traag = set(), [], {"TEST-c", "TEST-d"}
+    monkeypatch.setattr(ris_register, "geldende_gesetze", lambda: {"TEST-a", "TEST-b", "TEST-c", "TEST-d", "TEST-e"} | nieuw)
+
+    def haal(i, titel=None):
+        geprobeerd.append(i)
+        if i in traag:
+            raise httpx.ReadTimeout("geen antwoord")
+        return _g(wet_id=i)
+
+    monkeypatch.setattr(ris, "haal_op", haal)
+
+    def nacht(dag, max_fouten=2):
+        geprobeerd.clear()
+        monkeypatch.setattr(bijwerken, "_vandaag", lambda: dag)
+        monkeypatch.setattr(bijwerken, "AANVULLEN_NETFOUTEN", max_fouten)
+        _vul()
+        return list(geprobeerd), {k[3:]: p["n"] for k, p in bijwerken._lees_pogingen().items()}
+
+    assert nacht("2026-12-23") == (["TEST-c", "TEST-d"], {"TEST-c": 0, "TEST-d": 0})  # stopt vóór e
+    nieuw.add("TEST-aa")
+    assert nacht("2026-12-23", 1) == (["TEST-aa", "TEST-e", "TEST-c"], {"TEST-c": 0, "TEST-d": 0})  # zelfde dag: telt niet
+    nieuw.add("TEST-ab")
+    assert nacht("2026-12-24") == (["TEST-ab", "TEST-c", "TEST-d"], {"TEST-c": 1, "TEST-d": 1})
+    assert nacht("2026-12-25", 1) == (["TEST-c"], {"TEST-c": 1, "TEST-d": 1})  # niets gelukt: telt niet
+    nieuw.add("TEST-f")
+    assert nacht("2026-12-26", 1) == (["TEST-f", "TEST-d"], {"TEST-c": 1, "TEST-d": 2})  # d is nu aan de beurt
+    nieuw.add("TEST-g")
+    assert nacht("2026-12-27") == (["TEST-g", "TEST-c", "TEST-d"], {"TEST-c": 2})
+    with database.session() as s:
+        assert "geen antwoord" in s.get(ZonderTekst, ("AT", "TEST-d")).titel
 
 
 def test_riksdagen_lijst_herhaalt_een_jaar(monkeypatch):

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from dataclasses import dataclass
 from datetime import date
 
 from sqlalchemy import String, cast, delete, func, insert, select, text, update
@@ -268,6 +269,66 @@ def omzettingen_voor_artikel(db: Session, ref: Ref) -> list[Omzetting]:
     ).all()
     uit = [o for o in kandidaten if ref_bevat(o.ref, ref.stelsel, ref.nummer, ref.wet)]
     met_titels(db, [o.handeling for o in uit])
+    return uit
+
+
+@dataclass
+class MedeOmzetting:
+    omzetting: Omzetting
+    artikel_onbekend: bool  # artikel van de handeling ontbreekt aan een van beide kanten
+
+
+def _artikelbereik(tekst: str | None) -> tuple[int, int] | None:
+    """"5" → (5, 5), "10–12" → (10, 12); None als het nummer niet te lezen is."""
+    if not tekst:
+        return None
+    delen = re.findall(r"\d+", tekst)
+    if not delen or not re.fullmatch(r"\s*\d+[a-z]?\s*(?:[–—-]\s*\d+[a-z]?\s*)?", tekst):
+        return None
+    return int(delen[0]), int(delen[-1])
+
+
+def mede_omzettingen(db: Session, omzettingen: list[Omzetting], codes: list[str]) -> list[tuple[EuHandeling, list[MedeOmzetting]]]:
+    """Per handeling de koppelingen van andere stelsels (uit `codes`) die dezelfde handeling omzetten of uitvoeren.
+
+    Hebben beide kanten een `eu_artikel` en overlappen die niet, dan valt het paar weg; ontbreekt het aan een kant,
+    dan komt de rij mee met `artikel_onbekend`."""
+    eigen_per_celex: dict[str, list[Omzetting]] = {}
+    for o in omzettingen:
+        eigen_per_celex.setdefault(o.celex, []).append(o)
+    if not eigen_per_celex:
+        return []
+    eigen_stelsels = {o.stelsel_code for o in omzettingen}
+    rijen = db.scalars(
+        select(Omzetting)
+        .where(
+            Omzetting.celex.in_(eigen_per_celex),
+            Omzetting.stelsel_code.in_(codes),
+            Omzetting.stelsel_code.not_in(eigen_stelsels),
+            Omzetting.nummer.is_not(None),
+            Omzetting.soort.in_(("omzetting", "uitvoering")),
+        )
+        .options(selectinload(Omzetting.handeling))
+        .order_by(Omzetting.volgorde, Omzetting.id)
+    ).all()
+    volgorde_codes = {c: i for i, c in enumerate(codes)}
+    per_celex: dict[str, list[MedeOmzetting]] = {}
+    handelingen: dict[str, EuHandeling] = {}
+    for r in rijen:
+        eigen_ber = [_artikelbereik(e.eu_artikel) for e in eigen_per_celex[r.celex]]
+        zijn = _artikelbereik(r.eu_artikel)
+        if zijn is None or any(b is None for b in eigen_ber):
+            onbekend = True
+        else:
+            if not any(b[0] <= zijn[1] and zijn[0] <= b[1] for b in eigen_ber):
+                continue
+            onbekend = False
+        per_celex.setdefault(r.celex, []).append(MedeOmzetting(r, onbekend))
+        handelingen[r.celex] = r.handeling
+    for lijst in per_celex.values():
+        lijst.sort(key=lambda m: volgorde_codes.get(m.omzetting.stelsel_code, 999))
+    uit = [(handelingen[c], per_celex[c]) for c in eigen_per_celex if c in per_celex]
+    met_titels(db, [h for h, _ in uit])
     return uit
 
 

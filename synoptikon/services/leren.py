@@ -21,6 +21,7 @@ from . import correspondentie as corr
 from . import markeringen as mk
 from . import wk  # noqa: F401  (seint Wunderkammer na een wijziging in de kaarten)
 from .artikelen import Ref
+from .wetboek import FEDLEX_VOORBEHOUD
 
 
 KERN_MAX = 500  # tekens van de kerntekst die als samenhang onder de rechtsregel komen
@@ -277,6 +278,11 @@ def cloze_tekst(tekst: str, gat: str, voor: str = "", na: str = "") -> tuple[str
     return (tekst[:r[0]], tekst[r[1]:]) if r else None
 
 
+def fedlex_tekst(k: Kaart) -> bool:
+    """Staat er Zwitserse wettekst op de kaart?"""
+    return k.soort in ARTIKELSOORTEN and "CH" in (k.stelsel_code, k.doel_stelsel)
+
+
 def leden_van(db: Session, ref: Ref) -> list[str]:
     """Lidnummers van een lang artikel (korter dan LID_MIN tekens of zonder leden: leeg)."""
     t = corr.Context(db).tekst(ref)
@@ -373,6 +379,8 @@ class Bouwer:
             voor, achter = k.vraag or "?", k.antwoord or ""
         if k.notitie:
             achter += f"\n\n---\n\n{k.notitie}"
+        if fedlex_tekst(k):  # de kaart gaat ook naar Wunderkammer en in exports, dus de vermelding moet erin staan
+            achter += f"\n\n*{FEDLEX_VOORBEHOUD}*"
         return Zijden(voor, achter, url)
 
     def _cloze_delen(self, k: Kaart, ref: Ref) -> tuple[str, str, str] | None:
