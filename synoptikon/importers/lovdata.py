@@ -14,6 +14,9 @@ voetnootverwijzingen vallen weg.
 Nummering: de nieuwere wetten tellen per hoofdstuk met een streepje (`§ 1-1` tvisteloven, `§ 3-1` aksjeloven);
 dat is het nummer zoals het in de wet staat. Letters met een spatie: `§ 9 a`.
 
+Verdragen die als wet gelden (de Noordse conventies) tellen in artikelen: "Artikkel 1", "Art. 1", "Art 1". Alleen als
+er in de hele tekst geen § staat, lezen we die; een verdrag als bijlage bij een wet zou anders met de §§ botsen.
+
 Versie: "endret ved lov/2025-06-20-106 fra 2026-01-01" (laatste wijziging en inwerkingtreding), of de
 datumcode van de wet zelf als ze nooit gewijzigd is.
 """
@@ -68,10 +71,19 @@ def _lid(el: ET.Element) -> str:
     return "\n".join(r for r in regels if r)
 
 
-def _nummer(art: ET.Element) -> str | None:
+def _waarde(art: ET.Element) -> str:
     kop = next((k for k in art if _klasse(k) == "legalArticleHeader"), None)
     waarde = next((s for s in kop.iter("span") if _klasse(s) == "legalArticleValue"), None) if kop is not None else None
-    m = re.match(r"§\s*(\d+(?:-\d+)?(?:\s?[a-zæøå](?![a-zæøå]))?)", (waarde.text or "").strip()) if waarde is not None else None
+    return (waarde.text or "").strip() if waarde is not None else ""
+
+
+def _nummer(art: ET.Element) -> str | None:
+    m = re.match(r"§\s*(\d+(?:-\d+)?(?:\s?[a-zæøå](?![a-zæøå]))?)", _waarde(art))
+    return re.sub(r"(\d)\s?([a-zæøå])$", r"\1 \2", m.group(1)) if m else None
+
+
+def _artikelnummer(art: ET.Element) -> str | None:
+    m = re.match(r"art(?:ikk?el|\.)?\s*(\d+(?:\s?[a-zæøå](?![a-zæøå]))?)", _waarde(art), re.I)
     return re.sub(r"(\d)\s?([a-zæøå])$", r"\1 \2", m.group(1)) if m else None
 
 
@@ -93,6 +105,9 @@ def parse(data: bytes, id: str, bron_url: str | None = None, titel: str | None =
     main = next((e for e in root.iter("main")), root)
     artikelen: list[Artikel] = []
     gezien: set[str] = set()
+    eenheden = [e for e in main.iter("article") if _klasse(e) == "legalArticle"]
+    als_verdrag = not any(_nummer(e) for e in eenheden) and any(_artikelnummer(e) for e in eenheden)
+    nummer = _artikelnummer if als_verdrag else _nummer
 
     def loop(el: ET.Element, pad: list[str]) -> None:
         for k in el:
@@ -103,7 +118,7 @@ def parse(data: bytes, id: str, bron_url: str | None = None, titel: str | None =
                 tekst = re.sub(r"\s+", " ", "".join(kop.itertext())).strip().rstrip(".") if kop is not None else ""
                 loop(k, [*pad, tekst] if tekst else pad)
             elif k.tag == "article" and _klasse(k) == "legalArticle":
-                nr = _nummer(k)
+                nr = nummer(k)
                 if nr is None or nr in gezien:
                     continue
                 gezien.add(nr)
@@ -119,7 +134,7 @@ def parse(data: bytes, id: str, bron_url: str | None = None, titel: str | None =
     if titel is None:
         titel = _meta(root, "title") or id
     return Geparseerd(wet_id=id, titel=titel, versie=versie, bron_url=bron_url or WEB.format(id=id), artikelen=artikelen,
-                      ruw=data, ruw_extensie="xml")
+                      ruw=data, ruw_extensie="xml", stijl="Art" if als_verdrag else None)
 
 
 def _bestand(id: str) -> str:
