@@ -37,3 +37,11 @@ def test_citeerregels(w):
     soort = "section" if w.stelsel == "SC" else "article"
     for tekst in (citaat, f"{soort} 12A {w.titel}"):
         assert [(r.stelsel, r.nummer, r.wet) for r in artikelen.herken(tekst)] == [(w.stelsel, "12A", w.wet)], tekst
+
+
+def test_schotland_staat_niet_als_seychellen_op_de_landenkaart():
+    from synoptikon.services import wereldkaart
+
+    paden = wereldkaart.paden()
+    assert "SC" not in paden and "GB-NIR" not in paden
+    assert "GB" in paden
