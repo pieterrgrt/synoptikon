@@ -60,3 +60,10 @@ def test_bahrein_en_iran_zonder_bron():
     per = bronnen_wereld.per_code()
     for c in ("BH", "IR"):
         assert bronnen_wereld.status(per[c]) == "geen_bron" and "23-12-2026" in per[c].reden
+
+
+def test_superscript_wordt_een_onderverdeling():
+    pagina = ("<table><tr><td><STRONG>Հոդված 204<FONT size=1><SUP><EM>1</EM></SUP></FONT>.</STRONG></td><td>Վերնագիր</td></tr></table>"
+              "<p>3<sup>1</sup>. Տեքստ:</p>")
+    [a] = arlis.parse(pagina.encode(), "x").artikelen
+    assert (a.nummer, a.tekst) == ("204.1", "3.1. Տեքստ:")
