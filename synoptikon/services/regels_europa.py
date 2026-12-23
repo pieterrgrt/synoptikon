@@ -26,6 +26,11 @@
 * **LV** (CL): `Civillikuma 1401. pants`, `art. 2.1 CL`; andere wetten met hun afkorting (`Satversme`, `KL`, `PTAL`,
   `CPL`). Het nummer met punt is het artikel (`2.1`).
 * **IE** (common law, geen codificatie): `s 15 CRA 2022`, `s 12 SGA 1893`, `Article 40 Constitution`.
+* **ES-CT** (CCCat): `art. 621-1 CCCat`, met het Codi de consum (`CConsum`) en de cassatie
+  (`LACC`). **ES-AR** (CDFA): `art. 3-1 CDFA`, met `Ley 16/2006` en `Ley 4/2005`. **ES-NC** (FN): `Ley 1 FN`
+  (de Compilación telt in leyes, "art. 1 FN" wordt ook herkend; met `Ley Foral 34/2022`). **ES-PV** (LDCV): `art. 2 LDCV`, met `Ley 4/2023`
+  en `Ley 4/2022`. **ES-GA** (LDCG): `art. 1 LDCG`, met `Ley 2/2012` en `Ley 5/2005`. **ES-IB** (CDCIB): `art. 7 bis CDCIB`,
+  met `Ley 8/2022` en `Ley 7/2014`.
 """
 from __future__ import annotations
 
@@ -207,6 +212,52 @@ REGELS: dict[str, Regels] = {
                "COALA 1991": "Contractual Obligations (Applicable Law) Act 1991",
                "ECA 2000": "Electronic Commerce Act 2000", "SGA 1893": "Sale of Goods Act 1893",
                "PA 1890": "Partnership Act 1890"},
+    ),
+    "ES-CT": Regels(
+        "CCCat",
+        ("CConsum", "LACC"),
+        nummer=r"\d+(?:-\d+)?(?:\s?(?:bis|ter|quater))?",
+        namen={"CCCat": "Codi civil de Catalunya (2002–2017)", "CConsum": "Codi de consum de Catalunya (Llei 22/2010)",
+               "LACC": "Llei 4/2012 del recurs de cassació en matèria de dret civil de Catalunya"},
+    ),
+    "ES-AR": Regels(
+        "CDFA",
+        ("Ley 16/2006", "Ley 4/2005"),
+        nummer=r"\d+(?:-\d+)?(?:\s?(?:bis|ter))?",
+        namen={"CDFA": "Código del Derecho Foral de Aragón (2011)",
+               "Ley 16/2006": "Ley 16/2006 de Protección y Defensa de los Consumidores y Usuarios de Aragón",
+               "Ley 4/2005": "Ley 4/2005 sobre la casación foral aragonesa"},
+    ),
+    "ES-NC": Regels(
+        "FN",
+        ("Ley Foral 34/2022",),
+        nummer=r"\d+",
+        namen={"FN": "Compilación del Derecho Civil Foral de Navarra (Fuero Nuevo, 1973)",
+               "Ley Foral 34/2022": "Ley Foral 34/2022 reguladora del Estatuto de las personas consumidoras y usuarias"},
+    ),
+    "ES-PV": Regels(
+        "LDCV",
+        ("Ley 4/2023", "Ley 4/2022"),
+        nummer=r"\d+(?:\s?(?:bis|ter|quater))?",
+        namen={"LDCV": "Ley 5/2015 de Derecho Civil Vasco",
+               "Ley 4/2023": "Ley 4/2023 del Estatuto de las personas consumidoras y usuarias",
+               "Ley 4/2022": "Ley 4/2022 del Recurso de Casación Civil Vasco"},
+    ),
+    "ES-GA": Regels(
+        "LDCG",
+        ("Ley 2/2012", "Ley 5/2005"),
+        nummer=r"\d+(?:\s?(?:bis|ter))?",
+        namen={"LDCG": "Ley 2/2006 de derecho civil de Galicia",
+               "Ley 2/2012": "Ley 2/2012 gallega de protección general de las personas consumidoras y usuarias",
+               "Ley 5/2005": "Ley 5/2005 reguladora del recurso de casación en materia de derecho civil de Galicia"},
+    ),
+    "ES-IB": Regels(
+        "CDCIB",
+        ("Ley 8/2022", "Ley 7/2014"),
+        nummer=r"\d+(?:\s?(?:bis|ter))?",
+        namen={"CDCIB": "Compilación del Derecho Civil de las Illes Balears (1990)",
+               "Ley 8/2022": "Ley 8/2022 de sucesión voluntaria paccionada o contractual de las Illes Balears",
+               "Ley 7/2014": "Ley 7/2014 de protección de las personas consumidoras y usuarias de las Illes Balears"},
     ),
 }
 

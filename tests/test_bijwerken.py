@@ -736,6 +736,45 @@ def test_aanvullen_cz_haalt_ontbrekende_en_verouderde_wetten(schoon, monkeypatch
         s.commit()
 
 
+def test_aanvullen_es_ververst_na_een_week_en_bij_een_versie_die_nog_niet_geldt(schoon, monkeypatch):
+    from datetime import timedelta
+
+    from synoptikon.importers import boe, boe_register
+    from synoptikon.models import now
+
+    bijwerken._aanvullen_bestand().unlink(missing_ok=True)
+    monkeypatch.setattr(boe_register, "geldende_wetten", lambda: {"BOE-A-2099-1", "BOE-A-2099-2", "BOE-A-2099-3"})
+    gehaald = []
+
+    def haal(i, titel=None):
+        gehaald.append(i)
+        return Geparseerd(wet_id=i, titel="Ley", versie="2026-01-01", bron_url=None, artikelen=[Artikel(nummer="1", tekst="Texto.")])
+
+    monkeypatch.setattr(boe, "haal_op", haal)
+
+    def ronde():
+        gehaald.clear()
+        bijwerken.Ronde(database.session_factory(), bronnen=["aanvullen"], stelsels=["ES"], melder=lambda t: None).draai()
+        return list(gehaald)
+
+    def rij(s, i):
+        return s.scalars(select(Wettekst).where(Wettekst.stelsel_code == "ES", Wettekst.wet_id == i)).one()
+
+    assert ronde() == ["BOE-A-2099-1", "BOE-A-2099-2", "BOE-A-2099-3"]
+    assert ronde() == []  # net nagekeken
+    with database.session_factory()() as s:
+        rij(s, "BOE-A-2099-1").versie = "9999-99-99"  # zoals opgeslagen vóór #184: een versie die nog niet geldt
+        rij(s, "BOE-A-2099-2").gecontroleerd = now() - timedelta(days=8)
+        s.commit()
+    assert ronde() == ["BOE-A-2099-1", "BOE-A-2099-2"]
+    assert ronde() == []
+    with database.session_factory()() as s:
+        assert rij(s, "BOE-A-2099-1").versie == "2026-01-01"
+        s.execute(delete(Wettekst).where(Wettekst.stelsel_code == "ES", Wettekst.wet_id.like("BOE-A-2099-%")))
+        s.commit()
+    bijwerken._aanvullen_bestand().unlink(missing_ok=True)
+
+
 def test_cz_herbouwt_de_systematiek_ook_bij_gelijke_tekst(schoon):
     """De Ústava die al in de database staat krijgt haar bereiken in čl. zonder dat de tekst verandert (#303)."""
     def g(versie):

@@ -2,7 +2,8 @@
 
 https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/{id}/texto
 geeft de hele tekst als XML: een reeks <bloque>-elementen, elk met één of
-meer <version>s (de laatste is de geldende). Een blok van het type
+meer <version>s. De laatste die al van kracht is (`fecha_vigencia`) is de
+geldende: het BOE zet ook versies klaar die pas later ingaan. Een blok van het type
 `encabezado` is een kop (Libro, Título, Capítulo, Sección); een blok van het
 type `precepto` is een artikel. Het pad van een artikel is de stapel koppen
 erboven. Noten (`nota_pie`) en wijzigingsverwijzingen (`refPost`) horen niet
@@ -10,9 +11,22 @@ bij de tekst.
 
 Oudere en wijzigingswetten tellen soms in woorden ("Artículo primero", "Artículo único"). Die vorm telt alleen
 als de wet geen enkel artikel met een cijfer heeft. Zonder meegegeven titel komt de titel uit `/metadatos`.
+Ook de regionale wetgeving (Catalonië, Aragón, Navarra, Baskenland, Galicië,
+Balearen) staat in dezelfde API, met eigen id's (`BOA-d-2011-90007`,
+`BOIB-i-1990-90001`) naast `BOE-A-…`; de vormen zijn gelijk. Twee bijzonderheden
+komen daar voor: artikelnummers met een streepje (`Artículo 621-1`), en de
+`Ley 1.`-artikelen van de Navarraanse Compilación. Enkele `encabezado`-blokken in
+de Catalaanse boeken zijn de `ARTÍCULO 1.`-artikelen van de wet die het boek
+goedkeurt; die horen geen kop van het wetboek te worden. Staan ze wel als artikel
+in de tekst (Llibre primer, `Artículo 1.` tot `8.` naast `111-1`), dan vervallen ze.
+
+robots.txt van www.boe.es: de open-data-API en `/buscar/act.php?id=…` zijn niet
+uitgesloten (nagekeken 17-12-2026); de voorwaarden van hergebruik staan in
+`services/gegevensbronnen.py`.
 
 Bekende id's: BOE-A-1889-4763 (Código Civil), BOE-A-1885-6627 (Código de
-Comercio), BOE-A-2007-20555 (TRLGDCU), BOE-A-2000-323 (LEC).
+Comercio), BOE-A-2007-20555 (TRLGDCU), BOE-A-2000-323 (LEC). De forale wetten
+staan in `importers/register_es.py`.
 """
 from __future__ import annotations
 
@@ -30,8 +44,9 @@ WEB = "https://www.boe.es/buscar/act.php?id={id}"
 
 # Kopniveaus naar klasse van de eerste <p>; lager getal = hoger niveau.
 _NIVEAU = {"libro": 1, "titulo": 2, "capitulo": 3, "seccion": 4, "subseccion": 5}
-# "Artículo 1902.", "Artículo 94 bis.", in oudere teksten "Artículo 1º." of "Art. 50."
-_ART = re.compile(r"^Art(?:[íi]culo|\.)\s*(\d+)(?:º|°|o(?=\.))?(?:\s+(bis|ter|quater|quinquies|sexies|septies|octies|nonies|novies|decies)\b)?\.?\s*(.*)$", re.I)
+# "Artículo 1902.", "Artículo 94 bis.", in oudere teksten "Artículo 1º." of "Art. 50."; regionaal "Artículo 621-1."
+# (Catalonië) en "Ley 1." (Navarra; niet "Ley 5/2015").
+_ART = re.compile(r"^(?:Art(?:[íi]culo|\.)|Ley(?=\s+\d+(?![/\d])))\s*(\d+(?:-\d+)?)(?:º|°|o(?=\.))?(?:\s+(bis|ter|quater|quinquies|sexies|septies|octies|nonies|novies|decies)\b)?\.?\s*(.*)$", re.I)
 # "Artículo primero", "Artículo vigésimo primero", "Artículo uno", "Artículo único" (zonder accenten en spaties).
 _ART_WOORD = re.compile(r"^Art[íi]culo\s+([^\d.]+?)(?:\s+(bis|ter|quater|quinquies))?\s*(?:\.\s*(.*))?$", re.I)
 
@@ -70,6 +85,9 @@ _WOORDEN = _woorden()
 _TELWOORDBEGIN = ("decim", "vigesim", "trigesim", "cuadragesim", "quincuagesim", "sexagesim", "septuagesim", "octogesim",
                   "nonagesim", "centesim", "ducentesim", "tricentesim", "dieci", "veinti", "treinta", "cuarenta",
                   "cincuenta", "sesenta", "setenta", "ochenta", "noventa", "ciento")
+# Twee boeken van het Codi civil de Catalunya hebben in de bron geen boekkop; zonder die kop vallen hun titels in de
+# systematiek samen met die van de andere boeken.
+_BOEKKOP = {"BOE-A-2006-11130": "LIBRO QUINTO Derechos reales", "BOE-A-2017-2466": "LIBRO SEXTO Obligaciones y contratos"}
 _OVERSLAAN = {"nota_pie", "nota_pie_2", "refPost", "firma_rey", "firma_ministro"}
 
 
@@ -86,7 +104,10 @@ def _kop(versie: ET.Element) -> tuple[int, str] | None:
     if niveau is None:
         return None
     delen = [_tekst(p) for p in ps if (p.get("class") or "").split("_")[0] == klasse]
-    return niveau, " ".join(d for d in delen if d)
+    delen = [d for d in delen if d]
+    if not delen or re.match(r"^(?:art[íi]culo|disposici[oó]n)\b", delen[0], re.I):
+        return None  # het goedkeuringsartikel staat soms in een encabezado-blok; dat is geen kop
+    return niveau, " ".join(delen)
 
 
 def _kopregel(t: str, woorden: bool) -> tuple[str, str | None] | None:
@@ -110,18 +131,31 @@ def _kopregel(t: str, woorden: bool) -> tuple[str, str | None] | None:
     return nummer, (m.group(3) or "").strip(" .") or None
 
 
-def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None) -> Geparseerd:
+def _geldend(blok: ET.Element, peildatum: str) -> ET.Element | None:
+    """De laatste versie (volgorde van de bron) die op de peildatum van kracht is; None als het blok nog niet geldt."""
+    return next((v for v in reversed(blok.findall("version")) if (v.get("fecha_vigencia") or "") <= peildatum), None)
+
+
+def _zonder_goedkeuringswet(artikelen: list[Artikel]) -> list[Artikel]:
+    """Nummert een wetboek per boek (`111-1`), dan zijn kale nummers buiten elke kop artikelen van de goedkeuringswet."""
+    if 2 * sum("-" in a.nummer for a in artikelen) <= len(artikelen):
+        return artikelen
+    return [a for a in artikelen if "-" in a.nummer or a.pad]
+
+
+def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None,
+          peildatum: date | None = None) -> Geparseerd:
+    peil = f"{peildatum or date.today():%Y%m%d}"
     root = ET.fromstring(data)
-    stapel: list[tuple[int, str]] = []
+    stapel: list[tuple[int, str]] = [(1, _BOEKKOP[wet_id])] if wet_id in _BOEKKOP else []
     artikelen: list[Artikel] = []
     laatste = ""
     koppen = (_tekst(p) for p in root.iter("p") if p.get("class") == "articulo")
     woorden = not any(_ART.match(k) for k in koppen)
     for blok in root.iter("bloque"):
-        versies = blok.findall("version")
-        if not versies:
+        v = _geldend(blok, peil)
+        if v is None:
             continue
-        v = versies[-1]
         laatste = max(laatste, v.get("fecha_vigencia") or "")
         soort = blok.get("tipo")
         if soort == "encabezado":
@@ -144,7 +178,7 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
                                  pad=" › ".join(k[1] for k in stapel) or None))
     # Het afkondigingsbesluit gaat soms vooraf met eigen artikelen 1º–4º; het wetboek zelf (later) wint.
     per_nummer = {a.nummer: a for a in artikelen}
-    artikelen = [a for a in artikelen if per_nummer[a.nummer] is a]
+    artikelen = _zonder_goedkeuringswet([a for a in artikelen if per_nummer[a.nummer] is a])
     versie = f"{laatste[:4]}-{laatste[4:6]}-{laatste[6:8]}" if len(laatste) == 8 else date.today().isoformat()
     return Geparseerd(wet_id=wet_id, titel=titel or wet_id, versie=versie, bron_url=bron_url or WEB.format(id=wet_id),
                       artikelen=artikelen, ruw=data, ruw_extensie="xml")
