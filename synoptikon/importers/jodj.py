@@ -15,8 +15,8 @@ from .http import client
 
 API = "https://www.journalofficiel.dj/wp-json/wp/v2/texte-juridique"
 _KOP = re.compile(r"^(?:Artic[l1]e|ARTICLE|Art\.)\s*(\d{1,4}(?:er)?(?:\s?(?:bis|ter|quater))?)\s*(?:[:.]\s*[–—-]?|[–—-])\s*(.*)$")
-_NIVEAUS = {"PARTIE": 0, "LIVRE": 1, "TITRE": 2, "CHAPITRE": 3, "SECTION": 4}
-_NIVEAU = re.compile(r"^(?:(?:[IVX]+(?:ère|ème|er)|\d(?:ère|ème)|PREMIÈRE|DEUXIÈME|TROISIÈME)\s+(PARTIE)|(LIVRE|TITRE|CHAPITRE|Chapitre|Section)\s+(?:[\dIVXLC]+(?:er|ère)?|PREMIER|PREMIÈRE|DEUXI[ÈE]ME|TROISI[ÈE]ME|QUATRI[ÈE]ME|CINQUI[ÈE]ME|SIXI[ÈE]ME|UNIQUE|DEUX|TROIS|QUATRE|CINQ|SIX|SEPT|HUIT|NEUF|DIX|ONZE|DOUZE|TREIZE)\b.*)$")
+_NIVEAUS = {"PARTIE": 0, "LIVRE": 1, "TITRE": 2, "CHAPITRE": 3, "SECTION": 4, "PARAGRAPHE": 5}
+_NIVEAU = re.compile(r"^(?:(?:[IVX]+(?:ère|ème|er)|\d(?:ère|ème)|PREMIÈRE|DEUXIÈME|TROISIÈME)\s+(PARTIE)|(LIVRE|TITRE|CHAPITRE|Chapitre|SECTION|Section|PARAGRAPHE|Paragraphe)\s*:?\s*(?:[\dIVXLC]+(?:er|ère)?|PREMIER|PREMIÈRE|DEUXI[ÈE]ME|TROISI[ÈE]ME|QUATRI[ÈE]ME|CINQUI[ÈE]ME|SIXI[ÈE]ME|UNIQUE|DEUX|TROIS|QUATRE|CINQ|SIX|SEPT|HUIT|NEUF|DIX|ONZE|DOUZE|TREIZE)\b.*)$")
 
 
 def regels(inhoud: str) -> list[str]:

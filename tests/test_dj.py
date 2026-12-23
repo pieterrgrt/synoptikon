@@ -23,3 +23,10 @@ def test_register_bron_inventaris_en_citeerregel():
     assert any(b.stelsel == "DJ" for b in gegevensbronnen.BRONNEN)
     assert bronnen_wereld.status(bronnen_wereld.per_code()["DJ"]) == "importer"
     assert [(r.stelsel, r.wet, r.nummer) for r in herken("art. 12 CTD")] == [("DJ", "CTD", "12")]
+
+
+def test_paragraphe_en_section_in_hoofdletters():
+    a = jodj.artikelen(["CHAPITRE III", "Section : 1", "DE LA CONCILIATION", "Article 1 : Un.", "SECTION 2", "DE L'ARBITRAGE", "Article 2 : Deux.",
+                        "PARAGRAPHE 2", "DU CONTRÔLE", "Article 3 : Trois."])
+    assert [x.tekst for x in a] == ["Un.", "Deux.", "Trois."]
+    assert a[1].pad == "CHAPITRE III › SECTION 2 DE L'ARBITRAGE" and a[2].pad.endswith("PARAGRAPHE 2 DU CONTRÔLE")

@@ -14,6 +14,10 @@ BRONNEN: dict[str, tuple[str, str]] = {
                         "geconsolideerd 2023 (Veritas)"),
 }
 _KOP = re.compile(r"^(\d{1,3}[A-Z]?)\.? +([A-Z“‘\"].*)$")
+_BIJLAGE = re.compile(r"^(?:(?:FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH|SEVENTH|EIGHTH)\s+SCHEDULE\b.*|[A-Z ]*SCHEDULE)$")
+_VOETNOOTCIJFER = re.compile(r"(?<=[A-Za-z][,;])\d(?=\s|$)")
+# een opschrift dat hierop eindigt, loopt op de volgende regel door
+_DOORLOOP = re.compile(r"(?:-|\b(?:of|or|and|the|to|in|on|for|from|with|by|a|an))$")
 _NIVEAU = re.compile(r"^(CHAPTER|PART)\s+[\dIVXL]+$")
 _RUIS = re.compile(r"^(?:\d{1,4}|_{5,}.*|CONSTITUTION OF ZIMBABWE|\d{1,2} This (?:should|section|is) .*)$")
 
@@ -24,11 +28,15 @@ def artikelen(regels: list[str]) -> list[Artikel]:
     niveaus: dict[str, str] = {}
     open_niveau: str | None = None
     vorige = 0
+    preambule = False
     for regel in (" ".join(r.split()) for r in regels):
         if not regel or _RUIS.match(regel):
             continue
-        if regel.endswith("SCHEDULE") and regel.isupper():
+        if _BIJLAGE.match(regel):
             vorige = 10_000  # bijlagen: niets meer tot een nieuwe reeks
+            continue
+        if regel == "PREAMBLE":
+            open_niveau, preambule = None, True  # hoort bij geen artikel; loopt tot de volgende kop
             continue
         if _NIVEAU.match(regel):
             open_niveau = regel.split()[0]
@@ -50,9 +58,17 @@ def artikelen(regels: list[str]) -> list[Artikel]:
             if vorige < n <= vorige + 3 or (n == vorige and kop.group(1)[-1].isalpha()):
                 vorige = n
                 pad = " › ".join(niveaus.values()) or None
+                preambule = False
                 reeksen[-1].append((Artikel(nummer=kop.group(1), opschrift=kop.group(2), tekst="", pad=pad), []))
                 continue
-        if reeksen[-1] and vorige < 10_000:
+        if reeksen[-1] and vorige < 10_000 and not preambule:
+            artikel = reeksen[-1][-1][0]
+            if not reeksen[-1][-1][1] and (_DOORLOOP.search(artikel.opschrift)
+                                           or (regel[0].islower() and len(regel) < 60 and regel[-1] not in ".;:—")
+                                           # een los woord als "Court" of "Commission"
+                                           or (len(regel.split()) <= 2 and regel.replace(" ", "").isalpha() and regel[0].isupper())):
+                artikel.opschrift += ("" if artikel.opschrift.endswith("-") else " ") + regel
+                continue
             tekst = reeksen[-1][-1][1]
             if tekst and not re.match(r"^\(\w{1,5}\)", regel) and not tekst[-1].endswith((".", ";", ":", "—")):
                 tekst[-1] += " " + regel
@@ -60,7 +76,7 @@ def artikelen(regels: list[str]) -> list[Artikel]:
                 tekst.append(regel)
     beste = max(reeksen, key=lambda reeks: sum(len(x) for _, t in reeks for x in t))
     for artikel, tekst in beste:
-        artikel.tekst = "\n\n".join(tekst)
+        artikel.tekst = _VOETNOOTCIJFER.sub("", "\n\n".join(tekst))
     return [a for a, _ in beste if a.tekst]
 
 

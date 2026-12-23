@@ -22,3 +22,11 @@ def test_register_bron_inventaris_en_citeerregel():
     assert any(b.stelsel == "ZW" for b in gegevensbronnen.BRONNEN)
     assert bronnen_wereld.status(bronnen_wereld.per_code()["ZW"]) == "importer"
     assert [(r.stelsel, r.wet, r.nummer) for r in herken("s. 56 CZ")] == [("ZW", "CZ", "56")]
+
+
+def test_tweeregelig_opschrift_preambule_en_bijlage_met_ondertitel():
+    regels = ["CHAPTER 1", "ONE", "1 Death or", "resignation of Vice-", "President", "Text,1 here.", "CHAPTER 14", "LOCAL", "PREAMBLE",
+              "Whereas it is desirable.", "2 Devolution", "Powers devolve.", "FIRST SCHEDULE (Section 4) FLAG", "Weg."]
+    a = pdfsecties.artikelen(regels)
+    assert a[0].opschrift == "Death or resignation of Vice-President" and a[0].tekst == "Text, here."
+    assert a[1].pad == "CHAPTER 14 LOCAL" and a[1].tekst == "Powers devolve."
