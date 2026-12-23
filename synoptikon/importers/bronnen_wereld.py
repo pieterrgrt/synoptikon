@@ -166,8 +166,8 @@ _BEKEND: dict[str, dict] = {
     "CA-BC": {"status": "geen_bron", "bron": "BC Laws (bclaws.gov.bc.ca)",
               "reden": "robots.txt (21-12-2026): `User-agent: *` / `Disallow: /`, alleen Googlebot en Bingbot toegestaan; geen omweg"},
     # Caraïbisch Gemenebest, golf 6 (#230): bereikbaarheid, robots.txt en pagina-structuur nagekeken
-    "BS": {"status": "gepland", "bron": "Bahamas Laws Online (laws.bahamas.gov.bs/cms)",
-          "reden": "tekst gelezen bij #230: robots.txt verbiedt alleen systeemmappen (/cms/administrator/, /cms/media/ e.d.), niet /cms/images/LEGISLATION/; één pdf per Act met tekstlaag (PRINCIPAL/<jaar>/<jaar>-<nr>/…pdf) via de alfabetische lijst onder /cms/legislation/acts_only/; de lijst is gepagineerd en de pdf-opmaak moet nog uitgezocht; importer nog niet gebouwd (22-12-2026)"},
+    "BS": {"bron": "Bahamas Laws Online (laws.bahamas.gov.bs/cms)",
+          "reden": "herziene wetten als pdf per wet; alleen niet-commercieel gebruik met bronvermelding; kern: Sale of Goods Act, Limitation Act, Companies Act; de grondwet staat niet in de lijst en de Consumer Protection Act 2023 is een scan (23-12-2026)"},
     # Zuidelijk en noordoostelijk Afrika, golf 6 (#231): bereikbaarheid, robots.txt en voorwaarden nagekeken
     "MW": {"status": "geen_bron", "bron": "MalawiLII (malawilii.org)",
           "reden": "robots.txt van malawilii.org: `Content-Signal: search=yes,ai-train=no,use=reference` met expliciet voorbehoud (EU-richtlijn 2019/790 art. 4), ClaudeBot en Claude-Web uitgesloten; wetteksten per AKN-pad geven HTTP 403 zonder browser; geen omweg (22-12-2026)"},
@@ -358,8 +358,8 @@ _BEKEND: dict[str, dict] = {
     # Amerika, tweede ronde (22-12-2026)
     "AR": {"status": "gepland", "bron": "InfoLEG, open dataset (datos.jus.gob.ar) en argentina.gob.ar/normativa",
         "reden": "tekst gelezen: het Código Civil y Comercial als volledige HTML (/normativa/nacional/ley-26994-235975/texto); de databank InfoLEG staat ook als open dataset onder CC BY 4.0 op datos.jus.gob.ar (Crawl-delay 10; /api/ verboden, de downloads niet); die licentie geldt voor de dataset, de voorwaarden van infoleg.gob.ar zelf beperkten hergebruik, dus alleen de dataset gebruiken (22-12-2026)"},
-    "AG": {"status": "gepland", "bron": "Laws of Antigua and Barbuda (laws.gov.ag)",
-        "reden": "tekst gelezen: één pdf per cap met tekstlaag (/wp-content/uploads/2018/08/cap-<n>.pdf); robots.txt verbiedt alleen /wp-admin/; importer in #260 (22-12-2026)"},
+    "AG": {"status": "geen_bron", "bron": "Laws of Antigua and Barbuda (laws.gov.ag)",
+        "reden": "robots.txt verbiedt alleen /wp-admin/, maar de grondwet en de kernwetten zijn ingescande bladzijden met een OCR-laag waarin de kantlijnkopjes door de artikeltekst lopen; zonder opschoning niet betrouwbaar leesbaar (23-12-2026)"},
     "BB": {"status": "geen_bron", "bron": "Barbados Parliament Statutes Online (barbadosparliament-laws.com)",
         "reden": "robots.txt verbiedt alles behalve enkele met naam genoemde clients; barbadosparliament.com heeft alleen wetsvoorstellen en oag.gov.bb geen teksten; geen omweg (22-12-2026); PDBA heeft alleen de grondwet van 1966 met wijzigingen tot 2003, van vóór de republiek van 2021: niet ingelezen (23-12-2026)"},
     "BZ": {"status": "gepland", "bron": "Attorney General's Ministry (agm.gov.bz/laws)",
@@ -381,7 +381,7 @@ _BEKEND: dict[str, dict] = {
     "SV": {"status": "gepland", "bron": "Asamblea Legislativa (asamblea.gob.sv) en jurisprudencia.gob.sv",
         "reden": "tekst nog niet gelezen: bereikbaar na aanvulling van het tussencertificaat en toegestaan door robots.txt; de paden van de wetten zijn nog niet gevonden (22-12-2026)"},
     "GD": {"status": "geen_bron", "bron": "Laws of Grenada (laws.gov.gd)",
-        "reden": "de officiële site geeft op elke pagina een serverfout (HTTP 500); grenadaparliament.gd is bereikbaar maar heeft geen wettenverzameling; later opnieuw proberen (22-12-2026)"},
+        "reden": "de officiële site geeft op elke pagina een serverfout (HTTP 500); grenadaparliament.gd is bereikbaar maar heeft geen wettenverzameling; op 23-12-2026 nog steeds HTTP 500 (23-12-2026)"},
     "GT": {"status": "importer", "bron": "Political Database of the Americas (pdba.georgetown.edu), tweede bron",
         "reden": "de officiële sites zijn niet te gebruiken (congreso.gob.gt antwoordt met een Incapsula-blokkade); grondwet van 1985 met de hervormingen van 1993 (280 artikelen) als tweede bron, publiek domein; burgerlijk wetboek en andere codes ontbreken (23-12-2026)"},
     "GY": {"status": "geen_bron", "bron": "Parliament of Guyana (parliament.gov.gy)",

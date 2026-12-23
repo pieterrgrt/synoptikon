@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="{{ huidige_taal() }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ vt(vraag.titel) }} · {{ _('Synopsisblad') }}</title>
+<link rel="stylesheet" href="/static/css/synopsisblad.css{% if not pdf %}?v={{ sv }}{% endif %}">
+</head>
+<body>
+{% if not pdf %}<p class="balk"><a href="/vragen/{{ vraag.slug }}">{{ _('Terug naar de vraag') }}</a> <a href="{{ pdf_url }}">PDF</a></p>{% endif %}
+<main class="blad stelsels-{{ blad.antwoorden | length }}{{ ' krap' if blad.krap }}">
+<header><h1>{{ vt(vraag.titel) }}</h1><p class="merk" translate="no"><span>Σ</span> Synoptikon</p></header>
+{% if blad.antwoorden %}
+<div class="breed" tabindex="0" role="group" aria-label="{{ _('Synopsisblad') }}"><table>
+<thead><tr><td class="rijkop"></td>{% for a in blad.antwoorden %}<th scope="col">{{ vt(a.stelsel.naam) }}</th><td class="lijn"></td><td class="goot"></td>{% endfor %}</tr></thead>
+<tbody>
+{% for r in blad.rijen %}
+<tr class="{{ 'regel' if loop.first else 'verder' }}{% if loop.index == 2 %} draad{% endif %}"><th scope="row" class="rijkop">{% set rol = vt(r.rol) %}{{ rol[:1] | upper }}{{ rol[1:] }}</th>
+{% for v in r.vakken %}<td class="vak">{% if v %}<h2>{{ v.bron.citeertitel }}{% if v.rol %} <span>{{ vt(v.rol) }}</span>{% endif %}</h2>
+<div class="tekst" dir="auto" lang="{{ v.bron.taal }}">{{ v.tekst | md }}</div>
+{% if v.vertaling %}<div class="vertaling" lang="{{ vertaal_taal }}">{{ v.vertaling | md }}</div>{% endif %}{% else %}<p class="leeg">{{ _('niet ingevuld') }}</p>{% endif %}</td><td class="lijn"></td><td class="goot"></td>{% endfor %}</tr>
+{% endfor %}
+<tr class="grond"><td class="rijkop"></td>{% for a in blad.antwoorden %}<td></td><td class="lijn"></td><td class="goot"></td>{% endfor %}</tr>
+<tr class="antwoord"><th scope="row" class="rijkop">{{ _('Antwoord') }}</th>{% for a in blad.antwoorden %}<td>{% if a.kern %}{{ vt(a.kern) | md_inline }}{% endif %}</td><td class="lijn"></td><td class="goot"></td>{% endfor %}</tr>
+</tbody>
+</table></div>
+{% else %}<p>{{ _('Nog geen stelsel ingevuld bij deze vraag.') }}</p>{% endif %}
+<footer>{{ geexporteerd() }}{% if blad.vakken | selectattr('ingekort') | list %} {{ _('Waar […] staat, is de tekst ingekort; de volledige tekst staat in de app.') }}{% endif %}{% if blad.vakken | selectattr('vertaling') | list %} {{ _('Vertalingen zijn niet officieel.') }}{% endif %}</footer>
+</main>
+</body>
+</html>

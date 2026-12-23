@@ -1,11 +1,15 @@
 """CZ: e-Sbírka-versies en fragmenttekst, zonder netwerk in de tests."""
 import json
+import re
 from datetime import date
 from pathlib import Path
+
+import httpx
 
 from synoptikon.importers import bronnen_wereld, esbirka, register
 from synoptikon.importers.bijwerken import _wet_id
 from synoptikon.services import gegevensbronnen
+from synoptikon.services.artikelen import citeer
 
 FIX = Path(__file__).parent / "fixtures"
 IRI = "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01"
@@ -52,3 +56,68 @@ def test_register_en_bron_sluiten_op_dekkingsids_aan():
     assert bronnen_wereld.status(bronnen_wereld.per_code()["CZ"]) == "importer"
     bron = gegevensbronnen.van("https://opendata.eselpoint.gov.cz/sparql")
     assert bron.stelsel == "CZ" and bron.hergebruik == "open"
+
+
+def _herstel(wet_id):
+    return esbirka.parse(json.loads((FIX / "esbirka_herstel.json").read_text())[wet_id], wet_id)
+
+
+def test_ongenummerde_leden_opschrift_en_nadpis_nad():
+    a, b = _herstel("sb/2012/89").artikelen
+    assert (a.nummer, a.opschrift) == ("2910", "Porušení zákona")
+    assert a.tekst.startswith("Škůdce, který vlastním zaviněním poruší povinnost stanovenou zákonem")
+    assert "Porušení zákona" not in a.tekst
+    assert (b.nummer, b.opschrift) == ("2911", "Domněnka nedbalosti")
+    assert b.tekst.startswith("Způsobí-li škůdce") and "Domněnka" not in b.tekst and "Domněnka" not in a.tekst
+
+
+def test_clanek_is_een_artikel():
+    g = _herstel("sb/1993/1")
+    assert g.stijl == "Art"
+    [a] = g.artikelen
+    assert a.nummer == "3" and a.tekst.startswith("Součástí ústavního pořádku") and a.pad == "HLAVA PRVNÍ"
+
+
+def test_zmps_paragraaf_2_heeft_tekst():
+    [a] = _herstel("sb/2012/91").artikelen
+    assert a.nummer == "2" and a.tekst.startswith("Zákon se použije v mezích")
+    assert a.opschrift == "Mezinárodní smlouvy a předpisy Evropské unie"
+
+
+def _frag(nr, typ, citatie="", tekst="", ouder=None):
+    uit = {"oznaceni": {"value": nr}, "poradi": {"value": nr}, "typ": {"value": esbirka.POJEM + typ},
+           "citace": {"value": citatie}, "tekst": {"value": tekst}}
+    return uit | ({"predka": {"value": ouder}} if ouder else {})
+
+
+def test_paragraaf_onder_clanek_nadpis_nad_voor_een_kop_en_lege_artikelen(caplog):
+    g = esbirka.parse([
+        _frag("01", "Nadpis_nad", tekst="Úvod"), _frag("02", "Hlava", "Hlava I", "HLAVA I"),
+        _frag("03", "Clanek", "Čl. I", ouder="02"), _frag("04", "Paragraf", "§ 1", "§ 1", "03"),
+        _frag("05", "Odrazka_Rb", tekst="Text.", ouder="04"),
+        _frag("06", "Clanek", "Čl. II", ouder="02"), _frag("07", "Paragraf", "§ 1", "§ 1", "06"),
+    ], "sb/1900/1")
+    assert [(a.nummer, a.tekst) for a in g.artikelen] == [("I:1", "Text."), ("II:1", "—")]
+    assert g.artikelen[0].pad == "Úvod › HLAVA I" and g.stijl == "§"
+    assert "1 van 2 artikelen zonder tekst" in caplog.text
+
+
+def test_bladeren_op_volgordesleutel_over_drie_paginas(monkeypatch):
+    rijen = [_frag(f"{i:02}", "Paragraf", f"§ {i}") for i in range(1, 6)]
+    vragen = []
+
+    def antwoord(verzoek):
+        vraag = verzoek.url.params["query"]
+        vragen.append(vraag)
+        na = re.search(r'STR\(\?poradi\) > "([^"]*)"', vraag).group(1)
+        return httpx.Response(200, json={"results": {"bindings": [r for r in rijen if r["poradi"]["value"] > na][:2]}})
+
+    monkeypatch.setattr(esbirka, "PAGINA", 2)
+    monkeypatch.setattr(esbirka, "client", lambda **k: httpx.Client(transport=httpx.MockTransport(antwoord)))
+    assert esbirka._haal_fragmenten("x") == rijen
+    assert len(vragen) == 3 and not any("OFFSET" in v for v in vragen)
+
+
+def test_grondwet_citeert_in_clanky():
+    assert citeer("CZ", "3", "Ústava") == "čl. 3 Ústava"
+    assert citeer("CZ", "2910", None).startswith("§ 2910")
