@@ -42,8 +42,12 @@ def paginas(data: bytes) -> list[list[str]]:
 
 
 def _genummerd(bladen: list[list[str]]) -> list[list[str]]:
-    """Het eerste artikel heet "Article One"."""
-    return [[re.sub(r"^Article [Oo]ne\b", "Article 1", r) for r in blad] for blad in bladen]
+    """Het eerste artikel heet "Article One"; de bladen hebben ook "Article32", "Article_81" en "u Article 138"."""
+    def net(regel: str) -> str:
+        regel = re.sub(r"^Article [Oo]ne\b", "Article 1", regel)
+        return re.sub(r"^(?:[a-z] )?Article[\s_]*(?=\d)", "Article ", regel)
+
+    return [[net(r) for r in blad] for blad in bladen]
 
 
 def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
