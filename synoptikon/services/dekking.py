@@ -27,7 +27,8 @@ Per stelsel één methode:
   - FR: de codes uit de LEGI-dump, als die er is;
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken);
   - ES: de geldende staatswetten met rang van wet (Constitución, LO, Ley, RDL, RD-ley) en de codes uit de BOE legislación consolidada;
-  - IT: de geldende leggi, decreti legislativi en Codici uit de Normattiva Open Data (dati.normattiva.it);
+  - IT: de geldende leggi, decreti legislativi en Codici uit de Normattiva Open Data (dati.normattiva.it), afgebakend
+    op titel (`importers/afbakening.py`);
   - NO: alle geldende wetten in de Lovdata-dataset "Gjeldende lover";
   - HK: de geldende principal Ordinances uit de open data van Hong Kong e-Legislation (DoJ), zonder de ingetrokken.
   - SE: de geldende lagar, balkar en grundlagar in de SFST van Riksdagens öppna data;
@@ -170,12 +171,15 @@ def _cl(db: Session) -> Meting:
 
 
 def _br(db: Session) -> Meting:
-    from ..importers import normasleg_register
+    from ..importers import afbakening, normasleg_register
 
+    sel = normasleg_register.afgebakend()
     return Meting("register",
                   "Normas.leg.br / SIGEN (Congresso Nacional): geldende federale leis, leis complementares en "
-                  "decretos-leis, zonder ingetrokken",
-                  normasleg_register.geldende_wetten())
+                  "decretos-leis, zonder ingetrokken wetten, krediet-, begrotings- en wijzigingswetten, regelingen voor "
+                  "één persoon, plaats of project, herdenkingen, overheidspersoneel en wetten van vóór 1946 buiten de "
+                  f"kernonderwerpen ({afbakening.getal(sel.aantal_buiten)} buiten de telling)",
+                  sel.binnen)
 
 
 def _qc(db: Session) -> Meting:
@@ -333,12 +337,15 @@ def _se(db: Session) -> Meting:
 
 
 def _en(db: Session) -> Meting:
-    from ..importers import legislation_uk_register
+    from ..importers import afbakening, legislation_uk_register
 
+    sel = legislation_uk_register.afgebakend()
     return Meting("beste_bron",
-                  "legislation.gov.uk Atom-feed ukpga: alle UK Public General Acts; de feed bevat geen extent, dus "
-                  "ook wetten die niet voor Engeland en Wales gelden en ingetrokken wetten tellen mee",
-                  legislation_uk_register.geldende_wetten("EN"))
+                  "legislation.gov.uk Atom-feed ukpga: UK Public General Acts met XML-tekst, zonder volgens de titel "
+                  "ingetrokken, begrotings- en wijzigingswetten en wetten die alleen voor Schotland, Ierland of overzee "
+                  f"gelden ({afbakening.getal(sel.aantal_buiten)} buiten de telling); de feed bevat geen extent, dus dit "
+                  "volgt alleen uit de titel",
+                  sel.binnen)
 
 
 def _sc(db: Session) -> Meting:
@@ -383,10 +390,15 @@ def _at(db: Session) -> Meting:
 
 
 def _it(db: Session) -> Meting:
-    from ..importers import normattiva_register
+    from ..importers import afbakening, normattiva_register
 
-    return Meting("register", "Normattiva Open Data (dati.normattiva.it): geldende leggi, decreti legislativi en de Codici",
-                  normattiva_register.geldende_atti())
+    sel = normattiva_register.afgebakend()
+    return Meting("register",
+                  "Normattiva Open Data (dati.normattiva.it): geldende leggi, decreti legislativi en Codici, zonder "
+                  "begrotings-, uitgave-, conversie-, wijzigings- en goedkeuringswetten, regelingen voor één plaats of "
+                  "persoon, overheidspersoneel en wetten van vóór 1948 buiten de kernonderwerpen "
+                  f"({afbakening.getal(sel.aantal_buiten)} buiten de telling)",
+                  sel.binnen)
 
 
 def _hcch(db: Session) -> Meting:
@@ -468,7 +480,7 @@ def _fouttekst(e: Exception) -> str:
 
 
 # Minuten voor bronnen die door hun Crawl-delay langer bezig zijn dan `SYNOPTIKON_DEKKING_MINUTEN` toelaat.
-RUIME_GRENS = {"EN": 120.0}  # 73 minuten op 22-12-2026 (17.564 wetten, 20 per pagina, 5 s per pagina)
+RUIME_GRENS: dict[str, float] = {}
 
 
 def tijdgrens(stelsel: str) -> float:

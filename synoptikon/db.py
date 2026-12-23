@@ -341,7 +341,7 @@ def _stelsel_wereld(conn) -> None:
 
 
 def _stelselrijen() -> None:
-    """Nieuwe stelsels uit de seed krijgen een rij; bestaande blijven zoals ze zijn."""
+    """Nieuwe stelsels uit de seed krijgen een rij; bestaande alleen de toelichting uit de seed."""
     from .seed import ontbrekende_stelsels
 
     with session() as s:

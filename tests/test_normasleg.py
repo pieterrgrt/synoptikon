@@ -1,4 +1,5 @@
 """BR: Normas.leg.br (kleine HTML-fixture, geen netwerk) en de Braziliaanse citeerregels."""
+import pytest
 
 
 def test_normasleg_koppen_artikelen_en_noten():
@@ -22,9 +23,50 @@ def test_normasleg_koppen_artikelen_en_noten():
     assert a4a.tekst == "A pessoa com deficiência.\n\nParágrafo único. Segunda alínea."
     assert a1022.tekst == "(revogado)" and a1022.pad.endswith("CAPÍTULO II · DOS DIREITOS DA PERSONALIDADE")
     assert b"iVBOR" not in g.ruw
-    assert normasleg.tekst_url({"encoding": [{"version": "Original", "contentUrl": "x"},
-                                             {"version": "Current", "contentUrl": "https://normas.leg.br/api/binario/ab/texto"}]}) \
-        == "https://normas.leg.br/api/public/binario/ab/texto"
+
+
+_CURRENT = {"version": "Current", "contentUrl": "https://normas.leg.br/api/binario/c/texto"}
+_ORIGINEEL = {"version": "Original", "datePublished": "1965-04-30", "contentUrl": "https://normas.leg.br/api/binario/o/texto"}
+
+
+@pytest.mark.parametrize("encoding,pad,origineel", [
+    ([_ORIGINEEL, _CURRENT], "c", False),
+    ([_ORIGINEEL], "o", True),
+    (_ORIGINEEL, "o", True),  # een los object in plaats van een lijst
+])
+def test_normasleg_current_anders_original(monkeypatch, encoding, pad, origineel):
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+
+    from synoptikon.importers import normasleg
+
+    gevraagd = []
+
+    def get(url):
+        gevraagd.append(url)
+        return SimpleNamespace(raise_for_status=lambda: None, json=lambda: {"encoding": encoding},
+                               content=b"<p>Art. 1\xc2\xba Tekst.</p>")
+
+    monkeypatch.setattr(normasleg, "client", lambda **k: nullcontext(SimpleNamespace(get=get)))
+    g = normasleg.haal_op("urn:lex:br:federal:lei:1965-04-28;4619")
+    assert gevraagd[1] == f"https://normas.leg.br/api/public/binario/{pad}/texto"
+    assert g.bron_url.endswith(normasleg.ORIGINEEL) is origineel
+    assert (g.versie == "1965-04-30") is origineel
+    assert [a.nummer for a in g.artikelen] == ["1"]
+
+
+def test_voorbehoud_bij_oorspronkelijke_publicatie():
+    from datetime import datetime
+
+    from synoptikon.importers import normasleg
+    from synoptikon.models import Wettekst
+    from synoptikon.services.wetboek import peil
+
+    w = Wettekst(stelsel_code="BR", versie="1965-04-30", opgehaald=datetime(2026, 12, 23),
+                 bron_url="https://normas.leg.br/?urn=x" + normasleg.ORIGINEEL)
+    assert "kan verouderd zijn" in peil(w) and "geldend sinds" not in peil(w)
+    w.bron_url = "https://normas.leg.br/?urn=x"
+    assert "verouderd" not in peil(w)
 
 
 def test_braziliaanse_verwijzingen():
