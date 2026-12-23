@@ -98,7 +98,7 @@ BRONNEN: list[Gegevensbron] = [
                  toelichting="robots.txt laat /current/ toe (23-12-2026). Alleen de wettekst; annotaties en vindplaatsen vallen weg."),
     Gegevensbron("olls.info", "US-CO", "Colorado Revised Statutes (Office of Legislative Legal Services)", "wetgeving",
                  "officiële publicatie van de Colorado General Assembly; geen expliciete hergebruiklicentie gevonden", "onbekend",
-                 toelichting="robots.txt laat /crs/ toe (23-12-2026). Eén HTML-bestand per titel; dubbele aanhalingstekens ontbreken in de bron."),
+                 toelichting="robots.txt laat /crs/ toe (23-12-2026). Eén HTML-bestand per titel, jaarlijks."),
     Gegevensbron("www.legislation.qld.gov.au", "AU-QLD", "Queensland Legislation (Office of the Queensland Parliamentary Counsel)",
                  "wetgeving", "CC BY 4.0 (© State of Queensland)", "open", True, "https://www.legislation.qld.gov.au/copyright",
                  "robots.txt: alleen /admin/, /view/html/compare/ en /view/pdf/ uitgesloten (22-12-2026). HTML van de hele wet."),

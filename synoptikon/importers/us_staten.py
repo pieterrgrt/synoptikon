@@ -6,19 +6,20 @@ Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 * `SC:36.2`: Title 36, chapter 2.
 * `IN:26-1`: Title 26, article 1; het bestand is de hele titel, hier alleen het article.
 * `CT:chap_742` of `CT:art_002` (Title 42a, UCC): de General Statutes worden om het jaar herzien; de sections uit het
-  supplement van daarna vervangen die uit het hoofdstuk.
+  supplement van daarna (jaar uit de titellijst) vervangen die uit het hoofdstuk.
 * `CO:4-2`: Title 4, article 2; ook hier is het bestand de hele titel.
 
 Overgenomen wordt alleen de wettekst: per section het nummer, het opschrift en de alinea's. Vindplaatsen in het
 staatsblad, annotaties, noten van de redactie en verwijzingen naar rechtspraak vallen weg; op die toelichting kan
 auteursrecht rusten, op de wettekst zelf niet.
 
-In de bestanden van Colorado ontbreken alle dubbele aanhalingstekens (ook rond gedefinieerde begrippen); dat is de bron.
+Staan er twee versies van een section in de bron, dan telt de versie die vandaag geldt (Indiana, Colorado); zijn het twee
+wetten die los van elkaar dezelfde section wijzigden, dan staan beide versies in het artikel (Texas, Indiana).
 """
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import date
 from html.parser import HTMLParser
@@ -136,6 +137,11 @@ class _Bouw:
     _opschrift: str | None = None
     _regels: list[str] = field(default_factory=list)
     _tekst: bool = False
+    _noot: str = ""
+
+    def noot(self, tekst: str) -> None:
+        """Een regel die bij de volgende section hoort, zoals `Text of section as amended by …`."""
+        self._noot = f"[{tekst.rstrip('.')}]"
 
     def kop(self, niveau: int, naam: str) -> None:
         self.sluit()
@@ -144,6 +150,8 @@ class _Bouw:
     def begin(self, nummer: str, opschrift: str, tekst: str) -> None:
         self.sluit()
         self._nr, self._opschrift, self._regels, self._tekst = nummer, opschrift.strip().rstrip(".") or None, [], True
+        self.alinea(self._noot)
+        self._noot = ""
         self.alinea(tekst)
 
     def alinea(self, tekst: str) -> None:
@@ -195,6 +203,13 @@ def texas(bron: list[Blok], deel: str) -> list[Artikel]:
         elif k.midden:
             if m := re.match(r"(SUBCHAPTER|PART|SUBPART) ", k.tekst):
                 b.kop(("SUBCHAPTER", "PART", "SUBPART").index(m[1]), k.tekst)
+            elif re.match(r"Text of section\b", k.tekst):  # twee wetten wijzigden dezelfde section: beide versies staan er
+                b.sluit()
+                b.noot(k.tekst)
+            elif k.tekst.startswith("Text of "):
+                b.alinea(f"[{k.tekst.rstrip('.')}]")
+            elif not k.vet:  # een modelformulier in de wettekst; de kop van het wetboek is vet
+                b.alinea(k.tekst)
         elif _TX_NA.match(k.tekst):
             b.stop()
         else:
@@ -232,15 +247,18 @@ def south_carolina(bron: list[Blok], deel: str) -> list[Artikel]:
 _IN_SEC = re.compile(r"^IC (\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)+)\s*(.*)$")
 
 
-_IN_NOOT = re.compile(r"^Note: This version of (?:section|chapter|article) effective (until )?(\d+)-(\d+)-(\d{4})")
+_MAANDEN = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december")
+_GELDT = re.compile(r"\beffective (until )?(?:(\d+)-(\d+)-(\d{4})|(" + "|".join(_MAANDEN) + r") (\d+), (\d{4}))", re.I)
 
 
 def _geldt(noot: str, dag: date) -> bool:
-    """`Note: This version of section effective until 1-1-2026.` De twee versies staan onder elkaar in het bestand."""
-    m = _IN_NOOT.match(noot)
+    """Of de versie bij deze noot op `dag` geldt: `effective until 1-1-2026` (Indiana), `effective January 1, 2027` (Colorado).
+
+    Beide staten zetten de oude en de komende versie onder elkaar in het bestand."""
+    m = _GELDT.search(noot)
     if not m:
         return True
-    grens = date(int(m[4]), int(m[2]), int(m[3]))
+    grens = date(int(m[4]), int(m[2]), int(m[3])) if m[2] else date(int(m[7]), _MAANDEN.index(m[5].lower()) + 1, int(m[6]))
     return dag < grens if m[1] else dag >= grens
 
 
@@ -261,8 +279,11 @@ def indiana(bron: list[Blok], deel: str) -> list[Artikel]:
                 b.kop(1, k.tekst)
         elif binnen:
             if k.tekst.startswith("Note: This version of"):
-                if not _geldt(k.tekst, date.today()):
+                noot = k.tekst.partition(" See also ")[0].removeprefix("Note: ")
+                if not _geldt(noot, date.today()):
                     b.vergeet()
+                elif not _GELDT.search(noot):  # door twee wetten los van elkaar gewijzigd: beide versies blijven staan
+                    b.alinea(f"[{noot.rstrip('.')}]")
             elif k.cursief or re.match(r"(?:Formerly|As added by|\[Pre-)", k.tekst):
                 if not k.tekst.startswith("["):  # `[Pre-1998 Recodification Citation: …]` staat vóór de tekst
                     b.stop()
@@ -301,13 +322,55 @@ _CO_NA = re.compile(r"^(?:Source|Editor's note|Cross references?|Law reviews?|An
                     r"Colorado comments?|Am\. Jur|C\.J\.S)\b.*", re.I)
 
 
+_CO_NOOT = re.compile(r"\s*\[Editor's note:\s*([^\]]*)\]\s*")
+_CO_LID = re.compile(r"subsections? ((?:\([\dA-Za-z.]+\))+)", re.I)
+_CO_LABELS = re.compile(r"((?:\([\dA-Za-z.]+\)\s*)+)")
+
+
+def _diepte(label: str) -> int:
+    """Colorado nummert (1) › (a) › (I) › (A)."""
+    return 1 if label[0].isdigit() else 2 if label[0].islower() else 3 if re.fullmatch(r"[IVXL]+(?:\.\d+)?", label) else 4
+
+
+class _Leden:
+    """Haalt de noten van de redactie uit de alinea's van Colorado en laat leden weg die nu niet gelden."""
+
+    def __init__(self, dag: date) -> None:
+        self.dag, self.weg = dag, 0  # `weg`: diepte van het lid dat niet geldt; alles daaronder hoort erbij
+
+    def alinea(self, tekst: str) -> str | None:
+        """De tekst zonder noten; leeg als de alinea bij een niet geldend lid hoort, None als de hele section niet geldt."""
+        labels = re.findall(r"[\dA-Za-z.]+", m[1]) if (m := _CO_LABELS.match(_CO_NOOT.sub(" ", tekst).strip())) else []
+        if self.weg and labels and _diepte(labels[0]) <= self.weg:
+            self.weg = 0
+        for noot in _CO_NOOT.findall(tekst):
+            if _geldt(noot, self.dag):
+                continue
+            if lid := _CO_LID.search(noot):
+                self.weg = self.weg or lid[1].count("(")
+            elif re.search(r"\bthis section\b", noot, re.I):
+                return None
+        return "" if self.weg else _CO_NOOT.sub(self._noot, tekst).strip()
+
+    @staticmethod
+    def _noot(m: re.Match) -> str:
+        """Een versie zonder vaste datum (`effective ninety days following certification`) houdt haar noot: beide staan er."""
+        return m[0] if re.search(r"\bis effective\b", m[1]) and not _GELDT.search(m[1]) else " "
+
+
 def colorado(bron: list[Blok], deel: str) -> list[Artikel]:
     b, binnen, open_kop, deelkop = _Bouw(), False, False, ""
+    leden = _Leden(date.today())
     for k in bron:
         if m := _CO_SEC.match(k.vet):
             binnen, open_kop = m[1].startswith(deel + "-"), False
             if binnen:
-                b.begin(m[1], m[2], k.tekst[len(k.vet):])
+                leden.weg = 0
+                noten = "".join(n[0] for n in _CO_NOOT.finditer(m[2]))  # een noot kan in het vette opschrift staan
+                rest = leden.alinea(noten + k.tekst[len(k.vet):])
+                b.begin(m[1], _CO_NOOT.sub(" ", m[2]), rest or "")
+                if rest is None:
+                    b.vergeet()
             else:
                 b.sluit()
         elif re.fullmatch(r"ARTICLE \d+(?:\.\d+)?", k.tekst):
@@ -323,8 +386,10 @@ def colorado(bron: list[Blok], deel: str) -> list[Artikel]:
             continue
         elif _CO_NA.match(k.vet or "-"):
             b.stop()
+        elif (tekst := leden.alinea(k.tekst)) is None:
+            b.vergeet()
         else:
-            b.alinea(k.tekst)
+            b.alinea(tekst)
     b.sluit()
     return b.artikelen
 
@@ -338,6 +403,7 @@ class Staat:
     id: re.Pattern
     lees: Callable[[list[Blok], str], list[Artikel]]
     urls: Callable[[str, int], str]
+    merk: bytes = b""  # staat in elke echte pagina; Indiana geeft voor een jaar dat er nog niet is een lege app-pagina
     jaarlijks: bool = False  # het jaar staat in het adres: dit jaar proberen, anders het vorige
 
 
@@ -347,12 +413,13 @@ STATEN: dict[str, Staat] = {
     "SC": Staat("South Carolina", re.compile(r"\d+\.\d+"), south_carolina,
                 lambda d, j: "https://www.scstatehouse.gov/code/t{:02d}c{:03d}.php".format(*map(int, d.split(".")))),
     "IN": Staat("Indiana", re.compile(r"\d+(?:\.\d+)?-\d+(?:\.\d+)?"), indiana,
-                lambda d, j: f"https://iga.in.gov/ic/{j}/Title_{d.split('-')[0]}.html", jaarlijks=True),
+                lambda d, j: f"https://iga.in.gov/ic/{j}/Title_{d.split('-')[0]}.html", b'id="ic_number"', jaarlijks=True),
     "CT": Staat("Connecticut", re.compile(r"(?:chap|art)_\d{3}[a-z]*"), connecticut,
                 lambda d, j: f"https://www.cga.ct.gov/current/pub/{d}.htm"),
     "CO": Staat("Colorado", re.compile(r"\d+-\d+(?:\.\d+)?"), colorado,
                 lambda d, j: f"https://olls.info/crs/crs{j}-title-{int(d.split('-')[0]):02d}.htm", jaarlijks=True),
 }
+_CT_TITELS = "https://www.cga.ct.gov/current/pub/titles.htm"
 _CT_SUPPLEMENT = "https://www.cga.ct.gov/{jaar}/sup/{deel}.htm"
 
 
@@ -383,20 +450,23 @@ def met_supplement(hoofd: list[Artikel], supplement: list[Artikel]) -> list[Arti
     return uit
 
 
-def _uniek(artikelen: list[Artikel]) -> list[Artikel]:
-    """Van een section die door twee wetten los van elkaar is gewijzigd (Indiana, Texas) blijft de eerste versie staan."""
+def _samen(artikelen: list[Artikel]) -> list[Artikel]:
+    """Van een section die door twee wetten los van elkaar is gewijzigd (Indiana, Texas) gelden beide versies: die komen
+    onder elkaar in één artikel, elk met de regel van de bron erboven welke wet het is."""
     gezien: dict[str, Artikel] = {}
     for a in artikelen:
-        gezien.setdefault(a.nummer, a)
+        eerste = gezien.setdefault(a.nummer, a)
+        if eerste is not a and a.tekst != eerste.tekst:
+            eerste.tekst += "\n\n" + a.tekst
     return list(gezien.values())
 
 
 def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None, versie: str | None = None,
           supplement: bytes | None = None) -> Geparseerd:
     staat, deel = _splits(wet_id)
-    artikelen = _uniek(staat.lees(blokken(data), deel))
+    artikelen = _samen(staat.lees(blokken(data), deel))
     if supplement:
-        artikelen = met_supplement(artikelen, _uniek(staat.lees(blokken(supplement), deel)))
+        artikelen = met_supplement(artikelen, _samen(staat.lees(blokken(supplement), deel)))
         data = data + b"\n<!-- supplement -->\n" + supplement
     if not artikelen:
         raise RuntimeError(f"{staat.naam} {deel}: geen sections gevonden")
@@ -405,29 +475,43 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
                       bron_url=bron_url or staat.urls(deel, vandaag.year), artikelen=artikelen, ruw=data, ruw_extensie="html")
 
 
-def _haal(c: httpx.Client, urls: Iterator[str]) -> httpx.Response:
-    """Het eerste adres dat bestaat; alleen een 404 gaat door naar het volgende."""
+def _haal(c: httpx.Client, urls: Iterable[str], merk: bytes = b"") -> httpx.Response:
+    """De eerste pagina die bestaat; alleen een 404 of een pagina zonder `merk` gaat door naar het volgende adres."""
     for url in urls:
         r = c.get(url, follow_redirects=True)
-        if r.status_code != 404:
+        if r.status_code != 404 and (r.status_code != 200 or merk in r.content):
             break
     r.raise_for_status()
     if r.status_code != 200:  # Colorado gaf eerder een 202 met een controlepagina: geen wettekst
         raise RuntimeError(f"{r.url} gaf HTTP {r.status_code} in plaats van de tekst")
+    if merk not in r.content:
+        raise RuntimeError(f"{r.url} heeft geen wettekst")
     return r
+
+
+def _supplement(c: httpx.Client, deel: str) -> tuple[str | None, bytes | None]:
+    """Connecticut: het jaar van het laatste supplement en de pagina van dit hoofdstuk daarin (None: niets gewijzigd).
+
+    Het jaar staat in de titellijst; niet elk hoofdstuk verwijst er zelf naar (Title 42a, de UCC, doet dat niet)."""
+    m = re.search(rb'href\s*=\s*"/(\d{4})/sup/', _haal(c, [_CT_TITELS]).content)
+    if not m:  # vlak na een herziening is er nog geen supplement
+        return None, None
+    jaar = m[1].decode()
+    r = c.get(_CT_SUPPLEMENT.format(jaar=jaar, deel=deel), follow_redirects=True)
+    if r.status_code == 404:
+        return jaar, None
+    r.raise_for_status()
+    return jaar, r.content
 
 
 def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     staat, deel = _splits(wet_id)
     jaar = date.today().year
     with client(timeout=180.0) as c:
-        r = _haal(c, (staat.urls(deel, j) for j in ((jaar, jaar - 1, jaar - 2) if staat.jaarlijks else (jaar,))))
+        r = _haal(c, (staat.urls(deel, j) for j in ((jaar, jaar - 1, jaar - 2) if staat.jaarlijks else (jaar,))), staat.merk)
         versie = m[1] + "-01-01" if staat.jaarlijks and (m := re.search(r"(?:/|crs)(\d{4})(?:/|-)", str(r.url))) else None
         supplement = None
-        if staat.naam == "Connecticut" and (m := re.search(rb'href\s*=\s*"/(\d{4})/sup/', r.content)):
-            s = c.get(_CT_SUPPLEMENT.format(jaar=m[1].decode(), deel=deel), follow_redirects=True)
-            if s.status_code != 404:  # zonder wijzigingen heeft het hoofdstuk geen supplement
-                s.raise_for_status()
-                supplement = s.content
-            versie = f"{m[1].decode()}-01-01"
+        if staat.naam == "Connecticut":
+            bij, supplement = _supplement(c, deel)
+            versie = f"{bij}-01-01" if bij else None
     return parse(r.content, wet_id, str(r.url), titel, versie, supplement)

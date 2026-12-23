@@ -25,6 +25,15 @@ def _per(g) -> dict[str, Artikel]:
     return {a.nummer: a for a in g.artikelen}
 
 
+def _op(monkeypatch, vandaag: date) -> None:
+    class Dag(date):
+        @classmethod
+        def today(cls):
+            return vandaag
+
+    monkeypatch.setattr(us_staten, "date", Dag)
+
+
 def test_texas_section_opschrift_en_subchapter():
     g = us_staten.parse(_lees("us_tx_bc2"), "TX:BC.2")
     assert g.bron_url == "https://tcss.legis.texas.gov/resources/BC/htm/BC.2.htm"
@@ -34,6 +43,24 @@ def test_texas_section_opschrift_en_subchapter():
     assert a.pad == "Subchapter B. Form, Formation and Readjustment of Contract"
     assert a.tekst.startswith("(a) Except as otherwise provided") and "\n\n(b) " in a.tekst
     assert "Acts 1967" not in a.tekst  # vindplaatsen vallen weg
+
+
+def test_texas_modelformulier_en_twee_wetten():
+    pagina = """<p class="center" style="font-weight:bold;">BUSINESS AND COMMERCE CODE</p>
+<p class="left"><a style="font-weight:bold;">Sec. 17.42.  WAIVERS.</a>  (c) in substantially the following form:</p>
+<p class="center">"I waive my rights."</p><p class="left">(d) The waiver may be modified.</p>
+<p class="left">Added by Acts 1973, 63rd Leg., p. 322, ch. 143.</p>
+<p class="center">Text of section as amended by Acts 1995, 74th Leg., ch. 138, Sec. 7.</p>
+<p class="left"><a style="font-weight:bold;">Sec. 17.56.  VENUE.</a>  Eerste versie.</p><p class="left">Amended by Acts 1995.</p>
+<p class="center">Text of section as amended by Acts 1995, 74th Leg., ch. 414, Sec. 9.</p>
+<p class="left"><a style="font-weight:bold;">Sec. 17.56.  VENUE.</a>  Tweede versie:</p>
+<p class="center">Text of subsection as added by Acts 2025, Ch. 21</p><p class="left">(c) Lid.</p>""".encode()
+    a, b = us_staten.parse(pagina, "TX:BC.17").artikelen
+    assert a.tekst.split("\n\n") == ["(c) in substantially the following form:", '"I waive my rights."', "(d) The waiver may be modified."]
+    assert b.tekst.split("\n\n") == [
+        "[Text of section as amended by Acts 1995, 74th Leg., ch. 138, Sec. 7]", "Eerste versie.",
+        "[Text of section as amended by Acts 1995, 74th Leg., ch. 414, Sec. 9]", "Tweede versie:",
+        "[Text of subsection as added by Acts 2025, Ch. 21]", "(c) Lid."]
 
 
 def test_south_carolina_zonder_geschiedenis():
@@ -54,12 +81,7 @@ def test_south_carolina_toelichting_valt_weg():
 @pytest.mark.parametrize("vandaag, tekst", [
     (date(2025, 12, 31), "means the office (in or out"), (date(2026, 1, 1), "has the meaning set forth")])
 def test_indiana_neemt_de_versie_die_nu_geldt(monkeypatch, vandaag, tekst):
-    class Dag(date):
-        @classmethod
-        def today(cls):
-            return vandaag
-
-    monkeypatch.setattr(us_staten, "date", Dag)
+    _op(monkeypatch, vandaag)
     g = us_staten.parse(_lees("us_in_23_1"), "IN:23-1")
     assert [a.nummer for a in g.artikelen] == ["23-1-20-18", "23-1-20-19"]
     a = g.artikelen[1]
@@ -94,6 +116,47 @@ def test_colorado_kop_over_twee_regels():
     assert "Source:" not in a.tekst and "L. 65" not in a.tekst
 
 
+_CO_VERSIES = """<p><strong>6-1-105. Practices. </strong>(1) A person:</p><p>(a) Lies;</p>
+<p>(b) [Editor's note: Subsection (1)(b) is effective January 1, 2027.] Violates part 17:</p><p>(I) Onderdeel;</p>
+<p>(2) [Editor's note: This version of subsection (2) is effective until January 1, 2027.] Oud lid.</p>
+<p>(2) [Editor's note: This version of subsection (2) is effective January 1, 2027.]</p><p>(a) Nieuw lid.</p>
+<p>(3) [Editor's note: For the applicability of this subsection (3), see part 17.] Slot.</p>
+<p><strong>6-1-1701. Oud. </strong></p><p><strong>[Editor's note: This version of this section is effective until January 1, 2027.]</strong> Oud.</p>
+<p><strong>6-1-1701. Nieuw. </strong></p><p><strong>[Editor's note: This version of this section is effective January 1, 2027.]</strong> Nieuw.</p>
+<p><strong>6-1-1709. Later. [Editor's note: This section is effective January 1, 2027.] </strong>Later.</p>""".encode()
+
+
+def test_colorado_neemt_de_versie_die_nu_geldt(monkeypatch):
+    _op(monkeypatch, date(2026, 12, 31))
+    oud = _per(us_staten.parse(_CO_VERSIES, "CO:6-1"))
+    assert oud["6-1-105"].tekst.split("\n\n") == ["(1) A person:", "(a) Lies;", "(2) Oud lid.", "(3) Slot."]
+    assert list(oud) == ["6-1-105", "6-1-1701"] and (oud["6-1-1701"].opschrift, oud["6-1-1701"].tekst) == ("Oud", "Oud.")
+    _op(monkeypatch, date(2027, 1, 1))
+    nieuw = _per(us_staten.parse(_CO_VERSIES, "CO:6-1"))
+    assert nieuw["6-1-105"].tekst.split("\n\n") == [
+        "(1) A person:", "(a) Lies;", "(b) Violates part 17:", "(I) Onderdeel;", "(2)", "(a) Nieuw lid.", "(3) Slot."]
+    assert [(a.opschrift, a.tekst) for a in list(nieuw.values())[1:]] == [("Nieuw", "Nieuw."), ("Later", "Later.")]
+
+
+def test_colorado_noot_zonder_datum_blijft_staan():
+    noot = "[Editor's note: This version of subsection (1) is effective ninety days following certification.]"
+    pagina = f"<p><strong>13-80-101. Limits. </strong>(1) {noot} Tekst.</p>".encode()
+    assert us_staten.parse(pagina, "CO:13-80").artikelen[0].tekst == f"(1) {noot} Tekst."
+
+
+def test_connecticut_jaar_van_het_supplement_uit_de_titellijst():
+    paginas = {"/current/pub/titles.htm": b'<a href ="/2026/sup/titles.htm">', "/2026/sup/art_009.htm": b"supplement"}
+
+    def antwoord(r):
+        return httpx.Response(200, content=paginas[r.url.path]) if r.url.path in paginas else httpx.Response(404)
+
+    with httpx.Client(transport=httpx.MockTransport(antwoord)) as c:
+        assert us_staten._supplement(c, "art_009") == ("2026", b"supplement")
+        assert us_staten._supplement(c, "chap_1") == ("2026", None)
+        paginas["/current/pub/titles.htm"] = b"net herzien"
+        assert us_staten._supplement(c, "art_009") == (None, None)
+
+
 @pytest.mark.parametrize("fout", ["US:BC.2", "TX:2", "SC:36", "IN:26", "CT:742", "CO:4-2/../x", "BC.2"])
 def test_ongeldig_id(fout):
     with pytest.raises(ValueError):
@@ -101,9 +164,13 @@ def test_ongeldig_id(fout):
 
 
 def test_adres_van_vorig_jaar_en_controlepagina():
-    antwoord = {"/2026": 404, "/2025": 200, "/wacht": 202}
-    with httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(antwoord[r.url.path]))) as c:
+    antwoord = {"/2026": 404, "/2025": 200, "/2024": 200, "/wacht": 202}
+    with httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(antwoord[r.url.path], content=r.url.path))) as c:
         assert us_staten._haal(c, iter(["https://x.test/2026", "https://x.test/2025"])).url.path == "/2025"
+        # Indiana geeft voor een jaar dat er nog niet is een lege app-pagina met status 200
+        assert us_staten._haal(c, ["https://x.test/2025", "https://x.test/2024"], b"2024").url.path == "/2024"
+        with pytest.raises(RuntimeError, match="geen wettekst"):
+            us_staten._haal(c, ["https://x.test/2025"], b"2024")
         with pytest.raises(RuntimeError, match="202"):
             us_staten._haal(c, iter(["https://x.test/wacht"]))
         with pytest.raises(httpx.HTTPStatusError):

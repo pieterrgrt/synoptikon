@@ -543,7 +543,7 @@ _BEKEND: dict[str, dict] = {
     "US-CA": {"status": "gepland", "bron": "California Legislative Information (downloads.leginfo.legislature.ca.gov)",
         "reden": "tekst nog niet gelezen, wel de lijst: bulkbestanden van alle wetboeken (zip per zittingsperiode), geen robots.txt; importer in #184 (22-12-2026)"},
     "US-CO": {"bron": "Colorado Revised Statutes (olls.info)",
-        "reden": "robots.txt laat /crs/ toe; één HTML-bestand per titel (jaarlijks); in de bestanden ontbreken de dubbele aanhalingstekens; kern: title 4 (UCC), 6 art. 1, 7 art. 80 en 13 art. 80 (23-12-2026)"},
+        "reden": "robots.txt laat /crs/ toe; één HTML-bestand per titel (jaarlijks); van artikelen en leden met een oude en een nieuwe versie telt de geldende; kern: title 4 (UCC), 6 art. 1, 7 art. 80 en 13 art. 80 (23-12-2026)"},
     "US-CT": {"bron": "General Statutes of Connecticut (cga.ct.gov)",
         "reden": "robots.txt laat /current/ toe; HTML per hoofdstuk, met het supplement van het laatste jaar erin verwerkt; kern: title 42a (UCC), chapters 601, 613a, 735a, 742 en 926 (23-12-2026)"},
     "US-GA": {"status": "geen_bron", "bron": "Official Code of Georgia (legis.ga.gov)",

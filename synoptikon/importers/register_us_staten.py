@@ -72,7 +72,7 @@ WETTEN: list[Wet] = [
         ("CT UCC 9", "CT:art_009", "Uniform Commercial Code: Secured Transactions (Title 42a, Article 9)"),
         ("CUTPA", "CT:chap_735a", "Connecticut Unfair Trade Practices Act (Chapter 735a)"),
         ("CT Cons.", "CT:chap_742", "Consumer Contracts (Chapter 742)"),
-        ("CBCA", "CT:chap_601", "Connecticut Business Corporation Act (Chapter 601)"),
+        ("CT CBCA", "CT:chap_601", "Connecticut Business Corporation Act (Chapter 601)"),
         ("CT LLC", "CT:chap_613a", "Connecticut Uniform Limited Liability Company Act (Chapter 613a)"),
         ("CT Lim.", "CT:chap_926", "Statute of Limitations (Chapter 926)"),
     ]],
