@@ -1,5 +1,5 @@
 """Amerikaanse staten met een eigen stelsel (#214): Delaware, Florida, Pennsylvania, Louisiana en Californië (Louisiana
-en Californië: #184), Texas, South Carolina, Indiana, Connecticut, Colorado, Minnesota, South Dakota en Vermont (#280). Bronnen: zie
+en Californië: #184), Texas, South Carolina, Indiana, Connecticut, Colorado, Minnesota, South Dakota, Vermont, Utah en North Dakota (#280). Bronnen: zie
 `importers/register_us_staten.py` en `importers/register_amerika.py`."""
 
 # code, naam, taal, toelichting, actief, rechtsfamilie (zelfde vorm als seed/stelsels.py)
@@ -15,6 +15,8 @@ STELSELS = [
     ("US-MN", "Minnesota", "en", "Statelijk common law; Minnesota Statutes: UCC (chapter 336), consumentenrecht, vennootschappen, vormvereisten en verjaring", True, "common_law"),
     ("US-SD", "South Dakota", "en", "Statelijk common law, met een deels gecodificeerd contractenrecht; Codified Laws: contracten (Title 53), UCC (Title 57A), onrechtmatige daad, vennootschappen en verjaring", True, "common_law"),
     ("US-VT", "Vermont", "en", "Statelijk common law; Vermont Statutes: UCC (Title 9A), consumentenbescherming, limited liability companies en verjaring", True, "common_law"),
+    ("US-UT", "Utah", "en", "Statelijk common law; Utah Code: UCC (Title 70A), consumentenkoop, vennootschappen en verjaring", True, "common_law"),
+    ("US-ND", "North Dakota", "en", "Statelijk common law, met een deels gecodificeerd contractenrecht; Century Code: contracten (Title 9), UCC (Title 41), schadevergoeding, vennootschappen en verjaring", True, "common_law"),
     ("US-LA", "Louisiana", "en", "Louisiana Civil Code: civil law uit de Franse en Spaanse codificaties, met common-law-invloed; gemengd stelsel binnen de Verenigde Staten", True, "gemengd"),
     ("US-CA", "Californië", "en", "California Civil Code (1872, Field Code), Commercial Code en Code of Civil Procedure uit de publieke PUBINFO-bulkdownload", True, "common_law"),
 ]

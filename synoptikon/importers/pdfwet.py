@@ -29,6 +29,11 @@ BRONNEN: dict[str, tuple[str, str]] = {
     "pa-constitucion": (
         "https://ministeriopublico.gob.pa/wp-content/uploads/2016/09/constitucion-politica-con-indice-analitico.pdf",
         "Texto de 2004, edición de 2016"),
+    "pe-constitucion": (
+        "https://cdn.www.gob.pe/uploads/document/file/9139522/7498785-constitucion-politica_2025-final-dic-2025.pdf",
+        "21.ª edición oficial (MINJUS), actualizada al 5 de diciembre de 2025"),
+    "pe-civil": ("https://cdn.www.gob.pe/uploads/document/file/3621140/C%C3%93DIGO%20CIVIL.pdf.pdf",
+                 "14.ª edición oficial (MINJUS), stand augustus 2014: latere wijzigingen ontbreken"),
     "sv-constitucion": (
         "https://www.asamblea.gob.sv/sites/default/files/2026-05/1.%20CONSTITUCI%C3%93N%20DE%20LA%20REP%C3%9ABLICA.pdf",
         "Texto consolidado, reformas hasta mayo de 2026"),
@@ -208,6 +213,78 @@ def _pa_opschonen(paginas: list[list[str]]) -> list[list[str]]:
     return uit
 
 
+# Peru, edities van MINJUS. `pdftekst.grote_regels` laat voetnoten en kopregels al weg (kleiner korps); wat vet
+# is, is een kop of het opschrift boven een artikel.
+_PE_KOPREGEL = re.compile(r"^(?:CÓDIGO CIVIL\b.{0,6}DECRETO LEGISLATIVO.*|MINISTERIO DE JUSTICIA Y DERECHOS HUMANOS|"
+                          r"CONSTITUCIÓN POLÍTICA DEL PERÚ\s*\d*)$", re.I)
+_PE_CIJFER = re.compile(r"(?<=[a-záéíóúñ”)][.,;:])\d{1,3}(?=\s|$)|(?<=[º°]\.)\d{1,3}(?=\s|$)|"
+                        r"(?<=[a-záéíóúñ]{3})\d{1,3}(?=[\s.,;:]|$)|(?<=DEROGADO)\d{1,3}|(?<=DEROGADO\.)\d{1,3}|(?<=\d\.)\d{2,3}$")
+_PE_ARTIKEL = re.compile(r"^(Art[íi]culo\s+\d+(?:-[A-K])?)\s*\.?\s*[º°]?\s*\.?\s*-\s*(.*)$")
+_PE_GESCHRAPT = re.compile(r"^Art[íi]culos\s+(\d+)\s*[º°]?\s+(al?|y)\s+(\d+)\s*[º°]?\s*\.?\s*-?\s*DEROGADOS")
+_PE_SLOT = re.compile(r"^(?:DISPOSICIONES FINALES Y TRANSITORIAS$|CUADRO DE MODIFICACIONES)")
+
+
+def _pe_opschonen(paginas: list[list[str]]) -> list[list[str]]:
+    """Het opschrift komt tussen haakjes achter het nummer te staan, waar `artikelen` het als opschrift leest.
+
+    Een verwijzing die toevallig vooraan de regel staat ("Artículo 6º.", zonder streepje) hoort bij de regel ervoor.
+    """
+    regels: list[str] = []
+    vet: list[bool] = []
+
+    def zet(regel: str, is_vet: bool = False) -> None:
+        regels.append(regel)
+        vet.append(is_vet)
+
+    for pagina in paginas:
+        concordantie, begin = False, True
+        # staat de kopregel niet bovenaan, dan gaat er margetekst (boek en boektitel) aan vooraf
+        kop_op = next((i for i, r in enumerate(pagina[:6]) if _PE_KOPREGEL.match(" ".join(r.replace(pdftekst.VET, "").split()))), -1)
+        for ruw in pagina[kop_op + 1:]:
+            is_vet = ruw.startswith(pdftekst.VET)
+            regel = " ".join(ruw.replace(pdftekst.VET, "").split())
+            if _PE_KOPREGEL.match(regel) or (begin and (regel.isdigit() or (not is_vet and re.match(r"^LIBRO [IVX]+$", regel)))):
+                continue  # paginanummer, en de marge die het boek herhaalt
+            if begin and not is_vet and regel == regel.upper() and regel != "DEROGADO" and not _NIVEAU.match(regel) \
+                    and any(c.isalpha() for c in regel):
+                continue  # de boektitel in de marge
+            begin = False
+            concordantie = regel.startswith("CONCORDANCIA") or (concordantie and not is_vet)
+            if concordantie:
+                continue
+            regel = _PE_CIJFER.sub("", regel)
+            if _PE_SLOT.match(regel) and len(regels) > 200:
+                return [regels]
+            if weg := _PE_GESCHRAPT.match(regel):
+                # elk geschrapt nummer apart, anders is de sprong te groot om de telling te volgen
+                eerste, laatste = int(weg[1]), int(weg[3])
+                for nummer in range(eerste, laatste + 1):
+                    zet(f"Artículo {nummer}.-")
+                    zet("DEROGADO")
+                continue
+            regel = re.sub(r"^SUB-?CAPÍTULO\b", "SUBSECCIÓN", regel)
+            kop = _PE_ARTIKEL.match(regel)
+            if not kop:
+                if not is_vet and regels and _KOP.match(regel):
+                    regels[-1] += " " + regel
+                else:
+                    zet(regel, is_vet)
+                continue
+            opschrift: list[str] = []
+            while regels and vet[-1] and len(opschrift) < 3:
+                vorige = regels[-1]
+                if vorige == vorige.upper() or _NIVEAU.match(vorige) or (len(regels) > 1 and _NIVEAU.match(regels[-2])):
+                    break
+                opschrift.insert(0, regels.pop())
+                vet.pop()
+            zet(kop[1] + ".-")
+            if opschrift:
+                zet(f"({' '.join(opschrift)})")
+            if kop[2]:
+                zet(kop[2])
+    return [regels]
+
+
 def _kh_contract_opschonen(paginas: list[list[str]]) -> list[list[str]]:
     """Decree 38 schrijft twee koppen als "Article : 114:" en "Article l 118:"."""
     return [[re.sub(r"^(\s*Article)\s*[:l]\s*(?=\d)", r"\1 ", r) for r in p] for p in paginas]
@@ -221,7 +298,7 @@ def _kh_companies_opschonen(paginas: list[list[str]]) -> list[list[str]]:
     return [[r for r in p if not _KH_TUSSENKOP.match(r)] for p in paginas]
 
 
-_OPSCHONEN = {"sv-constitucion": _sv_opschonen, "pa-constitucion": _pa_opschonen, "kh-contract": _kh_contract_opschonen, "kh-companies": _kh_companies_opschonen, "bf-constitution": _bf_opschonen, "cv-constituicao": _cv_opschonen}
+_OPSCHONEN = {"pe-constitucion": _pe_opschonen, "pe-civil": _pe_opschonen, "sv-constitucion": _sv_opschonen, "pa-constitucion": _pa_opschonen, "kh-contract": _kh_contract_opschonen, "kh-companies": _kh_companies_opschonen, "bf-constitution": _bf_opschonen, "cv-constituicao": _cv_opschonen}
 
 
 def _regels(paginas: list[list[str]], voetnoot_artikel: bool = False) -> list[str]:
@@ -429,6 +506,10 @@ def artikelen(regels: list[str], sprong: int = 10, kopjes: bool = False) -> list
     return uit
 
 
+# kleinste korps (in punten) van de wettekst zelf; alles kleiner is voetnoot of kopregel
+_KORPS = {"pe-constitucion": 7.4, "pe-civil": 9.0}
+
+
 def _kop_als_eerste_alinea(lijst: list[Artikel]) -> list[Artikel]:
     """KH: "Article 5: Use of Khmer name", met de tekst na een witregel."""
     for a in lijst:
@@ -440,7 +521,10 @@ def _kop_als_eerste_alinea(lijst: list[Artikel]) -> list[Artikel]:
 
 def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
     url, versie = BRONNEN[wet_id]
-    paginas = pdftekst.regels(data, opmaak=wet_id == "cv-constituicao")  # anders verschuiven de letters a), b)
+    if wet_id in _KORPS:
+        paginas = pdftekst.grote_regels(data, _KORPS[wet_id])
+    else:
+        paginas = pdftekst.regels(data, opmaak=wet_id == "cv-constituicao")  # anders verschuiven de letters a), b)
     if wet_id in _OPSCHONEN:
         paginas = _OPSCHONEN[wet_id](paginas)
     regels = _regels(paginas, wet_id in _VOETNOTEN_PER_ARTIKEL)
