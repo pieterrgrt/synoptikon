@@ -554,6 +554,20 @@ def test_aanvullen_boven_het_plafond_niets(aanvullen, monkeypatch):
     assert gehaald == []
 
 
+def test_aanvullen_gaat_door_als_een_lijst_niet_op_te_halen_is(aanvullen, monkeypatch):
+    from synoptikon.importers import retsinformation_register, ris_register
+
+    def stuk():
+        raise RuntimeError("bron weg")
+
+    monkeypatch.setattr(ris_register, "geldende_gesetze", stuk)
+    monkeypatch.setattr(retsinformation_register, "geldende_love", lambda: set())
+    meldingen = []
+    bijwerken.Ronde(database.session_factory(), bronnen=["aanvullen"], stelsels=["AT", "DK"], melder=meldingen.append).draai()
+    assert any("AT: lijst niet op te halen" in m for m in meldingen)
+    assert any("aanvullen DK: 0 te gaan" in m for m in meldingen)
+
+
 # --- aanvullen: CH, NO, HK en QC (#276) -------------------------------------------------
 
 @pytest.mark.parametrize("stelsel,module,lijst,haal,buiten,kern", [
@@ -561,11 +575,14 @@ def test_aanvullen_boven_het_plafond_niets(aanvullen, monkeypatch):
     ("NO", "lovdata", "geldende_ids", "haal_op", "2099-01-01-1", "1918-05-31-4"),
     ("HK", "hkel", "geldende_ordinances", "haal_op", "cap9999", "cap26"),
     ("QC", "quebec_register", "geldende_wetten", None, "TEST-QC-1", "C-25.01"),
+    ("SE", "riksdagen", "geldende_wetten", "haal_op", "sfs-2099-1", "sfs-1915-218"),
+    ("JP", "egov", "geldende_wetten", "haal_op", "TEST-JP-1", "129AC0000000089"),
+    ("AU", "legau_register", "geldende_acts", None, "C2099A00001", "C2004A00109"),
 ])
 def test_aanvullen_nieuwe_stelsels_halen_wetten_buiten_de_kern(schoon, monkeypatch, stelsel, module, lijst, haal, buiten, kern):
     import importlib
 
-    from synoptikon.importers import quebec
+    from synoptikon.importers import legau, quebec
 
     bijwerken._aanvullen_bestand().unlink(missing_ok=True)
     with database.session() as s:
@@ -579,7 +596,7 @@ def test_aanvullen_nieuwe_stelsels_halen_wetten_buiten_de_kern(schoon, monkeypat
         gehaald.append(i)
         return _g(wet_id=i)
 
-    monkeypatch.setattr(quebec if stelsel == "QC" else m, haal or "haal_op", haal_een)
+    monkeypatch.setattr({"QC": quebec, "AU": legau}.get(stelsel, m), haal or "haal_op", haal_een)
     monkeypatch.setattr(ruimte, "controleer", lambda: None)
     monkeypatch.setattr(ruimte, "data_gb", lambda: 1.0)
     r = bijwerken.Ronde(database.session_factory(), bronnen=["aanvullen"], stelsels=[stelsel], melder=lambda t: None)
@@ -664,3 +681,38 @@ def test_boe_uitgeschreven_artikelnummers_boven_59():
     for kop in ("Artículo sesenta y pico.", "Artículo vigesimonono."):
         with pytest.raises(ValueError):
             boe.parse(xml("Artículo primero.", kop), "X")
+
+
+def test_aanvullen_netwerkfout_is_geen_mislukte_nacht(aanvullen, monkeypatch):
+    """Geen antwoord van de bron telt niet mee, en na een reeks netwerkfouten gaat het stelsel over op morgen (#278)."""
+    from synoptikon.importers import ris
+
+    geprobeerd = []
+
+    def weg(i, titel=None):
+        geprobeerd.append(i)
+        raise httpx.ConnectError("verbinding verbroken")
+
+    monkeypatch.setattr(ris, "haal_op", weg)
+    monkeypatch.setattr(bijwerken, "AANVULLEN_NETFOUTEN", 2)
+    _vul()
+    assert len(geprobeerd) == 2
+    assert not bijwerken._lees_pogingen()
+
+
+def test_riksdagen_lijst_herhaalt_een_jaar(monkeypatch):
+    from synoptikon.importers import riksdagen
+
+    pogingen = []
+
+    def lijst(c, jaar, p):
+        pogingen.append(jaar)
+        if jaar == 1915 and pogingen.count(1915) == 1:
+            raise httpx.RemoteProtocolError("verbroken")
+        docs = [{"dok_id": "sfs-1915-218", "titel": "Lag (1915:218) om avtal", "beteckning": "1915:218"}] if jaar == 1915 else []
+        return {"dokumentlista": {"@traffar": str(len(docs)), "@sidor": "1", "dokument": docs}}
+
+    monkeypatch.setattr(riksdagen, "_lijst", lijst)
+    monkeypatch.setattr(riksdagen.time, "sleep", lambda s: None)
+    assert riksdagen.geldende_wetten() == {"sfs-1915-218"}
+    assert pogingen.count(1915) == 2
