@@ -282,6 +282,37 @@ def test_notities_aanleveren(map_, nep, client, monkeypatch, tmp_path):
         assert s.scalar(select(func.count()).select_from(Kaart).where(Kaart.herkomst == "upload/Sitzung 1.md")) == len(lijst.kaarten)
 
 
+def test_tekst_plakken(map_, nep, client, monkeypatch, tmp_path):
+    """Een geplakte tekst: titel uit de eerste regel, daarna meteen naar de voorstellen uit die tekst (wunderkammer#43)."""
+    monkeypatch.setattr(settings, "data_dir", tmp_path / "data")
+    _wettekst()
+    r = client.post("/leren/notities", data={"vak": "Plakvak", "tekst": "## Folie 3: Haftung\n\n" + LANG}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/leren/voorstellen?notitie=upload%2FFolie%203_%20Haftung.md"
+    html = client.get(r.headers["location"]).text
+    assert "Folie 3_ Haftung" in html and 'class="voorstel"' in html and "data-wachten" not in html
+    with database.session() as s:
+        kaarten = s.scalars(select(Kaart.herkomst).join(Leerlijst).where(Leerlijst.profiel_id == 1, Leerlijst.naam == notities.LIJST_PREFIX + "Plakvak")).all()
+        assert set(kaarten) == {"upload/Folie 3_ Haftung.md"} and html.count('class="voorstel"') == len(kaarten), "alleen deze notitie"
+        n = notities.stand(s, 1, "upload/Folie 3_ Haftung.md")
+        n.hash = ""
+    assert "data-wachten" in client.get(r.headers["location"]).text  # Claude leest nog
+    with database.session() as s:
+        n = notities.stand(s, 1, "upload/Folie 3_ Haftung.md")
+        n.hash, n.fout = "x", "stuk"
+    assert "Deze tekst lezen is mislukt" in client.get(r.headers["location"]).text
+    assert client.get("/leren/voorstellen?notitie=upload/bestaat-niet.md").status_code == 404
+    # te kort: terug naar het formulier met de reden; leeg: geen notitie
+    r = client.post("/leren/notities", data={"vak": "Plakvak", "tekst": "te kort", "titel": "Mijn/titel"}, follow_redirects=False)
+    assert r.headers["location"].startswith("/leren/notities?fout=Mijn-titel")
+    assert client.post("/leren/notities", data={"vak": "Plakvak", "tekst": "  "}).status_code == 400
+
+
+def test_titel_van():
+    assert notities.titel_van(" Eigen  titel ", "x") == "Eigen titel"
+    assert notities.titel_van("", "\n---\n# **Kop**\ntekst") == "Kop"
+    assert notities.titel_van("", "***") == ""
+
+
 def test_aanleveren_zonder_claude(client, monkeypatch):
     monkeypatch.setattr(settings, "anthropic_api_key", "")
     assert "Claude staat uit" in client.get("/leren/notities").text

@@ -380,6 +380,12 @@ def _bestandsnaam(naam: str) -> str:
     return naam if naam.lower().endswith(".md") else naam + ".md"
 
 
+def titel_van(titel: str, tekst: str) -> str:
+    """De naam van een geplakte tekst: de titel, of anders de eerste regel met inhoud, zonder kopteken."""
+    regel = titel.strip() or next((r for r in (x.strip(" \t#*_>-") for x in tekst.splitlines()) if r), "")
+    return re.sub(r"\s+", " ", regel.replace("/", "-").replace("\\", "-"))[:80].strip(" .")
+
+
 def aanleveren(db: Session, profiel_id: int, naam: str, inhoud: bytes, vak: str) -> tuple[str | None, str | None]:
     """Bewaart een aangeleverde notitie en zet haar klaar voor `verwerk_upload`. Geeft (pad, None) of (None, fout).
     Dezelfde naam nog eens vervangt de oude versie; de kaarten die er al zijn gaan mee in de opdracht."""
@@ -410,6 +416,13 @@ def aanleveren(db: Session, profiel_id: int, naam: str, inhoud: bytes, vak: str)
 def aangeleverd(db: Session, profiel_id: int) -> list[NotitieBestand]:
     return list(db.scalars(select(NotitieBestand).where(
         NotitieBestand.profiel_id == profiel_id, NotitieBestand.pad.startswith(UPLOAD)).order_by(NotitieBestand.verwerkt.desc())))
+
+
+def stand(db: Session, profiel_id: int, pad: str) -> NotitieBestand | None:
+    """De aangeleverde notitie bij dit pad: een lege `hash` betekent dat Claude haar nog leest."""
+    if not pad.startswith(UPLOAD):
+        return None
+    return db.scalar(select(NotitieBestand).where(NotitieBestand.profiel_id == profiel_id, NotitieBestand.pad == pad))
 
 
 def verwerk_upload(db: Session, profiel_id: int, pad: str) -> int:

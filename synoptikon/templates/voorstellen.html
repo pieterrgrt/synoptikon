@@ -5,7 +5,12 @@
 <h1>{{ _('Voorstellen uit je notities') }}</h1>
 {% if request.query_params.get('overgenomen') %}<p class="melding ok" role="status">{{ _('{a} overgenomen, {b} afgewezen.', a=request.query_params.get('overgenomen'), b='0') }}</p>
 {% elif request.query_params.get('afgewezen') %}<p class="melding ok" role="status">{{ _('{a} overgenomen, {b} afgewezen.', a='0', b=request.query_params.get('afgewezen')) }}</p>{% endif %}
-{% if not aantal %}
+{% if stand and not stand.hash %}
+<p class="stil" role="status" data-wachten>{{ _('Claude leest nog. Dit kan een paar minuten duren; de voorstellen verschijnen hier vanzelf.') }}</p>
+<script src="/static/js/wachten.js?v={{ sv }}"></script>
+{% elif stand and stand.fout %}
+<p class="melding fout" role="alert">{{ _('Deze tekst lezen is mislukt.') }} <a href="/leren/notities">{{ _('Terug naar Notities') }}</a></p>
+{% elif not aantal %}
 <p class="stil">{{ _('Geen voorstellen meer.') }} <a href="/leren">{{ _('Terug naar Leren') }}</a></p>
 {% else %}
 <p class="hint">{{ _('Per kaart overnemen of afwijzen; op de telefoon kan ook vegen (rechts = overnemen, links = afwijzen). Of een hele notitie in één keer.') }}{% if wk %} {{ _('Wat je overneemt staat binnen enkele seconden in Wunderkammer.') }}{% endif %}</p>

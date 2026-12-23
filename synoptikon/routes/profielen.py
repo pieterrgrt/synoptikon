@@ -17,7 +17,7 @@ from ..config import settings
 from ..db import get_session, lege_plek
 from ..i18n import BRONTAAL, TALEN, _
 from ..models import AANTAL_PROFIELEN, ROLLEN, Profiel
-from ..services import claude, gelezen, stelselkeuze
+from ..services import claude, gelezen, stelselkeuze, wereldkaart
 from ..services.helpers import actieve_stelsels
 from . import render
 
@@ -101,7 +101,12 @@ def _kiezer(db: Session, p: Profiel) -> dict:
     """Voor de stelselkiezer: de beschikbare (actieve) stelsels en wat gekozen is (zonder keuze: alles)."""
     beschikbaar = actieve_stelsels(db)
     codes = p.stelsel_codes
-    return dict(beschikbaar=beschikbaar, gekozen=set(codes if codes is not None else (s.code for s in beschikbaar)))
+    # Kaart: landvorm → het stelsel van dat land, eerst op code, anders op ISO-code (GB is Engeland en Wales).
+    op_code = {s.iso: s for s in beschikbaar if s.iso and not s.ouder} | {s.code: s for s in beschikbaar}
+    if "EN" in op_code:
+        op_code.setdefault("GB", op_code["EN"])
+    kaart = [(pad, op_code.get(code)) for code, pad in wereldkaart.paden().items()]
+    return dict(kaart=kaart, kaart_maat=(wereldkaart.BREEDTE, wereldkaart.HOOGTE), beschikbaar=beschikbaar, gekozen=set(codes if codes is not None else (s.code for s in beschikbaar)))
 
 
 @router.get("/profiel")
