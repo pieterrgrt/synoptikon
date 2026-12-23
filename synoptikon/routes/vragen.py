@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from urllib.parse import urlencode
+
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import PlainTextResponse, RedirectResponse, Response
 from sqlalchemy import select
@@ -9,7 +11,7 @@ from ..db import get_session
 from ..i18n import _, vt
 from ..models import Antwoord, AntwoordBron, Begrip, Bron, Concordantie, Notitie, Stelsel, Vraag, VraagBegrip
 from ..auth import huidig_profiel
-from ..services import bibliotheek, claude, doorsnede, export, gelezen, onderzoek, wijzigingen
+from ..services import bibliotheek, claude, doorsnede, export, gelezen, onderzoek, synopsisblad, wijzigingen
 from ..services.helpers import actieve_stelsels, leeg_naar_none, unieke_slug
 from ..services.stelselkeuze import ook_uit, stelselkeuze
 from . import render
@@ -382,3 +384,35 @@ def export_pdf(request: Request, slug: str, vertaling: str | None = "nl", db: Se
     except RuntimeError as e:
         raise HTTPException(501, str(e))
     return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{vraag.slug}.pdf"'})
+
+
+def _synopsisblad(vraag: Vraag, stelsels: str, vertaling: str | None, pdf: bool, krap: float = 1) -> dict:
+    codes = [c.strip().upper() for c in stelsels.split(",") if c.strip()]
+    blad = synopsisblad.maak(vraag, codes, vertaling, krap)
+    vraagdeel = urlencode({"stelsels": ",".join(a.stelsel_code for a in blad.antwoorden), "vertaling": vertaling or ""})
+    return {"vraag": vraag, "blad": blad, "vertaal_taal": vertaling, "pdf": pdf,
+            "pdf_url": f"/vragen/{vraag.slug}/synopsisblad.pdf?{vraagdeel}"}
+
+
+@router.get("/vragen/{slug}/synopsisblad")
+def synopsisblad_pagina(request: Request, slug: str, stelsels: str = "", vertaling: str | None = "nl", db: Session = Depends(get_session)):
+    """Hooguit drie stelsels op één liggend A4; `stelsels=NL,DE,FR` kiest welke en in welke volgorde."""
+    return render(request, "synopsisblad.html", **_synopsisblad(_laad_vraag(db, slug), stelsels, vertaling, False))
+
+
+@router.get("/vragen/{slug}/synopsisblad.pdf")
+def synopsisblad_pdf(request: Request, slug: str, stelsels: str = "", vertaling: str | None = "nl", db: Session = Depends(get_session)):
+    vraag = _laad_vraag(db, slug)
+    from ..main import templates
+
+    sjabloon = templates.get_template("synopsisblad.html")
+    try:
+        for krap in (1, .6, 0):  # verder inkorten tot het op één blad past; 0 is overal één zin
+            html = sjabloon.render(request=request, **_synopsisblad(vraag, stelsels, vertaling, True, krap))
+            document = export.html_naar_document(html, base_url=str(request.base_url))
+            if len(document.pages) == 1:
+                break
+        pdf = document.write_pdf()
+    except RuntimeError as e:
+        raise HTTPException(501, str(e))
+    return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{vraag.slug}-synopsisblad.pdf"'})
