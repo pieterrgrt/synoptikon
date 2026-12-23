@@ -385,7 +385,7 @@ _BEKEND: dict[str, dict] = {
     "GT": {"status": "geen_bron", "bron": "Congreso de la República (congreso.gob.gt)",
         "reden": "antwoordt met een Incapsula-blokkade; de site van het Organismo Judicial geeft geen verbinding en de kopie van het Código Civil bij het ministerie van Binnenlandse Zaken bestaat niet meer (404) (22-12-2026)"},
     "GY": {"status": "geen_bron", "bron": "Parliament of Guyana (parliament.gov.gy)",
-        "reden": "de pdf's per wet laden nu, maar de geteste is een scan zonder tekstlaag en het zijn alleen nieuwe wetten; mola.gov.gy (geconsolideerde wetten) is gekaapt en toont gokreclame (22-12-2026)"},
+        "reden": "de grondwet-pdf is AES-versleuteld en vraagt een extra afhankelijkheid om te lezen; de geteste wetten zijn scans zonder tekstlaag; mola.gov.gy is gekaapt en toont gokreclame (23-12-2026)"},
     "HT": {"status": "geen_bron", "bron": "Le Moniteur (lemoniteur.ht), ministère de la Justice (mjsp.gouv.ht)",
         "reden": "lemoniteur.ht geeft een time-out of 403, mjsp.gouv.ht heeft geen wetteksten en de site van het parlement een certificaat dat niet bij de hostnaam hoort (22-12-2026)"},
     "HN": {"status": "importer", "bron": "Tribunal Superior de Cuentas, biblioteca (tsc.gob.hn)",
@@ -411,7 +411,7 @@ _BEKEND: dict[str, dict] = {
     "SR": {"status": "geen_bron", "bron": "De Nationale Assemblée (dna.sr)",
         "reden": "heeft de geldende teksten t/m 2005 en latere wetten als pdf, maar de geteste wet is een scan zonder tekstlaag en de disclaimer verbiedt overname op een andere website zonder toestemming (22-12-2026)"},
     "TT": {"status": "geen_bron", "bron": "Laws of Trinidad and Tobago (rgd.legalaffairs.gov.tt, laws.gov.tt)",
-        "reden": "robots.txt van rgd.legalaffairs.gov.tt geeft bij herhaling een serverfout (503), dus de crawlregels zijn niet te lezen; laws.gov.tt geeft geen robots.txt (404) maar de wetten zelf geven 503; bij herstel is dit een goede bron: één pdf per wet met tekstlaag; later opnieuw proberen in #260 (22-12-2026)"},
+        "reden": "de wettenlijst op laws.gov.tt geeft HTTP 503 en er is geen robots.txt (404); rgd.legalaffairs.gov.tt biedt geen volledige certificaatketen; bij herstel is dit een goede bron (23-12-2026)"},
     "VE": {"status": "geen_bron", "bron": "Gaceta Oficial (gacetaoficial.gob.ve), TSJ (tsj.gob.ve)",
         "reden": "de officiële sites geven geen verbinding; alleen kopieën bij derden, zoals het Código de Comercio of Civil bij WIPO Lex, zonder stand van latere wijzigingen (22-12-2026)"},
     # Azië en Midden-Oosten, tweede ronde (22-12-2026)
