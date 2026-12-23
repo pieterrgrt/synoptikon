@@ -351,6 +351,69 @@ def cmd_notities(args) -> int:
     return 1 if u.fouten else 0
 
 
+def cmd_gelijkenis_meten(args) -> int:
+    """Meet hoe goed een zoeker tegenhangers vindt, met de correspondentietabel als toets. De database blijft alleen-lezen;
+    alleen --beoordeel schrijft er iets in: de kosten, in llm_gebruik."""
+    from itertools import permutations
+
+    from .services import claude, gelijkenis as g
+    from .services.correspondentie import alle_correspondenties
+
+    def meld(tekst: str) -> None:
+        print(tekst, file=sys.stderr, flush=True)
+
+    van, naar = ([c.upper()] if c else None for c in (args.van, args.naar))
+    paren = [(v, n) for v, n in permutations(dict.fromkeys([*(van or []), *(naar or []), *g.STELSELS]), 2)
+             if v in (van or g.STELSELS) and n in (naar or g.STELSELS)]
+    fout = None
+    if not paren:
+        fout = "--van en --naar moeten verschillen"
+    elif args.beoordeel and args.max_usd is None:
+        fout = "--beoordeel vraagt ook --max-usd"
+    elif (args.beoordeel or args.blind) and not args.uit:
+        fout = "--beoordeel en --blind vragen ook --uit, de map voor de uitvoer"
+    elif args.blind is not None and args.blind < 5:
+        fout = "--blind vraagt minstens 5 paren"
+    if fout:
+        meld(fout)
+        return 2
+    try:
+        if args.blind:
+            g.controleer_blind_pad(args.uit)
+        opslag = g.Opslag(g.ZOEKERS[args.zoeker](), args.map)
+        with g.alleen_lezen(database.settings.db_path) as s:
+            themas = alle_correspondenties(s)
+            eigen = g.lees_themas(args.themas, [c.titel for c in themas]) if args.themas else None
+            corpora = {code: g.corpus(s, code) for code in dict.fromkeys(c for p in paren for c in p)}
+        if leeg := [code for code, artikelen in corpora.items() if not artikelen]:
+            raise g.GelijkenisFout(f"Geen hoofdcodificatie geïmporteerd voor {', '.join(leeg)}.")
+        metingen = [g.meet(opslag, corpora, themas, v, n, meld) for v, n in paren]
+        print(f"Zoeker: {args.zoeker}; {len(themas)} thema's; artikelen: " + ", ".join(f"{c} {len(a)}" for c, a in corpora.items()))
+        for m in metingen:
+            print("\n" + g.rapport(m, eigen))
+        print(f"\nVectoren: {opslag.berekend} berekend, {opslag.gelezen} uit de map, {opslag.seconden:.1f} s")
+
+        uitslagen = [u for m in metingen for u in m.uitslagen if not g.is_insteldeel(u.paar.thema)]
+        oordelen = None
+        if args.beoordeel:
+            with database.session() as s:
+                oordelen, usd = g.beoordeel(s, uitslagen, args.beoordeel, args.max_usd, args.uit, meld)
+            g.schrijf_oordelen(args.uit / "oordelen.json", oordelen)
+            for v, n in paren:
+                deel = [o for o in oordelen if (o.uitslag.paar.van, o.uitslag.paar.naar) == (v, n)]
+                print("\n" + g.rapport_oordelen(v, n, deel))
+                if eigen is not None:
+                    print(g.rapport_oordelen(v, n, [o for o in deel if o.uitslag.paar.thema in eigen], "eigen thema's"))
+            print(f"\nKosten: ${usd:.2f}; oordelen in {args.uit / 'oordelen.json'}")
+        if args.blind:
+            g.schrijf_blind(args.uit, args.blind, uitslagen, corpora, oordelen)
+            print(f"\nBlinde toets: {args.uit / g.BLIND}; antwoordblad: {args.uit / g.BLIND_ANTWOORDEN}")
+    except (g.GelijkenisFout, claude.ClaudeFout) as e:
+        meld(str(e))
+        return 1
+    return 0
+
+
 def cmd_hertaal(args) -> int:
     from .services import herkennen
 
@@ -679,6 +742,17 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--max", type=int, default=10, help="hoogstens zoveel notities per ronde (standaard 10)")
     s.add_argument("--droog", action="store_true", help="alleen tonen welke notities aan de beurt zijn")
     s.set_defaults(fn=cmd_notities)
+    s = sub.add_parser("gelijkenis-meten", help="proef: hoe goed een zoeker tegenhangers vindt, getoetst aan de correspondentietabel")
+    s.add_argument("--zoeker", default="letterreeksen", choices=["letterreeksen", "bge-m3"])
+    s.add_argument("--van", help="bronstelsel (standaard NL, DE en FR)")
+    s.add_argument("--naar", help="doelstelsel (standaard NL, DE en FR)")
+    s.add_argument("--map", type=Path, help="map om vectoren in te bewaren; ongewijzigde artikelen worden dan niet opnieuw berekend")
+    s.add_argument("--themas", type=Path, help="bestand met één thematitel per regel: daarnaast een eigen score voor die thema's")
+    s.add_argument("--beoordeel", metavar="MODEL", help="top 30 van het rapportdeel aan Claude voorleggen (kost geld)")
+    s.add_argument("--max-usd", type=float, help="plafond voor --beoordeel; erboven wordt niets verstuurd")
+    s.add_argument("--blind", type=int, metavar="N", help="toets met N paren schrijven, waarvan een vijfde bewust fout")
+    s.add_argument("--uit", type=Path, help="map voor de uitvoer van --beoordeel en --blind")
+    s.set_defaults(fn=cmd_gelijkenis_meten)
     s = sub.add_parser("hertaal", help="uitspraken opnieuw bij de bron ophalen in de taal van het recht")
     s.add_argument("--taal", default="de", help="doeltaal (standaard de)")
     s.add_argument("--max", type=int, default=None, help="hoogstens zoveel omzetten")
