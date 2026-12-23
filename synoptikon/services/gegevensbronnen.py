@@ -344,7 +344,7 @@ BRONNEN: list[Gegevensbron] = [
                  "officiële teksten zijn in Oman publiek domein", "open", True, "https://qanoon.om/aboutqanoon/",
                  "Geen officiële uitgave; robots.txt weert alleen /wp-admin/ (23-12-2026). De teksten uit mjla.gov.om zijn pdf's zonder bruikbare tekstlaag.", tweede=True),
     Gegevensbron("api.moj.gov.qa", "QA", "Al Meezan (ministerie van Justitie van Qatar)", "wetgeving",
-                 "officiële teksten van de staat; geen licentie gepubliceerd", "onbekend", True, "https://www.almeezan.qa/",
+                 "officiële teksten van de staat; geen licentie gepubliceerd", "onbekend", False, "https://www.almeezan.qa/",
                  "De API achter almeezan.qa, zonder inloggen; almeezan.qa/robots.txt staat alles toe, api.moj.gov.qa heeft er geen (23-12-2026)."),
 ]
 
