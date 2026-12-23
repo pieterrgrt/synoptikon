@@ -215,7 +215,7 @@ def toon_titel(w: Wettekst) -> str:
 
 def inhoud(db: Session, w: Wettekst) -> Inhoud:
     bewaard = _CACHE.get(w.id)
-    if bewaard and bewaard[0] == w.opgehaald:
+    if bewaard and bewaard[0] == (w.opgehaald, w.hash):
         return bewaard[1]
     rijen = db.execute(
         select(WettekstArtikel.nummer, WettekstArtikel.pad).where(WettekstArtikel.wettekst_id == w.id).order_by(WettekstArtikel.volgorde)
@@ -260,7 +260,7 @@ def inhoud(db: Session, w: Wettekst) -> Inhoud:
     uit = Inhoud(wortel, per_pad, volgorde, afgeleid)
     if len(_CACHE) >= _CACHE_MAX:
         _CACHE.pop(next(iter(_CACHE)))
-    _CACHE[w.id] = (w.opgehaald, uit)
+    _CACHE[w.id] = ((w.opgehaald, w.hash), uit)
     return uit
 
 

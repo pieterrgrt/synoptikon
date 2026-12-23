@@ -12,10 +12,10 @@
 {% if extra_titel(bron.citeertitel, bron.titel) %}<p class="bron-titel groot" lang="{{ bron.taal }}">{{ bron.titel }}</p>{% endif %}
 {% if fout %}<p class="melding fout" role="alert">{{ fout }}</p>{% endif %}
 <article class="bron detail soort-{{ bron.soort }}">
-  {% if bron.tekst %}<div class="origineel" dir="auto" lang="{{ bron.taal }}" {{ mk.attrs(markeer) }}>{{ bron.tekst | md | markeer(markeringen) }}</div>
-  {{ mk.lijst(markeringen, bron.tekst | md, request.url.path) }}{% else %}<p class="stil">{{ _('Geen tekst opgeslagen.') }}</p>{% endif %}
+  {% if bron.tekst %}<div class="origineel" dir="auto" lang="{{ bron.taal }}" {{ mk.attrs(markeer) }}>{{ bron.tekst | md_bron(bron.soort) | markeer(markeringen) }}</div>
+  {{ mk.lijst(markeringen, bron.tekst | md_bron(bron.soort), request.url.path) }}{% else %}<p class="stil">{{ _('Geen tekst opgeslagen.') }}</p>{% endif %}
   {% for v in bron.vertalingen %}
-  <div class="vertaling" lang="{{ v.taal }}" id="vertaling-{{ v.taal }}"><span class="label">{{ _('vertaling') }} {{ v.taal }} · {% if v.herkomst == 'claude' %}Claude · <span class="rol onzeker">{{ _('niet geverifieerd') }}</span>{% else %}{{ _(v.herkomst) }}{% endif %}</span>{{ v.tekst | md }}</div>
+  <div class="vertaling" lang="{{ v.taal }}" id="vertaling-{{ v.taal }}"><span class="label">{{ _('vertaling') }} {{ v.taal }} · {% if v.herkomst == 'claude' %}Claude · <span class="rol onzeker">{{ _('niet geverifieerd') }}</span>{% else %}{{ _(v.herkomst) }}{% endif %}</span>{{ v.tekst | md_bron(bron.soort) }}</div>
   {% endfor %}
   <footer class="bron-voet">
     {% if bron.vindplaats %}<span class="vindplaats">{{ bron.vindplaats_type }} {{ bron.vindplaats }}</span>{% endif %}

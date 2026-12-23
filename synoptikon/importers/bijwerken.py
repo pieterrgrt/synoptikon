@@ -59,24 +59,27 @@ import time
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import nullcontext
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import httpx
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from ..config import settings
-from ..models import Bijwerking, Wettekst, ZonderTekst, now
+from ..models import Bijwerking, Uitspraak, Wettekst, ZonderTekst, now
 from . import Geparseerd, ImportOvergeslagen, http, register, ruimte, store
 from .ruimte import Stop
 
 Melder = Callable[[str], None]
-BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "partijen", "pl", "eu-catalogus", "eu", "find-case-law", "aanvullen")
-AANVULLEN_STELSELS = ("AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE", "JP", "AU", "CZ", "IT", "BR", "EN")  # volgorde van aanvullen; zie `_aanvullen`
+BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "partijen", "pl", "eu-catalogus", "eu", "find-case-law", "insc", "zacc", "nzsc", "aanvullen")
+AANVULLEN_STELSELS = ("AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE", "JP", "AU", "CZ",
+                      "ES-CT", "ES-AR", "ES-NC", "ES-PV", "ES-GA", "ES-IB", "IT", "BR", "EN")  # volgorde van aanvullen; zie `_aanvullen`
 # ID staat er niet in (#278): in de proef van 22-12-2026 gaven 15 van 20 pdf's bruikbare tekst (75 %, grens 80 %);
 # bij vier ontbraken Pasal-nummers in de tekstlaag en één had geen Pasal 1 (er is geen OCR).
 AANVULLEN_POGINGEN = 3  # nachten dat een wet mag mislukken voor ze in ZonderTekst komt
 AANVULLEN_MARGE_MIN = 15  # aanvullen stopt zoveel minuten vóór het einde van de ronde
+ES_VERVERSEN_DAGEN = 7  # zo vaak worden aangevulde Spaanse wetten opnieuw gelezen; zie `_es_verouderd`
+AANVULLEN_VERVERSEN_DAGEN = 30  # in zoveel nachten komt elke aangevulde wet weer langs; zie `_oudste_eerst`
 AANVULLEN_NETFOUTEN = 5  # zoveel netwerkfouten op rij: de bron ligt eruit, door naar het volgende stelsel
 
 
@@ -401,7 +404,7 @@ def vergelijk(s: Session, stelsel: str, g: Geparseerd, wet: str | None, bestaand
         bestaand.hash, bestaand.aantal, bestaand.grootte = store.db_hash(s, bestaand.id)
     if store.inhoud_hash(g.artikelen) == bestaand.hash:
         bestaand.gecontroleerd = now()
-        if stelsel == "CZ":  # nieuwe versiedatum met dezelfde tekst: vastleggen, anders morgen weer opgehaald
+        if stelsel in AANVULLEN_STELSELS:  # andere versiedatum, zelfde tekst: vastleggen, anders morgen weer opgehaald
             bestaand.versie, bestaand.bron_url = g.versie, g.bron_url
         return "ongewijzigd", bestaand
     if historie and g.versie != bestaand.versie:
@@ -447,6 +450,46 @@ def _cz_verouderd(r: Ronde, ids: Iterable[str]) -> set[str]:
     opgeslagen, index = _cz_opgeslagen(r), esbirka.versies()
     return {i for i in ids if i in opgeslagen and (datum := esbirka.kies_datum(index.get(i, []), ingegaan=True))
             and not esbirka.is_actueel(i, datum, *opgeslagen[i])}
+
+
+def _no_verouderd(r: Ronde, ids: Iterable[str]) -> set[str]:
+    """Van de opgeslagen Noorse wetten in `ids` die met een oudere lezer zijn gelezen of waarvan de dataset een andere
+    versie geeft. Kost geen verzoeken: de dataset met alle wetten is één download."""
+    from . import lovdata
+
+    ids = set(ids)
+    with r.fabriek() as s:
+        rijen = s.execute(select(Wettekst.wet_id, Wettekst.versie, func.coalesce(Wettekst.gecontroleerd, Wettekst.opgehaald))
+                          .where(Wettekst.stelsel_code == "NO").order_by(Wettekst.opgehaald, Wettekst.id)).all()
+    nieuwste = {wet_id: (versie, gezien) for wet_id, versie, gezien in rijen if wet_id in ids}
+    versies = lovdata.versies(nieuwste)
+    return {i for i, (versie, gezien) in nieuwste.items()
+            if (versie != versies.get(i) or gezien is None or gezien < lovdata.LEZER_SINDS)}
+
+
+def _oudste_eerst(r: Ronde, stelsel: str, ids: Iterable[str]) -> list[str]:
+    """Van de opgeslagen wetten in `ids` een dertigste deel, wat het langst niet nagekeken is voorop. Zo komt een wijziging
+    in de bron binnen een maand binnen, zonder dat een nacht volloopt; wat deze week al nagekeken of geprobeerd is, blijft
+    liggen. Een wet die niet te verversen is, houdt zo haar oude tekst en geen plek bezet."""
+    pogingen = _lees_pogingen()
+    ids, grens = set(ids), (now() - timedelta(days=7)).replace(tzinfo=None)
+    with r.fabriek() as s:
+        rijen = s.execute(select(Wettekst.wet_id, func.max(func.coalesce(Wettekst.gecontroleerd, Wettekst.opgehaald)))
+                          .where(Wettekst.stelsel_code == stelsel).group_by(Wettekst.wet_id)).all()
+    oud = sorted((max(gezien.date().isoformat(), pogingen.get(f"{stelsel}:{i}", {}).get("net", "")), i) for i, gezien in rijen if i in ids)
+    return [i for dag, i in oud[:-(-len(oud) // AANVULLEN_VERVERSEN_DAGEN)] if dag < grens.date().isoformat()]
+
+
+def _es_verouderd(r: Ronde, stelsel: str, ids: Iterable[str]) -> set[str]:
+    """Van de opgeslagen Spaanse wetten in `ids` die een week niet nagekeken zijn, of waarvan de opgeslagen versie nog
+    niet geldt. Het BOE zet versies klaar die pas later ingaan; alleen opnieuw lezen brengt ze op de dag zelf in beeld."""
+    ids, vandaag, grens = set(ids), _vandaag(), (now() - timedelta(days=ES_VERVERSEN_DAGEN)).replace(tzinfo=None)
+    nieuwste: dict[str, tuple[str, datetime | None]] = {}
+    with r.fabriek() as s:
+        for wet_id, versie, gezien in s.execute(select(Wettekst.wet_id, Wettekst.versie, func.coalesce(Wettekst.gecontroleerd, Wettekst.opgehaald))
+                                                .where(Wettekst.stelsel_code == stelsel).order_by(Wettekst.opgehaald, Wettekst.id)):
+            nieuwste[wet_id] = (versie, gezien)
+    return {i for i, (versie, gezien) in nieuwste.items() if i in ids and (versie > vandaag or gezien is None or gezien < grens)}
 
 
 def _register_us_taak(w: register.Wet, al: set[tuple[str, str]], pagina: str, opgeslagen: str | None) -> Taak:
@@ -496,7 +539,7 @@ def _register_taak(w: register.Wet, al: set[tuple[str, str]] | None = None) -> T
     legi = str(settings.legi_dir) if w.importer == "legi" else None
     wid = _wet_id(w)
     return Taak(sleutel=f"{w.stelsel}:{w.id}", stelsel=w.stelsel, wet_id=wid, ophalen=lambda: register.haal_op(w, legi),
-                wet=lambda g, b: w.wet, kern=True, historie=True, systematiek=w.systematiek,
+                wet=lambda g, b: w.wet, kern=True, historie=True, systematiek=w.systematiek, taal=w.taal,
                 ontbreekt=al is not None and (w.stelsel, wid) not in al)
 
 
@@ -546,6 +589,17 @@ def _de(r: Ronde) -> Iterator[Taak]:
         c.close()
 
 
+def _nl_versies(s: Session) -> dict[str, str | None]:
+    """De opgeslagen versie per NL-wet of -verdrag; None als die nog met een oudere lezer is ingelezen.
+
+    De versiedatum van de bron verandert niet als onze lezer verbetert, dus zonder dit bleef de oude tekst staan. Elke wet
+    wordt zo één keer opnieuw opgehaald, op haar gewone dag (`--deel`)."""
+    from . import bwb
+
+    rijen = s.execute(select(Wettekst.wet_id, Wettekst.versie, Wettekst.gecontroleerd).where(Wettekst.stelsel_code == "NL"))
+    return {w: versie if gezien and gezien >= bwb.LEZER_SINDS else None for w, versie, gezien in rijen}
+
+
 def _nl(r: Ronde) -> Iterator[Taak]:
     from . import bwb
 
@@ -553,7 +607,7 @@ def _nl(r: Ronde) -> Iterator[Taak]:
         return
     register_ids = {w.id for w in register.WETTEN if w.stelsel == "NL"}
     with r.fabriek() as s:
-        al = dict(s.execute(select(Wettekst.wet_id, Wettekst.versie).where(Wettekst.stelsel_code == "NL")).all())
+        al = _nl_versies(s)
     c = http.client(timeout=120.0)
     try:
         for regeling in bwb.geldende(c):
@@ -578,7 +632,7 @@ def _nl_verdragen(r: Ronde) -> Iterator[Taak]:
     if not r.wil("NL"):
         return
     with r.fabriek() as s:
-        al = dict(s.execute(select(Wettekst.wet_id, Wettekst.versie).where(Wettekst.stelsel_code == "NL")).all())
+        al = _nl_versies(s)
     c = http.client(timeout=120.0)
     try:
         for regeling in bwb.geldende(c, soorten=("verdrag",)):
@@ -602,7 +656,8 @@ def _nl_verdragen(r: Ronde) -> Iterator[Taak]:
 
 def _partijen(r: Ronde) -> Iterator[Taak]:
     """Partijen en voorbehouden bij de BWBV- en HCCH-verdragen (tabel `Partij`): geen wettekst, dus hier rechtstreeks.
-    Een verdrag is op dezelfde dag aan de beurt als bij nl-verdragen (`--deel`)."""
+    Een verdrag is op dezelfde dag aan de beurt als bij nl-verdragen (`--deel`). De verdragen van de Raad van Europa
+    (RVE) gaan met hun BWBV-verdrag mee: dezelfde pagina van de Verdragenbank."""
     from . import bwbv, hcch
 
     for stelsel, module in (("NL", bwbv), ("HCCH", hcch)):
@@ -767,6 +822,79 @@ def _find_case_law(r: Ronde) -> Iterator[Taak]:
     return iter(())
 
 
+# Nieuwe uitspraken per nacht. India: 43.610 in ongeveer 44 weken: elk ouder jaar heeft een vaste
+# weekdag, en die zijn niet even vol. Elke uitspraak kost een paar seconden.
+HOOGSTE_PER_NACHT = {"insc": 200, "zacc": 40, "nzsc": 40}
+
+
+def _hoogste(r: Ronde, naam: str, stelsel: str, importeer: Callable[..., object], **extra) -> Iterator[Taak]:
+    """Uitspraken van één hoogste rechter (uitspraak_opslag.py): geen Wettekst, dus geen taken voor de ronde."""
+    if not r.wil(stelsel):
+        return iter(())
+    t = Telling(naam, stelsel)
+    begin = time.time()
+    gestopt: Stop | None = None
+    if not r.droog:
+        r.bewaak()
+        with r.fabriek() as s:
+            def melding(regel: str) -> None:
+                r.meld(regel)
+                if "bekeken," not in regel:
+                    t.meldingen.append(regel.strip()[:300])
+
+            voor = _hoeveel(s, stelsel)
+            try:
+                res = importeer(s, melding=melding, max_nieuw=min(HOOGSTE_PER_NACHT[naam], r.limiet or HOOGSTE_PER_NACHT[naam]),
+                                bewaak=r.bewaak, **extra)
+                t.gecontroleerd, t.nieuw, t.fouten = res.bekeken, res.nieuw, res.fouten
+            except Stop as e:
+                s.rollback()
+                gestopt = e
+                t.nieuw = t.gecontroleerd = _hoeveel(s, stelsel) - voor
+                t.meldingen.insert(0, f"gestopt: {e}")
+            except Exception as e:  # de lijst van de bron zelf is niet op te halen
+                s.rollback()
+                t.nieuw = t.gecontroleerd = _hoeveel(s, stelsel) - voor
+                t.fouten += 1
+                t.meldingen.insert(0, _kort(e))
+            s.add(Bijwerking(bron=naam, stelsel=stelsel, gecontroleerd=t.gecontroleerd, nieuw=t.nieuw, fouten=t.fouten,
+                             duur=round(time.time() - begin, 1), melding="\n".join(t.meldingen[:8]) or None))
+            s.commit()
+    r.tellingen.append(t)
+    r.meld(f"{naam}: {t.tekst()}" + (f" · {t.meldingen[0]}" if t.meldingen else ""))
+    if gestopt:
+        raise gestopt
+    return iter(())
+
+
+def _hoeveel(s: Session, stelsel: str) -> int:
+    return s.scalar(select(func.count()).select_from(Uitspraak).where(Uitspraak.stelsel_code == stelsel))
+
+
+def _insc(r: Ronde) -> Iterator[Taak]:
+    """India: elke nacht het lopende en het vorige jaar, een ouder jaar één keer per week (elk jaar is een eigen lijst).
+    Boven het plafond geen oudere jaren."""
+    from . import insc
+
+    nieuwste, ouder = insc.jaren()[:2], insc.jaren()[2:]
+    if r.boven_plafond:
+        ouder = []
+    return _hoogste(r, "insc", "IN", insc.importeer, welke=nieuwste + [j for j in ouder if r.aan_de_beurt(f"IN:{j}")])
+
+
+def _zacc(r: Ronde) -> Iterator[Taak]:
+    from . import zacc
+
+    return _hoogste(r, "zacc", "ZA", zacc.importeer)
+
+
+def _nzsc(r: Ronde) -> Iterator[Taak]:
+    """Elke nacht: de lijst van het hof gaat maar 90 dagen terug."""
+    from . import nzsc
+
+    return _hoogste(r, "nzsc", "NZ", nzsc.importeer)
+
+
 def _catalogus_verouderd(r: Ronde) -> bool:
     """Is de catalogus voor het laatst opgehaald met query's die foute datums gaven? Dan niet wachten op deel 1."""
     from ..models import EuHandeling
@@ -892,6 +1020,10 @@ def _aanvullen_bron(stelsel: str) -> tuple[Callable[[], Iterable[str]], Callable
         from . import boe, boe_register
 
         return lambda: sorted(boe_register.geldende_wetten()), boe.haal_op
+    if stelsel.startswith("ES-"):
+        from . import boe, boe_register
+
+        return lambda: sorted(boe_register.geldende_regionale_wetten(stelsel)), boe.haal_op
     if stelsel == "CA":
         from . import justicelaws, justicelaws_register
 
@@ -943,8 +1075,8 @@ def _aanvullen_bron(stelsel: str) -> tuple[Callable[[], Iterable[str]], Callable
 
 def _aanvullen(r: Ronde) -> Iterator[Taak]:
     """Per stelsel (volgorde `AANVULLEN_STELSELS`) de wetten die het register geldend noemt en die nog niet in de
-    database staan, op volgorde van id. Wat in het register staat (kernwetten) loopt via `register`; wat in
-    `ZonderTekst` staat niet meer. Een mislukte wet telt hooguit één poging per nacht; de derde keer wordt ze
+    database staan, op volgorde van id, en daarna een deel van wat er al staat om het te verversen (`_oudste_eerst`).
+    Wat in het register staat (kernwetten) loopt via `register`; wat in `ZonderTekst` staat niet meer. Een mislukte wet telt hooguit één poging per nacht; de derde keer wordt ze
     `ZonderTekst` met de reden. Stopt `AANVULLEN_MARGE_MIN` minuten vóór het einde van de ronde.
 
     Een netwerkfout zegt niets over de wet en telt niet. De wet komt de volgende nacht wel achteraan, zodat een paar
@@ -965,7 +1097,10 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
             zonder = set(s.scalars(select(ZonderTekst.wet_id).where(ZonderTekst.stelsel_code == stelsel)))
         try:
             geldend = list(lijst())
-            verouderd = _cz_verouderd(r, set(geldend) - kern) if stelsel == "CZ" else set()
+            verouderd = (_cz_verouderd(r, set(geldend) - kern) if stelsel == "CZ"
+                         else _no_verouderd(r, set(geldend) - kern) if stelsel == "NO"
+                         else _es_verouderd(r, stelsel, set(geldend) - kern) if stelsel.split("-")[0] == "ES"
+                         else set(_oudste_eerst(r, stelsel, set(geldend) - kern)))
         except Exception as e:  # het register van dit stelsel is nu niet op te halen: de andere stelsels gaan door
             r.meld(f"aanvullen {stelsel}: lijst niet op te halen: {_kort(e)}")
             if not r.droog:
@@ -975,8 +1110,9 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
             continue
         pogingen = _lees_pogingen()
         vastgelopen = {i: net for i in geldend if (net := pogingen.get(f"{stelsel}:{i}", {}).get("net"))}
-        # Eerst wat nog niet vastliep, in de volgorde van het register; dan wat het langst geleden geprobeerd is.
-        ids = sorted((i for i in geldend if (i not in al or i in verouderd) and i not in zonder and i not in kern), key=lambda i: vastgelopen.get(i, ""))
+        # Eerst wat ontbreekt en nog niet vastliep, in de volgorde van het register; dan wat het langst geleden geprobeerd
+        # is; als laatste wat er al staat en ververst wordt.
+        ids = sorted((i for i in geldend if (i not in al or i in verouderd) and i not in zonder and i not in kern), key=lambda i: (i in verouderd, vastgelopen.get(i, "")))
         r.rest[stelsel] = len(ids)
         r.meld(f"aanvullen {stelsel}: {len(ids)} te gaan ({len(al)} aanwezig, {len(zonder)} zonder tekst)")
 
@@ -996,8 +1132,10 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
                 raise
             except Exception as e:
                 netfouten = 0
-                if i not in verouderd:  # een wet die er al staat houdt haar oude tekst en wordt niet `ZonderTekst`
+                if i not in verouderd:
                     _aanvullen_mislukt(r, stelsel, i, _kort(e), _vandaag())
+                else:  # een wet die er al staat houdt haar oude tekst en wordt niet `ZonderTekst`
+                    _aanvullen_vastgelopen(r, stelsel, i, _vandaag())
                 raise
             netfouten = 0
             gelukt += 1
@@ -1047,5 +1185,6 @@ def _aanvullen_mislukt(r: Ronde, stelsel: str, wet_id: str, reden: str, vandaag:
 BRON_TAKEN: dict[str, Callable[[Ronde], Iterator[Taak]]] = {
     "register": _register, "fr": _fr, "de": _de, "nl": _nl, "nl-verdragen": _nl_verdragen, "partijen": _partijen,
     "pl": _pl,
-    "eu-catalogus": _eu_catalogus, "eu": _eu, "find-case-law": _find_case_law, "aanvullen": _aanvullen,
+    "eu-catalogus": _eu_catalogus, "eu": _eu, "find-case-law": _find_case_law,
+    "insc": _insc, "zacc": _zacc, "nzsc": _nzsc, "aanvullen": _aanvullen,
 }
