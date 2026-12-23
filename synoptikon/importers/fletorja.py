@@ -62,6 +62,15 @@ def _pdf_regels(data: bytes) -> list[str]:
     return [" ".join(r.split()) for pagina in pdftekst.regels(data) for r in pagina if not r.strip().isdigit()]
 
 
+def _neni_volgt(alle: list[tuple[str, bool]], i: int) -> bool:
+    for regel, vet_midden in alle[i + 1:]:
+        if regel and not vet_midden:
+            return bool(_ARTIKEL.match(regel))
+        if _ARTIKEL.match(regel):
+            return True
+    return False
+
+
 def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None,
           versie: str | None = None) -> Geparseerd:
     pdf = data.startswith(b"%PDF")
@@ -84,7 +93,8 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
                                      tekst=tekst or opschrift, pad=pad))
         nummer, opschrift, regels = None, None, []
 
-    for regel, vet_midden in ([(r, False) for r in _pdf_regels(data)] if pdf else _docx_regels(data)):
+    alle = [(r, False) for r in _pdf_regels(data)] if pdf else _docx_regels(data)
+    for i, (regel, vet_midden) in enumerate(alle):
         vet_midden = vet_midden and wet_id in _OPSCHRIFT_VOORAF
         if not regel:
             continue
@@ -109,7 +119,8 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
         elif _TUSSENKOP.match(regel):
             sluit()
             open_kop = None
-        elif vet_midden and not regel.isupper() and len(regel) < 110 and regel[-1] not in ".;:," and (
+        # Alleen als er echt een "Neni" volgt: "Dispozitë kalimtare" na het laatste artikel is tekst, geen opschrift.
+        elif vet_midden and _neni_volgt(alle, i) and not regel.isupper() and len(regel) < 110 and regel[-1] not in ".;:," and (
                 nummer is not None and regels or nummer is None and (open_kop is None or " · " in koppen[open_kop])):
             sluit()
             open_kop, volgend = None, f"{volgend} {regel}" if volgend else regel

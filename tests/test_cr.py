@@ -50,3 +50,12 @@ def test_sinalevi_hard_afgebroken_regels_zijn_geen_kop():
     assert per["890"].startswith("(Derogado por el artículo 73") and per["890"].endswith("17 de febrero de 1969)")
     assert "falta o imprudencia grave de su parte." in per["1111"] and per["1111"].endswith("relación crediticia.")
     assert per["48"].endswith("Sala indicada en el artículo 10.")
+
+
+def test_sinalevi_overgangsbepalingen_noten_en_vervallen_opsomming():
+    g = sinalevi.parse((FIX / "cr_noten.json").read_bytes(), "871")
+    per = {a.nummer: a.tekst for a in g.artikelen}
+    assert list(per) == ["85", "96", "893"]
+    assert "Transitorio" not in per["85"]
+    assert "Para que el" not in per["96"] and per["96"].endswith("de la Asamblea Legislativa.")
+    assert per["893"].endswith("(Derogado por el artículo 73 inciso 73.1 de la Ley Concursal de Costa Rica, N° 9957 del 14 de abril de 2021)")

@@ -92,3 +92,16 @@ def test_albanie_opschrift_voor_neni_hoort_bij_het_volgende_artikel():
     assert [(a.nummer, a.opschrift) for a in g.artikelen] == [
         ("26", None), ("27", "Emri i personit juridik"), ("28", "Sigurimi i personit")]
     assert g.artikelen[0].tekst == "Personat e fitojnë personalitetin nga ligji."
+
+
+def test_albanie_overgangsrecht_na_het_laatste_artikel_blijft_staan():
+    w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    gewoon = "<w:p><w:r><w:t>{}</w:t></w:r></w:p>"
+    body = "".join([gewoon.format("Neni 1168"), gewoon.format("Ky Kod hyn në fuqi."),
+                    '<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>Dispozitë kalimtare</w:t></w:r></w:p>',
+                    gewoon.format("Dispozitat mbi agjencinë zbatohen pas hyrjes në fuqi.")])
+    uit = io.BytesIO()
+    with zipfile.ZipFile(uit, "w") as z:
+        z.writestr("word/document.xml", f'<w:document xmlns:w="{w}"><w:body>{body}</w:body></w:document>')
+    (a,) = fletorja.parse(uit.getvalue(), "ligj/1994/07/29/7850").artikelen
+    assert a.tekst.endswith("zbatohen pas hyrjes në fuqi.") and "Dispozitë kalimtare" in a.tekst

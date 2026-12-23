@@ -34,7 +34,10 @@ _ARTIKEL = re.compile(rf"^\s*{_ARTIKELKOP}(\d+(?:\s*(?:bis|ter|quater|quinquies|
 _NR = (r"(?=[ \t]*(?:(?:[IVXL]+|\d+|[ÚUúu](?:nico|NICO)|[Pp]rimer[oa]?|[Ss]egund[oa])(?!\w))?[ \t]*[.:]?[ \t\r]*$)")
 _WOORD = (r"(?:T[ÍI]TULO|LIBRO|PARTE|SECCI[ÓO]N|CAP[ÍI]TULO|DISPOSICIONES|"
           rf"(?:T[íi]tulo|Libro|Secci[óo]n|Cap[íi]tulo){_NR})(?!\w)")
-_GRENS = rf"(?:{_WOORD}|TRANSITORIO\b|Transitorio{_NR})"
+# Een overgangsbepaling: "TRANSITORIO", of "Transitorio" met wat een kop erachter heeft (".-", "(artículo 171)", "I").
+_TRANSITORIO = (r"(?:TRANSITORIOS?\b|Transitorios?(?=[ \t]*(?:[.:(\-–—]|(?:[IVXL]+|\d+|[ÚUúu]nico)[ \t]*[.:\-–—]?[ \t\r]*$"
+                r"|de la ley|\r?$)))")
+_GRENS = rf"(?:{_WOORD}|{_TRANSITORIO})"
 _KOP = re.compile(rf"^\s*({_WOORD})", re.M)
 _EINDE = re.compile(rf"^\s*(?:{_ARTIKELKOP}|{_GRENS}|De la vigencia)", re.M)
 _STOP = re.compile(rf"^\s*(?:Ficha Art[ií]culo\b|{_GRENS})", re.M)
@@ -43,7 +46,7 @@ _LID = r"\b(?:incisos?|aparte|punto)\s+[0-9a-zñ]{1,2}\)(?:\s*(?:,|y)\s*[0-9a-z�
 _ANNOTATIE = re.compile(r"\(+\s*(?:As[ií]\s+(?:reformad|adicionad|modificad|derogad|corrid)|Reformad|Adicionad|Modificad|Derogad|Corrid|"
                         rf"Anteriormente|Interpretad|Declarad)(?:{_LID}|[^()]|\([^()]*\))*\)(?:[ \t]*\.(?=[ \t\r]*$))?", re.I | re.S | re.M)
 # Een redactienoot citeert soms een hele wetswijziging, met "Artículo 417- (…)" aan het begin van een regel.
-_NOTA = re.compile(rf"\(\s*Nota de Sinalevi(?:{_LID}|[^()]|\([^()]*\))*\)", re.I)
+_NOTA = re.compile(rf"\(\s*Nota de Sinalevi(?:{_LID}|(?<=[\s\"“.…])\d{{1,2}}\)(?=\s+[A-ZÁÉÍÓÚ])|[^()]|\([^()]*\))*\)", re.I)
 _TITEL = re.compile(r'id="h1-Size">\s*(.*?)\s*</h1>', re.S)
 
 
@@ -72,7 +75,8 @@ def _tekst(body: str) -> str:
             alineas.append(regel)
         else:
             alineas[-1:] = [alineas[-1] + " " + regel] if alineas else [regel]
-    return "\n\n".join(a for a in (_alinea(x) for x in alineas) if a)
+    tekst = "\n\n".join(a for a in (_alinea(x) for x in alineas) if a)
+    return re.sub(r"(?<=\.)\s+\.$", "", tekst)  # de punt die na een weggehaalde annotatie overblijft
 
 
 def _koppen(blok: str) -> list[str]:
@@ -98,7 +102,7 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
     naam = titel or (html.unescape(kop[-1]).strip() if kop else wet_id)
     # de overgangsbepalingen van een norm volgen op het laatste artikel en zijn geen artikelen van de hoofdtekst
     t = re.split(r"^\s*DISPOSICIONES TRANSITORIAS\b", t, maxsplit=1, flags=re.M)[0]
-    t = _NOTA.sub("", t)
+    t = _NOTA.sub("", t.replace("(*)", ""))
     ms = list(_ARTIKEL.finditer(t))
     pad: list[str] = []
     artikelen: list[Artikel] = []
@@ -114,9 +118,10 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
         body, rest = (segment[:stop.start()], segment[stop.start():]) if stop else (segment, "")
         nummer = re.sub(r"\s+", " ", m.group(1)).strip().lower()
         tekst = _tekst(body)
-        if not tekst:  # vervallen: alleen de annotatie staat er nog, en die zegt dat
+        # vervallen: alleen de annotatie staat er nog (soms met de aanhef van een opsomming ervoor), en die zegt dat
+        if not tekst or tekst.endswith(":"):
             vervallen = next((a for a in _ANNOTATIE.findall(body) if re.match(r"\(\s*(?:As[ií]\s+)?derogad", a, re.I)), "")
-            tekst = _alinea(vervallen)
+            tekst = f"{tekst} {_alinea(vervallen)}".strip()
         if tekst and nummer not in gezien:
             gezien.add(nummer)
             artikelen.append(Artikel(nummer=nummer, tekst=tekst, pad=" › ".join(pad) or None))
