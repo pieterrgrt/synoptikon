@@ -393,14 +393,26 @@ class Ref:
         return u + ("?" + "&".join(q) if q else "")
 
 
+def _hele_tekst(stelsel: str, nummer: str) -> str | None:
+    """De citatie van een wet zonder artikelnummers, waarvan het nummer de id van de wet zelf is (#406)."""
+    if stelsel == "SE" and (m := re.fullmatch(r"sfs-(\d{4})-(.+)", nummer)):
+        return f"SFS {m.group(1)}:{m.group(2)}"
+    if stelsel == "NO" and re.fullmatch(r"\d{4}-\d{2}-\d{2}-\d+", nummer):
+        return f"LOV-{nummer.removesuffix('-0')}"
+    return nummer if stelsel == "JP" and re.fullmatch(r"\d{3}[A-Z]{2}\d{10}", nummer) else None
+
+
 def citeer(stelsel: str, nummer: str | None, wet: str | None = None, tot: str | None = None, detail: str | None = None,
            stijl_wet: str | None = None, los: bool = False) -> str:
     if nummer is None:
         return vertaal("geen wettelijke regeling")
+    if heel := _hele_tekst(stelsel, nummer):
+        return heel
     w = "" if los else wet_kort(stelsel, wet) or HOOFDWET.get(stelsel, "")
     nr = f"{nummer}{_STREEP}{tot}" if tot else nummer
     d = (detail if detail.startswith("(") else f" {detail}") if detail else ""
-    if re.match(r"^(?:\(|[^\d\s(]{3,})", nummer):  # bijlage, preambule, protocol: "Anlage 2 1. BImSchV", "Protokoll 2 Art. 9 AEUV"
+    romeins = stijl_wet == "Art" and re.fullmatch(r"[IVXLC]+", nummer)  # "Art. VIII" van een Noors verdrag
+    if not romeins and re.match(r"^(?:\(|[^\d\s(]{3,})", nummer):  # bijlage, preambule, protocol: "Anlage 2 1. BImSchV", "Protokoll 2 Art. 9 AEUV"
         return f"{nr}{d} {w}".strip()
     stijl = regels(stelsel).stijl
     if stelsel == "DE" and wet in _DE_ART:

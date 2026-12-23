@@ -119,6 +119,16 @@ def _zonder_tekst(db: Session, stelsel: str) -> set[str]:
     return set(db.scalars(select(ZonderTekst.wet_id).where(ZonderTekst.stelsel_code == stelsel))) - _aanwezig(db, stelsel)
 
 
+def _zonder_lege(db: Session, stelsel: str, bron: str, lijst: set[str]) -> Meting:
+    """`lijst` zonder de wetten waarvan de aanvulronde vaststelde dat er geen tekst is of dat ze ingetrokken zijn. Een wet
+    die om een andere reden mislukte (de server gaf een fout), blijft meetellen."""
+    leeg = lijst & set(db.scalars(select(ZonderTekst.wet_id).where(
+        ZonderTekst.stelsel_code == stelsel,
+        ZonderTekst.titel.contains("de bron geeft geen tekst") | ZonderTekst.titel.contains("ingetrokken per"))))
+    leeg -= _aanwezig(db, stelsel)
+    return Meting("register", f"{bron} ({len(leeg)} zonder tekst of ingetrokken tellen niet mee)" if leeg else bron, lijst - leeg)
+
+
 def _de(db: Session) -> Meting:
     from ..importers import gii
 
@@ -335,14 +345,13 @@ def _us_ca(db: Session) -> Meting:
 def _no(db: Session) -> Meting:
     from ..importers import lovdata
 
-    return Meting("register", "Lovdata Gjeldende lover: alle geldende wetten (NLOD 2.0)", lovdata.geldende_ids())
+    return _zonder_lege(db, "NO", "Lovdata Gjeldende lover: geldende wetten zonder wijzigingswetten (NLOD 2.0)", lovdata.geldende_ids())
 
 
 def _se(db: Session) -> Meting:
     from ..importers import riksdagen
 
-    return Meting("register", "Riksdagens öppna data (SFST): geldende lagar, balkar en grundlagar",
-                  riksdagen.geldende_wetten())
+    return _zonder_lege(db, "SE", "Riksdagens öppna data (SFST): geldende lagar, balkar en grundlagar", riksdagen.geldende_wetten())
 
 
 def _en(db: Session) -> Meting:
@@ -388,14 +397,14 @@ def _dk(db: Session) -> Meting:
 def _jp(db: Session) -> Meting:
     from ..importers import egov
 
-    return Meting("register", "e-Gov 法令検索: geldende wetten (法律) en de grondwet", egov.geldende_wetten())
+    return _zonder_lege(db, "JP", "e-Gov 法令検索: geldende wetten (法律) en de grondwet", egov.geldende_wetten())
 
 
 def _at(db: Session) -> Meting:
     from ..importers import ris_register
 
-    return Meting("register", "RIS (Bundesrecht konsolidiert): geldende Bundesgesetze (BG) en Bundesverfassungsgesetze (BVG)",
-                  ris_register.geldende_gesetze())
+    return _zonder_lege(db, "AT", "RIS (Bundesrecht konsolidiert): geldende Bundesgesetze (BG) en Bundesverfassungsgesetze (BVG)",
+                        ris_register.geldende_gesetze())
 
 
 def _it(db: Session) -> Meting:

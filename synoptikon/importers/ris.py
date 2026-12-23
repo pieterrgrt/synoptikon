@@ -15,6 +15,9 @@ opschrift van de paragraaf. Alles in <span class="sr-only"> (de voorleesversie, 
 
 Aan het eind van een wet staan de overgangsbepalingen van wijzigingswetten als "Art. 10 § 1"; die passen niet
 in de paragraafnummering en laten we weg: alleen de soort (§ of Art.) die het vaakst voorkomt blijft.
+Wetten die alleen zulke nummers hebben ("Art. 1 § 5" in het Hausbetreuungsgesetz) lezen we wel. Tellen de paragrafen
+door over de Artikel heen, dan is "5" het nummer, zoals de wet geciteerd wordt (§ 5 HBeG); beginnen ze per Artikel
+opnieuw, dan "4 § 1" (geciteerd als Art. 4 § 1).
 
 Versie: de laatste wijziging in de lijst "Änderung" ("BGBl. I Nr. 109/2025"), dus stabiel zolang de tekst niet
 verandert. Bekende Gesetzesnummern: 10001622 (ABGB), 10001702 (UGB), 10002462 (KSchG), 10001699 (ZPO),
@@ -95,7 +98,8 @@ def _versie(pagina: str) -> str | None:
 
 def parse(pagina: str, wet_id: str, bron_url: str | None = None, titel: str | None = None) -> Geparseerd:
     blokken = re.split(r'<div class="documentContent">', pagina)[1:]
-    ruw: list[tuple[str, str, str | None, str]] = []  # soort, nummer, opschrift, pad
+    ruw: list[tuple[str, str, str | None, str | None, str]] = []  # soort, nummer, opschrift, pad, tekst
+    samengesteld: list[tuple[str, str, str | None, str | None, str]] = []  # "Art. 4 § 1": Artikel, paragraaf, idem
     pad: list[tuple[int, str]] = []
     langtitel = None
     for blok in blokken:
@@ -129,8 +133,15 @@ def parse(pagina: str, wet_id: str, bron_url: str | None = None, titel: str | No
             vorige_kop = klasse != "UeberschrArt"
         nm = re.fullmatch(r"(§|Art\.)\s*(\d+[a-z]{0,3})", label)
         if not nm:
+            if nm := re.fullmatch(r"Art\.\s*(\d+[a-z]{0,3}|[IVXLC]+)\s*§\s*(\d+[a-z]{0,3})", label):
+                samengesteld.append((nm.group(1), nm.group(2), opschrift, " › ".join(p for _, p in pad) or None, _tekst(inhoud)))
             continue
         ruw.append((nm.group(1), nm.group(2), opschrift, " › ".join(p for _, p in pad) or None, _tekst(inhoud)))
+    if not ruw and samengesteld:
+        if len({nr for _, nr, *_ in samengesteld}) == len(samengesteld):
+            ruw = [("§", nr, *rest) for _, nr, *rest in samengesteld]
+        else:
+            ruw = [("Art.", f"{art} § {nr}", *rest) for art, nr, *rest in samengesteld]
     soort = Counter(r[0] for r in ruw).most_common(1)[0][0] if ruw else "§"
     artikelen, gezien = [], set()
     for s, nr, opschrift, p, tekst in ruw:

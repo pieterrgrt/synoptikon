@@ -16,6 +16,10 @@ I:…/"), dan nemen we de eerste, die nu geldt. Verwijzingen naar de wijzigingsw
 
 Nummering: begint de paragraafnummering per hoofdstuk opnieuw (de balkar, aktiebolagslagen), dan
 "hoofdstuk:paragraaf" ("RB 1:1", "BrB 3:1"); anders alleen de paragraaf ("36 § AvtL").
+
+Korte lagar zonder paragrafen worden één teksteenheid met het dok_id als nummer (#406, zelfde vorm als de verdragen in
+#376). Het register geeft ook ingetrokken lagar ("Upphävd" in het document); zo'n wet zonder paragrafen lezen we niet in
+en ze telt niet mee in de dekking.
 """
 from __future__ import annotations
 
@@ -66,13 +70,31 @@ def _kopnummer(tekst: str) -> str | None:
     return re.sub(r"(\d)\s?([a-zåäö])", r"\1 \2", m.group(1)) if m else None
 
 
-def parse(data: bytes | dict, id: str, bron_url: str | None = None, titel: str | None = None) -> Geparseerd:
-    import json
+def _geheel(h: str) -> str:
+    """De tekst van een lag zonder paragrafen: na de metadata (tot <hr />), tot de overgangsbepalingen."""
+    h = h.split("<hr />", 1)[-1]
+    h = re.split(r'<h[34][^>]*>\s*(?:<a[^>]*>)?\s*Övergångsbestämmelser|<h3 name="overgang"', h)[0]
+    return _schoon(re.sub(r"<h[34][^>]*>(.*?)</h[34]>", r"<br /><br />\1<br /><br />", h, flags=re.S))
 
+
+def upphavd(data: bytes | dict) -> str | None:
+    """De datum waarop de wet is ingetrokken ("1987-07-01"), als die voorbij is."""
+    d = (json.loads(data) if isinstance(data, (bytes, str)) else data)["dokumentstatus"]
+    uppgifter = (d.get("dokuppgift") or {}).get("uppgift") or []
+    for u in [uppgifter] if isinstance(uppgifter, dict) else uppgifter:
+        if u.get("kod") == "upphavd" and (datum := (u.get("text") or "")[:10]) and datum <= date.today().isoformat():
+            return datum
+    return None
+
+
+def parse(data: bytes | dict, id: str, bron_url: str | None = None, titel: str | None = None) -> Geparseerd:
     doc = (json.loads(data) if isinstance(data, (bytes, str)) else data)["dokumentstatus"]["dokument"]
     h = doc.get("html") or ""
     begin = h.find("</div>", h.find('class="sfstoc"')) if 'class="sfstoc"' in h else 0
     h = h[max(begin, 0):]
+
+    if 'class="paragraf"' in h and not re.search(r'<a class="paragraf"[^>]*><b>[^<]*§', h):  # Successionsordningen: "§ 1."
+        h = re.sub(r'(<a class="paragraf" name="[^"]*"><b>)(?:<p />)?\s*§\s*(\d+(?:\s?[a-zåäö])?)\.\s*(</b></a>)', r"\1\2 §\3", h)
 
     # (hoofdstuk, nummer, tekst, pad, kop) per paragraaf; koppen tussen paragrafen houden we apart bij
     ruwe: list[tuple[str | None, str, str, list[str], int | None]] = []
@@ -119,6 +141,9 @@ def parse(data: bytes | dict, id: str, bron_url: str | None = None, titel: str |
         elif k is not None:
             p = [*p, koppen[k]]
         artikelen.append(Artikel(nummer=nr, tekst=tekst or "(upphävd)", opschrift=opschrift, pad=" › ".join(p) or None))
+
+    if not artikelen and not upphavd(data) and (tekst := _geheel(h)):
+        artikelen = [Artikel(nummer=id, tekst=tekst)]
 
     versie = (doc.get("subtitel") or "").strip() or f"SFS {doc.get('beteckning', id)}"
     if titel is None:
@@ -200,4 +225,7 @@ def haal_op(id: str, titel: str | None = None) -> Geparseerd:
     with client(timeout=180.0) as c:
         r = c.get(URL.format(id=id))
         r.raise_for_status()
-    return parse(r.content, id, None, titel)
+    g = parse(r.content, id, None, titel)
+    if not g.artikelen and (datum := upphavd(r.content)):
+        raise ValueError(f"ingetrokken per {datum}")
+    return g
