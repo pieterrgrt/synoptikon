@@ -158,14 +158,14 @@ def test_zonder_selectie_geen_bron_met_reden():
         assert (r.methode, r.procent) == ("geen_bron", None) and "njt.hu" in r.reden
 
 
-def test_rve_gepland():
+def test_rve_beste_bron():
     from synoptikon.importers import bronnen_wereld as bw
 
     rve = bw.per_code()["RVE"]
-    assert rve.status == "gepland" and "Cloudflare" in rve.reden
+    assert rve.status == "importer" and "Cloudflare" in rve.reden
     with session() as s:
         r = dekking.meet(s, "RVE")
-        assert r.methode == "geen_bron" and "Cloudflare" in r.reden
+        assert (r.methode, r.totaal) == ("beste_bron", 233) and "Wikidata" in r.bron
 
 
 def test_kz_cn_ae_geen_bron():

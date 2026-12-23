@@ -16,7 +16,7 @@ from . import uitspraak_opslag as opslag
 
 BASIS = "https://www.courtsofnz.govt.nz"
 LIJST = f"{BASIS}/judgments/supreme-court"
-_BEGIN = re.compile(r"^(?:\[\d{1,3}\]\s*\S|JUDGMENT OF THE COURT|REASONS\b)")
+_BEGIN = re.compile(r"^(?:\[\d{1,3}\]\s*\S|JUDGMENT OF THE COURT|REASONS\b|Solicitors?\s*:)")
 _RUIS = re.compile(r"\[\d{4}\] NZSC \d+ \[\d{1,2} \w+ \d{4}\]$")  # voetregel met zaaknaam, nummer en datum
 
 
@@ -49,5 +49,5 @@ def tekst(regels: list[str]) -> str | None:
 
 
 def importeer(db: Session, limiet: int | None = None, opnieuw: bool = False,
-              melding: Callable[[str], None] = print, c=None) -> opslag.Resultaat:
-    return opslag.importeer(db, "NZ", "NZ-SC", lijst, tekst, limiet, opnieuw, melding, c)
+              melding: Callable[[str], None] = print, c=None, **nacht) -> opslag.Resultaat:
+    return opslag.importeer(db, "NZ", "NZ-SC", lijst, tekst, limiet, opnieuw, melding, c, noten=True, **nacht)
