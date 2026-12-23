@@ -20,7 +20,7 @@ API = "https://apis.amategeko.gov.rw/v1/site/documents-files"
 _LINKS, _RECHTS = (0.31, 0.42, 0.33), (0.58, 0.70, 0.63)
 
 
-_NUMMER = re.compile(r"^\s*(?:\d{1,2}\s?[º°]|\(\d{1,2}\)|\([a-z]\)|\d{1,2}\)|\d{1,2}\s*$|[º°])")
+_NUMMER = re.compile(r"^\s*(?:\d{1,2}\s?[º°]|\([a-z]\)|\d{1,2}\)|\d{1,2}\s*$|[º°])")
 
 
 def kolom(stukken: list[tuple[float, float, str]], breedte: float, zoek: bool = False) -> list[str]:
