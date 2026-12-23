@@ -1362,3 +1362,19 @@ class Wachtlijst(Base):
     email: Mapped[str] = mapped_column(String(254), unique=True)
     taal: Mapped[str] = mapped_column(String(5), default="nl")  # taal van de pagina bij het aanmelden
     aangemeld: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
+class BronTip(Base):
+    """Een bron die de beheerder zelf aandraagt voor een stelsel zonder bron (/dekking?hulp=…, services/bronhulp.py).
+    Geen verwijzing naar `stelsel`: de meeste van deze stelsels staan alleen in de inventaris."""
+
+    __tablename__ = "bron_tip"
+    __table_args__ = (UniqueConstraint("stelsel_code", "url"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    stelsel_code: Mapped[str] = mapped_column(String(8), index=True)
+    url: Mapped[str] = mapped_column(String(1000))
+    naam: Mapped[str | None] = mapped_column(String(300))  # welke wet of verzameling
+    versie: Mapped[date | None] = mapped_column(Date)  # stand van de tekst, als bekend
+    voorwaarden: Mapped[str | None] = mapped_column(Text)  # wat de site over hergebruik zegt
+    aangemaakt: Mapped[datetime] = mapped_column(DateTime, default=now)
