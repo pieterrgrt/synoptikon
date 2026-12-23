@@ -212,8 +212,30 @@ def test_overruled_in_procestaal_telt_niet():
     assert b("The district court overruled the defendant's objection. See Smith, 1 F.3d 1.") != "overruled"
     assert b("His motion for a new trial was overruled. See Smith, 1 F.3d 1.") != "overruled"
     assert b("We decline to overrule Smith, 1 F.3d 1.") != "overruled"
-    assert b("Smith, 1 F.3d 1, is overruled.") == "overruled"
-    assert b("We therefore overrule Smith, 1 F.3d 1, on this point.") == "overruled"
+    for echt in ("Smith, 1 F.3d 1, is overruled.", "We therefore overrule Smith, 1 F.3d 1, on this point.",
+                 "We do not hesitate to overrule 1 F.3d 1.", "Bowers was not correct and is overruled. 1 F.3d 1",
+                 "Austin should not stand and is overruled. 1 F.3d 1", "The Roberts exception is overruled, 1 F.3d 1",
+                 "1 F.3d 1 is overruled insofar as it permits such requests."):
+        assert b(echt) == "overruled", echt
+
+
+def test_koppel_gebruikt_de_index_op_de_citatie(client):
+    from sqlalchemy import event
+    vragen = []
+    with session() as s:
+        u = Uitspraak(stelsel_code="US", bron_id="8 F.3d 8", citatie="x", parallel='["9 S. Ct. 9"]')
+        s.add(u)
+        s.flush()
+        motor = s.get_bind()
+        event.listen(motor, "before_cursor_execute", hoor := lambda *a: vragen.append((a[2], a[3])))
+        try:
+            uitspraken.koppel(s, u)
+        finally:
+            event.remove(motor, "before_cursor_execute", hoor)
+        vraag, waarden = next(v for v in vragen if v[0].startswith("UPDATE verwijzing"))
+        plan = " ".join(r[3] for r in s.connection().exec_driver_sql("EXPLAIN QUERY PLAN " + vraag, waarden))
+        assert "ix_verwijzing_naar_citatie" in plan, plan
+        s.rollback()
 
 
 def test_koppelen_van_andere_stelsels_raakt_de_vs_niet(client, map_):

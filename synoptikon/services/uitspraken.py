@@ -91,9 +91,11 @@ BEHANDELINGEN: list[tuple[str, re.Pattern[str]]] = [
 # "The court overruled the objection", "motion for a new trial overruled": een beslissing in de procedure; en "we decline
 # to overrule Roe": juist niet. Geen van beide zegt dat het precedent opzij is gezet.
 _GEEN_OVERRULING = re.compile(
-    r"\boverrul\w*\s+(?:[\w'’.-]+\s+){0,5}?(?:objections?|motions?|demurrers?|exceptions?|pleas?|requests?|assignments?)\b"
-    r"|\b(?:objections?|motions?|demurrers?|exceptions?|pleas?|requests?|assignments?)\s+(?:[\w'’-]+\s+){0,6}?overruled\b"
-    r"|\b(?:declin\w+|refus\w+|not|never|without|(?:ask|urg|invit)\w*\s+us)\s+(?:[\w'’-]+\s+){0,3}?overrul\w*", re.I)
+    r"\boverrul(?:ed|es|ing|e)\s+(?:the|his|her|its|their|this|that|an?|all|such|defendants?['’]?s?|plaintiffs?['’]?s?)\s+"
+    r"(?:[\w'’-]+\s+){0,2}?(?:objections?|motions?|demurrers?|exceptions?|pleas?|requests?|assignments?)\b"
+    r"|\b(?:objections?|motions?|demurrers?|assignments?)\s+(?:[\w'’-]+\s+){0,6}?overruled\b"
+    r"|\b(?:not|never)\s+(?:to\s+)?overrul\w*"
+    r"|\b(?:declin\w+|refus\w+|(?:ask|urg|invit)\w*\s+us)\s+to\s+overrul\w*", re.I)
 
 
 def normaliseer(citatie: str) -> str:
@@ -253,9 +255,10 @@ def koppel_alle(db: Session, portie: int = 20_000) -> int:
 def koppel(db: Session, u: Uitspraak) -> int:
     """Bestaande verwijzingen naar de citatie (of een parallelle citatie) van `u` krijgen alsnog zijn id."""
     doelen = _sleutels(u)
-    # Citaties staan genormaliseerd in de tabel (`verwijzingen_van`), dus de index op naar_citatie volstaat.
+    # Citaties staan genormaliseerd in de tabel (`verwijzingen_van`), dus de index op naar_citatie volstaat. `coalesce` in
+    # plaats van `IS NULL`: anders kiest SQLite de index op naar_uitspraak_id en leest hij alle losse verwijzingen.
     r = db.execute(update(Verwijzing).where(
-        Verwijzing.naar_uitspraak_id.is_(None), Verwijzing.naar_citatie.in_(doelen | {d.upper() for d in doelen}))
+        func.coalesce(Verwijzing.naar_uitspraak_id, 0) == 0, Verwijzing.naar_citatie.in_(doelen | {d.upper() for d in doelen}))
         .values(naar_uitspraak_id=u.id).execution_options(synchronize_session="fetch"))
     return r.rowcount or 0
 
