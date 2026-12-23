@@ -22,7 +22,7 @@ def regels(data: bytes, spaties: bool = False, opmaak: bool = False) -> list[lis
 
 
 _NOOT = 0.84  # een voetnoot is hooguit zo groot als dit deel van de gewone letter (een citaat in de tekst is 0,85 of meer)
-_NOOTNUMMER = 0.6
+_NOOTNUMMER = 0.7
 
 
 def regels_en_noten(data: bytes) -> list[tuple[list[str], list[tuple[str | None, str]]]]:

@@ -793,7 +793,8 @@ def _find_case_law(r: Ronde) -> Iterator[Taak]:
     return iter(())
 
 
-# Nieuwe uitspraken per nacht. India: 43.610 in ongeveer 220 nachten; elke uitspraak kost een paar seconden.
+# Nieuwe uitspraken per nacht. India: 43.610 in ongeveer 44 weken: elk ouder jaar heeft een vaste
+# weekdag, en die zijn niet even vol. Elke uitspraak kost een paar seconden.
 HOOGSTE_PER_NACHT = {"insc": 200, "zacc": 40, "nzsc": 40}
 
 

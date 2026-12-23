@@ -12,7 +12,7 @@ from synoptikon import cli
 from synoptikon import db as database
 from synoptikon.importers import bijwerken, insc, nzsc, pdftekst, uitspraak_opslag, zacc
 from synoptikon.importers.ruimte import Stop
-from synoptikon.models import Bijwerking, Uitspraak, Verwijzing
+from synoptikon.models import Bijwerking, Uitspraak, Verwijzing, ZonderTekst
 from synoptikon.services import gegevensbronnen, uitspraken
 
 INSC_HTML = ("<button><font size='4'> <strong>VIJAY SINGH<span class='fst-italic'> versus </span>THE STATE OF BIHAR &amp; ANR. </strong>- "
@@ -80,6 +80,7 @@ def opgeruimd():
         ids = list(s.scalars(select(Uitspraak.id).where(Uitspraak.stelsel_code.in_(("IN", "ZA", "NZ")))))
         s.execute(delete(Verwijzing).where(Verwijzing.van_id.in_(ids)))
         s.execute(delete(Uitspraak).where(Uitspraak.id.in_(ids)))
+        s.execute(delete(ZonderTekst).where(ZonderTekst.wet_id.like("uitspraak:%")))
         s.commit()
 
 
@@ -301,3 +302,49 @@ def test_cli_bijwerken_kent_alle_bronnen(monkeypatch):
     monkeypatch.setattr(bijwerken.Ronde, "draai", lambda self: gekozen.append(self.bronnen) or [])
     cli.main(["bijwerken", "--bron", *bijwerken.BRONNEN])
     assert gekozen == [list(bijwerken.BRONNEN)] and set(bijwerken.BRONNEN) == set(bijwerken.BRON_TAKEN)
+
+
+def _lijst(n):
+    return lambda c: iter([uitspraak_opslag.Gelezen(f"[2020] ZACC {i}", f"A v {i}", None, f"https://collections.concourt.org.za/{i}/download", "u")
+                           for i in range(n)])
+
+
+def test_kapotte_pdfs_houden_de_rest_niet_tegen(nacht, monkeypatch):
+    """25 kapotte vooraan: de eerste nacht stopt daar, de tweede slaat ze over en leest de goede."""
+    maak, verzoeken = nacht
+    monkeypatch.setattr(zacc, "lijst", _lijst(30))
+    monkeypatch.setattr(uitspraak_opslag, "_regels", lambda data, noten: ["[1] Goed."] if int(verzoeken[-1].split("/")[-2]) >= 25 else [""])
+    (een,), (twee,) = maak(bronnen=["zacc"]).draai(), maak(bronnen=["zacc"]).draai()
+    assert (een.nieuw, een.fouten) == (0, 25) and "gestopt na 25 fouten" in een.meldingen
+    assert (twee.nieuw, twee.fouten) == (5, 0)
+
+
+def test_storing_bij_de_bron_wordt_niet_onthouden(nacht, monkeypatch):
+    maak, _ = nacht
+    monkeypatch.setattr(zacc, "lijst", _lijst(3))
+    def storing(data, noten):
+        raise httpx.ConnectError("weg")
+    monkeypatch.setattr(uitspraak_opslag, "_regels", storing)
+    assert maak(bronnen=["zacc"]).draai()[0].fouten == 3
+    monkeypatch.setattr(uitspraak_opslag, "_regels", lambda data, noten: ["[1] Goed."])
+    assert maak(bronnen=["zacc"]).draai()[0].nieuw == 3
+
+
+def test_volgende_ronde_koppelt_wat_een_harde_stop_los_liet(nacht):
+    maak, _ = nacht
+    maak(bronnen=["insc"]).draai()
+    with database.session() as s:
+        ids = list(s.scalars(select(Uitspraak.id).where(Uitspraak.stelsel_code == "IN").order_by(Uitspraak.id)))
+        s.add(Verwijzing(van_id=ids[1], soort="uitspraak", naar_citatie=s.get(Uitspraak, ids[0]).bron_id))
+    maak(bronnen=["insc"]).draai()
+    with database.session() as s:
+        assert s.scalar(select(Verwijzing.id).where(Verwijzing.van_id == ids[1], Verwijzing.naar_uitspraak_id == ids[0]))
+
+
+def test_advocaten_onder_de_slotalinea_zijn_geen_voetnoot(monkeypatch):
+    monkeypatch.setattr(pdftekst, "regels_en_noten", lambda data: [
+        (["[1] Text."], [("1", "At [39].")]), (["[2] We sustain the award."], [(None, "Solicitors: Crown Law Office"), ("2", "At [4].")])])
+    assert nzsc.tekst(uitspraak_opslag._regels(b"", True)).split("\n\n") == [
+        "[1] Text.", "fn 1: At [39].", "[2] We sustain the award.", "Solicitors: Crown Law Office", "fn 2: At [4]."]
+    monkeypatch.setattr(pdftekst, "regels_en_noten", lambda data: [(["[1] Text."], [("1", "A.")]), (["more"], []), (["end"], [(None, "klein slot")])])
+    assert uitspraak_opslag._regels(b"", True)[-1] == "klein slot"  # vorige bladzijde zonder noten: geen vervolg
