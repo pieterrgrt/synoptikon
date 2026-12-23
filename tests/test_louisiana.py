@@ -4,6 +4,7 @@ import zipfile
 from pathlib import Path
 
 import httpx
+import pytest
 
 FIX = Path(__file__).parent / "fixtures"
 
@@ -96,3 +97,30 @@ def test_louisiana_citeerregels():
     assert een("La. C.C.P. art. 74.3.1") == ("US-LA", "74.3.1", "La. C.C.P.")
     assert citeer("US-LA", "2315") == "La. C.C. art. 2315"
     assert citeer("US-LA", "1", "La. C.C.P.") == "La. C.C.P. art. 1"
+
+
+def test_louisiana_lege_paginas_paragraafkop_en_verplaatsingsnoot():
+    from synoptikon.importers import louisiana
+
+    pagina = '<span id="LabelDocument"><div>{}</div></span>'
+    toc = """<tr><td><a href="Law.aspx?d=1">CCP 1067</a></td><td><a href="Law.aspx?d=1">Redesignated to C.C.P. Art. 1041</a></td></tr>
+    <tr><td><a href="Law.aspx?d=2">CCP 2</a></td><td><a href="Law.aspx?d=2">Gewone titel</a></td></tr>"""
+    assert louisiana.lege_rijen(toc) == {"1"}
+    p = louisiana._Code()
+    assert p.voeg_toe(pagina.format("<br>"), "1067", True) is False
+    p.voeg_toe(pagina.format("<p>&sect;3433.  Affidavit</p><p>A. Tekst.</p><p>&sect;1. Onderdeel.</p>"), "3433")
+    p.voeg_toe(pagina.format("<p>Art. 160.  Redesignated as Code of Civil Procedure Article 158.</p>"), "160")
+    assert [(a.nummer, a.tekst) for a in p.artikelen] == [
+        ("3433", "A. Tekst.\n\n§1. Onderdeel."), ("160", "Redesignated as Code of Civil Procedure Article 158.")]
+    with pytest.raises(ValueError):
+        p.voeg_toe(pagina.format("<br>"), "2")
+
+
+def test_louisiana_twee_versies_kiest_de_geldende():
+    from synoptikon.importers import louisiana
+
+    p = louisiana._Code()
+    p.voeg_toe('<span id="LabelDocument">'
+               "<p>NOTE:  Art. 783 eff. until Jan. 1, 2025. See Acts 2024.</p><p>Art. 783. Oud</p><p>Oude tekst.</p>"
+               "<p>NOTE:  Art. 783 eff. Jan. 1, 2025. See Acts 2024.</p><p>Art. 783. Nieuw</p><p>Nieuwe tekst.</p></span>", "783")
+    assert [(a.opschrift, a.tekst) for a in p.artikelen] == [("Nieuw", "Nieuwe tekst.")]

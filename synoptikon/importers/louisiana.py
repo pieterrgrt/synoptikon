@@ -16,10 +16,12 @@ Gecentreerde vervolgregels horen bij de voorgaande kop ("BOOK I." + "OF
 PERSONS"). De laatste alinea "Acts …" is de wetsgeschiedenis en geen artikeltekst.
 De ruwe TOC en afdrukpagina's blijven samen in een zip bewaard. Rijen die in
 de TOC als `Repealed` zijn gemarkeerd, slaan we over: die hebben geen actuele
-artikeltekst.
+artikeltekst. Een pagina zonder enige tekst wordt alleen overgeslagen als de TOC dat verklaart (verplaatst,
+gereserveerd, ingetrokken of een lege titel).
 """
 from __future__ import annotations
 
+import html
 import io
 import re
 import zipfile
@@ -39,7 +41,16 @@ _TOC_ARTIKEL = re.compile(
     r'<a\b[^>]*href="Law\.aspx\?d=(\d+)"[^>]*>(CCP?)\s+(\d+(?:\.\d+)*)</a>',
     re.I,
 )
-_ARTIKEL = re.compile(r"^Art\.\s+(\d+(?:\.\d+)*)\.\s*(.*)$", re.I)
+_ARTIKEL = re.compile(r"^Art\.?\s+(\d+(?:\.\d+)*)\.\s*(.*)$", re.I)
+# Een enkele pagina (CCP 3433) kopt met "§3433." in plaats van "Art.". "§1." komt ook als onderdeel binnen een
+# artikel voor, dus dit telt alleen met precies het verwachte artikelnummer.
+_PARAGRAAF = re.compile(r"^§\s*(\d+(?:\.\d+)*)\.\s*(.*)$")
+# "NOTE: Art. 783 eff. until Jan. 1, 2025." / "eff. Jan. 1, 2025.": twee versies van één artikel op dezelfde pagina.
+_VERSIENOOT = re.compile(r"^NOTE:\s*Art\.\s*[\d.]+?\s+eff\.\s+(until\s+)?([A-Z][a-z]{2})[a-z]*\.?\s+(\d{1,2}),\s+(\d{4})")
+_MAANDEN = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+# Een rij in de inhoudsopgave waarvan de afdrukpagina leeg mag zijn: er is geen geldende tekst meer.
+_ZONDER_TEKST = re.compile(r"^(?:\[?(?:Repealed|Redesignated|Renumbered|Transferred|Reserved|Blank|Vacant\])"
+                           r"|Arts?\.\s.*?(?:repealed|redesignated|reserved|blank))", re.I)
 _HISTORIE = re.compile(r"^Acts\s+\d{4}\b", re.I)
 _KOPPEN = (
     (re.compile(r"^PRELIMINARY\s+TITLE\b", re.I), 0),
@@ -79,6 +90,18 @@ def parse_toc(data: bytes | str, wet_id: str) -> list[Sectie]:
             if soort.upper() == wet_id and nummer not in gezien:
                 uit.append(Sectie(nummer, document_id))
                 gezien.add(nummer)
+    return uit
+
+
+def lege_rijen(data: bytes | str) -> set[str]:
+    """Document-id's waarvan de inhoudsopgave zegt dat er geen tekst meer is (of niets zegt)."""
+    uit = set()
+    for rij in re.findall(r"<tr\b[^>]*>.*?</tr>", _html(data), flags=re.I | re.S):
+        cellen = re.findall(r'href="Law\.aspx\?d=(\d+)"[^>]*>(.*?)</a>', rij, flags=re.I | re.S)
+        if len(cellen) > 1:
+            titel = html.unescape(cellen[1][1]).strip()
+            if not titel or _ZONDER_TEKST.match(titel):
+                uit.add(cellen[0][0])
     return uit
 
 
@@ -140,6 +163,7 @@ class _Code:
         self._opschrift: str | None = None
         self._pad: str | None = None
         self._regels: list[str] = []
+        self._vervallen_versie = False  # de versienoot zegt dat het volgende artikel nu niet geldt
 
     def _pad_nu(self) -> str | None:
         return " › ".join(tekst for _, tekst in self._stapel) or None
@@ -153,7 +177,7 @@ class _Code:
         self.artikelen.append(Artikel(
             nummer=self._nummer,
             opschrift=self._opschrift,
-            tekst="\n\n".join(regels),
+            tekst="\n\n".join(regels) or self._opschrift or "",  # "Redesignated as … Article 158"
             pad=self._pad,
         ))
         self._nummer = self._opschrift = self._pad = None
@@ -182,14 +206,29 @@ class _Code:
             self._stapel.append((rang, tekst))
         self._laatste_kop = True
 
-    def voeg_toe(self, data: bytes | str, verwacht: str | None = None) -> None:
+    def voeg_toe(self, data: bytes | str, verwacht: str | None = None, mag_leeg: bool = False) -> bool:
+        """Voegt het artikel van één afdrukpagina toe; False voor een lege pagina die leeg mag zijn."""
         p = _Afdruk()
         p.feed(_html(data))
         p.close()
+        if mag_leeg and not p.alineas:
+            return False
         voor = len(self.artikelen)
         for tekst, align in p.alineas:
+            noot = _VERSIENOOT.match(tekst)
+            if noot and noot.group(2) in _MAANDEN:
+                self._beëindig()
+                datum = date(int(noot.group(4)), _MAANDEN.index(noot.group(2)) + 1, int(noot.group(3)))
+                self._vervallen_versie = (datum <= date.today()) if noot.group(1) else (datum > date.today())
+                continue
             artikel = _ARTIKEL.match(tekst)
-            if artikel:
+            if not artikel and len(self.artikelen) == voor and self._nummer is None:
+                paragraaf = _PARAGRAAF.match(tekst)
+                artikel = paragraaf if paragraaf and paragraaf.group(1) == verwacht else None
+            if artikel and self._vervallen_versie:
+                self._beëindig()  # de regels erna horen bij geen artikel
+                self._vervallen_versie = False
+            elif artikel:
                 self._beëindig()
                 self._nummer = artikel.group(1)
                 self._opschrift = artikel.group(2).strip() or None
@@ -205,6 +244,7 @@ class _Code:
             raise ValueError("Geen artikel in de Louisiana-afdpagina")
         if verwacht is not None and self.artikelen[voor].nummer != verwacht:
             raise ValueError(f"Louisiana gaf artikel {self.artikelen[voor].nummer} in plaats van {verwacht}")
+        return True
 
 
 def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None,
@@ -216,9 +256,11 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
     if zipfile.is_zipfile(io.BytesIO(data)):
         extensie = "zip"
         with zipfile.ZipFile(io.BytesIO(data)) as z:
-            secties = parse_toc(z.read("toc.html"), wet_id)
-            for sectie in secties:
-                p.voeg_toe(z.read(f"artikelen/{sectie.document_id}.html"), sectie.nummer)
+            toc = z.read("toc.html")
+            leeg = lege_rijen(toc)
+            for sectie in parse_toc(toc, wet_id):
+                p.voeg_toe(z.read(f"artikelen/{sectie.document_id}.html"), sectie.nummer,
+                           sectie.document_id in leeg)
     else:
         p.voeg_toe(data)
     url = bron_url or TOC.format(folder=FOLDERS[wet_id])
@@ -247,6 +289,8 @@ def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
         if not secties:
             raise ValueError(f"Geen artikelen in de Louisiana-inhoudsopgave voor {wet_id}")
         p = _Code()
+        leeg = lege_rijen(toc)
+        overgeslagen = 0
         with zipfile.ZipFile(ruw, "w", zipfile.ZIP_DEFLATED) as z:
             z.writestr("toc.html", toc)
             for sectie in secties:
@@ -254,8 +298,8 @@ def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
                 r = c.get(artikel_url)
                 r.raise_for_status()
                 z.writestr(f"artikelen/{sectie.document_id}.html", r.content)
-                p.voeg_toe(r.content, sectie.nummer)
-    if len(p.artikelen) != len(secties):
+                overgeslagen += not p.voeg_toe(r.content, sectie.nummer, sectie.document_id in leeg)
+    if len(p.artikelen) + overgeslagen != len(secties):
         raise ValueError(f"Louisiana {wet_id}: {len(p.artikelen)} van {len(secties)} artikelen gelezen")
     return Geparseerd(
         wet_id=wet_id,
