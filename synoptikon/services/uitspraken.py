@@ -61,7 +61,7 @@ REPORTER = re.compile(
 # Amerikaanse reporter-citaties: 347 U.S. 483 · 123 F.3d 456 · 141 S. Ct. 1 · 12 N.E.2d 34 · 45 So. 3d 6 · 100 Cal. Rptr. 2d 1.
 US_REPORTER = re.compile(
     r"\b(\d{1,4})\s+("
-    r"U\.S\.|S\.\s?Ct\.|F\.\s?(?:2d|3d|4th)|F\.\s?Supp\.(?:\s?[23]d)?|"
+    r"U\.\s?S\.(?:\s+\(\d+\s+[A-Z][a-z]+\.?\))?|S\.\s?Ct\.|F\.\s?(?:2d|3d|4th)|F\.\s?Supp\.(?:\s?[23]d)?|"
     r"A\.(?:2d|3d)|N\.E\.(?:2d|3d)?|N\.W\.(?:2d)?|P\.(?:2d|3d)|So\.(?:\s?3d)?|"
     r"S\.E\.(?:2d)?|S\.W\.(?:2d|3d)?|Cal\.\s?Rptr\.(?:\s?[23]d)?|N\.Y\.(?:2d)?|L\.\s?Ed\.(?:\s?2d)?"
     r")\s+(\d{1,5})\b"
@@ -89,10 +89,14 @@ BEHANDELINGEN: list[tuple[str, re.Pattern[str]]] = [
 
 
 def normaliseer(citatie: str) -> str:
-    """Kanonieke vorm om citaties te vergelijken: één spatie, en S.Ct. → S. Ct. (ook voor parallelle vindplaatsen)."""
+    """Kanonieke vorm om citaties te vergelijken: één spatie, S.Ct. → S. Ct., en U. S. → U.S. en F. 3d → F.3d zoals het
+    Supreme Court ze zelf schrijft (ook voor parallelle vindplaatsen)."""
     s = re.sub(r"\s+", " ", citatie).strip()
     s = re.sub(r"\bS\.\s*Ct\.", "S. Ct.", s)
     s = re.sub(r"\bCal\.\s*Rptr\.", "Cal. Rptr.", s)
+    s = re.sub(r"\bU\.\s+S\.", "U.S.", s)
+    s = re.sub(r"(\bU\.S\.)\s+\(\d+\s+[A-Z][a-z]+\.?\)", r"\1", s)  # 5 U.S. (1 Cranch) 137
+    s = re.sub(r"\bF\.\s+(2d|3d|4th)\b", r"F.\1", s)
     s = re.sub(r"^(\d{4})\s+([A-Z]{2,8}(?:\s+(?:Civ|Crim))?(?:\s+\d+)?)$", r"[\1] \2", s)
     return s
 
@@ -191,6 +195,36 @@ def bewaar_verwijzingen(db: Session, u: Uitspraak, verwijzingen: list[Verwijzing
         db.add(v)
 
 
+def vervang_verwijzingen(db: Session, u: Uitspraak, verwijzingen: list[Verwijzing]) -> None:
+    """Als `bewaar_verwijzingen`, maar zonder te koppelen: voor een bulkimport, die na afloop `koppel_alle` aanroept."""
+    db.query(Verwijzing).filter(Verwijzing.van_id == u.id).delete()
+    for v in verwijzingen:
+        v.van_id = u.id
+        db.add(v)
+
+
+def koppel_alle(db: Session) -> int:
+    """Alle nog losse verwijzingen in één keer aan uitspraken koppelen. De eigen citatie van een uitspraak gaat voor een
+    parallelle; staat een parallelle vindplaats bij meer uitspraken, dan is niet te zeggen welke bedoeld is."""
+    eigen: dict[str, int] = {}
+    ook: dict[str, int | None] = {}
+    for xid, bron_id, parallel in db.execute(select(Uitspraak.id, Uitspraak.bron_id, Uitspraak.parallel)):
+        eigen[normaliseer(bron_id).upper()] = xid
+        for c in {p.upper() for p in _parallellen(parallel)}:
+            ook[c] = None if c in ook else xid
+    losse = db.execute(select(Verwijzing.id, Verwijzing.van_id, Verwijzing.naar_citatie).where(
+        Verwijzing.naar_uitspraak_id.is_(None), Verwijzing.naar_citatie.is_not(None)))
+    raak = []
+    for vid, van_id, citatie in losse:
+        sleutel = normaliseer(citatie).upper()
+        doel = eigen.get(sleutel) or ook.get(sleutel)
+        if doel and doel != van_id:
+            raak.append({"id": vid, "naar_uitspraak_id": doel})
+    for i in range(0, len(raak), 5000):
+        db.execute(update(Verwijzing), raak[i:i + 5000])
+    return len(raak)
+
+
 def koppel(db: Session, u: Uitspraak) -> int:
     """Bestaande verwijzingen naar de citatie (of een parallelle citatie) van `u` krijgen alsnog zijn id."""
     doelen = {s.upper() for s in _sleutels(u)}
@@ -208,7 +242,8 @@ def koppel(db: Session, u: Uitspraak) -> int:
 
 
 def status(db: Session, u: Uitspraak) -> str | None:
-    """`overruled` als een uitspraak van een gelijk of hoger gerecht hem met `overruled` citeert, anders None."""
+    """`overruled` als hetzelfde of een hoger gerecht hem met `overruled` citeert, anders None. Van een ander gerecht op
+    gelijke hoogte telt het alleen bovenaan (UKSC over UKHL): het ene Circuit kan het andere niet opzijzetten."""
     if not u.gerecht_code:
         return None
     eigen = db.get(Gerecht, u.gerecht_code)
@@ -220,7 +255,7 @@ def status(db: Session, u: Uitspraak) -> str | None:
         if not code:
             continue
         g = db.get(Gerecht, code)
-        if code == u.gerecht_code or (g is not None and g.niveau <= eigen.niveau):
+        if code == u.gerecht_code or (g is not None and (g.niveau < eigen.niveau or g.niveau == eigen.niveau == 1)):
             return "overruled"
     return None
 

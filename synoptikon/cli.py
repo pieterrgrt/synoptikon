@@ -570,6 +570,16 @@ def cmd_uitspraken(args) -> int:
         print(f"icj-cij.org: {r.bekeken} bekeken, {r.nieuw} nieuw, {r.overgeslagen} al aanwezig, "
               f"{r.fouten} fouten (bron meldt {r.totaal_bron})")
         return 0
+    if args.bron == "courtlistener":
+        from .importers import courtlistener
+
+        hoven = list(courtlistener.HOVEN) if "alle" in args.hoven else args.hoven
+        with database.session() as s:
+            r = courtlistener.importeer(s, hoven, limiet=args.limiet, opnieuw=args.opnieuw,
+                                        melding=lambda t: print(t, flush=True))
+        print(f"CourtListener {r.versie} ({' '.join(hoven)}): {r.bekeken} bekeken, {r.nieuw} nieuw, {r.bijgewerkt} bijgewerkt, "
+              f"{r.overgeslagen} al aanwezig, {r.zonder_tekst} zonder tekst, {r.gekoppeld} verwijzingen gekoppeld, {r.fouten} fouten")
+        return 0
     if args.bron in ("insc", "zacc", "nzsc"):
         from .plugins import importer
 
@@ -643,10 +653,11 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--stelsel", nargs="*", help="alleen deze stelsels, bijv. --stelsel de nl")
     s.set_defaults(fn=cmd_dekking)
     s = sub.add_parser("uitspraken", help="uitspraken inlezen uit data.rechtspraak.nl (standaard de Hoge Raad), icj-cij.org, HUDOC (EHRM) of Find Case Law (VK; vergunning vereist)")
-    s.add_argument("--bron", choices=["rechtspraak", "icj", "hudoc", "find-case-law", "insc", "zacc", "nzsc"], default="rechtspraak",
-                   help="rechtspraak (data.rechtspraak.nl, standaard), icj (Internationaal Gerechtshof), hudoc (EHRM) of find-case-law (Find Case Law, VK; vergunning voor computationele analyse vereist); insc, zacc en nzsc: de hoogste rechters van India, Zuid-Afrika en Nieuw-Zeeland")
+    s.add_argument("--bron", choices=["rechtspraak", "icj", "hudoc", "find-case-law", "insc", "zacc", "nzsc", "courtlistener"], default="rechtspraak",
+                   help="rechtspraak (data.rechtspraak.nl, standaard), icj (Internationaal Gerechtshof), hudoc (EHRM) of find-case-law (Find Case Law, VK; vergunning voor computationele analyse vereist); insc, zacc en nzsc: de hoogste rechters van India, Zuid-Afrika en Nieuw-Zeeland; courtlistener: federale rechtspraak van de VS uit de bulkbestanden (streamt ruim 60 GB)")
     s.add_argument("--instantie", nargs="*", default=["HR"], help="HR · PHR · RVS · CRVB · CBB (rechtspraak)")
     s.add_argument("--hof", default="uksc", help="find-case-law: uksc · ukpc · ewca/civ · ewca/crim · ewhc of ewhc/<kamer> (standaard uksc)")
+    s.add_argument("--hoven", nargs="*", default=["scotus"], help="courtlistener: scotus · ca1 … ca11 · cadc · cafc, of alle (standaard scotus)")
     s.add_argument("--belang", type=int, default=1, help="hudoc: importance 1–4 (1 = key cases)")
     s.add_argument("--sinds", help="alleen sinds JJJJ-MM-DD (rechtspraak: gewijzigd; find-case-law: uitspraakdatum)")
     s.add_argument("--limiet", type=int, help="hoogstens zoveel ECLI's per instantie (icj: zaken; find-case-law: uitspraken)")

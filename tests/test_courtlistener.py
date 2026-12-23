@@ -1,0 +1,192 @@
+"""Federale rechtspraak van de VS uit de bulkbestanden van CourtListener (importers/courtlistener.py). De rijen zijn
+nagemaakt in de vorm van versie 2026-09-30 (zelfde kolomnamen, quotes en escapes), met korte citaten uit de uitspraken."""
+import bz2
+import re
+
+import httpx
+import pytest
+from sqlalchemy import delete, func, select
+
+from synoptikon.db import session
+from synoptikon.importers import courtlistener as cl
+from synoptikon.models import Gerecht, Uitspraak, Verwijzing
+from synoptikon.services import gegevensbronnen, gerechten, uitspraken
+
+VERSIE = "2026-09-30"
+OPINIE = ("id", "type", "author_str", "plain_text", "html", "html_lawbox", "html_columbia", "html_anon_2020", "xml_harvard",
+          "xml_scan", "html_with_citations", "cluster_id")
+ZAAK = ("id", "date_filed", "slug", "case_name_short", "case_name", "case_name_full", "syllabus", "citation_count",
+        "precedential_status", "blocked", "docket_id")
+
+
+def _csv(kop, *rijen) -> bytes:
+    """Zoals PostgreSQL het schrijft: leeg = "", null = niets, en \\ voor quotes en backslashes in een veld."""
+    def veld(v):
+        return "" if v is None else '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
+    return "".join(",".join(r) + "\n" for r in [kop, *([veld(v) for v in rij] for rij in rijen)]).encode()
+
+
+def _opinie(i, soort, zaak, html="", auteur="", **velden):
+    rij = dict.fromkeys(OPINIE, "") | {"id": i, "type": soort, "cluster_id": zaak, "html_with_citations": html,
+                                       "author_str": auteur} | velden
+    return [rij[k] for k in OPINIE]
+
+
+def _zaak(i, datum, naam, docket, geciteerd=0, status="Published", blocked="f", syllabus=""):
+    return [i, datum, naam.lower().replace(" ", "-"), "", naam, "", syllabus, geciteerd, status, blocked, docket]
+
+
+TABELLEN = {
+    "dockets": _csv(("id", "docket_number", "court_id"), (1, "1", "scotus"), (2, "1 Misc.", "scotus"), (3, "95-1", "ca9"),
+                    (4, "7", "nc"), (5, "9", "scotus"), (6, None, "scotus")),
+    "opinion-clusters": _csv(
+        ZAAK,
+        _zaak(105221, "1954-05-17", "Brown v. Board of Education", 1, 900, syllabus="<p>Segregation of children</p>"),
+        _zaak(105746, "1958-09-29", "Cooper v. Aaron", 2, 300),
+        _zaak(3, "1997-02-03", "Doe v. \"Roe\"", 3, 5),
+        _zaak(4, "1990-01-01", "State v. Other", 4),
+        _zaak(5, "1990-01-01", "Afgeschermd v. X", 5, blocked="t"),
+        _zaak(6, "1990-01-01", "Ongepubliceerd v. X", 5, status="Unpublished"),
+        _zaak(7, "1954-05-17", "Small Order v. X", 6),
+        _zaak(8, "1954-05-18", "Zonder Tekst v. X", 6)),
+    "citations": _csv(
+        ("id", "volume", "reporter", "page", "type", "cluster_id"),
+        (1, "74", "S. Ct.", "686", 1, 105221), (2, "347", "U.S.", "483", 1, 105221), (3, "1954", "U.S. LEXIS", "2094", 6, 105221),
+        (4, "358", "U.S.", "1", 1, 105746), (5, "123", "F.3d", "456", 1, 3), (6, "1", "N.C.", "1", 2, 4),
+        (7, "347", "U.S.", "483", 1, 7)),
+    "opinions": _csv(
+        OPINIE,
+        _opinie(1, "020lead", 105221, '<p>MR. CHIEF JUSTICE WARREN delivered the opinion.</p><p>In approaching this problem, we '
+                '<span class="star-pagination">*492</span>cannot turn the clock back to 1868. See <em>Marbury</em>, 5 U.S. '
+                '(1 Cranch) 137.</p>', "Warren"),
+        _opinie(2, "010combined", 105746, plain_text="Alles nog eens samen."),
+        _opinie(4, "030concurrence", 105746, "<p>I concur.</p>", "Frankfurter"),
+        _opinie(3, "020lead", 105746, "<p>In <em>Brown</em> v. <em>Board of Education</em>, 347 U. S. 483, this Court decided "
+                "C:\\pad. See also 123 F. 3d 456.</p>"),
+        _opinie(5, "020lead", 3, plain_text="We follow 74 S.Ct.\n686 here.\n\nAFFIRMED."),
+        _opinie(6, "020lead", 4, "<p>Staat</p>"), _opinie(7, "020lead", 5, "<p>Geheim</p>"),
+        _opinie(8, "020lead", 7, "<p>Certiorari denied.</p>"), _opinie(9, "020lead", 8, "<p> </p>")),
+}
+
+
+class _Stroom(httpx.SyncByteStream):
+    """Stuurt de data; met `breuk` verbreekt daarna de verbinding."""
+
+    def __init__(self, data: bytes, breuk: bool = False) -> None:
+        self.data, self.breuk = data, breuk
+
+    def __iter__(self):
+        yield self.data
+        if self.breuk:
+            raise httpx.ReadError("verbroken")
+
+
+def _client(verzoeken, tabellen=TABELLEN, breuk=True):
+
+    def h(req: httpx.Request):
+        if req.url.path == "/":
+            tabel = req.url.params["prefix"]
+            extra = f"<Key>{tabel}2026-12-31.csv.bz2</Key>" if "opinions" not in tabel else ""
+            return httpx.Response(200, text=f"<Key>{tabel}{VERSIE}.csv.bz2</Key>{extra}")
+        tabel = re.fullmatch(rf"/bulk-data/(.+)-{VERSIE}\.csv\.bz2", req.url.path).group(1)
+        data = bz2.compress(tabellen[tabel][:200]) + bz2.compress(tabellen[tabel][200:])  # twee stromen achter elkaar
+        verzoeken.append((tabel, req.headers.get("range"), req.headers.get("if-match")))
+        if "range" in req.headers:
+            begin = int(req.headers["range"][6:-1])
+            return httpx.Response(206, stream=_Stroom(data[begin:]))
+        kop = {"content-length": str(len(data)), "etag": '"abc"'}
+        if breuk:
+            return httpx.Response(200, headers=kop, stream=_Stroom(data[:150], True))
+        return httpx.Response(200, headers=kop, stream=_Stroom(data))
+    return httpx.Client(transport=httpx.MockTransport(h))
+
+
+@pytest.fixture
+def map_(client, tmp_path, monkeypatch):
+    with session() as s:  # de testdatabase is gedeeld
+        s.execute(delete(Uitspraak).where(Uitspraak.stelsel_code == "US"))
+        s.commit()
+    monkeypatch.setattr(cl.settings, "data_dir", tmp_path)
+    monkeypatch.setattr(cl.time, "sleep", lambda s: None)
+    return tmp_path
+
+
+def test_import_met_netwerk(client, map_):
+    verzoeken = []
+    with session() as s, _client(verzoeken) as c:
+        r = cl.importeer(s, ["scotus", "ca9"], c=c, melding=lambda m: None)
+        assert (r.versie, r.bekeken, r.nieuw, r.zonder_tekst, r.fouten) == (VERSIE, 5, 4, 1, 0)
+        assert ("opinions", "bytes=150-", '"abc"') in verzoeken  # hervat waar het brak, alleen bij hetzelfde bestand
+        z = {u.bron_id: u for u in s.scalars(select(Uitspraak).where(Uitspraak.stelsel_code == "US"))}
+        assert set(z) == {"347 U.S. 483", "358 U.S. 1", "123 F.3d 456", "CourtListener 7"}
+        brown, cooper, doe = z["347 U.S. 483"], z["358 U.S. 1"], z["123 F.3d 456"]
+        assert brown.citatie == "Brown v. Board of Education, 347 U.S. 483 (1954)"
+        assert (brown.gerecht_code, brown.zaaknummer, brown.datum.isoformat()) == ("US-SCOTUS", "1", "1954-05-17")
+        assert uitspraken.parallellen(brown) == ["74 S. Ct. 686"] and brown.samenvatting == "Segregation of children"
+        assert "we cannot turn the clock back" in brown.tekst and brown.tekst.startswith("Opinion of the Court (Warren)\n\nMR.")
+        assert doe.citatie == 'Doe v. "Roe", 123 F.3d 456 (9th Cir. 1997)' and doe.gerecht_code == "US-CA9"
+        assert s.get(Gerecht, "US-CA9").boven == "US-SCOTUS"
+        # Losse opinies in volgorde, de samengevoegde versie valt weg.
+        assert cooper.tekst.startswith("Opinion of the Court\n\nIn Brown v.") and cooper.tekst.endswith("Concurring opinion (Frankfurter)\n\nI concur.")
+        assert "C:\\pad" in cooper.tekst and "samen" not in cooper.tekst
+        # Koppelen: U. S. en F. 3d zoals het hof ze schrijft, en via de parallelle vindplaats.
+        assert {x.id for x in uitspraken.netwerk(s, brown).geciteerd_door} == {cooper.id, doe.id}
+        assert [x.id for x in uitspraken.netwerk(s, doe).geciteerd_door] == [cooper.id]
+        assert "5 U.S. 137" in [c for c, _ in uitspraken.netwerk(s, brown).verwijst_naar]
+
+        # Nog eens: niets nieuws, en niets opnieuw opgehaald.
+        verzoeken.clear()
+        r = cl.importeer(s, ["ca9", "scotus"], c=c, melding=lambda m: None)
+        assert (r.nieuw, r.bijgewerkt, r.overgeslagen) == (0, 0, 4) and verzoeken == []
+
+
+def test_latere_vindplaats_maakt_geen_dubbele(client, map_):
+    """Een zaak die eerst alleen een zaaknummer had, krijgt later zijn vindplaats in U.S. Reports."""
+    zonder = TABELLEN | {"citations": _csv(("id", "volume", "reporter", "page", "type", "cluster_id"))}
+    with session() as s:
+        with _client([], zonder, breuk=False) as c:
+            cl.importeer(s, limiet=1, c=c, melding=lambda m: None)
+        u = s.scalar(select(Uitspraak).where(Uitspraak.bron_id == "CourtListener 105221"))
+        assert u.citatie == "Brown v. Board of Education, No. 1 (1954)"
+        (map_ / "courtlistener" / f"{VERSIE}-scotus.db").unlink()
+        with _client([], breuk=False) as c:
+            r = cl.importeer(s, limiet=1, c=c, melding=lambda m: None)
+        assert (r.nieuw, r.bijgewerkt) == (0, 1)
+        s.expire_all()
+        assert s.get(Uitspraak, u.id).bron_id == "347 U.S. 483"
+        assert s.scalar(select(func.count()).select_from(Uitspraak).where(Uitspraak.stelsel_code == "US")) == 1
+
+
+def test_afgekapt_bestand_telt_niet_als_klaar(client, map_):
+    heel = bz2.compress(TABELLEN["dockets"])
+    with pytest.raises(EOFError):
+        list(cl.rijen([heel[:-20]]))
+    kort = TABELLEN | {"citations": b"id,volume\n\"1\"\n"}
+    with session() as s, _client([], kort, breuk=False) as c:
+        with pytest.raises(ValueError, match="1 velden"):
+            cl.importeer(s, c=c, melding=lambda m: None)
+    with cl._werkbestand(map_ / "courtlistener" / f"{VERSIE}-scotus.db") as w:
+        assert {x for (x,) in w.execute("SELECT stap FROM klaar")} == {"dockets", "opinion-clusters"}
+
+
+def test_onbekend_hof_en_licentie(client):
+    with session() as s, pytest.raises(ValueError, match="ca12"):
+        cl.importeer(s, ["ca12"])
+    assert gegevensbronnen.mag_importeren(cl.BASIS + "/bulk-data/x", commercieel=True)
+
+
+def test_opzijgezet_alleen_door_hetzelfde_of_een_hoger_hof(client):
+    with session() as s:
+        gerechten.zorg(s)
+        u, door = (Uitspraak(stelsel_code="US", gerecht_code=g, bron_id=b, citatie=b) for g, b in
+                   (("US-CA1", "1 F.3d 1"), ("US-CA2", "2 F.3d 2")))
+        s.add_all([u, door])
+        s.flush()
+        s.add(Verwijzing(van_id=door.id, soort="uitspraak", naar_citatie="1 F.3d 1", behandeling="overruled"))
+        s.flush()
+        assert uitspraken.koppel_alle(s) == 1
+        assert uitspraken.status(s, u) is None
+        for hof in ("US-CA1", "US-SCOTUS"):
+            door.gerecht_code = hof
+            s.flush()
+            assert uitspraken.status(s, u) == "overruled"
