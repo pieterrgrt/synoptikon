@@ -28,7 +28,7 @@ _SECTIE = re.compile(r"^§ ?(\d+(?:\.\d+)?[A-Z]?)(?: ?\.)? *(.*)$")
 _NIVEAU = re.compile(r"^(ARTICLE|PART|DIVISION|CHAPTER|SUBCHAPTER) *([IVXL]+|\d+[A-Z]?) *(?:[-–—:] *(.*))?$")
 _VOET = re.compile(r"^(?:[lr] ?)?(?:Page ?\d+)?(?: ?[lr])?$")
 # een regel die hierop eindigt, loopt door in een "(2)" aan het begin van de volgende: een verwijzing, geen nieuw lid
-_VERWIJST = re.compile(r"(?:\b(?:[Pp]aragraphs?|[Ss]ubparagraphs?|[Ss]ubsections?|[Ss]ections?|[Cc]lauses?|than|one|two|three|four|five|six|seven|eight|nine|ten)"
+_VERWIJST = re.compile(r"(?:\b(?:[Pp]aragraphs?|[Ss]ubparagraphs?|[Ss]ubsections?|[Ss]ections?|[Cc]lauses?|than|one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)"
                        r"|\)(?:,| or| and| to))$")
 _EINDE = re.compile(r"^(?:SCHEDULE\b|LEGISLATIVE HISTORY\b|NOTE ?1? ?:)")
 _ROMEINS = {"I": 1, "V": 5, "X": 10, "L": 50}

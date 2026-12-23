@@ -22,7 +22,7 @@
   <footer class="bron-voet">
     <a href="{{ tekst.url }}">{{ _('bron in Synoptikon') if tekst.herkomst == 'bron' else _('geïmporteerde wettekst') }}</a>
     {% if lezen %}<a href="{{ lezen.url }}">{{ _('in de wettekst lezen') }}{% if lezen.knoop %} · {{ lezen.knoop.label | truncate(60) }}{% elif lezen.deel %} · {{ lezen.deel.label | truncate(60) }}{% endif %}</a>{% endif %}
-    {% if tekst.officieel %}<a href="{{ tekst.officieel }}" target="_blank" rel="noopener">{{ _('officiële bron ↗') }}</a>{% endif %}
+    {% if tekst.officieel %}<a href="{{ tekst.officieel }}" target="_blank" rel="noopener">{{ _('tweede bron ↗') if tweede_bron(tekst.officieel) else _('officiële bron ↗') }}</a>{% endif %}
     {% if lezen and tekst.herkomst != 'bron' %}<span class="stil peil">{{ peil(lezen.wet) }}</span>{% endif %}
   </footer>
 </article>

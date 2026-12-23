@@ -85,7 +85,7 @@ def main(argv=None) -> int:
         klein = code is not None and code != "QC"  # Delaware is kleiner dan het eilandminimum
         if code and (r := ringen(f.get("geometry") or {}, a.tol / 4 if klein else a.tol, 0.0 if klein else a.min_opp)):
             landen[code] = r
-    wil = {"EN": ("ENG", "WLS"), "HK": ("HKG",), "MT": ("MLT",), "JE": ("JEY",), "LI": ("LIE",), "MH": ("MHL",)}   # MT, JE, LI en MH vallen op 110m weg
+    wil = {"EN": ("ENG", "WLS"), "HK": ("HKG",), "MT": ("MLT",), "JE": ("JEY",), "LI": ("LIE",), "MH": ("MHL",), "TO": ("TON",)}   # MT, JE, LI, MH en TO vallen op 110m weg
     for f in haal(SUBUNITS, data)["features"]:
         su = (f.get("properties") or {}).get("SU_A3") or ""
         for code, units in wil.items():

@@ -31,6 +31,7 @@ class Gegevensbron:
     geverifieerd: bool = False
     licentie_url: str | None = None
     toelichting: str | None = None
+    tweede: bool = False  # niet de uitgever zelf: de pagina\'s noemen dit een tweede bron (#319)
 
 
 BRONNEN: list[Gegevensbron] = [
@@ -148,6 +149,9 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("matsne.gov.ge", "GE", "Matsne (Wetgevingsblad van Georgië)", "wetgeving",
                  "officiële overheidswebsite (LEPL Legislative Herald of Georgia); geen expliciete hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt: Crawl-delay 10, /ka/document/view/<id> toegestaan (22-12-2026). Constitutie en vier kerncodes als geconsolideerde HTML."),
+    Gegevensbron("www.arlis.am", "AM", "ARLIS (juridische informatiedatabank van Armenië)", "wetgeving",
+                 "officiële databank; geen licentie, alleen een copyrightregel van het ministerie van Justitie", "onbekend",
+                 toelichting="Geen robots.txt (404, 23-12-2026). Burgerlijk Wetboek en Grondwet als HTML; wetteksten zijn in Armenië niet auteursrechtelijk beschermd (niet geverifieerd)."),
     Gegevensbron("lex.uz", "UZ", "Nationale database van wetgeving van Oezbekistan (lex.uz)", "wetgeving",
                  "officiële overheidswebsite; geen expliciete hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt geeft een 302 naar een 404-pagina, dus geen opgegeven beperkingen (22-12-2026). Alleen de Konstitutsiya als HTML; de overige kernwetten zijn niet uitgewerkt."),
@@ -306,6 +310,9 @@ BRONNEN: list[Gegevensbron] = [
                  "Källa: Sveriges riksdag. De Riksdag staat niet achter Synoptikon. De voorwaarden noemen commercieel gebruik niet "
                  "apart; logo en naam mogen niet in de dienst staan (23-12-2026)."),
     Gegevensbron("uscode.house.gov", "US", "United States Code (Office of the Law Revision Counsel)", "wetgeving", "17 U.S.C. § 105 (werk van de federale overheid)", "open", True),
+    Gegevensbron("ago.gov.to", "TO", "Attorney General's Office of Tonga (Current Revised Edition)", "wetgeving",
+                 "© Government of Tonga; geen licentie of voorwaarden op de site gevonden", "nee",
+                 toelichting="robots.txt: alleen systeemmappen van de site uitgesloten (23-12-2026). Pdf per wet."),
     Gegevensbron("rmiparliament.org", "MH", "Acts of the Nitijela (Parliament of the Marshall Islands)", "wetgeving",
                  "© the Marshall Islands, All Rights Reserved; geen licentie of voorwaarden gevonden", "nee",
                  toelichting="robots.txt: alleen systeemmappen en zoekpagina's uitgesloten, /cms/images/LEGISLATION/ toegestaan (23-12-2026). Pdf per wet."),
@@ -350,6 +357,13 @@ BRONNEN: list[Gegevensbron] = [
                  "VN-voorwaarden: persoonlijk, niet-commercieel gebruik; geen wederverkoop of herdistributie", "nee", True,
                  "https://www.un.org/en/about-us/terms-of-use",
                  "Engelse tekst op de UNCITRAL-site; robots.txt sluit de tekst- en pdf-paden niet uit (17-12-2026)."),
+    # Oman en Qatar (#272)
+    Gegevensbron("qanoon.om", "OM", "Qanoon.om, tweede bron", "wetgeving",
+                 "officiële teksten zijn in Oman publiek domein", "open", True, "https://qanoon.om/aboutqanoon/",
+                 "Geen officiële uitgave; robots.txt weert alleen /wp-admin/ (23-12-2026). De teksten uit mjla.gov.om zijn pdf's zonder bruikbare tekstlaag.", tweede=True),
+    Gegevensbron("www.almeezan.qa", "QA", "Al Meezan (ministerie van Justitie van Qatar)", "wetgeving",
+                 "officiële teksten van de staat; geen licentie gepubliceerd", "onbekend", False, "https://www.almeezan.qa/",
+                 "De tekst komt uit de API achter de site (api.moj.gov.qa), zonder inloggen; almeezan.qa/robots.txt staat alles toe, api.moj.gov.qa heeft er geen (23-12-2026)."),
 ]
 
 _PER_DOMEIN = {b.domein: b for b in BRONNEN}
@@ -365,6 +379,11 @@ def van(url: str | None) -> Gegevensbron | None:
     if not h:
         return None
     return _PER_DOMEIN.get(h) or _PER_DOMEIN.get(h.removeprefix("www.")) or _PER_DOMEIN.get("www." + h)
+
+
+def is_tweede(url: str | None) -> bool:
+    b = van(url)
+    return b is not None and b.tweede
 
 
 def mag_importeren(url: str | None, commercieel: bool = False) -> bool:
