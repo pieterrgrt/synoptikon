@@ -43,8 +43,8 @@ def test_artikel_meteen_met_tekst_en_bewaren(client):
     # in het logboek van vandaag
     with database.session() as s:
         assert s.scalar(select(Opzoeking).where(Opzoeking.invoer == "Art. 2 GG")) is not None
-    r = client.post("/leren/snel", data={"stelsel": "DE", "wet": "GG", "nummer": "2", "terug": "/opzoeken?q=Art.%202%20GG"},
-                    follow_redirects=False)
+    r = client.post("/leren/snel", data={"stelsel": "DE", "wet": "GG", "nummer": "2", "vak": "Staatsrecht",
+                                          "terug": "/opzoeken?q=Art.%202%20GG"}, follow_redirects=False)
     assert r.status_code == 303 and "bewaard=1" in r.headers["location"]
     with database.session() as s:
         k = s.scalar(select(Kaart).where(Kaart.wet == "GG", Kaart.nummer == "2"))
