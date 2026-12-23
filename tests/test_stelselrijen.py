@@ -35,6 +35,13 @@ def test_init_db_zet_rij_en_wereldvelden_terug():
         assert c.execute("SELECT soort, ouder FROM stelsel WHERE code = 'US-PA'").fetchone() == ("deelstaat", "US")
 
 
+def test_elk_stelsel_in_het_register_staat_in_de_seed():
+    """Zonder seedrij weigert de database elke wet van dat stelsel (FOREIGN KEY constraint failed, #286)."""
+    from synoptikon.importers import register
+
+    assert {w.stelsel for w in register.WETTEN} - {r[0] for r in STELSELS} == set()
+
+
 def test_us_release_met_uitgezonderde_wet():
     from synoptikon.importers import uscode
 
