@@ -2,7 +2,7 @@
 from synoptikon.importers import bronnen_wereld
 
 GEEN_BRON = ("IQ", "KP", "SY", "AF", "MM", "LA", "LY")
-GEPLAND = ("YE", "BT", "BN", "MV")  # TL heeft sinds #315 een importer, IR sinds #310 geen bron
+GEPLAND = ("YE", "BT", "BN")  # MV (#317) en TL (#315) hebben een importer, IR sinds #310 geen bron
 
 
 def test_geen_bron_met_gecontroleerde_reden():

@@ -19,7 +19,7 @@ def test_wetboek_zonder_goedkeuringswet():
 
 def test_register_bron_inventaris_en_citeerregel():
     w = [w for w in register.WETTEN if w.stelsel == "AO"]
-    assert len(w) == 6 and all(x.importer == "lexao" for x in w)
+    assert len(w) == 7 and all(x.importer == "lexao" for x in w)
     assert any(b.stelsel == "AO" for b in gegevensbronnen.BRONNEN)
     assert bronnen_wereld.status(bronnen_wereld.per_code()["AO"]) == "importer"
     assert [(r.stelsel, r.wet, r.nummer) for r in herken("art. 14 LGT")] == [("AO", "LGT", "14")]
