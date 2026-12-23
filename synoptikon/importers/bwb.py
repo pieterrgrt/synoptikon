@@ -137,8 +137,44 @@ def parse(xml_bytes: bytes, wet_id: str, bron_url: str | None = None) -> Geparse
     return Geparseerd(wet_id=wet_id, titel=titel, versie=versie, bron_url=bron_url, artikelen=artikelen, ruw=xml_bytes, ruw_extensie="xml")
 
 
+def _doorlopende_tekst(verdrag: ET.Element) -> str:
+    """De tekst van een verdrag zonder artikelnummers (nota- en briefwisselingen): tussenkoppen, alinea's en lijsten in
+    volgorde, met de kop van elke nota als er meer zijn. Leeg als er alleen redactionele opmerkingen staan."""
+    regels: list[str] = []
+    inhoud = False
+
+    def voeg(el: ET.Element, voor: str = "") -> None:
+        nonlocal inhoud
+        t = _tekst(el)
+        if not t:
+            return
+        redactie = " ".join(_tekst(r) for r in el.iter("redactie"))
+        inhoud = inhoud or len(t) > len(redactie)
+        regels.append(voor + t)
+
+    def loop(el: ET.Element, nr: str = "") -> None:
+        for kind in el:
+            if kind.tag in ("al", "tussenkop"):
+                voeg(kind, nr)
+                nr = ""
+            elif kind.tag == "li":
+                loop(kind, f"{_tekst(kind.find('li.nr'))} ".lstrip())
+            elif kind.tag == "kop":
+                kop = " ".join(x for x in _kop(el) if x)
+                if kop:
+                    regels.append(kop)
+            elif kind.tag != "li.nr":
+                loop(kind, nr)
+
+    loop(verdrag)
+    return "\n\n".join(regels) if inhoud else ""
+
+
 def parse_verdrag(xml_bytes: bytes, wet_id: str, bron_url: str | None = None) -> list[tuple[str, str, Geparseerd]]:
-    """Verdragen hebben per taalversie een eigen `<verdrag>` met een `<verdragtekst>`: (taal, soort, Geparseerd) per versie."""
+    """Verdragen hebben per taalversie een eigen `<verdrag>` met een `<verdragtekst>`: (taal, soort, Geparseerd) per versie.
+
+    Een versie zonder artikelnummers wordt één teksteenheid met het BWB-id als nummer: de citatie is dan het verdrag zelf,
+    zonder verzonnen artikelnummer (#376)."""
     root = ET.fromstring(xml_bytes)
     _schoon(root)
     verdragen = list(root.iter("verdrag"))
@@ -152,6 +188,8 @@ def parse_verdrag(xml_bytes: bytes, wet_id: str, bron_url: str | None = None) ->
         soort = verdrag.get("tekst", "")
         wettekst = verdrag.find(".//wettekst")
         artikelen = _artikelen(wettekst if wettekst is not None else verdrag)
+        if not artikelen and (tekst := _doorlopende_tekst(verdrag)):
+            artikelen = [Artikel(nummer=wet_id, tekst=tekst)]
         g = Geparseerd(wet_id=wet_id, titel=titel, versie=versie, bron_url=bron_url, artikelen=artikelen, ruw=xml_bytes, ruw_extensie="xml",
                        verdragnummer=nummer or None)
         uit.append((taal, soort, g))

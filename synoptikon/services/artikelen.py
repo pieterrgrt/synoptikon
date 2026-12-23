@@ -391,6 +391,8 @@ class Ref:
 def citeer(stelsel: str, nummer: str | None, wet: str | None = None, tot: str | None = None, detail: str | None = None) -> str:
     if nummer is None:
         return vertaal("geen wettelijke regeling")
+    if re.fullmatch(r"BWBV\d{7}", nummer):  # verdrag zonder artikelnummers: de tekst als geheel (#376)
+        return nummer
     w = wet_kort(stelsel, wet) or HOOFDWET.get(stelsel, "")
     nr = f"{nummer}{_STREEP}{tot}" if tot else nummer
     d = (detail if detail.startswith("(") else f" {detail}") if detail else ""

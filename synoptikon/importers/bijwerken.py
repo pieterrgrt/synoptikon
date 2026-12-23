@@ -221,6 +221,8 @@ class Ronde:
                 self.meld(f"  {taak.stelsel} {g.wet_id}: {uitkomst} ({g.versie}, {len(g.artikelen)} artikelen)")
         if not uitkomsten:
             return "leeg"
+        if taak.titel_alleen and (leeg := s.get(ZonderTekst, (taak.stelsel, taak.wet_id))):
+            s.delete(leeg)  # de bron heeft de tekst alsnog
         s.commit()
         return "nieuw" if "nieuw" in uitkomsten else "gewijzigd" if "gewijzigd" in uitkomsten else "ongewijzigd"
 
@@ -579,23 +581,33 @@ def _nl_verdragen(r: Ronde) -> Iterator[Taak]:
         return
     with r.fabriek() as s:
         al = dict(s.execute(select(Wettekst.wet_id, Wettekst.versie).where(Wettekst.stelsel_code == "NL")).all())
+    with r.fabriek() as s:
+        leeg = dict(s.execute(select(ZonderTekst.wet_id, ZonderTekst.gezien).where(ZonderTekst.stelsel_code == "NL")).all())
     c = http.client(timeout=120.0)
     try:
         for regeling in bwb.geldende(c, soorten=("verdrag",)):
+            # Zonder tekst in het XML: pas weer ophalen als er een nieuwere toestand is.
+            if (gezien := leeg.get(regeling.id)) and regeling.versie <= gezien.date().isoformat():
+                continue
             def ophalen(regeling=regeling):
                 resp = c.get(regeling.url)
                 resp.raise_for_status()
                 versies = []
-                for taal, _soort, g in bwb.parse_verdrag(resp.content, regeling.id, regeling.url):
+                gelezen = bwb.parse_verdrag(resp.content, regeling.id, regeling.url)
+                for taal, _soort, g in gelezen:
                     if not g.artikelen:
                         continue
                     g.wet_id = regeling.id if taal == "nl" else f"{regeling.id}.{taal}"
                     versies.append((g, taal))
-                return versies or None
+                if versies or not gelezen:
+                    return versies or None
+                zonder = gelezen[0][2]
+                zonder.titel = f"{zonder.titel[:260]} (geen tekst in het BWB-XML)"
+                return zonder, "nl"
 
             # Zelfde sleutel als de NL-wetten, zodat een verdrag op dezelfde dag aan de beurt is in --deel.
             yield Taak(sleutel=f"NL:{regeling.id}", stelsel="NL", wet_id=regeling.id, ophalen=ophalen, kern=False,
-                       actueel=al.get(regeling.id) == regeling.versie, ontbreekt=regeling.id not in al)
+                       actueel=al.get(regeling.id) == regeling.versie, ontbreekt=regeling.id not in al, titel_alleen=True)
     finally:
         c.close()
 
