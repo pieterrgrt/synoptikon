@@ -29,14 +29,33 @@ _KOP = re.compile(r"^(PJESA|TITULLI|KREU|SEKSIONI|NËNSEKSIONI)\b")
 _RANG = {"PJESA": 0, "TITULLI": 1, "KREU": 2, "SEKSIONI": 3, "NËNSEKSIONI": 4}
 # "A. Zotësia juridike": een tussenkopje in het Burgerlijk Wetboek, geen artikeltekst.
 _TUSSENKOP = re.compile(r"^(?:[A-ZÇË]|[IVX]+)\.\s+[A-ZÇË][^.;:]{2,80}$")
+# Alleen het Burgerlijk Wetboek zet het opschrift vóór "Neni"; in andere wetten is vette of gecentreerde tekst van alles.
+_OPSCHRIFT_VOORAF = {"ligj/1994/07/29/7850"}
 # Na het slotartikel: ondertekening, afkondiging en (bij de Grondwet) de bijlage, die we niet meenemen.
 _EINDE = re.compile(r"^(?:KRYETARI\b|Shpallur me dekret|Miratuar (?:me referendum|nga Kuvendi|me ligjin nr\. 8417)|ANEKS\b)")
 
 
-def _docx_regels(data: bytes) -> list[str]:
+def _alinea_tekst(p: ET.Element) -> str:
+    return " ".join("".join((e.text or "") if e.tag == _W + "t" else " " if e.tag in (_W + "tab", _W + "br") else ""
+                            for e in p.iter()).split())
+
+
+def _is_opschrift(p: ET.Element) -> bool:
+    """Gecentreerd en helemaal vet of in kapitaalopmaak: zo zet het Burgerlijk Wetboek het opschrift vóór "Neni"."""
+    uitlijning = p.find(f"{_W}pPr/{_W}jc")
+    if uitlijning is None or uitlijning.get(_W + "val") != "center":
+        return False
+    runs = [r for r in p.iter(_W + "r") if any((t.text or "").strip() for t in r.iter(_W + "t"))]
+    def aan(r: ET.Element, naam: str) -> bool:
+        el = r.find(f"{_W}rPr/{_W}{naam}")
+        return el is not None and el.get(_W + "val") not in ("0", "false")
+
+    return bool(runs) and all(aan(r, "b") or aan(r, "caps") for r in runs)
+
+
+def _docx_regels(data: bytes) -> list[tuple[str, bool]]:
     wortel = ET.fromstring(zipfile.ZipFile(io.BytesIO(data)).read("word/document.xml"))
-    return [" ".join("".join((e.text or "") if e.tag == _W + "t" else " " if e.tag in (_W + "tab", _W + "br") else ""
-                             for e in p.iter()).split()) for p in wortel.iter(_W + "p")]
+    return [(_alinea_tekst(p), _is_opschrift(p)) for p in wortel.iter(_W + "p")]
 
 
 def _pdf_regels(data: bytes) -> list[str]:
@@ -54,6 +73,7 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
     regels: list[str] = []
     open_kop: int | None = None
     scheiding = " · "
+    volgend: str | None = None  # opschrift dat vóór het volgende "Neni" staat
 
     def sluit() -> None:
         nonlocal nummer, opschrift, regels
@@ -64,7 +84,8 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
                                      tekst=tekst or opschrift, pad=pad))
         nummer, opschrift, regels = None, None, []
 
-    for regel in (_pdf_regels(data) if pdf else _docx_regels(data)):
+    for regel, vet_midden in ([(r, False) for r in _pdf_regels(data)] if pdf else _docx_regels(data)):
+        vet_midden = vet_midden and wet_id in _OPSCHRIFT_VOORAF
         if not regel:
             continue
         if artikelen and _EINDE.match(regel):
@@ -75,8 +96,10 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             nummer = m[1].replace("l", "1") + re.sub(r"\s", "", m[2])
             pad = " › ".join(koppen[k] for k in sorted(koppen)) or None
             open_kop = None
+            opschrift, volgend = volgend, None
         elif (m := _KOP.match(regel)) and len(regel) < 100:
             sluit()
+            volgend = None
             open_kop, scheiding = _RANG[m[1]], " · "
             koppen = {k: v for k, v in koppen.items() if k < open_kop}
             koppen[open_kop] = regel
@@ -86,6 +109,10 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
         elif _TUSSENKOP.match(regel):
             sluit()
             open_kop = None
+        elif vet_midden and not regel.isupper() and len(regel) < 110 and regel[-1] not in ".;:," and (
+                nummer is not None and regels or nummer is None and (open_kop is None or " · " in koppen[open_kop])):
+            sluit()
+            open_kop, volgend = None, f"{volgend} {regel}" if volgend else regel
         elif nummer is not None and regels and _KAPITALEN.match(regel):
             sluit()
         elif nummer is not None:
