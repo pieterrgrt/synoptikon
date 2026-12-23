@@ -30,6 +30,7 @@ class Wetboek:
     plek: str                                  # waar het artikel staat, zoals men het in die taal zegt
     lagen: tuple[tuple[str, str, str], ...]    # (begin van het pad, naam op de verdieping, onderwerp)
     zin: tuple[tuple[str, str], ...]           # (rol, tekst); de rollen krijgen hun bijschrift in _doorsnede.html
+    los: str | None = None                     # de termijn los van de zin, als de naamval dan anders is
 
 
 # Frankrijk ontbreekt met opzet: art. 2276 C. civ. geeft de verliezer drie jaar om de zaak terug te eisen, maar maakt de
@@ -57,7 +58,7 @@ WETBOEKEN: dict[str, Wetboek] = {
         ("wie", "erwirbt der Finder"),
         ("gevolg", "das Eigentum an der Sache,"),
         ("tenzij", "es sei denn, dass vorher ein Empfangsberechtigter dem Finder bekannt geworden ist oder sein Recht "
-                   "bei der zuständigen Behörde angemeldet hat."))),
+                   "bei der zuständigen Behörde angemeldet hat.")), los="sechs Monate"),
     "CH": Wetboek("ZGB", "de", "722", "Abs. 1", "Vierter Teil, 1. Abteilung", (
         ("Einleitung", "Einleitung", "algemeen"), ("Erster Teil ", "1 Personenrecht", "personen"),
         ("Zweiter Teil ", "2 Familienrecht", "personen"), ("Dritter Teil ", "3 Erbrecht", "erfrecht"),
@@ -67,7 +68,7 @@ WETBOEKEN: dict[str, Wetboek] = {
         ("termijn", "fünf Jahren"),
         ("vanaf", "von der Bekanntmachung oder Anzeige an"),
         ("mits", "der Eigentümer nicht festgestellt werden kann,"),
-        ("gevolg", "die Sache zu Eigentum."))),
+        ("gevolg", "die Sache zu Eigentum.")), los="fünf Jahre"),
     "ES": Wetboek("Código Civil", "es", "615", None, "Libro III, título I", (
         ("TÍTULO PRELIMINAR", "Título preliminar", "algemeen"), ("LIBRO PRIMERO ", "I Personas", "personen"),
         ("LIBRO SEGUNDO ", "II Bienes", "zakelijk"), ("LIBRO TERCERO ", "III Adquisición", "zakelijk"),
@@ -109,7 +110,7 @@ class Huis:
 
     @property
     def antwoord(self) -> str:
-        return next(t for rol, t in self.wetboek.zin if rol == "termijn").rstrip(",")
+        return self.wetboek.los or next(t for rol, t in self.wetboek.zin if rol == "termijn").rstrip(",")
 
 
 def _plat(tekst: str) -> str:

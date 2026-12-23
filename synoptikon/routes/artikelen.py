@@ -224,6 +224,7 @@ def artikel(request: Request, stelsel: str, nummer: str, wet: str | None = None,
     tekst = ctx.tekst(ref)
     bestaat_niet = _bestaat_niet(db, ref) if tekst is None else None
     versies = corr.taalversies(db, ref)
+    europees = eu.omzettingen_voor_artikel(db, ref)
     getoond = lezen["wet"].taal if lezen else None
     antwoord = render(
         request,
@@ -240,7 +241,8 @@ def artikel(request: Request, stelsel: str, nummer: str, wet: str | None = None,
         concordanties=corr.concordanties_voor(db, ref.stelsel, ref.nummer) if not ref.wet else [],
         gebruik=corr.gebruik(ctx, ref),
         rechtspraak=uitspraken.bij_artikel(db, ref.stelsel, ref.nummer, ref.wet) if ref.nummer else [],
-        europees=eu.omzettingen_voor_artikel(db, ref),
+        europees=europees,
+        mede_europees=eu.mede_omzettingen(db, europees, codes),
         buren=buren,
         buren_volledig=buren_volledig,
         lezen=lezen,

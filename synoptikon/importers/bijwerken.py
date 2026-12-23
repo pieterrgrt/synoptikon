@@ -19,8 +19,11 @@ Loopt de bronnen af en vergelijkt per wet de bron met wat er in de database staa
 * `eu-catalogus`: de catalogus uit Cellar (`eu.werk_catalogus_bij`), één keer per week (deel 1),
   of meteen als de opgeslagen catalogus van vóór `cellar.DATUMS_SINDS` is.
 * `eu`: nieuwe handelingen en nieuwe consolidaties; ongewijzigde handelingen kosten geen verzoek.
+* `find-case-law`: uitspraken van Find Case Law (VK) zodra het register de vergunning voor computationele analyse als
+  `open` heeft (`mag_importeren`); zolang de bron op `vergunning` staat, wordt hij stil overgeslagen en doet hij geen
+  enkel verzoek.
 * `aanvullen`: als laatste, met de tijd die over is: wetten die het officiële register als geldend geeft en die nog
-  ontbreken (nu AT en DK, in die volgorde), één voor één en per wet opgeslagen, tot 15 minuten vóór `--max-minuten`.
+  ontbreken (de stelsels in `AANVULLEN_STELSELS`, in die volgorde), één voor één en per wet opgeslagen, tot 15 minuten vóór `--max-minuten`.
   Een wet die drie nachten mislukt komt met de reden in `ZonderTekst` (#275).
 
 Opgeslagen wordt alleen wat echt veranderd is: niet de versie alleen, maar de hash over de artikelen
@@ -55,6 +58,7 @@ from contextlib import nullcontext
 from dataclasses import dataclass, field
 from datetime import datetime
 
+import httpx
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -64,10 +68,13 @@ from . import Geparseerd, ImportOvergeslagen, http, register, ruimte, store
 from .ruimte import Stop
 
 Melder = Callable[[str], None]
-BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "pl", "eu-catalogus", "eu", "aanvullen")
-AANVULLEN_STELSELS = ("AT", "DK", "CH", "NO", "HK", "QC")  # volgorde van aanvullen; zie `_aanvullen`
+BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "pl", "eu-catalogus", "eu", "find-case-law", "aanvullen")
+AANVULLEN_STELSELS = ("AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE", "JP", "AU")  # volgorde van aanvullen; zie `_aanvullen`
+# ID staat er niet in (#278): in de proef van 22-12-2026 gaven 15 van 20 pdf's bruikbare tekst (75 %, grens 80 %);
+# bij vier ontbraken Pasal-nummers in de tekstlaag en één had geen Pasal 1 (er is geen OCR).
 AANVULLEN_POGINGEN = 3  # nachten dat een wet mag mislukken voor ze in ZonderTekst komt
 AANVULLEN_MARGE_MIN = 15  # aanvullen stopt zoveel minuten vóór het einde van de ronde
+AANVULLEN_NETFOUTEN = 5  # zoveel netwerkfouten op rij: de bron ligt eruit, door naar het volgende stelsel
 
 
 @dataclass
@@ -639,6 +646,45 @@ def _eu_catalogus(r: Ronde) -> Iterator[Taak]:
     return iter(())
 
 
+def _find_case_law(r: Ronde) -> Iterator[Taak]:
+    """Uitspraken van Find Case Law: geen Wettekst. Zonder vergunning stil overslaan, zonder verzoek."""
+    from ..services import gegevensbronnen
+    from . import find_case_law
+
+    if not gegevensbronnen.mag_importeren(find_case_law.FEED):
+        return iter(())
+    t = Telling("find-case-law", "EN")
+    if r.droog:
+        t.gecontroleerd = 1
+    else:
+        begin = time.time()
+        with r.fabriek() as s:
+            for hof in find_case_law.NACHT_HOVEN:
+                r.bewaak()
+                try:
+                    res = find_case_law.importeer(s, hof=hof, limiet=r.limiet, melding=r.meld)
+                    s.commit()
+                    t.gecontroleerd += res.bekeken
+                    t.nieuw += res.nieuw
+                    t.fouten += res.fouten
+                    if res.overgeslagen:
+                        t.meldingen.append(f"{hof}: {res.overgeslagen} al aanwezig")
+                except Stop:
+                    raise
+                except Exception as e:
+                    s.rollback()
+                    t.fouten += 1
+                    t.meldingen.append(f"{hof}: {_kort(e)}"[:300])
+        with r.fabriek() as s:
+            s.add(Bijwerking(bron="find-case-law", stelsel="EN", gecontroleerd=t.gecontroleerd, nieuw=t.nieuw,
+                             fouten=t.fouten, duur=round(time.time() - begin, 1),
+                             melding="\n".join(t.meldingen) or None))
+            s.commit()
+    r.tellingen.append(t)
+    r.meld(f"find-case-law: {t.tekst()}" + (f" · {t.meldingen[0]}" if t.meldingen else ""))
+    return iter(())
+
+
 def _catalogus_verouderd(r: Ronde) -> bool:
     """Is de catalogus voor het laatst opgehaald met query's die foute datums gaven? Dan niet wachten op deel 1."""
     from ..models import EuHandeling
@@ -760,6 +806,30 @@ def _aanvullen_bron(stelsel: str) -> tuple[Callable[[], Iterable[str]], Callable
         from . import quebec, quebec_register
 
         return lambda: sorted(quebec_register.geldende_wetten()), quebec.haal_op
+    if stelsel == "ES":
+        from . import boe, boe_register
+
+        return lambda: sorted(boe_register.geldende_wetten()), boe.haal_op
+    if stelsel == "CA":
+        from . import justicelaws, justicelaws_register
+
+        return lambda: sorted(justicelaws_register.geldende_acts()), justicelaws.haal_op
+    if stelsel == "TR":
+        from . import mevzuat, mevzuat_register
+
+        return lambda: sorted(mevzuat_register.geldende_wetten()), mevzuat.haal_op
+    if stelsel == "SE":  # het register telt alleen lagar, balkar en grundlagar, geen förordningar
+        from . import riksdagen
+
+        return lambda: sorted(riksdagen.geldende_wetten()), riksdagen.haal_op
+    if stelsel == "JP":
+        from . import egov
+
+        return lambda: sorted(egov.geldende_wetten()), egov.haal_op
+    if stelsel == "AU":
+        from . import legau, legau_register
+
+        return lambda: sorted(legau_register.geldende_acts()), legau.haal_op
     raise ValueError(stelsel)
 
 
@@ -767,7 +837,11 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
     """Per stelsel (volgorde `AANVULLEN_STELSELS`) de wetten die het register geldend noemt en die nog niet in de
     database staan, op volgorde van id. Wat in het register staat (kernwetten) loopt via `register`; wat in
     `ZonderTekst` staat niet meer. Een mislukte wet telt hooguit één poging per nacht; de derde keer wordt ze
-    `ZonderTekst` met de reden. Stopt `AANVULLEN_MARGE_MIN` minuten vóór het einde van de ronde."""
+    `ZonderTekst` met de reden. Stopt `AANVULLEN_MARGE_MIN` minuten vóór het einde van de ronde.
+
+    Een netwerkfout zegt niets over de wet en telt niet. De wet komt de volgende nacht wel achteraan, zodat een paar
+    trage wetten vooraan het stelsel niet elke nacht op dezelfde plek stoppen (#331). Loopt ze dan weer vast terwijl
+    de bron in diezelfde ronde andere wetten gaf, dan ligt het aan de wet en telt de poging wel."""
     stop = r.einde - AANVULLEN_MARGE_MIN * 60 if r.einde else None
     if r.boven_plafond:
         r.meld("aanvullen: plafond bereikt, geen nieuwe wetten")
@@ -776,33 +850,68 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
         if not r.wil(stelsel):
             continue
         lijst, haal = _aanvullen_bron(stelsel)
-        kern = {w.id for w in register.WETTEN if w.stelsel == stelsel}
-        if stelsel == "CH":  # het register heeft `cc/24/…`, de opgeslagen wet_id is `eli/cc/24/…`
-            kern |= {f"eli/{i}" for i in kern}
+        # ook `_wet_id`: het register heeft `cc/24/…` (CH) en `1915:218` (SE), de opgeslagen wet_id is anders
+        kern = {i for w in register.WETTEN if w.stelsel == stelsel for i in (w.id, _wet_id(w))}
         with r.fabriek() as s:
             al = set(s.scalars(select(Wettekst.wet_id).where(Wettekst.stelsel_code == stelsel)))
             zonder = set(s.scalars(select(ZonderTekst.wet_id).where(ZonderTekst.stelsel_code == stelsel)))
-        ids = [i for i in lijst() if i not in al and i not in zonder and i not in kern]
+        try:
+            geldend = list(lijst())
+        except Exception as e:  # het register van dit stelsel is nu niet op te halen: de andere stelsels gaan door
+            r.meld(f"aanvullen {stelsel}: lijst niet op te halen: {_kort(e)}")
+            if not r.droog:
+                with r.fabriek() as s:
+                    s.add(Bijwerking(bron="aanvullen", stelsel=stelsel, fouten=1, melding=f"lijst niet op te halen: {_kort(e)}"))
+                    s.commit()
+            continue
+        pogingen = _lees_pogingen()
+        vastgelopen = {i: net for i in geldend if (net := pogingen.get(f"{stelsel}:{i}", {}).get("net"))}
+        # Eerst wat nog niet vastliep, in de volgorde van het register; dan wat het langst geleden geprobeerd is.
+        ids = sorted((i for i in geldend if i not in al and i not in zonder and i not in kern), key=lambda i: vastgelopen.get(i, ""))
         r.rest[stelsel] = len(ids)
         r.meld(f"aanvullen {stelsel}: {len(ids)} te gaan ({len(al)} aanwezig, {len(zonder)} zonder tekst)")
 
-        def ophalen(i: str, stelsel=stelsel, haal=haal) -> Geparseerd | None:
+        netfouten = gelukt = 0
+
+        def ophalen(i: str, stelsel=stelsel, haal=haal, vastgelopen=vastgelopen) -> Geparseerd | None:
+            nonlocal netfouten, gelukt
             try:
                 g = haal(i)
                 if g is None or not g.artikelen:
                     raise ImportOvergeslagen("de bron geeft geen tekst")
+            except httpx.TransportError as e:
+                netfouten += 1
+                _aanvullen_vastgelopen(r, stelsel, i, _vandaag())
+                if gelukt and vastgelopen.get(i, _vandaag()) < _vandaag():  # op een eerdere dag ook al
+                    _aanvullen_mislukt(r, stelsel, i, _kort(e), _vandaag())
+                raise
             except Exception as e:
+                netfouten = 0
                 _aanvullen_mislukt(r, stelsel, i, _kort(e), _vandaag())
                 raise
+            netfouten = 0
+            gelukt += 1
             r.rest[stelsel] -= 1
             return g
 
         for i in ids:
+            if netfouten >= AANVULLEN_NETFOUTEN:
+                r.meld(f"aanvullen {stelsel}: {netfouten} netwerkfouten op rij, morgen verder")
+                break
             if stop is not None and time.monotonic() > stop:
                 r.meld(f"aanvullen: tijd (nog {r.rest[stelsel]} te gaan voor {stelsel}); morgen verder")
                 return
             yield Taak(sleutel=f"{stelsel}:{i}", stelsel=stelsel, wet_id=i, ontbreekt=True,
                        ophalen=lambda i=i, o=ophalen: o(i))
+
+
+def _aanvullen_vastgelopen(r: Ronde, stelsel: str, wet_id: str, vandaag: str) -> None:
+    """Onthouden dat de bron voor deze wet geen antwoord gaf; geen poging, alleen een plek achteraan."""
+    if r.droog:
+        return
+    d = _lees_pogingen()
+    d[f"{stelsel}:{wet_id}"] = {**d.get(f"{stelsel}:{wet_id}", {"n": 0, "datum": ""}), "net": vandaag}
+    _bewaar_pogingen(d)
 
 
 def _aanvullen_mislukt(r: Ronde, stelsel: str, wet_id: str, reden: str, vandaag: str) -> None:
@@ -812,7 +921,7 @@ def _aanvullen_mislukt(r: Ronde, stelsel: str, wet_id: str, reden: str, vandaag:
     d = _lees_pogingen()
     rij = d.get(f"{stelsel}:{wet_id}", {"n": 0, "datum": ""})
     if rij["datum"] != vandaag:
-        rij = {"n": rij["n"] + 1, "datum": vandaag}
+        rij = {**rij, "n": rij["n"] + 1, "datum": vandaag}
     if rij["n"] >= AANVULLEN_POGINGEN:
         with r.fabriek() as s:
             s.merge(ZonderTekst(stelsel_code=stelsel, wet_id=wet_id, titel=f"overgeslagen na {rij['n']} nachten: {reden}"[:300],
@@ -827,5 +936,5 @@ def _aanvullen_mislukt(r: Ronde, stelsel: str, wet_id: str, reden: str, vandaag:
 
 BRON_TAKEN: dict[str, Callable[[Ronde], Iterator[Taak]]] = {
     "register": _register, "fr": _fr, "de": _de, "nl": _nl, "nl-verdragen": _nl_verdragen, "pl": _pl,
-    "eu-catalogus": _eu_catalogus, "eu": _eu, "aanvullen": _aanvullen,
+    "eu-catalogus": _eu_catalogus, "eu": _eu, "find-case-law": _find_case_law, "aanvullen": _aanvullen,
 }

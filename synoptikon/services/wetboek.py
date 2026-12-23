@@ -20,11 +20,13 @@ from sqlalchemy.orm import Session
 
 from ..i18n import taal
 from ..models import EuHandeling, EuTitel, Wettekst, WettekstArtikel
-from . import eunamen
+from . import eunamen, gegevensbronnen
 from .artikelen import Ref, plaatser, wet_kort
 
 SCHEIDING = " › "
 MAX_ARTIKELEN = 120  # meer artikelen in één afdeling: eerst een onderafdeling kiezen
+# Verplichte vermelding bij hergebruik van Fedlex (art. 49 lid 1 onder c Publikationsverordnung): letterlijk, dus niet vertaald.
+FEDLEX_VOORBEHOUD = "Dies ist keine amtliche Veröffentlichung. Massgebend ist allein die Veröffentlichung durch die Bundeskanzlei."
 
 
 @dataclass
@@ -395,8 +397,21 @@ def peil(w: Wettekst | None) -> str:
 
     if w is None:
         return ""
-    delen = [_("tekst geldend sinds {datum}", datum=toon_datum(w.versie))] if w.versie else []
+    # Van een tweede bron weten we niet sinds wanneer de tekst geldt, alleen tot welke herziening hij loopt.
+    delen = []
+    if w.versie and gegevensbronnen.is_tweede(w.bron_url):
+        delen.append(_("tekst uit een tweede bron, bijgewerkt tot {datum}", datum=toon_datum(w.versie)))
+    elif w.versie:
+        delen.append(_("tekst geldend sinds {datum}", datum=toon_datum(w.versie)))
     vergeleken = w.gecontroleerd or w.opgehaald
     if vergeleken:
         delen.append(_("vergeleken met de bron op {datum}", datum=toon_datum(vergeleken)))
+    if v := voorbehoud(w):
+        delen.append(v)
     return " · ".join(delen)
+
+
+def voorbehoud(w: Wettekst) -> str | None:
+    """De vermelding die bij deze tekst hoort. Zwitserse tekst zonder adres komt uit een lokaal Fedlex-bestand."""
+    fedlex = w.bron_url.startswith("https://www.fedlex.admin.ch/") if w.bron_url else w.stelsel_code == "CH"
+    return FEDLEX_VOORBEHOUD if fedlex else None

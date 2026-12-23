@@ -73,3 +73,137 @@ def test_import_en_netwerk(client):
     lijst = client.get("/uitspraken?q=2109").text
     assert f"/uitspraken/{uid}" in lijst
     assert client.get("/uitspraken/999999").status_code == 404
+
+
+def test_genormaliseerde_citaties_uit_alle_common_law_stelsels():
+    # VK: neutrale citaties (ook de nieuwe gerechten en alle divisies van EWHC).
+    assert uitspraken.uitspraak_citaties("[2021] UKUT 60 (AAC) en [2020] UKFTT 12 (TC)") == [
+        "[2021] UKUT 60 (AAC)", "[2020] UKFTT 12 (TC)"]
+    assert uitspraken.uitspraak_citaties("[2019] EWFC 3 en [2020] EWCOP 7") == ["[2019] EWFC 3", "[2020] EWCOP 7"]
+    assert uitspraken.uitspraak_citaties("[2015] UKEAT 12 en [2013] CSIH 4") == ["[2015] UKEAT 12", "[2013] CSIH 4"]
+    assert uitspraken.uitspraak_citaties("[2014] CSOH 9, [2012] NICA 5 en [2011] NIQB 8") == [
+        "[2014] CSOH 9", "[2012] NICA 5", "[2011] NIQB 8"]
+    assert uitspraken.uitspraak_citaties("[2018] EWHC 456 (Ch)", ) == ["[2018] EWHC 456 (Ch)"]
+    assert uitspraken.uitspraak_citaties("[2018] EWHC 456 (Comm)", ) == ["[2018] EWHC 456 (Comm)"]
+    assert uitspraken.uitspraak_citaties("[2018] EWHC 456 (Admin)", ) == ["[2018] EWHC 456 (Admin)"]
+    # Canada (met en zonder haken, provinciale codes).
+    assert uitspraken.uitspraak_citaties("[2019] SCC 65 en 2019 SCC 65") == ["[2019] SCC 65"]
+    assert uitspraken.uitspraak_citaties("2020 ONCA 123", ) == ["[2020] ONCA 123"]
+    assert uitspraken.uitspraak_citaties("2018 BCCA 45", ) == ["[2018] BCCA 45"]
+    assert uitspraken.uitspraak_citaties("[2017] ABCA 9 en [2016] SKCA 3") == ["[2017] ABCA 9", "[2016] SKCA 3"]
+    # Australië.
+    assert uitspraken.uitspraak_citaties("[1992] HCA 23", ) == ["[1992] HCA 23"]
+    assert uitspraken.uitspraak_citaties("[2005] FCAFC 10", ) == ["[2005] FCAFC 10"]
+    assert uitspraken.uitspraak_citaties("[2010] NSWCA 5 en [2011] VSCA 7") == ["[2010] NSWCA 5", "[2011] VSCA 7"]
+    # Nieuw-Zeeland, Ierland, Singapore, Hongkong, India en Zuid-Afrika.
+    assert uitspraken.uitspraak_citaties("[2020] NZSC 12 en [2019] NZCA 4") == ["[2020] NZSC 12", "[2019] NZCA 4"]
+    assert uitspraken.uitspraak_citaties("[2018] IESC 5 en [2017] IEHC 9") == ["[2018] IESC 5", "[2017] IEHC 9"]
+    assert uitspraken.uitspraak_citaties("[2015] SGCA 33 en [2016] SGHC 8") == ["[2015] SGCA 33", "[2016] SGHC 8"]
+    assert uitspraken.uitspraak_citaties("[2019] HKCFA 4 en [2018] HKCA 2") == ["[2019] HKCFA 4", "[2018] HKCA 2"]
+    assert uitspraken.uitspraak_citaties("(2017) 10 SCC 1 en AIR 1973 SC 1461") == ["(2017) 10 SCC 1", "AIR 1973 SC 1461"]
+    assert uitspraken.uitspraak_citaties("[2005] ZACC 19 en [2014] ZASCA 12") == ["[2005] ZACC 19", "[2014] ZASCA 12"]
+
+
+def test_reporter_citaties_oude_zaken():
+    # VK.
+    assert uitspraken.uitspraak_citaties("[1932] AC 562 en [1964] AC 465") == ["[1932] AC 562", "[1964] AC 465"]
+    assert uitspraken.uitspraak_citaties("[1990] 2 AC 605 en [2001] QB 1") == ["[1990] 2 AC 605", "[2001] QB 1"]
+    assert uitspraken.uitspraak_citaties("[1998] 1 WLR 896 en [1999] 1 All ER 1") == ["[1998] 1 WLR 896", "[1999] 1 All ER 1"]
+    assert uitspraken.uitspraak_citaties("(1854) 9 Exch 341", ) == ["(1854) 9 Exch 341"]
+    # VS: federale en regionale/staatsreporters.
+    assert uitspraken.uitspraak_citaties("123 N.E.2d 456 en 45 P.3d 67") == ["123 N.E.2d 456", "45 P.3d 67"]
+    assert uitspraken.uitspraak_citaties("12 So. 3d 34 en 98 A.2d 7") == ["12 So. 3d 34", "98 A.2d 7"]
+    assert uitspraken.uitspraak_citaties("100 Cal. Rptr. 2d 1 en 55 N.Y.2d 9") == ["100 Cal. Rptr. 2d 1", "55 N.Y.2d 9"]
+    assert uitspraken.uitspraak_citaties("99 L. Ed. 2d 5", ) == ["99 L. Ed. 2d 5"]
+    # Canada en Australië.
+    assert uitspraken.uitspraak_citaties("[1990] 1 SCR 1", ) == ["[1990] 1 SCR 1"]
+    assert uitspraken.uitspraak_citaties("(1992) 175 CLR 1", ) == ["(1992) 175 CLR 1"]
+
+
+def test_geen_citatie_zonder_hof():
+    assert uitspraken.uitspraak_citaties("Zie [2020] 12 en (2019) 5.") == []
+    assert uitspraken.uitspraak_citaties("[2021] en [2018] 1234") == []
+    assert uitspraken.uitspraak_citaties("Een jaartal [2019] tussen haken.") == []
+
+
+def test_normaliseer():
+    assert uitspraken.normaliseer("  141  S.Ct.  1 ") == "141 S. Ct. 1"
+    assert uitspraken.normaliseer("141 S. Ct. 1") == "141 S. Ct. 1"
+    assert uitspraken.normaliseer("2019 SCC 65") == "[2019] SCC 65"
+    assert uitspraken.normaliseer("100 Cal.Rptr. 2d 1") == "100 Cal. Rptr. 2d 1"
+
+
+def test_parallelle_citatie_koppelt():
+    with session() as s:
+        b = Uitspraak(stelsel_code="EN", bron_id="[1990] UKHL 2", citatie="Caparo",
+                      parallel='["[1990] 2 AC 605", "[1990] 3 WLR 1"]')
+        a = Uitspraak(stelsel_code="EN", bron_id="TEST-A-321", citatie="A")
+        s.add_all([b, a])
+        s.flush()
+        uitspraken.bewaar_verwijzingen(
+            s, a, uitspraken.verwijzingen_van("Zoals eerder beslist in [1990] 2 AC 605.", "EN"))
+        s.flush()
+        v = s.query(Verwijzing).filter_by(van_id=a.id, naar_citatie="[1990] 2 AC 605").one()
+        assert v.naar_uitspraak_id == b.id
+        # En andersom: een bestaande verwijzing wordt bij `koppel` aan de parallelle uitspraak gehangen.
+        c = Uitspraak(stelsel_code="EN", bron_id="TEST-C-321", citatie="C")
+        s.add(c)
+        s.flush()
+        uitspraken.bewaar_verwijzingen(s, c, uitspraken.verwijzingen_van("Zie [1998] 1 WLR 896.", "EN"))
+        s.flush()
+        vc = s.query(Verwijzing).filter_by(van_id=c.id, naar_citatie="[1998] 1 WLR 896").one()
+        assert vc.naar_uitspraak_id is None
+        d = Uitspraak(stelsel_code="EN", bron_id="[1998] UKHL 1", citatie="D",
+                      parallel='["[1998] 1 WLR 896"]')
+        s.add(d)
+        s.flush()
+        assert uitspraken.koppel(s, d) == 1
+        s.flush()
+        assert s.get(Verwijzing, vc.id).naar_uitspraak_id == d.id
+
+
+def test_behandeling_signalen():
+    def b(text, c):
+        return next(v.behandeling for v in uitspraken.verwijzingen_van(text, "EN") if v.naar_citatie == c)
+
+    assert b("Anns v Merton London Borough Council [1978] AC 728 was overruled", "[1978] AC 728") == "overruled"
+    assert b("The House overruling [1978] AC 728 held", "[1978] AC 728") == "overruled"
+    assert b("The decision was disapproved in [1978] AC 728", "[1978] AC 728") == "overruled"
+    assert b("The court departed from [1978] AC 728", "[1978] AC 728") == "overruled"
+    assert b("The earlier authority [1978] AC 728 was not followed", "[1978] AC 728") == "not followed"
+    assert b("The court doubted [1978] AC 728", "[1978] AC 728") == "doubted"
+    assert b("The court, distinguishing Caparo Industries plc v Dickman [1990] 2 AC 605, held", "[1990] 2 AC 605") == "distinguished"
+    assert b("The rule in [1990] 2 AC 605 was followed", "[1990] 2 AC 605") == "followed"
+    assert b("The principle in [2019] UKSC 12 was applied", "[2019] UKSC 12") == "applied"
+    assert b("The reasoning in [2019] UKSC 12 was approved", "[2019] UKSC 12") == "approved"
+    assert b("The court considered [2019] UKSC 12 but decided otherwise", "[2019] UKSC 12") == "considered"
+    # Alleen Engels: Nederlands, Duits en Frans blijven leeg.
+    assert b("De Hoge Raad week af van [1990] 2 AC 605; dit arrest werd niet gevolgd.", "[1990] 2 AC 605") is None
+    assert b("Das Gericht folgte [1990] 2 AC 605 nicht.", "[1990] 2 AC 605") is None
+    assert b("La Cour a écarté [1990] 2 AC 605.", "[1990] 2 AC 605") is None
+
+
+def test_status_overruled_alleen_door_gelijk_of_hoger_gerecht():
+    import json
+    from synoptikon.models import Stelsel
+
+    with session() as s:
+        gerechten.zorg(s)
+        if not s.get(Stelsel, "EN"):
+            s.add(Stelsel(code="EN", naam="Engeland & Wales", taal="en"))
+            s.flush()
+        doel = Uitspraak(stelsel_code="EN", gerecht_code="EN-EWCA", bron_id="STATUS-DOEL", citatie="Doel")
+        hoger = Uitspraak(stelsel_code="EN", gerecht_code="EN-UKSC", bron_id="STATUS-HOGER", citatie="Hoger")
+        lager = Uitspraak(stelsel_code="EN", gerecht_code="EN-EWHC", bron_id="STATUS-LAGER", citatie="Lager")
+        s.add_all([doel, hoger, lager])
+        s.flush()
+        uitspraken.bewaar_verwijzingen(s, lager, [Verwijzing(soort="uitspraak", naar_citatie=doel.bron_id,
+                                                             behandeling="overruled")])
+        s.flush()
+        assert uitspraken.status(s, doel) is None
+        uitspraken.bewaar_verwijzingen(s, hoger, [Verwijzing(soort="uitspraak", naar_citatie=doel.bron_id,
+                                                             behandeling="overruled")])
+        s.flush()
+        # naar_uitspraak_id moet gezet zijn voor status; koppel wat de verwijzing nog mist.
+        s.query(Verwijzing).filter(Verwijzing.naar_citatie == doel.bron_id).update({"naar_uitspraak_id": doel.id})
+        assert uitspraken.status(s, doel) == "overruled"

@@ -10,7 +10,7 @@ from __future__ import annotations
 from .artikelen import Regels
 
 # Een nummer direct na "п. " of "ч. " (punt, deel) is een lid, geen artikel.
-_RU_NR = r"(?<!п\.\s)(?<!ч\.\s)(?<!пп\.\s)\d+(?:\.\d+)?"
+_RU_NR = r"(?<!п\.\s)(?<!ч\.\s)(?<!пп\.\s)\d+(?:\.\d+(?:-\d+)?)?"
 
 REGELS = {
     "RU": Regels(

@@ -1,0 +1,123 @@
+"""CR: SINALEVI (Sistema Nacional de Legislación Vigente, Procuraduría General de la República), geldende tekst per norm.
+
+sinalevi.go.cr is een zoek-app; de tekst van een norm komt uit twee POST-verzoeken (zoals de eigen pagina ze doet):
+`/ResultadosNormativa/_CargarTextoCompleto` met `idFichaNorma=<id>&version=-1` antwoordt met een doorverwijzing
+(`{"redireccionar":true,"direccion":"/ResultadosNormativa/Informacion?param1=<id>&param2=<versie>&param3=1"}`);
+hetzelfde verzoek met `version=<versie>` geeft `{"html": …}` met de volledige tekst (Constitución ca. 0,9 MB, Código Civil
+ca. 3,7 MB). Id = het nummer van de norm (`param1`; 871 = Constitución Política, 15437 = Código Civil). robots.txt bestaat
+niet (404).
+
+Opbouw van de tekst (Word-export, regels hard afgebroken): per artikel `ARTÍCULO 1º.-` of `ARTÍCULO 1º.` gevolgd door de
+tekst, daarna de annotatie `(Así reformado por Ley …)` en de regel ` Ficha Artículo N`. Vóór een artikel staan de koppen
+(`TITULO I`, `Capítulo Único`, `SECCIÓN II`) met hun naam op de volgende regel(s). Annotaties vallen weg.
+"""
+from __future__ import annotations
+
+import html
+import json
+import re
+from datetime import date
+
+from . import Artikel, Geparseerd
+from .http import client
+
+BASIS = "https://www.sinalevi.go.cr"
+_TEKST = BASIS + "/ResultadosNormativa/_CargarTextoCompleto"
+_FICHA = re.compile(r"^\s*Ficha Art[ií]culo\b.*$", re.M)
+_ARTIKEL = re.compile(r"^\s*ART[ÍI]CULO\s+(\d+(?:\s*(?:bis|ter|quater|quinquies|sexies))?)\s*[º°o]?\s*[-.–]*\s*", re.M | re.I)
+_KOP = re.compile(r"^\s*(T[ÍI]TULO|LIBRO|PARTE|SECCI[ÓO]N|CAP[ÍI]TULO|DISPOSICIONES)\b", re.I)
+_ANNOTATIE = re.compile(r"\(\s*(?:As[ií]\s+(?:reformad|adicionad|modificad|derogad|corrid)|Reformad|Adicionad|Modificad|Derogad|Corrid|Anteriormente|Interpretad|Declarad)[^()]*(?:\([^()]*\)[^()]*)*\)", re.I | re.S)
+_TITEL = re.compile(r'id="h1-Size">\s*(.*?)\s*</h1>', re.S)
+
+
+def _platte_tekst(h: str) -> str:
+    h = re.sub(r"<style.*?</style>|<script.*?</script>", "", h, flags=re.S)
+    t = re.sub(r"<(?:p|div|br|h\d|li|tr)\b[^>]*>", "\n", h)
+    t = html.unescape(re.sub(r"<[^>]+>", "", t)).replace("\xa0", " ")
+    t = re.sub(r"[ \t]+", " ", t)
+    return re.sub(r"\n\s*\n+", "\n", t)
+
+
+def _alinea(t: str) -> str:
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def _tekst(body: str) -> str:
+    body = _ANNOTATIE.sub("", body)
+    # een artikel eindigt waar een volgende kop of een overgangsbepaling begint
+    body = re.split(r"^\s*(?:ART[ÍI]CULO\b|DISPOSICIONES\b|TRANSITORIO|T[ÍI]TULO\b|LIBRO\b|CAP[ÍI]TULO\b|De la vigencia)", body, maxsplit=1, flags=re.M | re.I)[0]
+    # een lid begint na een regel die op een punt eindigt en zelf met een cijfer of letter plus haakje of punt opent
+    alineas: list[str] = []
+    for regel in body.split("\n"):
+        if not regel.strip():
+            continue
+        if alineas and re.match(r"\s*(?:\d{1,2}|[a-z])\s*[).-]\s", regel) and alineas[-1].rstrip().endswith((".", ":", ";")):
+            alineas.append(regel)
+        else:
+            alineas[-1:] = [alineas[-1] + " " + regel] if alineas else [regel]
+    return "\n\n".join(a for a in (_alinea(x) for x in alineas) if a)
+
+
+def _koppen(blok: str) -> list[str]:
+    """Koppen uit het blok tussen twee artikelen: een regel die met TITULO/CAPÍTULO/… begint, plus de naamregels erna."""
+    items: list[list[str]] = []
+    for regel in blok.split("\n"):
+        r = regel.strip()
+        if not r:
+            continue
+        if _KOP.match(r):
+            items.append([r])
+        elif items and len(items[-1]) < 3 and len(r) < 90 and "(" not in r:
+            items[-1].append(r)
+    return [_alinea(" ".join(i)) for i in items]
+
+
+def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None) -> Geparseerd:
+    j = json.loads(data)
+    h = j["html"]
+    t = _platte_tekst(h)
+    kop = _TITEL.findall(h)
+    versie_m = re.search(r"Versi[oó]n de la Norma:\s*(\d+) de (\d+)", t)
+    naam = titel or (html.unescape(kop[-1]).strip() if kop else wet_id)
+    # de overgangsbepalingen van een norm volgen op het laatste artikel en zijn geen artikelen van de hoofdtekst
+    t = re.split(r"^\s*DISPOSICIONES TRANSITORIAS\b", t, maxsplit=1, flags=re.M)[0]
+    ms = list(_ARTIKEL.finditer(t))
+    pad: list[str] = []
+    artikelen: list[Artikel] = []
+    gezien: set[str] = set()
+    voor = t[:ms[0].start()] if ms else ""
+    for k in _koppen(voor):
+        pad = [k] if _KOP.match(k).group(1).upper().startswith(("T", "L", "P", "D")) else pad[:1] + [k]
+    for i, m in enumerate(ms):
+        eind = ms[i + 1].start() if i + 1 < len(ms) else len(t)
+        segment = t[m.end():eind]
+        # het segment is tekst van het artikel, dan (soms) de Ficha-regel, dan de koppen van wat volgt
+        stop = re.search(r"^\s*(?:Ficha Art[ií]culo\b|(?:T[ÍI]TULO|LIBRO|PARTE|SECCI[ÓO]N|CAP[ÍI]TULO|DISPOSICIONES|TRANSITORIO)\b)", segment, re.M | re.I)
+        body, rest = (segment[:stop.start()], segment[stop.start():]) if stop else (segment, "")
+        nummer = re.sub(r"\s+", " ", m.group(1)).strip().lower()
+        tekst = _tekst(body)
+        if tekst and nummer not in gezien:
+            gezien.add(nummer)
+            artikelen.append(Artikel(nummer=nummer, tekst=tekst, pad=" › ".join(pad) or None))
+        for k in _koppen(_FICHA.sub("", _ANNOTATIE.sub("", rest))):
+            woord = _KOP.match(k).group(1).upper()
+            pad = [k] if woord.startswith(("T", "L", "P", "D")) else pad[:1] + [k]
+    versie = date.today().isoformat()
+    ruw = data
+    g = Geparseerd(wet_id=wet_id, titel=naam, versie=versie, bron_url=bron_url or f"{BASIS}/ResultadosNormativa/Informacion?param1={wet_id}",
+                   artikelen=artikelen, ruw=ruw, ruw_extensie="json")
+    if versie_m:
+        g.versie = f"{date.today().isoformat()} (versie {versie_m.group(1)} van {versie_m.group(2)})"
+    return g
+
+
+def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
+    with client(timeout=240.0) as c:
+        r = c.post(_TEKST, data={"idFichaNorma": wet_id, "version": "-1", "busqueda": ""})
+        r.raise_for_status()
+        m = re.search(r"param2=(\d+)", r.json().get("direccion", ""))
+        if not m:
+            raise ValueError(f"SINALEVI: geen versie voor norm {wet_id}")
+        r = c.post(_TEKST, data={"idFichaNorma": wet_id, "version": m.group(1), "busqueda": ""})
+        r.raise_for_status()
+    return parse(r.content, wet_id, f"{BASIS}/ResultadosNormativa/Informacion?param1={wet_id}&param2={m.group(1)}&param3=1", titel)
