@@ -404,9 +404,9 @@ def cmd_gelijkenis_meten(args) -> int:
                 print("\n" + g.rapport_oordelen(v, n, deel))
                 if eigen is not None:
                     print(g.rapport_oordelen(v, n, [o for o in deel if o.uitslag.paar.thema in eigen], "eigen thema's"))
-            print(f"\nKosten: ${usd:.2f}; oordelen in {args.uit / 'oordelen.json'}")
+            print(f"\nKosten in deze map: ${usd:.2f}; oordelen in {args.uit / 'oordelen.json'}")
         if args.blind:
-            g.schrijf_blind(args.uit, args.blind, uitslagen, corpora, oordelen)
+            g.schrijf_blind(args.uit, args.blind, uitslagen, [u.paar for m in metingen for u in m.uitslagen], corpora, oordelen)
             print(f"\nBlinde toets: {args.uit / g.BLIND}; antwoordblad: {args.uit / g.BLIND_ANTWOORDEN}")
     except (g.GelijkenisFout, claude.ClaudeFout) as e:
         meld(str(e))
@@ -747,9 +747,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--van", help="bronstelsel (standaard NL, DE en FR)")
     s.add_argument("--naar", help="doelstelsel (standaard NL, DE en FR)")
     s.add_argument("--map", type=Path, help="map om vectoren in te bewaren; ongewijzigde artikelen worden dan niet opnieuw berekend")
-    s.add_argument("--themas", type=Path, help="bestand met één thematitel per regel: daarnaast een eigen score voor die thema's")
+    s.add_argument("--themas", type=Path, help="bestand met één thematitel per regel: daarnaast een eigen score voor die thema's in het rapportdeel")
     s.add_argument("--beoordeel", metavar="MODEL", help="top 30 van het rapportdeel aan Claude voorleggen (kost geld)")
-    s.add_argument("--max-usd", type=float, help="plafond voor --beoordeel; erboven wordt niets verstuurd")
+    s.add_argument("--max-usd", type=float, help="plafond voor --beoordeel, samen met eerdere batches in --uit; erboven wordt niets verstuurd")
     s.add_argument("--blind", type=int, metavar="N", help="toets met N paren schrijven, waarvan een vijfde bewust fout")
     s.add_argument("--uit", type=Path, help="map voor de uitvoer van --beoordeel en --blind")
     s.set_defaults(fn=cmd_gelijkenis_meten)

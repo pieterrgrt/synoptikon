@@ -9,10 +9,13 @@ import json
 import shutil
 import sys
 from collections import Counter
+from dataclasses import replace
 from datetime import datetime
 from math import log, sqrt
 from types import SimpleNamespace as NS
 
+import anthropic
+import httpx
 import pytest
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.exc import OperationalError
@@ -177,11 +180,13 @@ def test_opslag_rekent_ongewijzigde_artikelen_niet_opnieuw(tmp_path):
 
 def test_rapport_met_eigen_themas(basis, meting):
     bestand = basis.map / "themas.txt"
-    bestand.write_text("Thema 01\n\n Thema 02 \nThema 01\n", encoding="utf-8")
+    bestand.write_text("Thema 01\n\n Thema 07 \nThema 01\n", encoding="utf-8")
     eigen = g.lees_themas(bestand, [c.titel for c in basis.themas])
-    assert eigen == {"Thema 01", "Thema 02"}
+    assert eigen == {"Thema 01", "Thema 07"}
     regels = {r.split("  ")[1].strip(): r.split() for r in g.rapport(meting, eigen).splitlines() if r.startswith("  ")}
-    assert regels["eigen thema's"][2] == "2"
+    eigen_rapport = [t for t in eigen if not g.is_insteldeel(t)]
+    assert len(eigen_rapport) == 1 and regels["eigen thema's"][2] == "1"  # alleen het rapportdeel, net als bij Claude
+    assert "1 paren horen bij het insteldeel en tellen niet mee" in g.rapport(meting, eigen)
     assert int(regels["rapporteren"][1]) + int(regels["instellen"][1]) == 30
     assert "eigen" not in g.rapport(meting)
     bestand.write_text("Thema 1\n", encoding="utf-8")
@@ -270,17 +275,23 @@ class NepBatches:
     def __init__(self, antwoord):
         self.antwoord, self.verstuurd, self.gekeken = antwoord, [], 0
         self.messages = NS(batches=self)
+        self.bij_versturen = lambda: None
+
+    def with_options(self, max_retries):
+        assert max_retries == 0
+        return self
 
     def create(self, requests):
+        self.bij_versturen()
         self.verstuurd.append(requests)
-        return NS(id="batch_1")
+        return NS(id=f"batch_{len(self.verstuurd)}")
 
     def retrieve(self, _id):
         self.gekeken += 1
         return NS(processing_status="ended" if self.gekeken > 1 else "in_progress")
 
-    def results(self, _id):
-        for r in reversed(self.verstuurd[0]):  # de volgorde is niet gegarandeerd
+    def results(self, id_):
+        for r in reversed(self.verstuurd[int(id_.split("_")[1]) - 1]):  # de volgorde is niet gegarandeerd
             a = self.antwoord(r["params"])
             if a is None:
                 yield NS(custom_id=r["custom_id"], result=NS(type="errored"))
@@ -326,24 +337,110 @@ def test_beoordeel_boekt_met_korting_en_betaalt_niet_twee_keer(meting, nep_claud
     assert params["model"] == MODEL and "fallbacks" not in params  # de Batch API weigert fallbacks
     assert params["output_config"]["format"]["schema"] is g.SCHEMA
     assert params["messages"][0]["content"].count("<artikel ") == 1 + g.KANDIDATEN
-    with database.session() as s:  # dezelfde opdracht nog eens, zelfs met plafond nul
+    with database.session() as s:  # alles is beantwoord: dezelfde opdracht nog eens, zelfs met plafond nul
         weer, usd2 = g.beoordeel(s, us, MODEL, 0.0, tmp_path / "uit")
     assert len(api.verstuurd) == 1 and usd2 == usd and _geboekt()[0] == 1
     assert [o.keuzes for o in weer] == [o.keuzes for o in oordelen]
 
 
-def test_onderbroken_batch_wordt_opgepakt(meting, nep_claude, tmp_path, monkeypatch):
-    api = nep_claude(_eerste_kandidaat)
-
+def _onderbreek(monkeypatch, api, us, map_, plafond=5.0):
+    """Verstuurt een batch en breekt af tijdens het wachten."""
     def stop(_s):
         raise KeyboardInterrupt
 
-    monkeypatch.setattr(g, "wacht", stop)
-    with database.session() as s:
+    with monkeypatch.context() as m, database.session() as s:
+        m.setattr(g, "wacht", stop)
         with pytest.raises(KeyboardInterrupt):
+            g.beoordeel(s, us, MODEL, plafond, map_)
+
+
+def test_lopende_batch_gaat_voor_ook_als_een_wettekst_verandert(meting, nep_claude, tmp_path, monkeypatch):
+    api = nep_claude(_eerste_kandidaat)
+    us = meting.uitslagen[:3]
+    _onderbreek(monkeypatch, api, us, tmp_path)
+    geschat = g.schat(MODEL, [g.opdracht(u, MODEL) for u in us])
+    assert _geboekt() == (1, pytest.approx(geschat))  # de lopende batch telt mee voor het maandbudget
+    nieuw = [replace(us[0], bron=replace(us[0].bron, tekst=us[0].bron.tekst + " Gewijzigd.")), *us[1:]]
+    meldingen = []
+    with database.session() as s:
+        oordelen, usd = g.beoordeel(s, nieuw, MODEL, 5.0, tmp_path, meldingen.append)
+    assert len(api.verstuurd) == 1 and [bool(o.keuzes) for o in oordelen] == [False, True, True]
+    assert usd == pytest.approx(claude.kosten(MODEL, 3000, 300) / 2) and _geboekt() == (1, pytest.approx(usd))  # werkelijk, niet dubbel
+    assert any("1 van 3 opdrachten hebben nog geen antwoord" in m for m in meldingen)
+    # Wat al betaald is, telt mee voor het plafond; daarbinnen gaat alleen het gewijzigde artikel.
+    een = g.schat(MODEL, [g.opdracht(nieuw[0], MODEL)])
+    with database.session() as s:
+        with pytest.raises(claude.ClaudeFout, match="boven het plafond"):
+            g.beoordeel(s, nieuw, MODEL, een + usd / 2, tmp_path)
+        oordelen, totaal = g.beoordeel(s, nieuw, MODEL, een + usd, tmp_path)
+    assert [len(v) for v in api.verstuurd] == [3, 1] and all(o.keuzes for o in oordelen)
+    assert _geboekt() == (2, pytest.approx(totaal)) and totaal == pytest.approx(claude.kosten(MODEL, 4000, 400) / 2)
+
+
+def test_onderbroken_boeken_boekt_niet_dubbel(meting, nep_claude, tmp_path, monkeypatch):
+    api = nep_claude(_eerste_kandidaat)
+    us = meting.uitslagen[:2]
+    _onderbreek(monkeypatch, api, us, tmp_path)
+    voor = (tmp_path / g.STAND).read_bytes()
+    for _ in range(2):  # de tweede keer alsof het bestand na het boeken niet meer bewaard werd
+        (tmp_path / g.STAND).write_bytes(voor)
+        with database.session() as s:
+            _o, usd = g.beoordeel(s, us, MODEL, 5.0, tmp_path)
+        assert _geboekt() == (1, pytest.approx(usd))
+
+
+def test_onderbreking_tijdens_versturen_stopt_de_volgende_ronde(meting, nep_claude, tmp_path):
+    api = nep_claude(_eerste_kandidaat)
+    us = meting.uitslagen[:2]
+    pad = tmp_path / g.STAND
+
+    def valt_weg():
+        assert json.loads(pad.read_text(encoding="utf-8"))["batches"][-1]["id"] is None  # de markering staat er al
+        raise anthropic.APIConnectionError(request=httpx.Request("POST", "https://x"))
+
+    api.bij_versturen = valt_weg
+    with database.session() as s:
+        with pytest.raises(claude.ClaudeFout, match="Batch API"):
+            g.beoordeel(s, us, MODEL, 5.0, tmp_path)
+        api.bij_versturen = lambda: None
+        with pytest.raises(claude.ClaudeFout, match="Claude Console.*beoordeling.json"):
+            g.beoordeel(s, us, MODEL, 5.0, tmp_path)
+        assert api.verstuurd == [] and _geboekt()[0] == 1
+        pad.write_text(pad.read_text(encoding="utf-8").replace('"id": null', '"id": "geen"'), encoding="utf-8")
+        oordelen, usd = g.beoordeel(s, us, MODEL, 5.0, tmp_path)
+    assert len(api.verstuurd) == 1 and all(o.keuzes for o in oordelen) and _geboekt() == (1, pytest.approx(usd))
+
+
+def test_geweigerde_batch_laat_niets_achter(meting, nep_claude, tmp_path):
+    api = nep_claude(_eerste_kandidaat)
+
+    def weiger():
+        antwoord = httpx.Response(400, request=httpx.Request("POST", "https://x"))
+        raise anthropic.BadRequestError("nee", response=antwoord, body=None)
+
+    api.bij_versturen = weiger
+    with database.session() as s:
+        with pytest.raises(claude.ClaudeFout, match="Batch API"):
             g.beoordeel(s, meting.uitslagen[:2], MODEL, 5.0, tmp_path)
-        oordelen, _usd = g.beoordeel(s, meting.uitslagen[:2], MODEL, 5.0, tmp_path)
-    assert len(api.verstuurd) == 1 and all(o.keuzes for o in oordelen) and _geboekt()[0] == 1
+        assert _geboekt()[0] == 0
+        api.bij_versturen = lambda: None
+        assert g.beoordeel(s, meting.uitslagen[:2], MODEL, 5.0, tmp_path)[0][0].keuzes
+
+
+def test_alleen_mislukte_opdrachten_gaan_opnieuw(meting, nep_claude, tmp_path):
+    api = nep_claude(lambda p: None if "nummer 2 " in p["messages"][0]["content"].split("</bron>")[0] else _eerste_kandidaat(p))
+    us = meting.uitslagen[:3]
+    meldingen = []
+    with database.session() as s:
+        oordelen, _usd = g.beoordeel(s, us, MODEL, 5.0, tmp_path, meldingen.append)
+        assert [o.fout for o in oordelen] == [None, "nog geen antwoord", None]
+        assert "1 van 3 opdrachten mislukt: 1 errored" in meldingen
+        with pytest.raises(claude.ClaudeFout, match="boven het plafond"):
+            g.beoordeel(s, us, MODEL, 0.01, tmp_path)
+        api.antwoord = _eerste_kandidaat
+        oordelen, usd = g.beoordeel(s, us, MODEL, 5.0, tmp_path)
+    assert [len(v) for v in api.verstuurd] == [3, 1] and all(o.keuzes for o in oordelen)
+    assert usd == pytest.approx(claude.kosten(MODEL, 3000, 300) / 2)
 
 
 def test_mislukte_antwoorden_tellen_niet_als_geen_kandidaat(meting, nep_claude, tmp_path):
@@ -361,7 +458,7 @@ def test_kostenplafond(meting, nep_claude, tmp_path, plafond):
     api = nep_claude(_eerste_kandidaat)
     with database.session() as s, pytest.raises(claude.ClaudeFout, match="boven het plafond"):
         g.beoordeel(s, meting.uitslagen, MODEL, plafond, tmp_path)
-    assert api.verstuurd == [] and _geboekt()[0] == 0 and not list(tmp_path.glob("batch-*"))
+    assert api.verstuurd == [] and _geboekt()[0] == 0 and not (tmp_path / g.STAND).exists()
 
 
 def test_schatting_is_een_bovengrens_en_het_maandbudget_geldt(meting, nep_claude, tmp_path, monkeypatch):
@@ -384,7 +481,7 @@ def _lees(pad):
 
 def test_blinde_toets(basis, meting, tmp_path):
     uit = tmp_path / "uit"
-    g.schrijf_blind(uit, 50, meting.uitslagen, basis.corpora)
+    g.schrijf_blind(uit, 50, meting.uitslagen, [u.paar for u in meting.uitslagen], basis.corpora)
     toets, blad = _lees(uit / g.BLIND), _lees(uit / g.BLIND_ANTWOORDEN)
     assert len(toets) == len(blad) == 50 and Counter(r["soort"] for r in blad) == {"voorstel": 40, "bewust fout": 10}
     assert "bewust" not in (uit / g.BLIND).read_text(encoding="utf-8-sig") and not any(r["oordeel"] for r in toets)
@@ -394,19 +491,32 @@ def test_blinde_toets(basis, meting, tmp_path):
     # 3:i hoort bij § i, en de nep-zoeker zet wat dichtbij ligt bovenaan
     assert all(r["artikel"].split(":")[1].split()[0] != r["tegenhanger"].split()[1] for r in fout)
     with pytest.raises(g.GelijkenisFout, match="bestaat al"):
-        g.schrijf_blind(uit, 50, meting.uitslagen, basis.corpora)
+        g.schrijf_blind(uit, 50, meting.uitslagen, [u.paar for u in meting.uitslagen], basis.corpora)
 
 
 def test_blinde_toets_met_oordelen_en_te_weinig_voorstellen(basis, meting, tmp_path):
     def oordeel(u):
         return g.Oordeel(u, keuzes=[{"nummer": u.paar.bron.split(":")[1]}])
 
-    g.schrijf_blind(tmp_path, 20, meting.uitslagen, basis.corpora, [oordeel(u) for u in meting.uitslagen])
+    g.schrijf_blind(tmp_path, 20, meting.uitslagen, [u.paar for u in meting.uitslagen], basis.corpora, [oordeel(u) for u in meting.uitslagen])
     blad = _lees(tmp_path / g.BLIND_ANTWOORDEN)
     assert all(r["in correspondentietabel"] == ("ja" if r["soort"] == "voorstel" else "nee") for r in blad) and len(blad) == 20
     with pytest.raises(g.GelijkenisFout, match="Te weinig voorstellen"):
-        g.schrijf_blind(tmp_path / "b", 50, meting.uitslagen, basis.corpora, [oordeel(u) for u in meting.uitslagen[:3]])
+        g.schrijf_blind(tmp_path / "b", 50, meting.uitslagen, [u.paar for u in meting.uitslagen], basis.corpora, [oordeel(u) for u in meting.uitslagen[:3]])
     assert not (tmp_path / "b").exists()
+
+
+def test_blinde_toets_kijkt_naar_de_hele_tabel(basis, tmp_path):
+    """Een tegenhanger uit een ander thema, ook een uit het insteldeel, is niet bewust fout en staat wel in de tabel."""
+    themas = [Correspondentie(titel=f"Vraag {i}", artikelen=[_lid("NL", f"3:{i}"), _lid("DE", "100")]) for i in range(1, 6)]
+    us = g.meet(g.Opslag(NepZoeker()), basis.corpora, themas, "NL", "DE").uitslagen
+    # Alles boven § 50 op § 90 na, en de eerste treffers, staan bij deze artikelen in een ander thema.
+    ander = g.Toetspaar("Insteldeel", "NL", "DE", ("3:30", *(f"3:{i}" for i in range(1, 6))),
+                        frozenset(a.nummer for a in basis.corpora["DE"] if a.nummer != "90" and (a.nummer == "5a" or int(a.nummer) < 10 or int(a.nummer) > 40)))
+    g.schrijf_blind(tmp_path, 5, us, [ander, *(u.paar for u in us)], basis.corpora)
+    blad = _lees(tmp_path / g.BLIND_ANTWOORDEN)
+    assert [r["tegenhanger"] for r in blad if r["soort"] == "bewust fout"] == ["§ 90 BGB"]
+    assert {r["in correspondentietabel"] for r in blad if r["soort"] == "voorstel"} == {"ja"}
 
 
 # --- opdrachtregel --------------------------------------------------------------------------------------------------
@@ -427,7 +537,7 @@ def test_opdracht_met_nep_zoeker_en_nep_claude(datamap, monkeypatch, nep_claude,
     voor = settings.db_path.read_bytes()
     assert not _cli(monkeypatch, "--van", "nl", "--naar", "de", "--beoordeel", MODEL, "--max-usd", 5, "--blind", 10, "--uit", uit)
     tekst = capsys.readouterr().out
-    assert "NL → DE" in tekst and "DE → NL" not in tekst and "beoordeeld" in tekst and "Kosten: $" in tekst
+    assert "NL → DE" in tekst and "DE → NL" not in tekst and "beoordeeld" in tekst and "Kosten in deze map: $" in tekst
     assert len(_lees(uit / g.BLIND)) == 10 and json.loads((uit / "oordelen.json").read_text(encoding="utf-8"))
     assert settings.db_path.read_bytes() == voor  # het corpus is alleen gelezen
 

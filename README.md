@@ -305,12 +305,13 @@ synoptikon gelijkenis-meten --zoeker letterreeksen --van NL --naar DE --map vect
 
 Een derde van de thema's (op hash van de titel) is om op in te stellen, over de
 rest wordt gerapporteerd. `--themas BESTAND` geeft daarnaast een score over
-alleen die thema's. `--blind 50 --uit MAP` schrijft een toets om zelf in te
+alleen die thema's in het rapportdeel. `--blind 50 --uit MAP` schrijft een toets om zelf in te
 vullen, met het antwoordblad apart. `--beoordeel MODEL --max-usd X --uit MAP`
 legt de top 30 van het rapportdeel aan Claude voor via de Batch API; dat kost
 geld, wordt in `llm_gebruik` geboekt en gaat niet door als de schatting boven X
-of boven het resterende maandbudget ligt. Dezelfde opdracht nog eens geven pakt
-de lopende batch weer op.
+of boven het resterende maandbudget ligt. De stand staat in `beoordeling.json` in
+MAP: een lopende batch wordt eerst opgehaald, en daarna verstuurt dezelfde
+opdracht alleen wat nog geen antwoord heeft.
 
 ## Profielen en talen
 

@@ -24,17 +24,18 @@ import re
 import statistics
 import time
 import unicodedata
+from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
-from types import SimpleNamespace
 from urllib.parse import quote
 
 from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import Session
 
-from ..models import Correspondentie, Wettekst, WettekstArtikel
+from ..models import Correspondentie, LlmGebruik, Wettekst, WettekstArtikel
 from . import claude
 from .artikelen import Ref, ref_bevat
 
@@ -377,11 +378,12 @@ def score(uitslagen: Sequence[Uitslag]) -> Score:
 
 
 def rapport(meting: Meting, themas: set[str] | None = None) -> str:
-    """Per talenpaar één tabel: het rapportdeel, het insteldeel en (met `themas`) alleen die thema's."""
+    """Per talenpaar één tabel: het rapportdeel, het insteldeel en (met `themas`) die thema's binnen het rapportdeel,
+    net als bij Claude, zodat de cijfers naast elkaar kunnen."""
     rijen = [("rapporteren", [u for u in meting.uitslagen if not is_insteldeel(u.paar.thema)]),
              ("instellen", [u for u in meting.uitslagen if is_insteldeel(u.paar.thema)])]
     if themas is not None:
-        rijen.append(("eigen thema's", [u for u in meting.uitslagen if u.paar.thema in themas]))
+        rijen.append(("eigen thema's", [u for u in rijen[0][1] if u.paar.thema in themas]))
     regels = [f"{meting.van} → {meting.naar}",
               f"  {'deel':<14}{'paren':>6}" + "".join(f"{f'top {k}':>8}" for k in TOPPEN) + f"{'mediaan':>9}"]
     for naam, us in rijen:
@@ -391,7 +393,7 @@ def rapport(meting: Meting, themas: set[str] | None = None) -> str:
     regels.append(f"  zoeken: {meting.seconden:.1f} s; {len(meting.zonder)} thema's zonder paar")
     if themas is not None:
         if ingesteld := sum(u.paar.thema in themas and is_insteldeel(u.paar.thema) for u in meting.uitslagen):
-            regels.append(f"  eigen thema's: {ingesteld} van deze paren horen bij het insteldeel")
+            regels.append(f"  eigen thema's: {ingesteld} paren horen bij het insteldeel en tellen niet mee")
         if zonder := sorted(themas & set(meting.zonder)):
             regels.append(f"  eigen thema's zonder paar: {'; '.join(zonder)}")
     return "\n".join(regels)
@@ -499,9 +501,7 @@ def controleer(u: Uitslag, antwoord: object) -> Oordeel:
 
 def _lees_antwoord(u: Uitslag, r: dict | None) -> Oordeel:
     if r is None:
-        return Oordeel(u, fout="geen antwoord in de batch")
-    if r["soort"] != "succeeded":
-        return Oordeel(u, fout=f"aanroep mislukt ({r['soort']})")
+        return Oordeel(u, fout="nog geen antwoord")
     if r["stop"] != "end_turn":
         return Oordeel(u, fout=f"antwoord afgebroken ({r['stop']})")
     try:
@@ -510,64 +510,118 @@ def _lees_antwoord(u: Uitslag, r: dict | None) -> Oordeel:
         return Oordeel(u, fout="geen geldige JSON")
 
 
+STAND = "beoordeling.json"
+
+
+def _sleutel(o: dict) -> str:
+    return hashlib.sha256(json.dumps(o, sort_keys=True).encode()).hexdigest()
+
+
 def beoordeel(db: Session, uitslagen: Sequence[Uitslag], model: str, max_usd: float, map_: Path,
               meld: Callable[[str], None] = lambda _t: None) -> tuple[list[Oordeel], float]:
-    """Legt de top 30 van elke uitslag aan Claude voor. → (oordelen, kosten in $). `db` is alleen om te boeken.
+    """Legt de top 30 van elke uitslag aan Claude voor. → (oordelen, kosten in $ van alle batches in `map_`).
 
-    De stand (batch, geboekt, antwoorden) staat in een bestand in `map_`. Dezelfde opdracht nog eens geven pakt die
-    batch weer op, ook na een onderbreking, en kost dus niet nog een keer geld."""
+    `STAND` in `map_` houdt de batches bij en de antwoorden per opdracht (op hash). Een ronde haalt óf een lopende batch
+    op, óf verstuurt de opdrachten zonder antwoord; nooit allebei. Bij het versturen wordt de schatting geboekt (`db` is
+    alleen daarvoor), bij het ophalen komt daar het werkelijke bedrag voor in de plaats."""
     if not uitslagen:
         raise GelijkenisFout("Er is niets te beoordelen.")
     import anthropic
 
-    opdrachten = [opdracht(u, model) for u in uitslagen]
-    stand_pad = map_ / f"batch-{hashlib.sha256(json.dumps(opdrachten, sort_keys=True).encode()).hexdigest()[:16]}.json"
+    opdrachten = {_sleutel(o): o for o in (opdracht(u, model) for u in uitslagen)}
+    pad = map_ / STAND
+    stand = json.loads(pad.read_text(encoding="utf-8")) if pad.is_file() else {"batches": [], "antwoorden": {}}
+    batches, antwoorden = stand["batches"], stand["antwoorden"]
 
     def bewaar() -> None:
-        _schrijf(stand_pad, json.dumps(stand, ensure_ascii=False, indent=1).encode())
+        _schrijf(pad, json.dumps(stand, ensure_ascii=False, indent=1).encode())
+
+    def trek_in() -> None:
+        """De laatste batch is er nooit gekomen: weg ermee, en met het bedrag dat ervoor geboekt was."""
+        if rij := db.get(LlmGebruik, batches.pop()["boeking"]):
+            db.delete(rij)
+            db.commit()
+        bewaar()
 
     def client():
         if not claude.beschikbaar():
             raise claude.ClaudeFout("Claude staat uit: er is geen SYNOPTIKON_ANTHROPIC_API_KEY ingesteld.")
         return claude.client_factory(claude.settings.anthropic_api_key)
 
+    if batches and batches[-1]["id"] == "geen":
+        trek_in()
+    if batches and batches[-1]["id"] is None:
+        b = batches[-1]
+        raise claude.ClaudeFout(
+            f"Op {b['gestart']} is het versturen van {len(b['vragen'])} opdrachten onderbroken; onbekend is of die batch bestaat. "
+            f"Kijk in de Claude Console onder Batches of er toen een is gemaakt. Zo ja, zet zijn id bij de laatste batch in {pad} "
+            f"(\"id\": \"msgbatch_…\"); zo nee, zet daar \"id\": \"geen\". Geef daarna dezelfde opdracht nog eens.")
+
     try:
-        if stand_pad.is_file():
-            stand = json.loads(stand_pad.read_text(encoding="utf-8"))
-            meld(f"Batch {stand['batch']} van een eerdere ronde wordt opgepakt; er gaat niets opnieuw naar Claude.")
-        else:
-            geschat = schat(model, opdrachten)
-            meld(f"{len(opdrachten)} opdrachten voor {model}: hooguit ${geschat:.2f}")
-            if not geschat <= max_usd:  # zo valt ook NaN af
-                raise claude.ClaudeFout(f"Geschatte kosten ${geschat:.2f} liggen boven het plafond van ${max_usd:.2f}; er is niets verstuurd.")
+        if batches and batches[-1]["usd"] is None:
+            meld(f"Batch {batches[-1]['id']} van een eerdere ronde wordt eerst opgehaald; er gaat nu niets nieuws naar Claude.")
+            api = client()
+        elif open_ := [k for k in opdrachten if k not in antwoorden]:
+            geschat, besteed = schat(model, [opdrachten[k] for k in open_]), sum(b["usd"] for b in batches)
+            meld(f"{len(open_)} opdrachten voor {model}: hooguit ${geschat:.2f}" + (f", na ${besteed:.2f} in eerdere batches" if batches else ""))
+            if not besteed + geschat <= max_usd:  # zo valt ook NaN af
+                raise claude.ClaudeFout(f"Geschatte kosten ${besteed + geschat:.2f} liggen boven het plafond van ${max_usd:.2f}; er is niets verstuurd.")
             claude.controleer_budget(db, None)
             if geschat > (over := claude.budget_over(db)):
                 raise claude.ClaudeFout(f"Geschatte kosten ${geschat:.2f} passen niet in wat er van het maandbudget over is (${over:.2f}).")
             api = client()
-            map_.mkdir(parents=True, exist_ok=True)
-            batch = api.messages.batches.create(requests=[{"custom_id": f"v{i}", "params": o} for i, o in enumerate(opdrachten)])
-            stand = {"batch": batch.id, "usd": None, "antwoorden": None}
+            boeking = LlmGebruik(doel="gelijkenis", model=model, usd=geschat)
+            db.add(boeking)
+            db.commit()
+            batches.append({"id": None, "gestart": datetime.now(timezone.utc).isoformat(timespec="seconds"), "model": model,
+                            "vragen": open_, "geschat": geschat, "boeking": boeking.id, "usd": None})
+            bewaar()  # vóór het versturen: een onderbreking hierna valt de volgende keer op
+            try:
+                # Geen nieuwe poging door de SDK: na een time-out kan de batch er al zijn.
+                batch = api.with_options(max_retries=0).messages.batches.create(
+                    requests=[{"custom_id": f"v{i}", "params": opdrachten[k]} for i, k in enumerate(open_)])
+            except anthropic.APIStatusError as e:
+                if e.status_code < 500 and e.status_code != 408:  # geweigerd, dus zeker geen batch
+                    trek_in()
+                raise
+            batches[-1]["id"] = batch.id
             bewaar()
-        if stand["antwoorden"] is None:
-            api = client()
-            while api.messages.batches.retrieve(stand["batch"]).processing_status != "ended":
-                meld(f"Batch {stand['batch']} loopt nog")
-                wacht(WACHT)
-            antwoorden, t_in, t_uit = {}, 0, 0
-            for r in api.messages.batches.results(stand["batch"]):
-                a = {"soort": r.result.type}
-                if r.result.type == "succeeded":
-                    m = r.result.message
-                    t_in += m.usage.input_tokens or 0
-                    t_uit += m.usage.output_tokens or 0
-                    a |= {"stop": m.stop_reason, "tekst": "".join(b.text for b in m.content if b.type == "text")}
-                antwoorden[r.custom_id] = a
-            stand["usd"] = claude._noteer(db, "gelijkenis", model, SimpleNamespace(input_tokens=t_in, output_tokens=t_uit), korting=BATCHKORTING)
-            stand["antwoorden"] = antwoorden
+        if batches and batches[-1]["usd"] is None:
+            _haal_op(db, api, batches[-1], antwoorden, meld)
             bewaar()
     except anthropic.APIError as e:
         raise claude.ClaudeFout(f"De Batch API gaf een fout: {e}") from e
-    return [_lees_antwoord(u, stand["antwoorden"].get(f"v{i}")) for i, u in enumerate(uitslagen)], stand["usd"]
+    if rest := sum(k not in antwoorden for k in opdrachten):
+        meld(f"{rest} van {len(opdrachten)} opdrachten hebben nog geen antwoord. Geef dezelfde opdracht nog eens om alleen die te versturen; "
+             "de kosten tot nu toe tellen mee voor --max-usd.")
+    return [_lees_antwoord(u, antwoorden.get(_sleutel(opdracht(u, model)))) for u in uitslagen], sum(b["usd"] for b in batches)
+
+
+def _haal_op(db: Session, api, batch: dict, antwoorden: dict, meld: Callable[[str], None]) -> None:
+    """Wacht op de batch, bewaart de geslaagde antwoorden en zet het werkelijke bedrag op de plaats van de schatting."""
+    while api.messages.batches.retrieve(batch["id"]).processing_status != "ended":
+        meld(f"Batch {batch['id']} loopt nog")
+        wacht(WACHT)
+    mislukt: Counter[str] = Counter()
+    t_in = t_uit = 0
+    for r in api.messages.batches.results(batch["id"]):
+        if r.result.type != "succeeded":  # errored, expired, canceled: niet berekend en niet bewaard
+            mislukt[r.result.type] += 1
+            continue
+        m = r.result.message
+        t_in += m.usage.input_tokens or 0
+        t_uit += m.usage.output_tokens or 0
+        antwoorden[batch["vragen"][int(r.custom_id[1:])]] = {"stop": m.stop_reason, "tekst": "".join(b.text for b in m.content if b.type == "text")}
+    if mislukt:
+        meld(f"{mislukt.total()} van {len(batch['vragen'])} opdrachten mislukt: " + ", ".join(f"{n} {soort}" for soort, n in mislukt.items()))
+    # De rij bijwerken in plaats van een nieuwe boeken: ook wie dit na een onderbreking overdoet, boekt niet dubbel.
+    rij = db.get(LlmGebruik, batch["boeking"])
+    if rij is None:
+        rij = LlmGebruik(doel="gelijkenis", model=batch["model"])
+        db.add(rij)
+    rij.tokens_in, rij.tokens_uit = t_in, t_uit
+    rij.usd = batch["usd"] = claude.kosten(batch["model"], t_in, t_uit) * BATCHKORTING
+    db.commit()
 
 
 def rapport_oordelen(van: str, naar: str, oordelen: Sequence[Oordeel], naam: str = "rapporteren") -> str:
@@ -603,13 +657,22 @@ def controleer_blind_pad(map_: Path) -> None:
             raise GelijkenisFout(f"{map_ / naam} bestaat al; kies een andere map of haal het bestand weg.")
 
 
-def schrijf_blind(map_: Path, aantal: int, uitslagen: Sequence[Uitslag], corpora: dict[str, list[Artikel]],
-                  oordelen: Sequence[Oordeel] | None = None, zaad: int = 299) -> None:
+def schrijf_blind(map_: Path, aantal: int, uitslagen: Sequence[Uitslag], tabel: Iterable[Toetspaar],
+                  corpora: dict[str, list[Artikel]], oordelen: Sequence[Oordeel] | None = None, zaad: int = 299) -> None:
     """Een toets om zelf te maken: `aantal` paren, waarvan een vijfde bewust fout, en het antwoordblad apart.
 
     De voorstellen zijn de keuzes van Claude, of zonder beoordeling de eerste treffers van de zoeker. Een bewust fout
-    paar is een willekeurig artikel buiten de top van de zoeker en buiten de correspondentietabel."""
+    paar is een willekeurig artikel buiten de top van de zoeker en buiten de correspondentietabel. `tabel`: de toetsparen
+    van alle thema's, ook die van het insteldeel."""
     controleer_blind_pad(map_)
+    goed: dict[tuple[str, str, str], set[str]] = {}
+    for p in tabel:
+        for nummer in p.bronnen:
+            goed.setdefault((p.van, p.naar, nummer), set()).update(p.doelen)
+
+    def in_tabel(b: Artikel, a: Artikel) -> bool:
+        return a.nummer in goed.get((b.stelsel, a.stelsel, b.nummer), ())
+
     toeval = random.Random(zaad)
     fout_aantal = round(aantal / 5)
     if oordelen is None:
@@ -619,13 +682,9 @@ def schrijf_blind(map_: Path, aantal: int, uitslagen: Sequence[Uitslag], corpora
     toeval.shuffle(per_vraag)
     # Eerst van elke vraag het beste voorstel, dan het tweede, enzovoort: zo komen er zo veel mogelijk vragen in.
     voorstellen = [(u, ks[i]) for i in range(MAX_KEUZES) for u, ks in per_vraag if i < len(ks)]
-    gekozen: dict[tuple[Artikel, Artikel], Uitslag] = {}
-    for u, a in voorstellen:
-        if len(gekozen) < aantal - fout_aantal:
-            gekozen.setdefault((u.bron, a), u)
+    gekozen = list(dict.fromkeys((u.bron, a) for u, a in voorstellen))[:aantal - fout_aantal]
     if len(gekozen) < aantal - fout_aantal:
         raise GelijkenisFout(f"Te weinig voorstellen voor een toets van {aantal}: {len(gekozen)} in plaats van {aantal - fout_aantal}.")
-    rijen = [(b, a, "voorstel", a.nummer in u.paar.doelen) for (b, a), u in gekozen.items()]
 
     gebruikt = {b for b, _a in gekozen}
     vragen = sorted((u for u, _ks in per_vraag), key=lambda u: u.bron in gebruikt)  # liefst een vraag die er nog niet in zit
@@ -633,12 +692,11 @@ def schrijf_blind(map_: Path, aantal: int, uitslagen: Sequence[Uitslag], corpora
     for u in vragen * fout_aantal:
         if len(fout) == fout_aantal:
             break
-        goed = {n for v in uitslagen if v.paar.naar == u.paar.naar and v.paar.van == u.paar.van and u.bron.nummer in v.paar.bronnen for n in v.paar.doelen}
-        if rest := [a for a in corpora[u.paar.naar] if a not in u.top and a.nummer not in goed and (u.bron, a) not in fout]:
+        if rest := [a for a in corpora[u.paar.naar] if a not in u.top and not in_tabel(u.bron, a) and (u.bron, a) not in fout]:
             fout[(u.bron, toeval.choice(rest))] = None
     if len(fout) < fout_aantal:
         raise GelijkenisFout("Het corpus is te klein om bewust foute paren te kiezen.")
-    rijen += [(b, a, "bewust fout", False) for b, a in fout]
+    rijen = [(b, a, "voorstel") for b, a in gekozen] + [(b, a, "bewust fout") for b, a in fout]
     toeval.shuffle(rijen)
 
     map_.mkdir(parents=True, exist_ok=True)
@@ -647,7 +705,7 @@ def schrijf_blind(map_: Path, aantal: int, uitslagen: Sequence[Uitslag], corpora
         toets, blad = csv.writer(f), csv.writer(g)
         toets.writerow(["nr", "artikel", "tekst", "tegenhanger", "tekst tegenhanger", "oordeel", "opmerking"])
         blad.writerow(["nr", "artikel", "tegenhanger", "soort", "in correspondentietabel"])
-        for nr, (b, a, soort, in_tabel) in enumerate(rijen, 1):
+        for nr, (b, a, soort) in enumerate(rijen, 1):
             toets.writerow([nr, b.citeer, b.invoer, a.citeer, a.invoer, "", ""])
-            blad.writerow([nr, b.citeer, a.citeer, soort, "ja" if in_tabel else "nee"])
+            blad.writerow([nr, b.citeer, a.citeer, soort, "ja" if in_tabel(b, a) else "nee"])
 

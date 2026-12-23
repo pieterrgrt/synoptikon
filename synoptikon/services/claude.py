@@ -253,11 +253,10 @@ def voer_uit(db: Session, naam: str, invoer: dict) -> dict:
 # --- de loop --------------------------------------------------------------------------------------------------------
 
 
-def _noteer(db: Session, doel: str, model: str, usage, profiel_id: int | None = None, korting: float = 1.0) -> float:
-    """Boekt een aanroep. `korting`: deel van de prijs dat telt (Batch API: 0.5)."""
+def _noteer(db: Session, doel: str, model: str, usage, profiel_id: int | None = None) -> float:
     zoek = getattr(getattr(usage, "server_tool_use", None), "web_search_requests", 0) or 0
     t_in = (usage.input_tokens or 0) + (getattr(usage, "cache_creation_input_tokens", 0) or 0) + (getattr(usage, "cache_read_input_tokens", 0) or 0)
-    usd = kosten(model, t_in, usage.output_tokens or 0, zoek) * korting
+    usd = kosten(model, t_in, usage.output_tokens or 0, zoek)
     db.add(LlmGebruik(profiel_id=profiel_id, doel=doel, model=model, tokens_in=t_in, tokens_uit=usage.output_tokens or 0, zoekacties=zoek, usd=usd))
     db.commit()
     return usd
