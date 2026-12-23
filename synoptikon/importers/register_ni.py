@@ -8,6 +8,6 @@ WETTEN: list[Wet] = [
     *[Wet("NI", afk, "asamblea_ni", i, t, systematiek=True) for afk, i, t in [
         ("Cn", "ni-constitucion", "Constitución Política de la República de Nicaragua"),
         ("CPCN", "ni-procesal-civil", "Código Procesal Civil de la República de Nicaragua"),
-        ("LPDC", "ni-consumidor", "Ley de Protección de los Derechos de las Personas Consumidoras y Usuarias"),
+        ("LPDCU", "ni-consumidor", "Ley de Protección de los Derechos de las Personas Consumidoras y Usuarias"),
     ]],
 ]

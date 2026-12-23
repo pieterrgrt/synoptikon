@@ -20,7 +20,7 @@ def test_artikelen_voetnoten_reeksen_en_slot():
 
 
 def test_register_bron_en_citeerwijze():
-    assert [w.wet for w in register.WETTEN if w.stelsel == "NI"] == [None, "Cn", "CPCN", "LPDC"]
+    assert [w.wet for w in register.WETTEN if w.stelsel == "NI"] == [None, "Cn", "CPCN", "LPDCU"]
     assert bronnen_wereld.status(bronnen_wereld.per_code()["NI"]) == "importer"
     bron = gegevensbronnen.van(asamblea_ni._pagina(asamblea_ni.BRONNEN["ni-civil"][0]))
     assert bron is not None and bron.stelsel == "NI" and bron.hergebruik == "onbekend"

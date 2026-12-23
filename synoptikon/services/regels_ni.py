@@ -5,8 +5,8 @@ from .artikelen import Regels
 
 REGELS: dict[str, Regels] = {
     "NI": Regels(
-        "CC", ("Cn", "CPCN", "LPDC"), nummer=r"\d+(?:\s?(?:bis|ter|qu[aá]ter))?",
+        "CC", ("Cn", "CPCN", "LPDCU"), nummer=r"\d+(?:\s?(?:bis|ter|qu[aá]ter))?",
         namen={"CC": "Código Civil de la República de Nicaragua", "Cn": "Constitución Política de la República de Nicaragua",
-               "CPCN": "Código Procesal Civil (Ley 902)", "LPDC": "Ley 842 de protección de las personas consumidoras"},
+               "CPCN": "Código Procesal Civil (Ley 902)", "LPDCU": "Ley 842 de protección de las personas consumidoras"},
     ),
 }
