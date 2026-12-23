@@ -1,0 +1,597 @@
+{
+ "sb/2012/89": [
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "00"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Virtual_Document"
+   }
+  },
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "68"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Virtual_Norma"
+   },
+   "predka": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument"
+   }
+  },
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4"
+   },
+   "citace": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "Část 4"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "6C20"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Cast"
+   },
+   "predka": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma"
+   },
+   "tekst": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "<var>ČÁST ČTVRTÁ</var>"
+   }
+  },
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_3"
+   },
+   "citace": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "Část 4 Hlava 3"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "6C3080"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Hlava"
+   },
+   "predka": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4"
+   },
+   "tekst": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "<var>HLAVA III</var>"
+   }
+  },
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_3/dil_1"
+   },
+   "citace": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "Část 4 Hlava 3 Díl 1"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "6C30B4"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Dil"
+   },
+   "predka": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_3"
+   },
+   "tekst": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "<var>Díl 1</var>"
+   }
+  },
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_3/dil_1/oddil_2"
+   },
+   "citace": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "Část 4 Hlava 3 Díl 1 Oddíl 2"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "6C30B5E0"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Oddil"
+   },
+   "predka": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_3/dil_1"
+   },
+   "tekst": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "<var>Oddíl 2</var>"
+   }
+  },
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_3/dil_1/oddil_2/pododdil_1"
+   },
+   "citace": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "Část 4 Hlava 3 Díl 1 Oddíl 2 Pododdíl 1"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "6C30B5ED"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Pododdil"
+   },
+   "predka": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_3/dil_1/oddil_2"
+   },
+   "tekst": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "<var>Pododdíl 1</var>"
+   }
+  },
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_3/dil_1/oddil_2/pododdil_1/par_2910"
+   },
+   "citace": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "§ 2910"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "6C30B5ED78"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Paragraf"
+   },
+   "predka": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_3/dil_1/oddil_2/pododdil_1"
+   },
+   "tekst": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "<var>§ 2910</var>"
+   }
+  },
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_3/dil_1/oddil_2/pododdil_1/par_2910/frag_7995377"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "6C30B5ED7AC0"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Nadpis_pod"
+   },
+   "predka": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_3/dil_1/oddil_2/pododdil_1/par_2910"
+   },
+   "tekst": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "Porušení zákona"
+   }
+  },
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_3/dil_1/oddil_2/pododdil_1/par_2910/frag_7995379"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "6C30B5ED7B40"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+   },
+   "predka": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_3/dil_1/oddil_2/pododdil_1/par_2910"
+   },
+   "tekst": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "Škůdce, který vlastním zaviněním poruší povinnost stanovenou zákonem a zasáhne tak do absolutního práva poškozeného, nahradí poškozenému, co tím způsobil. Povinnost k náhradě vznikne i škůdci, který zasáhne do jiného práva poškozeného zaviněným porušením zákonné povinnosti stanovené na ochranu takového práva."
+   }
+  },
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_3/dil_1/oddil_2/pododdil_1/frag_7995381"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "6C30B5ED84"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Nadpis_nad"
+   },
+   "predka": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_3/dil_1/oddil_2/pododdil_1"
+   },
+   "tekst": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "Domněnka nedbalosti"
+   }
+  },
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_3/dil_1/oddil_2/pododdil_1/par_2911"
+   },
+   "citace": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "§ 2911"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "6C30B5ED8C"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Paragraf"
+   },
+   "predka": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_3/dil_1/oddil_2/pododdil_1"
+   },
+   "tekst": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "<var>§ 2911</var>"
+   }
+  },
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_3/dil_1/oddil_2/pododdil_1/par_2911/frag_7995385"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "6C30B5ED8D60"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+   },
+   "predka": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01/dokument/norma/cast_4/hlava_3/dil_1/oddil_2/pododdil_1/par_2911"
+   },
+   "tekst": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "Způsobí-li škůdce poškozenému škodu porušením zákonné povinnosti, má se za to, že škodu zavinil z nedbalosti."
+   }
+  }
+ ],
+ "sb/1993/1": [
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "00"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Virtual_Document"
+   }
+  },
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/norma"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "68"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Virtual_Norma"
+   },
+   "predka": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument"
+   }
+  },
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/norma/hlava_1"
+   },
+   "citace": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "Hlava 1"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "6AC0"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Hlava"
+   },
+   "predka": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/norma"
+   },
+   "tekst": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "<var>HLAVA PRVNÍ</var>"
+   }
+  },
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/norma/hlava_1/cl_3"
+   },
+   "citace": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "Čl. 3"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "6AE1"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Clanek"
+   },
+   "predka": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/norma/hlava_1"
+   },
+   "tekst": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "<var>Čl. 3</var>"
+   }
+  },
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/norma/hlava_1/cl_3/frag_2624079"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "6AE158"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+   },
+   "predka": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/1993/1/2026-01-01/dokument/norma/hlava_1/cl_3"
+   },
+   "tekst": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "Součástí ústavního pořádku České republiky je <a data-odkaz-id=\"26347781\" href=\"#\" class=\"ext_odkaz\">Listina základních práv a svobod</a>."
+   }
+  }
+ ],
+ "sb/2012/91": [
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/91/2023-09-23/dokument"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "00"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Virtual_Document"
+   }
+  },
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/91/2023-09-23/dokument/norma"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "68"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Virtual_Norma"
+   },
+   "predka": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/91/2023-09-23/dokument"
+   }
+  },
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/91/2023-09-23/dokument/norma/cast_1"
+   },
+   "citace": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "Část 1"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "6AC0"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Cast"
+   },
+   "predka": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/91/2023-09-23/dokument/norma"
+   },
+   "tekst": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "<var>ČÁST PRVNÍ</var>"
+   }
+  },
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/91/2023-09-23/dokument/norma/cast_1/par_2"
+   },
+   "citace": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "§ 2"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "6ADE"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Paragraf"
+   },
+   "predka": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/91/2023-09-23/dokument/norma/cast_1"
+   },
+   "tekst": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "<var>§ 2</var>"
+   }
+  },
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/91/2023-09-23/dokument/norma/cast_1/par_2/frag_8007077"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "6ADEB0"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Nadpis_pod"
+   },
+   "predka": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/91/2023-09-23/dokument/norma/cast_1/par_2"
+   },
+   "tekst": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "Mezinárodní smlouvy a předpisy Evropské unie"
+   }
+  },
+  {
+   "oznaceni": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/91/2023-09-23/dokument/norma/cast_1/par_2/frag_8007079"
+   },
+   "poradi": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "6ADED0"
+   },
+   "typ": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/cis-esb-typ-fragmentu/položka/Odstavec_Dc"
+   },
+   "predka": {
+    "type": "uri",
+    "value": "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/91/2023-09-23/dokument/norma/cast_1/par_2"
+   },
+   "tekst": {
+    "type": "literal",
+    "datatype": "http://www.w3.org/2001/XMLSchema#string",
+    "value": "Zákon se použije v mezích ustanovení vyhlášených mezinárodních smluv, kterými je Česká republika vázána (dále jen „mezinárodní smlouva“), a přímo použitelných ustanovení práva Evropské unie<a data-odkaz-id=\"38285339\" href=\"#\" class=\"int_odkaz\"><sup>1</sup>)</a>."
+   }
+  }
+ ]
+}
