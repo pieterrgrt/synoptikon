@@ -167,7 +167,7 @@ _BEKEND: dict[str, dict] = {
               "reden": "robots.txt (21-12-2026): `User-agent: *` / `Disallow: /`, alleen Googlebot en Bingbot toegestaan; geen omweg"},
     # Caraïbisch Gemenebest, golf 6 (#230): bereikbaarheid, robots.txt en pagina-structuur nagekeken
     "BS": {"bron": "Bahamas Laws Online (laws.bahamas.gov.bs/cms)",
-          "reden": "herziene wetten als pdf per wet; alleen niet-commercieel gebruik met bronvermelding; kern: Sale of Goods Act, Limitation Act, Companies Act; de grondwet staat niet in de lijst en de Consumer Protection Act 2023 is een scan (23-12-2026)"},
+          "reden": "herziene wetten als pdf per wet; alleen niet-commercieel gebruik met bronvermelding; elf wetten, waaronder Sale of Goods Act, Unfair Terms in Consumer Contracts Act, Companies Act, Employment Act en Supreme Court Act; de grondwet staat niet in de lijst en de Consumer Protection Act 2023 is een scan (23-12-2026)"},
     # Zuidelijk en noordoostelijk Afrika, golf 6 (#231): bereikbaarheid, robots.txt en voorwaarden nagekeken
     "MW": {"status": "geen_bron", "bron": "MalawiLII (malawilii.org)",
           "reden": "robots.txt van malawilii.org: `Content-Signal: search=yes,ai-train=no,use=reference` met expliciet voorbehoud (EU-richtlijn 2019/790 art. 4), ClaudeBot en Claude-Web uitgesloten; wetteksten per AKN-pad geven HTTP 403 zonder browser; geen omweg (22-12-2026)"},
@@ -390,8 +390,8 @@ _BEKEND: dict[str, dict] = {
         "reden": "de officiële sites zijn niet te gebruiken; grondwet van 1987 (298 artikelen) als tweede bron, ZONDER de herziening van 2011; de codes ontbreken (23-12-2026)"},
     "HN": {"status": "importer", "bron": "Tribunal Superior de Cuentas, biblioteca (tsc.gob.hn)",
         "reden": "Constitución en de codes voor familie, civiel proces, arbeid en belasting als pdf met tekstlaag; robots.txt laat het toe; Código Civil en Código de Comercio daar niet gevonden (23-12-2026)"},
-    "JM": {"status": "gepland", "bron": "Laws of Jamaica (laws.moj.gov.jm)",
-        "reden": "tekst nog niet gelezen: officiële bibliotheek met herziene wetten per letter, bereikbaar na aanvulling van het tussencertificaat; geen robots.txt; een eerder geprobeerd pad gaf 403; importer in #260 (22-12-2026)"},
+    "JM": {"status": "geen_bron", "bron": "Laws of Jamaica (laws.moj.gov.jm)",
+        "reden": "de officiële bibliotheek is bereikbaar, maar de herziene wetten zijn scans met onbetrouwbare tekstherkenning (\"Consequrlrccs\", kantlijnnoten door de wettekst, nummers als \"25.41)\"); de Limitation of Actions Act heeft geen tekstlaag; bekeken: onder meer Companies, Consumer Protection en Interpretation Act (23-12-2026)"},
     "MX": {"status": "gepland", "bron": "Orden Jurídico Nacional (ordenjuridico.gob.mx)",
         "reden": "tekst nog niet gelezen: lijst van alle federale wetten op /leyes.php van het ministerie van Binnenlandse Zaken, geen robots.txt, \"algunos derechos reservados\"; het tekstpad per wet nog uitzoeken; diputados.gob.mx geeft nog een time-out (22-12-2026)"},
     "NI": {"status": "gepland", "bron": "Digesto Jurídico Nicaragüense (digesto.asamblea.gob.ni)",
