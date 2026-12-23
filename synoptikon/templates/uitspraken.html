@@ -10,10 +10,13 @@
 </form>
 {% if gerechten %}
 <details class="gerechten"{% if gerecht %} open{% endif %}><summary class="klein">{{ _('Gerechten') }}</summary>
-  {% for st, gs in gerechten.items() %}
-  <p class="klein">{{ vlag(st) }}<strong>{{ st }}</strong>
+  {% for st, niveaus in gerechten.items() %}
+  <p class="klein">{{ vlag(st) }}<strong>{{ st }}</strong></p>
+  {% for niveau, gs in niveaus %}
+  <p class="klein gerechten-niveau"><span class="stil">{{ _('Niveau') }} {{ niveau }}</span>
     {% for g, n in gs %}{% if n %} · <a href="/uitspraken?gerecht={{ g.code }}"{% if g.code == gerecht %} aria-current="true"{% endif %}>{{ g.kort }}</a> <span class="stil">{{ '{:,}'.format(n).replace(',', '.') }}</span>{% endif %}{% endfor %}
   </p>
+  {% endfor %}
   {% endfor %}
 </details>
 {% endif %}

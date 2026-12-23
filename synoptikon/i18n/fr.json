@@ -1249,5 +1249,17 @@
  "Dit lukte niet": "Cela n’a pas fonctionné",
  "Ga terug en controleer wat je hebt ingevuld.": "Reviens en arrière et vérifie ta saisie.",
  "Naar de hoofdpagina": "Aller à la page d’accueil",
- "Onbekend stelsel": "Système juridique inconnu"
+ "Onbekend stelsel": "Système juridique inconnu",
+ "Overruled door": "Écartée par",
+ "Bindend voor": "S’impose à",
+ "Overtuigend in": "Persuasive en",
+ "Behandeling": "Traitement",
+ "overruled": "écartée",
+ "not followed": "non suivie",
+ "doubted": "mise en doute",
+ "distinguished": "distinguée",
+ "followed": "suivie",
+ "applied": "appliquée",
+ "approved": "approuvée",
+ "considered": "examinée"
 }

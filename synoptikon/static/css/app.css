@@ -1095,6 +1095,9 @@ p.wijziging { margin: .3rem 0 0; font-family: var(--sans); }
 .netwerk { display: grid; gap: 1rem; }
 @media (min-width: 720px) { .netwerk { grid-template-columns: 1fr 1fr; } }
 .netwerk ul { padding-left: 1.1rem; }
+.uitspraken-lijst li, .uitspraken-top li, .netwerk li, .paginakop h1 { overflow-wrap: anywhere; }
+.uitspraak-werking { margin: .8rem 0; }
+.uitspraak-werking p { margin: .3rem 0 0; }
 .uitspraak-tekst p { max-width: 70ch; }
 .bladeren { display: flex; justify-content: space-between; margin: 1rem 0; }
 

@@ -1249,5 +1249,17 @@
  "Dit lukte niet": "That did not work",
  "Ga terug en controleer wat je hebt ingevuld.": "Go back and check what you entered.",
  "Naar de hoofdpagina": "Go to the main page",
- "Onbekend stelsel": "Unknown legal system"
+ "Onbekend stelsel": "Unknown legal system",
+ "Overruled door": "Overruled by",
+ "Bindend voor": "Binding on",
+ "Overtuigend in": "Persuasive in",
+ "Behandeling": "Treatment",
+ "overruled": "overruled",
+ "not followed": "not followed",
+ "doubted": "doubted",
+ "distinguished": "distinguished",
+ "followed": "followed",
+ "applied": "applied",
+ "approved": "approved",
+ "considered": "considered"
 }
