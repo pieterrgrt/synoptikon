@@ -124,3 +124,13 @@ def test_louisiana_twee_versies_kiest_de_geldende():
                "<p>NOTE:  Art. 783 eff. until Jan. 1, 2025. See Acts 2024.</p><p>Art. 783. Oud</p><p>Oude tekst.</p>"
                "<p>NOTE:  Art. 783 eff. Jan. 1, 2025. See Acts 2024.</p><p>Art. 783. Nieuw</p><p>Nieuwe tekst.</p></span>", "783")
     assert [(a.opschrift, a.tekst) for a in p.artikelen] == [("Nieuw", "Nieuwe tekst.")]
+
+
+def test_us_houdt_bestaande_verwijzingen_naar_statelijke_codes():
+    from synoptikon.services.artikelen import citeer, herken
+
+    for tekst, staat, wet in (("La. C.C. art. 2315", "US-LA", "La. C.C."), ("Cal. Civ. Code § 1542", "US-CA", "Cal. Civ. Code")):
+        (oud,) = herken(tekst, "US")
+        assert oud.wet == wet
+        assert [r.stelsel for r in herken(tekst)] == [staat]
+    assert citeer("US", "2315", "La. C.C.") == "La. C.C. art. 2315"

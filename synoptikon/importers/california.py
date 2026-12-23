@@ -22,6 +22,7 @@ import csv
 import io
 import re
 import tempfile
+import time
 import xml.etree.ElementTree as ET
 import zipfile
 from datetime import date
@@ -198,12 +199,20 @@ def nieuwste_zip(index_html: str) -> str:
     return urljoin(INDEX, f"pubinfo_{max(jaren)}.zip")
 
 
+# De zip is tot ruim 1 GB en bevat alle codes: per ronde één keer ophalen, de drie gefilterde codes even bewaren.
+_BEWAARD: dict[str, tuple[float, dict[str, bytes]]] = {}
+_HOUDBAAR = 6 * 3600
+
+
 def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     wet_id = _code(wet_id)
     with client(timeout=300.0) as c:
         r = c.get(INDEX)
         r.raise_for_status()
         url = nieuwste_zip(r.text)
+        tijd, codes = _BEWAARD.get(url, (0.0, {}))
+        if wet_id in codes and time.monotonic() - tijd < _HOUDBAAR:
+            return parse(codes[wet_id], wet_id, bron_url=url, titel=titel)
         # Een TemporaryFile staat buiten het geheugen en wordt door het OS na het sluiten verwijderd.
         with tempfile.TemporaryFile(prefix="synoptikon-ca-") as tijdelijk:
             with c.stream("GET", url) as antwoord:
@@ -213,4 +222,11 @@ def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
             tijdelijk.seek(0)
             with zipfile.ZipFile(tijdelijk) as z:
                 data = _filter(z, wet_id)
+                codes = {wet_id: data}
+                for andere in TITELS.keys() - codes.keys():
+                    try:
+                        codes[andere] = _filter(z, andere)
+                    except (ValueError, KeyError):
+                        pass  # die wet meldt zijn eigen fout als erom gevraagd wordt
+        _BEWAARD[url] = (time.monotonic(), codes)
     return parse(data, wet_id, bron_url=url, titel=titel)

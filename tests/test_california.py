@@ -55,12 +55,15 @@ def test_california_haal_op_streamt_de_nieuwste_volledige_zip(monkeypatch):
         assert str(request.url) == california.INDEX + "pubinfo_2027.zip"
         return httpx.Response(200, content=_fixture())
 
+    monkeypatch.setattr(california, "_BEWAARD", {})
     monkeypatch.setattr(california, "client",
                         lambda **kw: httpx.Client(transport=httpx.MockTransport(antwoord), **kw))
     g = california.haal_op("CIV")
     assert [a.nummer for a in g.artikelen] == ["1", "1542"]
     assert g.bron_url == california.INDEX + "pubinfo_2027.zip"
     assert gezien == [("GET", california.INDEX), ("GET", california.INDEX + "pubinfo_2027.zip")]
+    california.haal_op("CIV")  # binnen dezelfde ronde: de zip niet opnieuw
+    assert gezien[2:] == [("GET", california.INDEX)]
 
 
 def test_california_register_stelsel_bron_en_bol():
