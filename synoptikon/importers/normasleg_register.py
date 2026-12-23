@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from .afbakening import Selectie, afbaken
 from .http import client
 
 URL = "https://legis.senado.leg.br/sigen/api/catalogo/basico"
@@ -24,7 +25,8 @@ SOORTEN = {"lei", "lei.complementar", "decreto.lei"}
 PLAFOND = 10_000
 
 
-def _verwerk(treffers: list[dict], uit: set[str]) -> None:
+def _verwerk(treffers: list[dict], uit: dict[str, tuple[str, int | None]]) -> None:
+    """URN → (ementa, jaar)."""
     for hit in treffers:
         c = hit.get("content") or {}
         urn = c.get("urn") or hit.get("id") or ""
@@ -36,10 +38,11 @@ def _verwerk(treffers: list[dict], uit: set[str]) -> None:
         if any("Revog" in str(s.get("nomeSituacao") or "") or "Revog" in str(s.get("tipoDeclaracao") or "")
                for s in (c.get("status") or [])):
             continue
-        uit.add(urn)
+        jaar = delen[5][:4] if len(delen) > 5 else ""
+        uit[urn] = (c.get("ementa") or "", int(jaar) if jaar.isdigit() else None)
 
 
-def _bereik(haal, begin: int, eind: int, per_pagina: int, uit: set[str]) -> None:
+def _bereik(haal, begin: int, eind: int, per_pagina: int, uit: dict) -> None:
     eerste = haal(begin, eind, 0)
     totaal = int(eerste.get("totalHits") or 0)
     if totaal >= PLAFOND and eind > begin:
@@ -57,9 +60,9 @@ def _bereik(haal, begin: int, eind: int, per_pagina: int, uit: set[str]) -> None
         pagina += 1
 
 
-def geldende_wetten(haal=None, per_pagina: int = 1000, van_jaar: int = 1821, tot_jaar: int | None = None) -> set[str]:
+def _wetten(haal, per_pagina: int, van_jaar: int, tot_jaar: int | None) -> dict[str, tuple[str, int | None]]:
     """De LexML-URN's van de geldende federale leis, leis complementares en decreto-leis; `haal(a, b, pagina)` voor tests."""
-    uit: set[str] = set()
+    uit: dict[str, tuple[str, int | None]] = {}
     tot = tot_jaar or date.today().year
     if haal is not None:
         _bereik(haal, van_jaar, tot, per_pagina, uit)
@@ -76,3 +79,13 @@ def geldende_wetten(haal=None, per_pagina: int = 1000, van_jaar: int = 1821, tot
             return r.json()
         _bereik(haal_echt, van_jaar, tot, per_pagina, uit)
     return uit
+
+
+def geldende_wetten(haal=None, per_pagina: int = 1000, van_jaar: int = 1821, tot_jaar: int | None = None) -> set[str]:
+    """Alle geldende URN's, zonder afbakening; `haal(a, b, pagina)` voor tests."""
+    return set(_wetten(haal, per_pagina, van_jaar, tot_jaar))
+
+
+def afgebakend(haal=None, per_pagina: int = 1000, van_jaar: int = 1821, tot_jaar: int | None = None) -> Selectie:
+    """Wat meetelt voor meting en aanvullen: wat niet door de titelregels van `afbakening` valt (#370)."""
+    return afbaken("BR", _wetten(haal, per_pagina, van_jaar, tot_jaar))

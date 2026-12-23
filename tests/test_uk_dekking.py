@@ -2,7 +2,11 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from synoptikon.db import session
+from synoptikon.importers import afbakening, legislation_uk
+from synoptikon.importers.afbakening import Selectie
 from synoptikon.importers import legislation_uk_register as uk_register
 from synoptikon.services import dekking
 
@@ -17,7 +21,7 @@ def _lezer(paren: dict[str, Path]):
 
 def test_ukpga_feed_pagineert():
     paren = {
-        "https://www.legislation.gov.uk/ukpga/data.feed": FIX / "legislation_uk_ukpga_p1.feed",
+        "https://www.legislation.gov.uk/ukpga/data.feed?results-count=100": FIX / "legislation_uk_ukpga_p1.feed",
         "https://www.legislation.gov.uk/ukpga/data.feed?page=2": FIX / "legislation_uk_ukpga_p2.feed",
     }
     ids = uk_register.geldende_wetten("EN", _lezer(paren))
@@ -26,15 +30,15 @@ def test_ukpga_feed_pagineert():
 
 def test_asp_feed():
     ids = uk_register.geldende_wetten("SC", _lezer({
-        "https://www.legislation.gov.uk/asp/data.feed": FIX / "legislation_uk_asp.feed",
+        "https://www.legislation.gov.uk/asp/data.feed?results-count=100": FIX / "legislation_uk_asp.feed",
     }))
     assert ids == {"asp/2026/19", "asp/2026/18"}
 
 
 def test_nia_en_nisi_feeds():
     ids = uk_register.geldende_wetten("GB-NIR", _lezer({
-        "https://www.legislation.gov.uk/nia/data.feed": FIX / "legislation_uk_nia.feed",
-        "https://www.legislation.gov.uk/nisi/data.feed": FIX / "legislation_uk_nisi.feed",
+        "https://www.legislation.gov.uk/nia/data.feed?results-count=100": FIX / "legislation_uk_nia.feed",
+        "https://www.legislation.gov.uk/nisi/data.feed?results-count=100": FIX / "legislation_uk_nisi.feed",
     }))
     assert ids == {"nia/2026/11", "nia/2026/10", "nisi/1989/2405", "nisi/1996/1919"}
 
@@ -46,7 +50,7 @@ def test_crawl_delay_van_legislation_gov_uk():
 
 
 def test_dekking_en_tegen_register(monkeypatch):
-    monkeypatch.setattr(uk_register, "geldende_wetten", lambda st: {"ukpga/1979/54", "ukpga/2015/15"})
+    monkeypatch.setattr(uk_register, "afgebakend", lambda: Selectie({"ukpga/1979/54", "ukpga/2015/15"}))
     monkeypatch.setattr(dekking, "_aanwezig", lambda db, st: {"ukpga/1979/54"})
     with session() as s:
         r = dekking.meet(s, "EN")
@@ -79,3 +83,36 @@ def test_dekking_gb_nir_tegen_register(monkeypatch):
         assert (r.totaal, r.aanwezig) == (2, 1)
         assert json.loads(r.ontbrekend) == ["nia/2016/18"]
         s.rollback()
+
+
+def test_en_afgebakend_alleen_pdf_en_titels():
+    def item(nr, titel, xml=True):
+        soort = 'rel="alternate" type="application/xml"' if xml else 'rel="http://purl.org/dc/terms/tableOfContents" type="application/xml"'
+        return (f"<entry><id>http://www.legislation.gov.uk/id/ukpga/{nr}</id><title>{titel}</title>"
+                f'<link {soort} href="http://www.legislation.gov.uk/ukpga/{nr}/data.xml"/></entry>')
+
+    feed = ('<feed xmlns="http://www.w3.org/2005/Atom">' + item("1979/54", "Sale of Goods Act 1979")
+            + item("1800/1", "Old Act 1800", xml=False) + item("2000/2", "Finance (Amendment) Act 2000") + "</feed>")
+    sel = uk_register.afgebakend(lambda url: feed)
+    assert sel.binnen == {"ukpga/1979/54"}
+    assert sel.redenen == {"geen XML-tekst (alleen pdf)": 1, "intrekken en wijzigen zonder eigen inhoud": 1}
+
+
+@pytest.mark.parametrize("titel, reden", [
+    ("Rent Act 1977 (repealed 1.1.1990)", "volgens de titel ingetrokken"),
+    ("Appropriation Act 2020", "begroting en jaarlijks"),
+    ("Statute Law (Repeals) Act 2013", "intrekken en wijzigen zonder eigen inhoud"),
+    ("Education (Scotland) Act 1980", "alleen Schotland, Ierland of overzee"),
+    ("Sale of Goods Act 1979", None),
+    ("Consumer Rights Act 2015", None),
+])
+def test_en_titelregels(titel, reden):
+    assert afbakening.buiten("EN", titel, None) == reden
+
+
+def test_clml_parts_in_een_group():
+    xml = ('<Legislation xmlns="http://www.legislation.gov.uk/namespaces/legislation"><Primary><Body><Group><Title>G</Title><Part>'
+           "<Title>P</Title><P1group><Title>Kop.</Title><P1><Pnumber>1</Pnumber><P1para><Text>Tekst.</Text></P1para></P1>"
+           "</P1group></Part></Group></Body></Primary></Legislation>").encode()
+    g = legislation_uk.parse(xml, "ukpga/2020/17")
+    assert [(a.nummer, a.pad) for a in g.artikelen] == [("1", "G › P")]

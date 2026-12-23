@@ -62,6 +62,18 @@ def _alineas(doc: ET.Element) -> list[str]:
     return uit
 
 
+def _titel(root: ET.Element) -> str | None:
+    """"Legge 30 luglio 1959, n. 606. Scambi … di energia elettrica" uit de <preface>."""
+    pre = root.find(".//a:act/a:preface", NS)
+    if pre is None:
+        return None
+    soort, datum, nummer, naam = (_platte(pre.find(f".//a:{t}", NS)) for t in ("docType", "docDate", "docNumber", "docTitle"))
+    if not naam:
+        return None
+    kop = f"{soort.capitalize()} {datum}, n. {nummer}. " if soort and datum and nummer else ""
+    return kop + naam.rstrip(".")
+
+
 def parse(data: bytes, wet_id: str, bron_url: str | None = None, deel: str | None = "CODICE CIVILE") -> Geparseerd:
     """`deel`: alleen documenten waarvan de naam zo begint (de preleggi staan in dezelfde export)."""
     root = ET.fromstring(data)
@@ -113,6 +125,8 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, deel: str | Non
         artikelen = _body_artikelen(root)
     if deel and deel.upper() == "CODICE CIVILE":
         titel = "Codice civile"
+    else:
+        titel = _titel(root) or titel
     return Geparseerd(wet_id=wet_id, titel=titel, versie=versie, bron_url=bron_url, artikelen=artikelen, ruw=data, ruw_extensie="xml")
 
 
@@ -139,8 +153,10 @@ def _body_artikelen(root: ET.Element) -> list[Artikel]:
                 kop = " ".join(x for x in (_platte(k.find(a + "num")), _platte(k.find(a + "heading"))) if x)
                 loop(k, [*pad, kop] if kop else pad)
             elif naam == "article":
-                m = re.match(rf"Art\.\s*(\d+{_SUFFIX})", _platte(k.find(a + "num")), re.I)
-                if not m:
+                num = _platte(k.find(a + "num"))
+                m = re.match(rf"Art\.\s*(\d+{_SUFFIX})", num, re.I)
+                # "Articolo unico." (veel oudere wetten) telt als artikel 1.
+                if not m and not re.match(r"(?:Art\.|Articolo)\s*unico\b", num, re.I):
                     continue
                 leden = []
                 for para in k.iter(a + "paragraph"):
@@ -151,7 +167,7 @@ def _body_artikelen(root: ET.Element) -> list[Artikel]:
                     if tekst:
                         leden.append(f"{nr} {tekst}".strip())
                 kop = _platte(k.find(a + "heading")).strip(" ().") or None
-                uit.append(Artikel(nummer=_nummer(m.group(1)), tekst="\n\n".join(leden) or "(abrogato)", opschrift=kop, pad=" › ".join(pad) or None))
+                uit.append(Artikel(nummer=_nummer(m.group(1)) if m else "1", tekst="\n\n".join(leden) or "(abrogato)", opschrift=kop, pad=" › ".join(pad) or None))
             elif naam in ("body", "mainBody"):
                 loop(k, pad)
 

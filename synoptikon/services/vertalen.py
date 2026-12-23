@@ -236,10 +236,12 @@ def laad(db: Session, taal: str, paren: dict[str, str], herkomst: str = "claude"
     return n
 
 
-def laad_seed(db: Session) -> dict[str, int]:
+def laad_seed(db: Session, alleen: set[str] | None = None) -> dict[str, int]:
+    """Machinevertalingen uit de seed; met `alleen` enkel die van deze bronteksten."""
     uit = {}
     for t in DOELTALEN:
         pad = SEED / f"{t}.json"
         if pad.exists():
-            uit[t] = laad(db, t, json.loads(pad.read_text(encoding="utf-8")))
+            paren = json.loads(pad.read_text(encoding="utf-8"))
+            uit[t] = laad(db, t, paren if alleen is None else {b: v for b, v in paren.items() if b in alleen})
     return uit

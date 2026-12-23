@@ -1303,5 +1303,15 @@
  "Tik op een land om het te kiezen. Kleine landen en deelstaten staan in de lijst.": "Tippe auf ein Land, um es auszuwählen. Kleine Länder und Gliedstaaten stehen in der Liste.",
  "Ververs de pagina om de stand te zien.": "Lade die Seite neu, um den Stand zu sehen.",
  "Voorbehouden, verklaringen en bezwaren": "Vorbehalte, Erklärungen und Einsprüche",
- "voorbehoud": "Vorbehalt"
+ "voorbehoud": "Vorbehalt",
+ "oorspronkelijke publicatie van {datum}: latere wijzigingen ontbreken, de tekst kan verouderd zijn": "ursprüngliche Veröffentlichung vom {datum}: spätere Änderungen fehlen, der Text kann veraltet sein",
+ "Contact": "Kontakt",
+ "E-mail:": "E-Mail:",
+ "Naam (mag leeg blijven)": "Name (optional)",
+ "Bericht": "Nachricht",
+ "Versturen": "Senden",
+ "Je bericht is verstuurd. Het antwoord komt per mail.": "Deine Nachricht ist verschickt. Die Antwort kommt per E-Mail.",
+ "Je gegevens worden alleen gebruikt om te antwoorden.": "Deine Angaben werden nur verwendet, um dir zu antworten.",
+ "Schrijf een bericht van hooguit {n} tekens.": "Schreib eine Nachricht mit höchstens {n} Zeichen.",
+ "Je bericht is niet verstuurd. Probeer het later opnieuw of mail naar {adres}.": "Deine Nachricht wurde nicht verschickt. Versuch es später noch einmal oder schreib an {adres}."
 }
