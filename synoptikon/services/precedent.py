@@ -11,12 +11,12 @@ from sqlalchemy.orm import Session
 
 from ..models import Gerecht, Stelsel, Uitspraak
 
-# Stelsels die (nog) naar de Privy Council gaan. Per stelsel de bron:
-# AU: Australia Acts 1986 (appèl afgeschaft); NZ: Supreme Court Act 2003 (2004);
-# CA: Supreme Court Act 1949; HK: Basic Law (1997); SG: Judicial Committee (Repeal) Act 1994;
-# IN: Abolition of Privy Council Jurisdiction Act 1949; ZA: 1950; IE: 1933.
-# De jaartallen zijn niet geverifieerd tegen de officiële teksten in deze repo.
-PRIVY_COUNCIL_STELSELS: list[str] = ["AU", "NZ", "CA", "IE", "HK", "ZA", "SG", "IN"]
+# Stelsels waarvan het hoogste beroep nog naar de Privy Council gaat. Van de stelsels in Synoptikon is dat er
+# geen: AU (Australia Acts 1986), NZ (Supreme Court Act 2003, in werking 2004), CA (1949), IE (1933),
+# HK (1997), ZA (1950), SG (1994) en IN (1949) hebben het beroep afgeschaft (jaartallen niet geverifieerd
+# tegen de officiële teksten). Een UKPC-uitspraak overtuigt daar dus alleen. Vul de lijst aan als een
+# stelsel erbij komt dat nog naar Londen gaat (bijv. een Caribisch stelsel).
+PRIVY_COUNCIL_STELSELS: list[str] = []
 
 # Jaar waarin het beroep op de House of Lords voor het stelsel eindigde.
 # AU: Australia Act 1986 (s 11); NZ: Supreme Court Act 2003 (in werking 2004);
@@ -35,7 +35,7 @@ UKHL_AFGESCHAFT: dict[str, int] = {
 # Gemenebest-stelsels uit `PRIVY_COUNCIL_STELSELS`; UKHL-uitspraken zijn daar sinds de
 # afschaffing van het beroep alleen nog overtuigend (zie `UKHL_AFGESCHAFT`).
 BUITENLANDS_BOVEN: dict[str, list[str]] = {
-    "EN-UKPC": PRIVY_COUNCIL_STELSELS,
+    "EN-UKPC": PRIVY_COUNCIL_STELSELS,  # lege lijst: alleen overtuigend
     "EN-UKHL": list(UKHL_AFGESCHAFT),
 }
 

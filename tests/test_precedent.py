@@ -41,13 +41,9 @@ def test_werking_tussen_common_law_stelsels():
         # HCA-uitspraak overtuigt in Nieuw-Zeeland, maar bindt binnen Australië.
         assert precedent.werking(s, _u("AU-HCA", "AU"), "NZ-SC") == "overtuigend"
         assert precedent.werking(s, _u("AU-HCA", "AU"), "AU-NSWCA") == "bindend"
-        # UKPC bindt een stelsel uit de Privy-Council-lijst.
-        for stelsel in precedent.PRIVY_COUNCIL_STELSELS:
-            if stelsel not in {r[0] for r in STELSELS}:
-                continue
-            doel = s.scalars(select(Gerecht).where(Gerecht.stelsel_code == stelsel)).first()
-            assert doel is not None
-            assert precedent.werking(s, _u("EN-UKPC"), doel.code) == "bindend"
+        # Geen stelsel in Synoptikon gaat nog naar de Privy Council: een UKPC-uitspraak overtuigt daar alleen.
+        assert precedent.PRIVY_COUNCIL_STELSELS == []
+        assert precedent.werking(s, _u("EN-UKPC"), "AU-HCA") == "overtuigend"
         # UKHL-uitspraak uit 1980 is voor een Australisch gerecht nu overtuigend (sinds 1986 geen beroep op Londen).
         ukhl = _u("EN-UKHL", datum=date(1980, 1, 1))
         assert precedent.werking(s, ukhl, "AU-HCA") == "overtuigend"
@@ -57,6 +53,14 @@ def test_werking_tussen_common_law_stelsels():
         assert precedent.werking(s, _u("CA-ONCA", "CA"), "CA-BCCA") == "overtuigend"
         assert precedent.werking(s, _u("CA-SCC", "CA"), "CA-SCC") == "overtuigend"
         assert precedent.werking(s, _u("CA-SCC", "CA"), "CA-ONCA") == "bindend"
+
+
+def test_ukpc_bindt_stelsel_uit_lijst(monkeypatch):
+    with session() as s:
+        gerechten.zorg(s)
+        monkeypatch.setitem(precedent.BUITENLANDS_BOVEN, "EN-UKPC", ["AU"])
+        assert precedent.werking(s, _u("EN-UKPC"), "AU-HCA") == "bindend"
+        assert precedent.werking(s, _u("EN-UKPC"), "NZ-SC") == "overtuigend"
 
 
 def test_werking_civil_law_en_onbekend():
