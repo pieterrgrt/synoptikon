@@ -1,6 +1,7 @@
 """Common-law-wetten als pdf met tekstlaag: secties met "8 Opschrift" op een eigen regel (#318).
 
-Nu: de grondwet van Zimbabwe (Veritas, een stichting; robots.txt: Crawl-delay 10, 23-12-2026).
+Nu: de grondwet van Zimbabwe (Veritas, een stichting; robots.txt: Crawl-delay 10, 23-12-2026) en die van Vanuatu
+(parliament.gov.vu, geen robots.txt, 23-12-2026).
 """
 from __future__ import annotations
 
@@ -12,14 +13,16 @@ from .http import client
 BRONNEN: dict[str, tuple[str, str]] = {
     "zw-constitution": ("https://www.veritaszim.net/sites/veritas_d/files/Constitution%20Consolidated%20%282023%29.pdf",
                         "geconsolideerd 2023 (Veritas)"),
+    "vu-constitution": ("https://parliament.gov.vu/documents/Constitution_of_Vanuatu.pdf",
+                        "Consolidated Edition 2020 (Parliament of Vanuatu)"),
 }
 _KOP = re.compile(r"^(\d{1,3}[A-Z]?)\.? +([A-Z“‘\"].*)$")
-_BIJLAGE = re.compile(r"^(?:(?:FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH|SEVENTH|EIGHTH)\s+SCHEDULE\b.*|[A-Z ]*SCHEDULE)$")
+_BIJLAGE = re.compile(r"^(?:(?:FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH|SEVENTH|EIGHTH)\s+SCHEDULE\b.*|[A-Z ]*SCHEDULE|SCHEDULE\s+\d+\s*(?:\(.*)?)$")
 _VOETNOOTCIJFER = re.compile(r"(?<=[A-Za-z][,;])\d(?=\s|$)")
 # een opschrift dat hierop eindigt, loopt op de volgende regel door
 _DOORLOOP = re.compile(r"(?:-|\b(?:of|or|and|the|to|in|on|for|from|with|by|a|an))$")
-_NIVEAU = re.compile(r"^(CHAPTER|PART)\s+[\dIVXL]+$")
-_RUIS = re.compile(r"^(?:\d{1,4}|_{5,}.*|CONSTITUTION OF ZIMBABWE|\d{1,2} (?:This (?:should|section|is)|The 22nd August, 2013,) .*)$")
+_NIVEAU = re.compile(r"^(CHAPTER|PART|Part)\s+[\dIVXL]+(?:\s*[–-]\s.*)?$")
+_RUIS = re.compile(r"^(?:\d{1,4}|_{5,}.*|CONSTITUTION OF ZIMBABWE|(?:CONSTITUTION|LAWS) OF THE REPUBLIC OF VANUATU|Consolidated Edition \d{4}|\d{1,2} (?:This (?:should|section|is)|The 22nd August, 2013,) .*)$")
 
 
 def artikelen(regels: list[str]) -> list[Artikel]:
@@ -39,7 +42,7 @@ def artikelen(regels: list[str]) -> list[Artikel]:
             open_niveau, preambule = None, True  # hoort bij geen artikel; loopt tot de volgende kop
             continue
         if _NIVEAU.match(regel):
-            open_niveau = regel.split()[0]
+            open_niveau = regel.split()[0].upper()
             if open_niveau == "CHAPTER":
                 niveaus.clear()
             niveaus[open_niveau] = regel
