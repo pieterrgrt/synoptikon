@@ -8,7 +8,16 @@
     <thead><tr><th>{{ _('Staat') }}</th><th>{{ _('Ondertekend') }}</th><th>{{ _('In werking') }}</th></tr></thead>
     <tbody>
     {% for r in rijen %}
-      <tr><td>{{ vlag(r.code) }}{{ vt(r.naam) }}</td><td>{{ toon_datum(r.ondertekend) if r.ondertekend else '—' }}</td><td>{{ toon_datum(r.in_werking) if r.in_werking else '—' }}</td></tr>
+      <tr{% if r.tekst %} class="met-voorbehoud"{% endif %}><td>{{ vlag(r.code) }}{{ vt(r.naam) }}{% if r.voorbehoud %} <span class="stil">({{ _('voorbehoud') }})</span>{% endif %}</td><td>{{ toon_datum(r.ondertekend) if r.ondertekend else '—' }}</td><td>{{ toon_datum(r.in_werking) if r.in_werking else '—' }}</td></tr>
+      {% if r.tekst %}
+      <tr class="voorbehoud-rij"><td colspan="3">
+        <details>
+          <summary>{{ _('Voorbehouden, verklaringen en bezwaren') }}<span class="verborgen"> — {{ vt(r.naam) }}</span></summary>
+          <div class="voorbehoud-tekst">{{ r.tekst }}</div>
+          {% if r.bron_url %}<p><a href="{{ r.bron_url }}" rel="noopener" target="_blank">{{ _('Bron') }}: verdragenbank.overheid.nl</a></p>{% endif %}
+        </details>
+      </td></tr>
+      {% endif %}
     {% endfor %}
     </tbody>
   </table>

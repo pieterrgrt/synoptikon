@@ -171,12 +171,16 @@ def test_bwbv_partijentabel_en_import_idempotent(monkeypatch):
     assert set(per_code) == {"AL", "CL", "ME", "NL", None}
     assert (per_code["AL"].ondertekend, per_code["AL"].geratificeerd, per_code["AL"].in_werking) == (
         date(1995, 7, 13), date(1996, 10, 2), date(1996, 10, 2))
-    assert (per_code["AL"].handeling, per_code["AL"].voorbehouden) == ("ratificatie", "voorbehoud")
+    assert (per_code["AL"].handeling, per_code["AL"].voorbehouden) == (
+        "ratificatie",
+        "31-03-2020\nAlbania informs the following:\nThe measures include a restriction of assembly.\n\n"
+        "02-10-1996\nReservation under Article 57.\nfirst point\nsecond point")
     assert (per_code["CL"].handeling, per_code["CL"].voorbehouden) == ("toetreding", None)
     assert (per_code["ME"].ondertekend, per_code["ME"].handeling, per_code["ME"].voorbehouden) == (
         None, "opvolging", "voorbehoud")
     assert per_code["NL"].staat == "Nederlanden, het Koninkrijk der"
-    assert per_code["NL"].handeling == "ratificatie" and per_code["NL"].voorbehouden is None
+    assert per_code["NL"].handeling == "ratificatie"
+    assert per_code["NL"].voorbehouden == "31-08-1954\nDeclaration on the Caribbean part."
     assert bwbv.verdragnummer_uit_xml((FIX / "bwbv_evrm.xml").read_bytes()) == "005132"
 
     def antwoord(req: httpx.Request) -> httpx.Response:
@@ -204,7 +208,8 @@ def test_bwbv_partijentabel_en_import_idempotent(monkeypatch):
                 assert {p.stelsel_code for p in w.partijen} == {"AL", "CL", "ME", "NL"}
                 al = next(p for p in w.partijen if p.stelsel_code == "AL")
                 assert (al.ondertekend, al.geratificeerd, al.in_werking, al.handeling, al.voorbehouden) == (
-                    date(1995, 7, 13), date(1996, 10, 2), date(1996, 10, 2), "ratificatie", "voorbehoud")
+                    date(1995, 7, 13), date(1996, 10, 2), date(1996, 10, 2), "ratificatie",
+                    per_code["AL"].voorbehouden)
                 assert al.bron_url == bwbv.URL.format(nr="005132")
             w = s.scalar(select(Wettekst).where(Wettekst.wet_id == "BWBV0009001"))
             s.add(Partij(wettekst_id=w.id, stelsel_code="ZZ"))
@@ -253,4 +258,58 @@ def test_bwbv_vult_verdragnummer_uit_de_toestand_xml(monkeypatch):
     finally:
         with database.session() as s:
             s.execute(delete(Wettekst).where(Wettekst.wet_id.like("BWBV0009002%")))
+            s.commit()
+
+
+def test_partijen_met_voorbehoud_op_de_verdragspagina(client):
+    """Tekst staat uitklapbaar (dicht) onder de staat; zonder leesbaar blok blijft alleen de aanduiding over."""
+    from synoptikon.models import Partij, WettekstArtikel
+
+    with database.session() as s:
+        w = Wettekst(stelsel_code="NL", wet_id="BWBV0009003", titel="Testverdrag voorbehouden", versie="2021-08-01",
+                     taal="nl", kern=False)
+        w.artikelen = [WettekstArtikel(nummer="1", tekst="Eerste artikel.", volgorde=1)]
+        w.partijen = [
+            Partij(stelsel_code="AL", voorbehouden="31-03-2020\nEerste alinea.\n\n02-10-1996\nTweede alinea.",
+                   bron_url="https://verdragenbank.overheid.nl/nl/Verdrag/Details/005132_p.html"),
+            Partij(stelsel_code="ME", voorbehouden="voorbehoud"),
+            Partij(stelsel_code="CL"),
+        ]
+        s.add(w)
+        s.commit()
+        wid = w.id
+    try:
+        tekst = client.get(f"/wetteksten/{wid}").text
+        assert tekst.count('class="voorbehoud-rij"') == 1 and "<details open" not in tekst.split('id="partijen"')[1][:4000]
+        assert "Voorbehouden, verklaringen en bezwaren" in tekst
+        assert "31-03-2020\nEerste alinea.\n\n02-10-1996\nTweede alinea." in tekst
+        assert tekst.count("(voorbehoud)") == 1
+    finally:
+        with database.session() as s:
+            s.delete(s.get(Wettekst, wid))
+            s.commit()
+
+
+def test_bwbv_verdragspagina_zonder_partijentabel_is_geen_fout(monkeypatch):
+    from synoptikon.importers import bwbv
+    from synoptikon.models import Partij
+
+    pagina = b'<html><body><div id="verdrag-tekst"><table id="koninkrijktabel"></table></div></body></html>'
+    c = httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(200, request=req, content=pagina)))
+    with database.session() as s:
+        w = Wettekst(stelsel_code="NL", wet_id="BWBV0009005", titel="Bilateraal verdrag", versie="2021-08-01",
+                     verdragnummer="009005", taal="nl", kern=False)
+        w.partijen = [Partij(stelsel_code="ZZ")]
+        s.add(w)
+        s.commit()
+    try:
+        with database.session() as s:
+            r = bwbv.importeer_partijen(s, c=c, wet_ids={"BWBV0009005"}, melding=lambda _: None)
+        assert (r.bekeken, r.nieuw, r.verwijderd, r.fouten) == (1, 0, 0, 0)
+        with database.session() as s:
+            w = s.scalar(select(Wettekst).where(Wettekst.wet_id == "BWBV0009005"))
+            assert [p.stelsel_code for p in w.partijen] == ["ZZ"]
+    finally:
+        with database.session() as s:
+            s.execute(delete(Wettekst).where(Wettekst.wet_id == "BWBV0009005"))
             s.commit()
