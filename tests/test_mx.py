@@ -26,6 +26,14 @@ def test_artikelen_notities_indeling_en_slot():
         ordenjuridico.haal_op("../x")
 
 
+def test_redactiekader_en_tussenkop_in_gewone_letters():
+    g = ordenjuridico.parse((
+        "<p>Artículo 1.- Een.</p><table><tr><td><p><b>Nota:</b> El Artículo 14.</p><p>Artículo 54.- Las enajenaciones.</p>"
+        "</td></tr></table><p align=center style='x'><b>De la Capacidad</b></p><p>Artículo 2.- Twee.</p>"
+        "<p>Párrafo adicionado DOF, 30-10-2024</p><table><tr><td><p>Tarifa</p></td></tr></table>").encode("cp1252"), "wo1")
+    assert [(a.nummer, a.tekst) for a in g.artikelen] == [("1", "Een."), ("2", "Twee.\n\nTarifa")]
+
+
 def test_register_bron_en_citeerwijze():
     assert [w.wet for w in register.WETTEN if w.stelsel == "MX"] == [None, "CPEUM", "CCom", "LGSM", "LFPC", "CNPCF"]
     assert bronnen_wereld.status(bronnen_wereld.per_code()["MX"]) == "importer"

@@ -18,6 +18,11 @@ def test_opschrift_verwijzing_en_concordantie():
         ("1", "Sujeto de Derecho", "Salvo lo del Artículo 6º."), ("2", "Capacidad de goce", "Zie 96º.")]
 
 
+def test_punt_voor_het_gradenteken():
+    a = _artikelen(["*Artículo 1.- Een.", "*Plazo del tutor", "*Artículo 2.º- Twee."])
+    assert [(x.nummer, x.opschrift, x.tekst) for x in a] == [("1", None, "Een."), ("2", "Plazo del tutor", "Twee.")]
+
+
 def test_geschrapte_reeksen_houden_de_telling_bij():
     a = _artikelen(["*Artículo 1.- Een.", "Artículos 2º al 14º.- DEROGADOS213", "Artículos 15º y 16º.- DEROGADOS",
                     "*Artículo 17.- Zeventien."])

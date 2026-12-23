@@ -12,7 +12,7 @@ import re
 
 from . import Artikel, Geparseerd, pdfwet
 from .http import client
-from .ordenjuridico import _NIVEAU
+from .ordenjuridico import _NIVEAU, GECENTREERD
 
 BASIS = "http://legislacion.asamblea.gob.ni/normaweb.nsf/"
 # id -> (pad, versie zoals de tekst zelf of de uitgave die noemt)
@@ -32,6 +32,10 @@ _VOETNOOT = re.compile(r"^\d{1,4}\s+(?=[A-ZÁÉÍÓÚ“\"(])")
 _CIJFER = re.compile(r"(?:(?<=[a-záéíóúñIVXL”)])|(?<=[a-záéíóúñ”)][.,;:]))\d{1,4}(?=$|[\s.,;:])")
 
 
+# een voetnootcijfer in superscript of in een eigen klein lettertype: ook achter een cijfer ("artículo 510" + "87")
+_NOOTCIJFER = re.compile(r"(?is)<sup>(?:\s|<[^>]+>)*\d{1,4}(?:\s|<[^>]+>)*</sup>|<font size=\"1\"[^>]*>\s*\d{1,4}\s*</font>")
+_NOOT = "\x02"
+
 # ondertekening en de voet van de pagina: niet bij het laatste artikel
 _SLOT = re.compile(r"^(?:Dad[oa] en (?:la ciudad|la Sala|el Salón)|Por tanto:?\s*(?:Téngase|$)|Avenida Peatonal|Enviar sus comentarios|ANEXOS?\b|Anexos?\s*$)")
 # geschrapte artikelen in het burgerlijk wetboek: "Artículo 199 hasta el artículo 282 (inclusive)."
@@ -46,15 +50,29 @@ def _pagina(pad: str) -> str:
 
 def regels(document: str) -> list[str]:
     document = re.sub(r"(?is)<(script|style)\b.*?</\1>", "", document)
-    document = re.sub(r"(?i)<br\b[^>]*>|</(?:p|div|h\d|li|tr)>", "\n", document)
+    document = _NOOTCIJFER.sub(_NOOT, document)
+    document = re.sub(r"(?is)<div align=[\"']?center[\"']?>(.*?)</div>", _gecentreerd, document)
+    document = re.sub(r"(?i)<br\b[^>]*>|</?(?:p|div|h\d|li|tr)\b[^>]*>", "\n", document)
     schoon = (" ".join(html.unescape(re.sub(r"<[^>]+>", "", r)).split()) for r in document.split("\n"))
-    return [_CIJFER.sub("", r) for r in schoon if r and not _VOETNOOT.match(r)]
+    # een cijfer vooraan de regel is het nummer van de voetnoot zelf: dan vervalt de hele regel
+    return [_CIJFER.sub("", re.sub(rf"\s*{_NOOT}", "", r)) for r in schoon
+            if r.strip(GECENTREERD + _NOOT + " ") and not r.startswith(_NOOT) and not _VOETNOOT.match(r)]
 
 
-def artikelen(lijst: list[str]) -> list[Artikel]:
-    """Een nummer telt als het op het vorige volgt (met een kleine sprong): anders is het een aanhaling."""
+def _gecentreerd(blok: re.Match) -> str:
+    """Elke vette regel van een gecentreerd blok krijgt het kenteken van een kop."""
+    delen = re.split(r"(?i)<br\b[^>]*>", blok[1].replace("\n", " "))
+    return "\n" + "\n".join(GECENTREERD + d if re.search(r"(?i)<b\b", d) else d for d in delen) + "\n"
+
+
+def artikelen(lijst: list[str], opschriften: bool = True) -> list[Artikel]:
+    """`opschriften`: staat er een opschrift achter het nummer? In het burgerlijk wetboek niet.
+
+    Een nummer telt als het op het vorige volgt (met een kleine sprong): anders is het een aanhaling."""
     uit: list[tuple[Artikel, list[str]]] = []
     niveaus: dict[int, str] = {}
+    gecentreerd = [r.startswith(GECENTREERD) for r in lijst]
+    lijst = [r.lstrip(GECENTREERD + " ") for r in lijst]
     vorige, lopend, i = 0, None, 0
     while i < len(lijst):
         regel = lijst[i]
@@ -68,7 +86,7 @@ def artikelen(lijst: list[str]) -> list[Artikel]:
         elif kop and (vorige < int(kop[1]) <= vorige + 10 or (kop[2] and int(kop[1]) == vorige)):
             vorige = int(kop[1])
             rest = kop[3]
-            opschrift = rest if rest and len(rest) < 150 and rest[-1] not in ".:;,”\"" else None
+            opschrift = rest if opschriften and rest and len(rest) < 150 and rest[-1] not in ".:;,”\"" else None
             lopend = [] if opschrift or not rest else [rest]
             uit.append((Artikel(nummer=kop[1] + (f" {kop[2].lower()}" if kop[2] else ""), opschrift=opschrift, tekst="",
                                 pad=" › ".join(niveaus[r] for r in sorted(niveaus)) or None), lopend))
@@ -81,17 +99,21 @@ def artikelen(lijst: list[str]) -> list[Artikel]:
             niveaus = {r: t for r, t in niveaus.items() if r < rang}
             niveaus[rang] = f"{niveau[1]} {niveau[2]} {titel}".strip()
             lopend = None
+        elif gecentreerd[i]:
+            lopend = None  # tussenkop ("De la pesca")
         elif lopend is not None:
             lopend.append(regel)
         i += 1
     for artikel, tekst in uit:
+        if not opschriften and len(tekst) > 1 and re.fullmatch(r"Del? [^.;:]{3,90}", tekst[-1]):
+            tekst.pop()  # tussenkop die de bron niet centreert (na art. 3160)
         artikel.tekst = "\n\n".join(tekst) or artikel.opschrift or ""
     return [a for a, _ in uit if a.tekst]
 
 
 def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
     pad, versie = BRONNEN[wet_id]
-    lijst = artikelen(regels(data.decode("utf-8", errors="replace")))
+    lijst = artikelen(regels(data.decode("utf-8", errors="replace")), opschriften=wet_id != "ni-civil")
     if not lijst:
         raise RuntimeError(f"Normaweb {wet_id}: geen artikelen gevonden")
     return Geparseerd(wet_id=wet_id, titel=titel or wet_id, versie=versie, bron_url=_pagina(pad), artikelen=lijst,

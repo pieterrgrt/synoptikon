@@ -196,7 +196,7 @@ _PE_KOPREGEL = re.compile(r"^(?:CÓDIGO CIVIL\b.{0,6}DECRETO LEGISLATIVO.*|MINIS
                           r"CONSTITUCIÓN POLÍTICA DEL PERÚ\s*\d*)$", re.I)
 _PE_CIJFER = re.compile(r"(?<=[a-záéíóúñ”)][.,;:])\d{1,3}(?=\s|$)|(?<=[º°]\.)\d{1,3}(?=\s|$)|"
                         r"(?<=[a-záéíóúñ]{3})\d{1,3}(?=[\s.,;:]|$)|(?<=DEROGADO)\d{1,3}|(?<=DEROGADO\.)\d{1,3}|(?<=\d\.)\d{2,3}$")
-_PE_ARTIKEL = re.compile(r"^(Art[íi]culo\s+\d+(?:-[A-K])?)\s*[º°]?\s*\.?\s*-\s*(.*)$")
+_PE_ARTIKEL = re.compile(r"^(Art[íi]culo\s+\d+(?:-[A-K])?)\s*\.?\s*[º°]?\s*\.?\s*-\s*(.*)$")
 _PE_GESCHRAPT = re.compile(r"^Art[íi]culos\s+(\d+)\s*[º°]?\s+(al?|y)\s+(\d+)\s*[º°]?\s*\.?\s*-?\s*DEROGADOS")
 _PE_SLOT = re.compile(r"^(?:DISPOSICIONES FINALES Y TRANSITORIAS$|CUADRO DE MODIFICACIONES)")
 
