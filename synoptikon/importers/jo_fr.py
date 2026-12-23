@@ -16,7 +16,7 @@ from pypdf import PdfReader
 
 from . import Artikel, Geparseerd, pdftekst
 from .http import client
-from .pdfwet import _regels, _tekst
+from .pdfwet import Koppeltekens, _regels, _tekst
 
 _GN = "https://journal-officiel.sgg.gov.gn/codes/"
 _ML = "https://sgg-mali.ml/codes/"
@@ -46,7 +46,7 @@ _KOP = re.compile(r"^\s*(?:ARTICLE|ARTTICLE|ARTILE|Articles?(?!\s+\d+[\d -]*\s+(
 # Wat na het nummer een verwijzing is en geen kop: "Article 5 de la loi", "Art. 12, alinéa 2".
 _VERWIJZING = re.compile(r"^\s*(?:[;,)]|(?:de|du|des|à|et|ou|ci|est|sont)\b)")
 _NIVEAU = re.compile(r"^\s*(LIVRE|Livre|TITRE|Titre|SOUS-TITRE|Sous-titre|CHAPITRE|Chapitre|SECTION|Section|"
-                     r"SOUS[- ]SECTION(?=\s*\d)|Sous[- ]section(?=\s*\d)|SOUS[- ]SECTION|Sous[- ]section|SOUS TITRE|PARAGRAPHE|Paragraphe|SOUS[- ]PARAGRAPHE|Sous[- ]paragraphe|§(?=\s*\d))\s*(?<![A-Za-z])(?::\s*)?"
+                     r"SOUS[- ]SECTION(?=\s*\d)|Sous[- ]section(?=\s*\d)|SOUS[- ]SECTION|Sous[- ]section|SOUS TITRE|PARAGRAPHE|Paragraphe|SOUS[- ]PARAGRAPHE|Sous[- ]paragraphe|§(?=\s*\d))\s*(?:(?<![A-Za-z])|(?=\d))(?::\s*)?"
                      r"(PREMIER|PREMIERE|PREMIÈRE|Premier|Première|premier|première|PRELIMINAIRE|Préliminaire|[IVXL]+|\d+)(?:ER|er)?\b"
                      r"\s*[:\-–.]?\s*(.*)$")
 _RANG = {"LIVRE": 0, "TITRE": 1, "SOUS-TITRE": 2, "CHAPITRE": 3, "SECTION": 4, "SOUS-SECTION": 5, "PARAGRAPHE": 6, "SOUS-PARAGRAPHE": 7, "§": 8}
@@ -68,6 +68,8 @@ _ONDERTEKENAAR = re.compile(r"^(?:Le )?Président (?:de la (?:République|Transi
 _EEDVERTALING = re.compile(r"^Traduction des termes du serment prévu à l['’]article (\d+)")
 # Een kop zonder "Chapitre" ervoor, helemaal in kapitalen ("LE HAUT CONSEIL DE SECURITE"); alleen in de Algerijnse.
 _TUSSENKOP = re.compile(r"^[A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-ÞŒ '’,\-]{5,}$")
+# Dezelfde kop in gewone letters, tussen een afgeronde zin en het volgende artikel ("De la Haute Cour de l'Etat").
+_TUSSENKOP_KLEIN = re.compile(r"^(?:De la|De l['’]|Du|Des)\s*[A-ZÀ-ÖØ-Þ][^.;:,]{3,80}$")
 _ZIN_AF = re.compile(r"[.!»”:;—]$")
 # De Algerijnse grondwet citeert de eed en de basmala in het Arabisch; pypdf maakt daar glyfnamen van.
 _ARABISCH = re.compile(r"[\u0600-\u06ff]|u0[0-9a-f]{3}\.")
@@ -196,15 +198,18 @@ def artikelen(regels: list[str], sprong: int = 30, kapitaalkop: bool = False) ->
             lopend = None
         elif lopend is not None:
             vorige_regel = next((r for r in reversed(lopend) if r), "")
-            if (kapitaalkop and _TUSSENKOP.match(regel)) or _SLOT.match(regel) or (_ONDERTEKENAAR.match(regel) and (not vorige_regel or _ZIN_AF.search(vorige_regel))):
+            klein = kapitaalkop and _TUSSENKOP_KLEIN.match(regel) and _ZIN_AF.search(vorige_regel) \
+                and _KOP.match(next((r for r in regels[i + 1:i + 4] if r), ""))
+            if klein or (kapitaalkop and _TUSSENKOP.match(regel)) or _SLOT.match(regel) or (_ONDERTEKENAAR.match(regel) and (not vorige_regel or _ZIN_AF.search(vorige_regel))):
                 lopend = None
             else:
                 lopend.append(regel)
         i += 1
     beste = max(reeksen, key=lambda reeks: sum(len(r) for _, tekstregels in reeks for r in tekstregels))
     uit = []
+    koppeltekens = Koppeltekens(regels)
     for artikel, tekstregels in beste:
-        artikel.tekst = _tekst(tekstregels)
+        artikel.tekst = _tekst(tekstregels, koppeltekens)
         if artikel.tekst:
             uit.append(artikel)
     return uit
