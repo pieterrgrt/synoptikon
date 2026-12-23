@@ -19,6 +19,7 @@ from sqlalchemy import String, and_, func, or_, select, text
 from sqlalchemy.orm import Session
 
 from ..i18n import taal
+from ..importers import normasleg
 from ..models import EuHandeling, EuTitel, Wettekst, WettekstArtikel
 from . import eunamen, gegevensbronnen
 from .artikelen import Ref, plaatser, wet_kort
@@ -399,7 +400,10 @@ def peil(w: Wettekst | None) -> str:
         return ""
     # Van een tweede bron weten we niet sinds wanneer de tekst geldt, alleen tot welke herziening hij loopt.
     delen = []
-    if w.versie and gegevensbronnen.is_tweede(w.bron_url):
+    if w.versie and w.bron_url and w.bron_url.endswith(normasleg.ORIGINEEL):
+        delen.append(_("oorspronkelijke publicatie van {datum}: latere wijzigingen ontbreken, de tekst kan verouderd zijn",
+                       datum=toon_datum(w.versie)))
+    elif w.versie and gegevensbronnen.is_tweede(w.bron_url):
         delen.append(_("tekst uit een tweede bron, bijgewerkt tot {datum}", datum=toon_datum(w.versie)))
     elif w.versie:
         delen.append(_("tekst geldend sinds {datum}", datum=toon_datum(w.versie)))

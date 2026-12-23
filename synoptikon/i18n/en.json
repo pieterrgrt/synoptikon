@@ -1286,5 +1286,6 @@
  "Storing of niets vindbaar": "Unavailable or nothing found",
  "De site was niet bereikbaar, had een ongeldig certificaat of toonde geen wetten. Later opnieuw proberen.": "The site was unreachable, had an invalid certificate or showed no laws. Try again later.",
  "Geen open bron gevonden": "No open source found",
- "Een andere bron is hier welkom.": "Another source is welcome here."
+ "Een andere bron is hier welkom.": "Another source is welcome here.",
+ "oorspronkelijke publicatie van {datum}: latere wijzigingen ontbreken, de tekst kan verouderd zijn": "original publication of {datum}: later amendments are missing, the text may be out of date"
 }

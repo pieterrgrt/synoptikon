@@ -38,6 +38,15 @@ REGELS: dict[str, _Regels] = {
         ("wijzigingswet", r"""^(modific\w*|integrazion\w*|abrogazion\w*|proroga\w*|sostitu\w*|interpretazione autentica|interpretazione|soppressione|aggiunt\w*|variant\w*|variazion\w*|disposizioni (integrative|correttive|modificative)|norme (integrative|modificative|correttive)|estensione|riapertura|differiment\w*|ulteriori (modific|disposizioni integr|disposizioni corr)|nuove modific|rettific|correzion|deroga|disposizioni modific|parziale modific|attuazione .*disposizioni (integrative|correttive))"""),
         ("organisatie en personeel overheid", r"""\b(ruol[oi] organic|organic[oi] d|organico|ruoli|stipend|trattamento economico|avanzament|sottufficial|ufficiali|reclutament|personale (de|dip|civ|mil|inseg|dir|non)|indennita'?|uniform|graduatori|concors[oi]|arma dei carabinieri|guardia di finanza|assegni familiari)"""),
     ), 1948, re.compile(r"""\bcodice\b|codic[ei] civil|testo unico|testi unici|obbligazion|contratt|propriet|condomini|successioni|adozion|divorzi|scioglimento del matrimonio|matrimon|filiazion|cittadinanza|societa'? (per azioni|cooperative|commerciali)|cooperativ|cambial|assegno bancario|ipotec|locazion|diritto d'autore|brevett|marchi|fallim|procedimento amministrativ|contenzioso amministrativ|procedura (civile|penale)|ordinamento giudiziario|statuto dei lavoratori|liberta'? e dignita'? dei lavoratori|licenziament|corte costituzionale|arbitrat|notari|espropriazion|unificazione amministrativa|trascrizion|libro fondiario|usi civici|avvocat""")),
+    "BR": _Regels(_r(
+        ("krediet en begroting", r"""^(abre|autoriza .*(abr(ir|e|indo)|abertura)|autoriza a abertura|estima a receita|orca|fixa a despesa|altera(, sem aumento)?.*orcamento|cancela|suplementa|retifica.*(credito|orcamento|lei n)|transfere.*(dotac|credito))|\bcreditos? (especia|suplementar|extraordinar|adiciona)|orcament(o|os|aria)\b.*(exercicio|uniao)|diretrizes (para a elaboracao|orcamentarias)|plano plurianual"""),
+        ("persoon of instelling", r"""\b(concede|concedendo|conceder|eleva|reajusta|autoriza a concessao d[ea]) .*(pensao|pensoes)|^(concede|autoriza).*(isencao|auxilio|subvenc|anistia|indulto|premio)|^isenta|^releva|^concede"""),
+        ("herdenking, naam of titel", r"""^(institui|cria|declara|estabelece|fixa) .*\b(dia|semana|mes|ano|feriado)s? (nacional|d[aeo]|mund|municip)|^(da|altera) (o )?(nome|a denominacao|denominacao)|denomina|inscreve|confere|^declara .*(patron|capital|patrimonio|utilidade publica|manifestacao)|^reconhece|livro dos herois|capital nacional|monumento nacional"""),
+        ("wijzigingswet", r"""^(altera\w*(?!, atualiza e consolida)|acrescenta\w*|acresce\w*|da nova redac\w*|modifica\w*|revoga\w*|prorroga\w*|inclui|insere|substitui|retifica\w*|suprime\w*|restabelece|restaura|suspende|torna|amplia|estende|adia|corrige|introduz)"""),
+        ("overheidsvermogen, gebied, project", r"""^(autoriza|faculta|permite|manda|aprova|ratifica|doa|transfere|incorpora|vincula|desvincula|equipara|federaliza|encampa|considera|limita|reverte)\b"""),
+        ("organisatie en personeel overheid", r"""\b(quadros?|carreiras?|cargos?|vencimentos?|remunerac\w*|func(ao|oes) gratificada\w*|gratificac\w*|coletorias?|efetivos?|forcas? (naval|naval|terrestre|armadas|policia\w*)|oficiais|sargentos|pracas|servidores|funcionari\w*|promoc\w*|magisterio|varas?|juntas? de conciliacao|tabelas?|lotac\w*|vagas|soldos?|militares|escola|universidade|faculdade|instituto federal|tribunal regional|tribunais regionais|ministerio publico|defensoria)\b"""),
+        ("gebied of tijdelijk", r"""distrito federal|territorios? (federa|d[oe] (acre|amapa|rond|rorai|guapor|ponta|igua))|municipio de|prefeit|estado d[aeo]s? (?!direito)|exercicio de \d|guerra\b"""),
+    ), 1946, re.compile(r"""\bcodigo\b|consolidacao|estatuto d|lei organica|contrato|propriedade|condomini|locac|inquilinat|sociedades? (por acoes|anonima|cooperativ|limitad)|cooperativ|duplicata|cheque|cambi|falenc|recuperacao judicial|divorcio|casamento|uniao estavel|paternidade|adocao|alimentos|registros? publicos|direitos? autora|propriedade industrial|alienacao fiduciaria|cedula|hipotec|penhor|arbitragem|mandado de seguranca|acao (popular|civil publica|direta)|processo (administrativo|judicial)|introducao as normas|desapropriac|loteamento|patrimonio historico|incorporac(ao|oes) imobiliaria|parcelamento do solo|falimentar|crimes?\b|contraven""")),
 }
 
 # Wat de regels missen, of wat het register niet noemt: telt altijd mee. id → titel.
@@ -50,6 +59,12 @@ ERBIJ: dict[str, dict[str, str]] = {
         "urn:nir:stato:decreto.del.presidente.della.repubblica:1986-12-22;917": "Testo unico delle imposte sui redditi",
         "urn:nir:stato:decreto.del.presidente.della.repubblica:2001-06-06;380": "Testo unico dell'edilizia",
         "urn:nir:stato:regio.decreto:1933-12-14;1669": "Legge cambiaria",
+    },
+    "BR": {
+        "urn:lex:br:federal:lei:1990-09-19;8080": "Sistema Único de Saúde (SUS)",
+        "urn:lex:br:federal:lei:2013-05-16;12813": "Conflito de interesses",
+        "urn:lex:br:federal:lei:2016-06-30;13303": "Estatuto das empresas estatais",
+        "urn:lex:br:federal:lei:2018-10-08;13726": "Desburocratização",
     },
 }
 

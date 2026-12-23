@@ -1286,5 +1286,6 @@
  "Storing of niets vindbaar": "Panne ou rien de trouvable",
  "De site was niet bereikbaar, had een ongeldig certificaat of toonde geen wetten. Later opnieuw proberen.": "Le site était inaccessible, avait un certificat non valide ou n’affichait aucune loi. À réessayer plus tard.",
  "Geen open bron gevonden": "Aucune source ouverte trouvée",
- "Een andere bron is hier welkom.": "Une autre source est la bienvenue ici."
+ "Een andere bron is hier welkom.": "Une autre source est la bienvenue ici.",
+ "oorspronkelijke publicatie van {datum}: latere wijzigingen ontbreken, de tekst kan verouderd zijn": "publication d’origine du {datum} : les modifications ultérieures manquent, le texte peut être périmé"
 }
