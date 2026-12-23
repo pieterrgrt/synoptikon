@@ -8,8 +8,9 @@ Eén download per proces, daarna lezen we de wetten uit het geheugen.
 Structuur: <section class="section"> met een <h2>/<h3>-kop (Del, Kapittel) en daarin
 <article class="legalArticle">, met een kop (<span class="legalArticleValue">"§ 1-1"</span>,
 <span class="legalArticleTitle">) en leden (<article class="numberedLegalP">"(1) …"</article> of legalP),
-opsommingen als <li data-li-identifier="a)">. Wijzigingsnoten (changesToParent), voetnoten en
-voetnootverwijzingen vallen weg.
+opsommingen als <li data-name="a."> of <li data-li-identifier="-">, soms direct onder de paragraaf. Wijzigingen van andere
+wetten staan als <article class="document-change"> onder de paragraaf. Wijzigingsnoten (changesToParent), voetnoten,
+voetnootverwijzingen en een nog niet geldende versie onder een paragraaf (futureLegalArticle) vallen weg.
 
 Nummering: de nieuwere wetten tellen per hoofdstuk met een streepje (`§ 1-1` tvisteloven, `§ 3-1` aksjeloven);
 dat is het nummer zoals het in de wet staat. Letters met een spatie: `§ 9 a`.
@@ -31,12 +32,16 @@ import io
 import re
 import tarfile
 import xml.etree.ElementTree as ET
+from collections.abc import Iterable
+from datetime import datetime
 
 from . import Artikel, Geparseerd
 from .http import client
 
 DATASET = "https://api.lovdata.no/v1/publicData/get/gjeldende-lover.tar.bz2"
 WEB = "https://lovdata.no/dokument/NL/lov/{id}"
+# Ophogen (UTC) als deze lezer een andere tekst geeft: elke Noorse wet wordt dan één keer opnieuw gelezen (`_no_verouderd`).
+LEZER_SINDS = datetime(2026, 12, 24, 0, 20)
 _cache: dict[str, bytes] = {}
 
 
@@ -45,35 +50,65 @@ def _klasse(el: ET.Element) -> str:
 
 
 def _weg(el: ET.Element) -> bool:
-    return _klasse(el) in ("changesToParent", "footnotes", "footnotereference", "legalArticleHeader") or el.tag in ("footer", "sup", "h4", "h5")
+    return _klasse(el) in ("changesToParent", "footnotes", "footnotereference", "legalArticleHeader") or el.tag in ("footer", "h4", "h5", "h6")
 
 
-def _tekst(el: ET.Element) -> str:
-    delen: list[str] = []
+_ALINEA = {"article", "p", "div", "tr", "table", "caption", "br"}
 
-    def loop(e: ET.Element) -> None:
-        if e.text:
-            delen.append(e.text)
-        for k in e:
-            if not _weg(k) and k.tag not in ("ul", "ol"):
-                loop(k)
-            if k.tail:
-                delen.append(k.tail)
 
-    loop(el)
-    return re.sub(r"\s+", " ", "".join(delen)).strip()
+def _cel(el: ET.Element) -> str:
+    return (el.text or "") + "".join((" " if _weg(k) else f" {_cel(k)} " if k.tag in _ALINEA else _cel(k)) + (k.tail or "") for k in el)
 
 
 def _lid(el: ET.Element) -> str:
-    """Eén ledd: de tekst, met opsommingen elk op een eigen regel ("a) …")."""
-    regels = [_tekst(el)]
-    for lijst in el.iter():
-        if lijst.tag not in ("ul", "ol"):
-            continue
-        for li in lijst.findall("li"):
-            teken = li.get("data-li-identifier") or "-"
-            regels.append(f"{teken} {_tekst(li)}".strip())
-    return "\n".join(r for r in regels if r)
+    """Eén ledd (of een lijst direct onder de paragraaf) in de volgorde van de bron: elk onderdeel op een eigen regel met
+    zijn eigen teken ("a.", "1.", "-"), een lijst in een lijst ingesprongen, tabelcellen met " | " ertussen."""
+    regels: list[str] = []
+    voor = buf = ""  # het teken van het onderdeel waarvan de tekst nog komt; de lopende regel
+
+    def sluit() -> None:
+        nonlocal voor, buf
+        if t := re.sub(r"\s+", " ", buf).strip(" "):
+            regels.append(voor + t)
+            voor = re.match(r" *", voor).group()  # een volgende alinea van hetzelfde onderdeel staat even diep
+        buf = ""
+
+    def loop(e: ET.Element, diepte: int) -> None:
+        nonlocal voor, buf
+        buf += e.text or ""
+        for k in e:
+            if k.tag in ("ol", "ul"):
+                sluit()
+                lijst(k, diepte + 1)
+            elif not _weg(k):
+                if k.tag in ("td", "th"):  # een cel blijft op één regel, ook met <br> of alinea's erin
+                    buf += _cel(k) + (" | " if k is not e[-1] else "")
+                else:
+                    if k.tag in _ALINEA:
+                        sluit()
+                    loop(k, diepte)
+                    if k.tag in _ALINEA:
+                        sluit()
+            buf += k.tail or ""
+
+    def lijst(el: ET.Element, diepte: int) -> None:
+        nonlocal voor
+        if voor.strip():  # "1." en meteen een lijst met a., b.: het nummer op een eigen regel
+            regels.append(voor.rstrip())
+        buiten = " " * (len(voor) - len(voor.lstrip(" ")))
+        for li in el.findall("li"):
+            teken = li.get("data-li-identifier") or li.get("data-name") or "-"
+            voor = "    " * (diepte - 1) + teken + " "
+            loop(li, diepte)
+            sluit()
+        voor = buiten
+
+    if el.tag in ("ol", "ul"):
+        lijst(el, 1)
+    else:
+        loop(el, 0)
+        sluit()
+    return "\n".join(regels)
 
 
 def _waarde(art: ET.Element) -> str:
@@ -97,6 +132,7 @@ def _romeins(art: ET.Element) -> str | None:
     return m.group(1) if m else None
 
 
+_KOPPEN = ("h2", "h3", "h4", "h5", "h6")
 _LEDEN = ("legalP", "numberedLegalP", "defaultP")
 
 
@@ -106,11 +142,11 @@ def _geheel(main: ET.Element) -> str:
 
     def loop(el: ET.Element) -> None:
         for k in el:
-            if k.tag in ("h2", "h3", "h4", "h5"):  # ook de kop van een legalArticle ("15 Art.")
+            if k.tag in _KOPPEN:  # ook de kop van een legalArticle ("15 Art.")
                 delen.append(re.sub(r"\s+", " ", "".join(k.itertext())).strip())
             elif _weg(k) or k.tag == "h1":
                 continue
-            elif k.tag == "article" and _klasse(k) in _LEDEN:
+            elif k.tag in ("ol", "ul") or k.tag == "article" and _klasse(k) in _LEDEN:
                 delen.append(_lid(k))
             else:
                 loop(k)
@@ -130,6 +166,11 @@ def _meta(root: ET.Element, klasse: str) -> str:
         if _klasse(dd) == klasse:
             return re.sub(r"\s+", " ", "".join(dd.itertext())).strip()
     return ""
+
+
+def _versie(root: ET.Element, id: str) -> str:
+    gewijzigd = _meta(root, "lastChangedBy")
+    return f"endret ved {gewijzigd}" if gewijzigd else (_meta(root, "legacyID") or id)
 
 
 def parse(data: bytes, id: str, bron_url: str | None = None, titel: str | None = None) -> Geparseerd:
@@ -156,7 +197,7 @@ def parse(data: bytes, id: str, bron_url: str | None = None, titel: str | None =
                 if nr is None or nr in gezien:
                     continue
                 gezien.add(nr)
-                leden = [_lid(l) for l in k if l.tag == "article" and _klasse(l) in _LEDEN]
+                leden = [_lid(l) for l in k if not _weg(l) and l.tag not in _KOPPEN and _klasse(l) != "futureLegalArticle"]
                 artikelen.append(Artikel(nummer=nr, tekst="\n\n".join(l for l in leden if l) or "(Opphevet)",
                                          opschrift=_opschrift(k), pad=" › ".join(pad) or None))
             elif k.tag not in ("h1", "h2", "h3", "header"):
@@ -165,8 +206,7 @@ def parse(data: bytes, id: str, bron_url: str | None = None, titel: str | None =
     loop(main, [])
     if not artikelen and any(_klasse(e) in _LEDEN for e in main.iter("article")) and (tekst := _geheel(main)):
         artikelen = [Artikel(nummer=id, tekst=tekst)]
-    gewijzigd = _meta(root, "lastChangedBy")
-    versie = f"endret ved {gewijzigd}" if gewijzigd else (_meta(root, "legacyID") or id)
+    versie = _versie(root, id)
     if titel is None:
         titel = _meta(root, "title") or id
     return Geparseerd(wet_id=id, titel=titel, versie=versie, bron_url=bron_url or WEB.format(id=id), artikelen=artikelen,
@@ -200,6 +240,11 @@ def is_wijzigingswet(data: bytes) -> bool:
     m = re.search(rb'<dd class="title">(.*?)</dd>', data, re.S)
     titel = m.group(1).decode("utf-8", "replace") if m else ""
     return b'class="legalArticle"' not in data and re.search(r"\bendring(?:er|ar)?\b", titel, re.I) is not None
+
+
+def versies(ids: Iterable[str]) -> dict[str, str]:
+    """De geldende versie van deze wetten, uit de dataset die toch al in het geheugen staat."""
+    return {id: _versie(ET.fromstring(_dataset()[_bestand(id)]), id) for id in ids}
 
 
 def geldende_ids() -> set[str]:

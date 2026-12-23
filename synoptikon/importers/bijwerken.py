@@ -403,7 +403,7 @@ def vergelijk(s: Session, stelsel: str, g: Geparseerd, wet: str | None, bestaand
         bestaand.hash, bestaand.aantal, bestaand.grootte = store.db_hash(s, bestaand.id)
     if store.inhoud_hash(g.artikelen) == bestaand.hash:
         bestaand.gecontroleerd = now()
-        if stelsel == "CZ" or stelsel.split("-")[0] == "ES":  # andere versiedatum, zelfde tekst: vastleggen, anders morgen weer opgehaald
+        if stelsel in ("CZ", "NO") or stelsel.split("-")[0] == "ES":  # andere versiedatum, zelfde tekst: vastleggen, anders morgen weer opgehaald
             bestaand.versie, bestaand.bron_url = g.versie, g.bron_url
         return "ongewijzigd", bestaand
     if historie and g.versie != bestaand.versie:
@@ -449,6 +449,21 @@ def _cz_verouderd(r: Ronde, ids: Iterable[str]) -> set[str]:
     opgeslagen, index = _cz_opgeslagen(r), esbirka.versies()
     return {i for i in ids if i in opgeslagen and (datum := esbirka.kies_datum(index.get(i, []), ingegaan=True))
             and not esbirka.is_actueel(i, datum, *opgeslagen[i])}
+
+
+def _no_verouderd(r: Ronde, ids: Iterable[str]) -> set[str]:
+    """Van de opgeslagen Noorse wetten in `ids` die met een oudere lezer zijn gelezen of waarvan de dataset een andere
+    versie geeft. Kost geen verzoeken: de dataset met alle wetten is één download."""
+    from . import lovdata
+
+    ids = set(ids)
+    with r.fabriek() as s:
+        rijen = s.execute(select(Wettekst.wet_id, Wettekst.versie, func.coalesce(Wettekst.gecontroleerd, Wettekst.opgehaald))
+                          .where(Wettekst.stelsel_code == "NO").order_by(Wettekst.opgehaald, Wettekst.id)).all()
+    nieuwste = {wet_id: (versie, gezien) for wet_id, versie, gezien in rijen if wet_id in ids}
+    versies = lovdata.versies(nieuwste)
+    return {i for i, (versie, gezien) in nieuwste.items()
+            if (versie != versies.get(i) or gezien is None or gezien < lovdata.LEZER_SINDS)}
 
 
 def _es_verouderd(r: Ronde, stelsel: str, ids: Iterable[str]) -> set[str]:
@@ -996,6 +1011,7 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
         try:
             geldend = list(lijst())
             verouderd = (_cz_verouderd(r, set(geldend) - kern) if stelsel == "CZ"
+                         else _no_verouderd(r, set(geldend) - kern) if stelsel == "NO"
                          else _es_verouderd(r, stelsel, set(geldend) - kern) if stelsel.split("-")[0] == "ES" else set())
         except Exception as e:  # het register van dit stelsel is nu niet op te halen: de andere stelsels gaan door
             r.meld(f"aanvullen {stelsel}: lijst niet op te halen: {_kort(e)}")
