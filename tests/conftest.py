@@ -40,6 +40,23 @@ def gevulde_db():
     shutil.rmtree(_TMP, ignore_errors=True)
 
 
+@pytest.fixture(scope="module")
+def schone_leerstof():
+    """Leerlijsten, kaarten, markeringen en de lopende vakkeuze van eerdere testbestanden weg.
+
+    De database is er één per proces; een bestand dat op namen of aantallen telt, mag niet afhangen van wat ervoor draaide."""
+    from sqlalchemy import select
+
+    from synoptikon.models import Leerlijst, Markering, Profiel
+
+    with database.session() as s:
+        for model in (Markering, Leerlijst):  # kaarten gaan mee met hun lijst
+            for o in s.scalars(select(model)):
+                s.delete(o)
+        for p in s.scalars(select(Profiel)):
+            p.laatste_vak = p.vak_sinds = None
+
+
 @pytest.fixture
 def client():
     from fastapi.testclient import TestClient
