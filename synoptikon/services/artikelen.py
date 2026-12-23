@@ -46,6 +46,9 @@ from . import eunamen
 _LATIJN = ["bis", "ter", "quater", "quinquies", "sexies", "septies", "octies", "novies", "decies",
            "undecies", "duodecies", "terdecies", "quaterdecies", "quinquiesdecies", "sexiesdecies",
            "septiesdecies", "octiesdecies"]
+# Servisch: Latijnse en Cyrillische letters staan een op een; artikelnummers bewaren we Cyrillisch
+CYRILLISCH = str.maketrans("abvgdđežzijklmnoprstćufhcčš", "абвгдђежзијклмнопрстћуфхцчш")
+_SERVISCH = "абвгдђежзијклљмнњопрстћуфхцчџш"
 _LATIJN_WAARDE = {w: i + 2 for i, w in enumerate(_LATIJN)}
 # Italiaanse codes tellen verder: 135-quindecies … 135-duodevicies, 135-vicies, 135-vicies-semel, 135-vicies-ter.
 _LATIJN_WAARDE.update({"quindecies": 15, "sexdecies": 16, "duodevicies": 18, "undevicies": 19, "vicies": 20, "semel": 1})
@@ -447,7 +450,7 @@ def _romeins(s: str) -> int | None:
 
 def _natuurlijk(nummer: str) -> tuple | None:
     """Natuurlijke sleutel: '40' < '40a' < '41', '94' < '94 bis' < '94 ter', '2-401' < '2-402', 'VI.37' < 'XII.1'."""
-    delen = re.findall(r"\d+|[A-Za-z]+", nummer)
+    delen = re.findall(r"\d+|[A-Za-z]+|[а-шђјљњћџ]", nummer)
     if not delen or not any(d.isdigit() for d in delen):
         return None
     uit = []
@@ -456,6 +459,8 @@ def _natuurlijk(nummer: str) -> tuple | None:
             uit.append((1, int(d), ""))
         elif i == 0 and _romeins(d) is not None:
             uit.append((0, _romeins(d), ""))
+        elif d in _SERVISCH:
+            uit.append((2, _SERVISCH.index(d) + 2, d))
         else:
             uit.append((2, _LATIJN_WAARDE.get(d.lower(), 0), d.lower()))
     return tuple(uit)
@@ -601,6 +606,8 @@ def _normaliseer(stelsel: str, nr: str) -> str:
     """Eén schrijfwijze per stelsel: '2262 bis' → '2262bis' (BE), '1469 bis' → '1469-bis' (IT), '94bis' → '94 bis' (ES)."""
     if stelsel == "SK":
         nr = re.sub(r"^[Čč]l\.\s*", "Čl. ", nr)
+    if stelsel == "RS":
+        return nr.replace(" ", "").lower().translate(CYRILLISCH)
     if stelsel == "LU":
         nr = re.sub(r"^([LRD])\.\s*", lambda m: m.group(1).upper(), nr, flags=re.I)
         nr = nr.replace(" ", "")

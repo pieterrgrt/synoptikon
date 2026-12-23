@@ -13,13 +13,15 @@ from urllib.parse import urlencode
 
 from . import Artikel, Geparseerd
 from .http import client
+from ..services.artikelen import CYRILLISCH
 
 BASIS = "https://pravno-informacioni-sistem.rs"
 _GUID_API = "https://slgl.pravno-informacioni-sistem.rs/api/prins"
 _REG_API = "https://reg.pravno-informacioni-sistem.rs/api"
 _ID = re.compile(r"^/eli/rep/[a-z]+/skupstina/(?:zakon|ustav)(?:/\d+){2,3}$")
 _ALINEA = re.compile(r"(?is)<p\b([^>]*)>(.*?)</p>")
-_KOP = re.compile(r"^Члан (\d+)([а-ш]?)\s*\.?$")
+# ook ђ, ј, љ, њ, ћ, џ, een spatie voor de letter en een Latijnse letter ("Члан 165a")
+_KOP = re.compile(r"^Члан (\d+)\s?([а-шђјљњћџa-z]?)\s*\.?$")
 
 
 # "Део први", "ДЕО ДРУГИ", "Глава III": de indeling; andere kopjes horen bij het volgende artikel
@@ -65,7 +67,7 @@ def artikelen(document: str) -> list[Artikel]:
                 else:
                     pad = {r: t for r, t in pad.items() if r < rang} | {rang: k}
                     opschrift = None
-            uit.append((Artikel(nummer=kop[1] + kop[2], opschrift=opschrift, tekst="",
+            uit.append((Artikel(nummer=kop[1] + kop[2].translate(CYRILLISCH), opschrift=opschrift, tekst="",
                                 pad=" › ".join(pad[r] for r in sorted(pad)) or None), []))
             kopjes = []
         elif re.search(r"centar|bold|italik|spacija|naslov", klasse) or "text-align: center" in attr:

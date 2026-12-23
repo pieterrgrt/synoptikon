@@ -174,6 +174,17 @@ def _sv_opschonen(paginas: list[list[str]]) -> list[list[str]]:
     return uit
 
 
+def _pa_opschonen(paginas: list[list[str]]) -> list[list[str]]:
+    """Na artikel 328 volgt de slotformule met de ondertekening."""
+    uit: list[list[str]] = []
+    for pagina in paginas:
+        for i, regel in enumerate(pagina):
+            if regel.strip().startswith("Dada en la ciudad de Panam"):
+                return [*uit, pagina[:i]]
+        uit.append(pagina)
+    return uit
+
+
 def _kh_contract_opschonen(paginas: list[list[str]]) -> list[list[str]]:
     """Decree 38 schrijft twee koppen als "Article : 114:" en "Article l 118:"."""
     return [[re.sub(r"^(\s*Article)\s*[:l]\s*(?=\d)", r"\1 ", r) for r in p] for p in paginas]
@@ -187,7 +198,7 @@ def _kh_companies_opschonen(paginas: list[list[str]]) -> list[list[str]]:
     return [[r for r in p if not _KH_TUSSENKOP.match(r)] for p in paginas]
 
 
-_OPSCHONEN = {"sv-constitucion": _sv_opschonen, "kh-contract": _kh_contract_opschonen, "kh-companies": _kh_companies_opschonen, "bf-constitution": _bf_opschonen, "cv-constituicao": _cv_opschonen}
+_OPSCHONEN = {"sv-constitucion": _sv_opschonen, "pa-constitucion": _pa_opschonen, "kh-contract": _kh_contract_opschonen, "kh-companies": _kh_companies_opschonen, "bf-constitution": _bf_opschonen, "cv-constituicao": _cv_opschonen}
 
 
 def _regels(paginas: list[list[str]], voetnoot_artikel: bool = False) -> list[str]:

@@ -16,7 +16,8 @@ from .http import client
 
 BASIS = "https://pisrs.si"
 _ID = re.compile(r"^(?:ZAKO\d+|USTA\d+)$")
-_NUMMER = re.compile(r"^(\d+)\.\s?([a-zčšž]{0,2})\s*člen$")
+# soms staat het opschrift in hetzelfde blok: "14. člen (označevanje cen)"
+_NUMMER = re.compile(r"^(\d+)\.\s?([a-zčšž]{0,2})\s*člen(?:\s*(\(.*\)))?$")
 # van hoog naar laag
 _NIVEAUS = ("del", "poglavje", "oddelek", "pododdelek", "odsek", "pododsek")
 # "napaka" is wat PISRS zelf niet kon indelen: gewone tekst, soms "(črtan)"
@@ -52,8 +53,12 @@ def artikelen(blokken: list[dict]) -> list[Artikel]:
             pad[rang] = tekst
             open_artikel, opschrift = False, []
         elif soort == "clen":
-            if m := _NUMMER.match(tekst):
-                uit.append((Artikel(nummer=m[1] + m[2], opschrift=" ".join(opschrift).strip("()") or None, tekst="",
+            m = _NUMMER.match(tekst)
+            if m and m[3] and "prenehal" in m[3]:
+                open_artikel, opschrift = False, []
+            elif m:
+                kop = m[3] or " ".join(opschrift)
+                uit.append((Artikel(nummer=m[1] + m[2], opschrift=kop.strip("()") or None, tekst="",
                                     pad=" › ".join(pad[r] for r in sorted(pad)) or None), []))
                 open_artikel, opschrift = True, []
             elif tekst.startswith("(") and open_artikel and not uit[-1][1]:

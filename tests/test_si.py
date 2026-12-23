@@ -26,6 +26,14 @@ def test_opschrift_voor_of_na_het_nummer_en_geschrapte_artikelen():
     assert (a[0].pad, a[1].pad) == ("PRVI DEL", "PRVI DEL › I. poglavje")
 
 
+def test_opschrift_in_hetzelfde_blok():
+    a = pisrs.artikelen([
+        _blok("clen", "14. člen (označevanje cen)"), _blok("odstavek", "Tekst."),
+        _blok("clen", "15. člen (prenehal veljati)"), _blok("odstavek", "weg"),
+        _blok("clen", "98.a člen (pojem)"), _blok("odstavek", "Nog tekst.")])
+    assert [(x.nummer, x.opschrift, x.tekst) for x in a] == [("14", "označevanje cen", "Tekst."), ("98a", "pojem", "Nog tekst.")]
+
+
 def test_hoogste_versie_en_ongeldig_id():
     kaart = {"data": {"datoteke": [{"npbVerzija": {"id": i, "naziv": n}} for i, n in
                                    [(9, "Osnovni"), (5, "NPB 2"), (3, "NPB 10")]]}}
