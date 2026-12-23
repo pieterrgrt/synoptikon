@@ -297,6 +297,9 @@ BRONNEN: list[Gegevensbron] = [
                  "Källa: Sveriges riksdag. De Riksdag staat niet achter Synoptikon. De voorwaarden noemen commercieel gebruik niet "
                  "apart; logo en naam mogen niet in de dienst staan (23-12-2026)."),
     Gegevensbron("uscode.house.gov", "US", "United States Code (Office of the Law Revision Counsel)", "wetgeving", "17 U.S.C. § 105 (werk van de federale overheid)", "open", True),
+    Gegevensbron("ago.gov.to", "TO", "Attorney General's Office of Tonga (Current Revised Edition)", "wetgeving",
+                 "© Government of Tonga; geen licentie of voorwaarden op de site gevonden", "nee",
+                 toelichting="robots.txt: alleen systeemmappen van de site uitgesloten (23-12-2026). Pdf per wet."),
     Gegevensbron("rmiparliament.org", "MH", "Acts of the Nitijela (Parliament of the Marshall Islands)", "wetgeving",
                  "© the Marshall Islands, All Rights Reserved; geen licentie of voorwaarden gevonden", "nee",
                  toelichting="robots.txt: alleen systeemmappen en zoekpagina's uitgesloten, /cms/images/LEGISLATION/ toegestaan (23-12-2026). Pdf per wet."),
