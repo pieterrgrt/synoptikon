@@ -11,6 +11,8 @@ Loopt de bronnen af en vergelijkt per wet de bron met wat er in de database staa
   wet wordt alleen opgehaald als die datum verschilt van de opgeslagen versie.
 * `nl-verdragen`: de geldende verdragen uit de BWBV-reeks, met elke taalversie als eigen Wettekst onder stelsel NL,
   op dezelfde dag als de NL-wetten (`--deel`).
+* `partijen`: partijen en voorbehouden bij de BWBV- en HCCH-verdragen die in de database staan, op dezelfde dag als
+  `nl-verdragen` (`--deel`).
 * `pl`: alle geldende ustawy uit de ELI-API van de Sejm (PL). Eerst de metadata: alleen een nieuwe tekst jednolity
   wordt als pdf gedownload. Lege of te grote pdf's komen in `ZonderTekst` en worden niet elke week opnieuw geprobeerd.
   De kernwetten staan in het register.
@@ -68,7 +70,7 @@ from . import Geparseerd, ImportOvergeslagen, http, register, ruimte, store
 from .ruimte import Stop
 
 Melder = Callable[[str], None]
-BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "pl", "eu-catalogus", "eu", "find-case-law", "aanvullen")
+BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "partijen", "pl", "eu-catalogus", "eu", "find-case-law", "aanvullen")
 AANVULLEN_STELSELS = ("AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE", "JP", "AU")  # volgorde van aanvullen; zie `_aanvullen`
 # ID staat er niet in (#278): in de proef van 22-12-2026 gaven 15 van 20 pdf's bruikbare tekst (75 %, grens 80 %);
 # bij vier ontbraken Pasal-nummers in de tekstlaag en één had geen Pasal 1 (er is geen OCR).
@@ -563,6 +565,51 @@ def _nl_verdragen(r: Ronde) -> Iterator[Taak]:
         c.close()
 
 
+def _partijen(r: Ronde) -> Iterator[Taak]:
+    """Partijen en voorbehouden bij de BWBV- en HCCH-verdragen (tabel `Partij`): geen wettekst, dus hier rechtstreeks.
+    Een verdrag is op dezelfde dag aan de beurt als bij nl-verdragen (`--deel`)."""
+    from . import bwbv, hcch
+
+    for stelsel, module in (("NL", bwbv), ("HCCH", hcch)):
+        if not r.wil(stelsel):
+            continue
+        vraag = select(Wettekst.wet_id).where(Wettekst.stelsel_code == stelsel)
+        if stelsel == "NL":
+            vraag = vraag.where(Wettekst.wet_id.like("BWBV%"))
+        with r.fabriek() as s:
+            ids = {w.split(".", 1)[0] if stelsel == "NL" else w for w in s.scalars(vraag)}
+        ids = sorted(w for w in ids if r.aan_de_beurt(f"{stelsel}:{w}"))[: r.limiet]
+        if not ids:
+            continue
+        t = Telling("partijen", stelsel)
+        begin = time.time()
+        gestopt = None
+        if r.droog:
+            t.gecontroleerd = len(ids)
+        else:
+            try:
+                with r.fabriek() as s:
+                    u = module.importeer_partijen(s, wet_ids=set(ids), bewaak=r.bewaak, melding=t.meldingen.append)
+                t.gecontroleerd, t.nieuw, t.gewijzigd, t.fouten = u.bekeken, u.nieuw, u.bijgewerkt + u.verwijderd, u.fouten
+                t.meldingen.insert(0, f"{u.nieuw} partijen nieuw, {u.bijgewerkt} bijgewerkt, {u.verwijderd} verwijderd")
+            except Stop as e:  # wat al is opgeslagen blijft; de stop wel vastleggen en doorgeven
+                gestopt = e
+                t.meldingen.insert(0, f"gestopt: {e}")
+            except Exception as e:  # noqa: BLE001 — de ene bron mag de andere niet tegenhouden
+                t.fouten += 1
+                t.meldingen.insert(0, _kort(e))
+            with r.fabriek() as s:
+                s.add(Bijwerking(bron=t.bron, stelsel=stelsel, gecontroleerd=t.gecontroleerd, gewijzigd=t.gewijzigd,
+                                 nieuw=t.nieuw, fouten=t.fouten, duur=round(time.time() - begin, 1),
+                                 melding="\n".join(t.meldingen[:8]) or None))
+                s.commit()
+        r.tellingen.append(t)
+        r.meld(f"partijen {stelsel}: {t.tekst()}" + (f" · {t.meldingen[0]}" if t.meldingen else ""))
+        if gestopt:
+            raise gestopt
+    return iter(())
+
+
 def _pl(r: Ronde) -> Iterator[Taak]:
     """PL: alle geldende ustawy; alleen een nieuwe tekst jednolity kost een pdf-download."""
     from . import sejm, sejm_register
@@ -935,6 +982,7 @@ def _aanvullen_mislukt(r: Ronde, stelsel: str, wet_id: str, reden: str, vandaag:
 
 
 BRON_TAKEN: dict[str, Callable[[Ronde], Iterator[Taak]]] = {
-    "register": _register, "fr": _fr, "de": _de, "nl": _nl, "nl-verdragen": _nl_verdragen, "pl": _pl,
+    "register": _register, "fr": _fr, "de": _de, "nl": _nl, "nl-verdragen": _nl_verdragen, "partijen": _partijen,
+    "pl": _pl,
     "eu-catalogus": _eu_catalogus, "eu": _eu, "find-case-law": _find_case_law, "aanvullen": _aanvullen,
 }

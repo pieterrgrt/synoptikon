@@ -753,3 +753,44 @@ def test_riksdagen_lijst_herhaalt_een_jaar(monkeypatch):
     monkeypatch.setattr(riksdagen.time, "sleep", lambda s: None)
     assert riksdagen.geldende_wetten() == {"sfs-1915-218"}
     assert pogingen.count(1915) == 2
+
+
+def test_partijen_bron_in_de_nachtronde_volgt_deel(schoon, monkeypatch):
+    """De nachtronde vult `Partij` op dezelfde dag als nl-verdragen; op een ander deel gaat er geen verzoek uit."""
+    from pathlib import Path
+
+    from synoptikon.importers import bwbv
+
+    pagina = (Path(__file__).parent / "fixtures" / "verdragenbank_partijen.html").read_bytes()
+    gevraagd: list[str] = []
+
+    def antwoord(req: httpx.Request) -> httpx.Response:
+        gevraagd.append(str(req.url))
+        return httpx.Response(200, request=req, content=pagina)
+
+    monkeypatch.setattr(bwbv, "client", lambda **kw: httpx.Client(transport=httpx.MockTransport(antwoord)))
+    monkeypatch.setattr(ruimte, "controleer", lambda: None)
+    assert "partijen" in bijwerken.BRONNEN and "partijen" in bijwerken.BRON_TAKEN
+    with database.session() as s:
+        s.add(Wettekst(stelsel_code="NL", wet_id="BWBV0009004", titel="Testverdrag", versie="2021-08-01",
+                       verdragnummer="009004", taal="nl", kern=False))
+        s.commit()
+    k = bijwerken.deel_van("NL:BWBV0009004", 7)
+
+    def ronde(deel):
+        return bijwerken.Ronde(database.session_factory(), bronnen=["partijen"], stelsels=["NL"], deel=(deel, 7),
+                               melder=lambda t: None).draai()
+
+    try:
+        t = ronde(k)[0]
+        assert (t.bron, t.stelsel, t.gecontroleerd, t.nieuw, t.fouten) == ("partijen", "NL", 1, 4, 0)
+        assert gevraagd == [bwbv.URL.format(nr="009004")]
+        t = ronde(k)[0]
+        assert (t.nieuw, t.gewijzigd, t.fouten) == (0, 0, 0)
+        gevraagd.clear()
+        ronde(k % 7 + 1)
+        assert bwbv.URL.format(nr="009004") not in gevraagd
+    finally:
+        with database.session() as s:
+            s.execute(delete(Wettekst).where(Wettekst.wet_id.like("BWBV0009004%")))
+            s.commit()
