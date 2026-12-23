@@ -25,6 +25,7 @@ from .models import RECHTSFAMILIES, RELATIE_TYPES
 from .routes import auth as auth_routes
 from .routes import artikelen, begrippen, bewaard, bronnen, eu, gedeeld, geschiedenis, invoer, klausur, leessets, leren, markeringen as markeringen_routes, openbaar, opzoeken, profielen, stelsels, vertalingen, vragen, wachtlijst, wetteksten, wunderkammer
 from .routes import uitspraken as uitspraken_routes
+from .services import gegevensbronnen
 from .services import citeren, export, markeringen, partijen, stelselkeuze, wetboek, wijzigingen
 from .services.artikelen import ref_uit_bron, wetnaam
 from .services.helpers import extra_titel, per_familie
@@ -66,6 +67,7 @@ templates.env.globals["wetref"] = wetboek.ref
 templates.env.globals["wet_titel"] = wetboek.toon_titel
 templates.env.globals["wet_afk"] = wetboek.toon_afkorting
 templates.env.globals["peil"] = wetboek.peil
+templates.env.globals["tweede_bron"] = gegevensbronnen.is_tweede
 templates.env.globals["partijregels"] = partijen.regels
 templates.env.globals["extra_titel"] = extra_titel
 templates.env.globals["citaat_bron"] = citeren.bron

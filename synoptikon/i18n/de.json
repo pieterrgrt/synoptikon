@@ -1249,5 +1249,7 @@
  "Dit lukte niet": "Das hat nicht geklappt",
  "Ga terug en controleer wat je hebt ingevuld.": "Geh zurück und prüfe deine Eingaben.",
  "Naar de hoofdpagina": "Zur Startseite",
- "Onbekend stelsel": "Unbekanntes Rechtssystem"
+ "Onbekend stelsel": "Unbekanntes Rechtssystem",
+ "tweede bron ↗": "Zweitquelle ↗",
+ "tekst uit een tweede bron, bijgewerkt tot {datum}": "Text aus einer Zweitquelle, Stand {datum}"
 }

@@ -31,6 +31,7 @@ class Gegevensbron:
     geverifieerd: bool = False
     licentie_url: str | None = None
     toelichting: str | None = None
+    tweede: bool = False  # niet de uitgever zelf: de pagina's noemen dit een tweede bron (#319)
 
 
 BRONNEN: list[Gegevensbron] = [
@@ -130,7 +131,7 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("pdba.georgetown.edu", "GT", "Political Database of the Americas (Georgetown University), tweede bron", "wetgeving",
                  "officiële teksten zijn publiek domein; commercieel gebruik van PDBA-materiaal vraagt toestemming", "nee", True,
                  "https://pdba.georgetown.edu/copyright.html",
-                 "Grondwetten van GT, PY, VE, SR en HT (#319). Geen robots.txt (404), één pagina per grondwet (23-12-2026). De versie is de laatste herziening in de tekst; latere wijzigingen ontbreken."),
+                 "Grondwetten van GT, PY, VE, SR en HT (#319). Geen robots.txt (404), één pagina per grondwet (23-12-2026). De versie is de laatste herziening in de tekst; latere wijzigingen ontbreken.", tweede=True),
     Gegevensbron("primature.sn", "SN", "Primature du Sénégal (Gouvernement du Sénégal)", "wetgeving",
                  "© Primature; geen expliciete hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt: alleen /core/, /profiles/, /admin/, /search/ e.d. uitgesloten, /publications/lois-et-reglements/ toegestaan (22-12-2026). De Constitution staat als HTML; de overige kernwetten niet als bruikbare open HTML."),
@@ -326,6 +327,11 @@ def van(url: str | None) -> Gegevensbron | None:
     if not h:
         return None
     return _PER_DOMEIN.get(h) or _PER_DOMEIN.get(h.removeprefix("www.")) or _PER_DOMEIN.get("www." + h)
+
+
+def is_tweede(url: str | None) -> bool:
+    b = van(url)
+    return b is not None and b.tweede
 
 
 def mag_importeren(url: str | None, commercieel: bool = False) -> bool:

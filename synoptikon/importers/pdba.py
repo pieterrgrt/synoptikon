@@ -42,14 +42,16 @@ _ARTIKEL = re.compile(
     r"^(?:art[íi]culo|ar{0,2}ti?k(?:el|e)|article)\s+(premier|\d{1,3})(?:\s*[.\-]\s*(\d{1,2})(?!\d))?\s*"
     r"(?:[°º]\s*)?(?:[.:\-–]+\s*(.*))?$", re.I)
 # Een kop is het woord met een nummer of letter erachter; zo telt een zin die met "Sección" begint niet mee.
+_RANGWOORD = (r"(?:[IVXL]+|\d+|[A-Z]|[ÚU]NICO|(?:(?:D[ÉE]CIM[AO]|PRIMER[AO]?|PRIMARI[AO]|SEGUND[AO]|TERCER[AO]?|CUART[AO]|QUINT[AO]|"
+              r"SEXT[AO]|S[ÉE]PTIM[AO]|OCTAV[AO]|NOVEN[AO])\s*)+)")
+# Met de ondertitel op dezelfde regel ("Sección Segunda: de la Ciudadanía"); Suriname telt tot "DERTIENDE AFDELING"
+# en kent een "ZESDE AFDELING A".
 _KOP = re.compile(r"^(?:(?:PARTE|T[ÍI]TULO|CAP[ÍI]TULO|SECCI[ÓO]N|HOOFDSTUK|TITRE|CHAPITRE|SECTION)\s+"
-                  r"(?:[IVXL]+|\d+|[A-Z]|[ÚU]NICO|PRIMER[AO]|SEGUND[AO]|TERCER[AO]|CUART[AO]|QUINT[AO]|SEXT[AO]|"
-                  r"S[ÉE]PTIM[AO]|OCTAV[AO]|NOVEN[AO]|D[ÉE]CIM[AO])|"
-                  r"(?:EERSTE|TWEEDE|DERDE|VIERDE|VIJF?DE|ZESDE|ZEVENDE|ACHTSTE|NEGENDE|TIENDE) AFDELING)\.?$", re.I)
+                  + _RANGWOORD + r"(?:\s*[.:\-–].*|(?-i:\s+[A-ZÁÉÍÓÚ]).*)?|[A-Z]+(?:DE|STE) AFDELING(?:\s+[A-Z])?\.?)$", re.I)
 # Rang van een kop: een nieuwe titel wist het hoofdstuk en de afdeling eronder.
 _RANG = {"PARTE": 0, "TITULO": 1, "TÍTULO": 1, "TITRE": 1, "HOOFDSTUK": 1, "CAPITULO": 2, "CAPÍTULO": 2,
          "CHAPITRE": 2}
-_EINDE = re.compile(r"^(?:DISPOSICION(?:ES)? (?:TRANSITORIA|DEROGATORIA|FINAL)|DISPOSICIONES TRANSITORIAS|"
+_EINDE = re.compile(r"^(?:DISPOSICI[ÓO]N(?:ES)? (?:TRANSITORIA|DEROGATORIA|FINAL)|"
                     r"Donné au Palais|Source / Fuente|Fuente / Source|Return |Regresar a|Retourner )", re.I)
 
 
@@ -77,6 +79,7 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
     pad: str | None = None
     vorige: tuple[int, ...] = (0,)
     open_kop: int | None = None
+    scheiding = " · "
 
     def sluit() -> None:
         nonlocal nummer, opschrift, alineas
@@ -89,6 +92,8 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             break
         if (m := _ARTIKEL.match(regel)) and (n := "1" if m[1].lower() == "premier" else m[1]):
             n = f"{n}-{m[2]}" if m[2] else n
+            if _sleutel(n) == vorige and not m[3]:
+                continue  # Haïti heeft twee kopjes "ARTICLE 54"; de tekst eronder hoort bij art. 54.
             if _sleutel(n) > vorige:
                 sluit()
                 nummer, vorige, open_kop = n, _sleutel(n), None
@@ -105,11 +110,17 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             rang = _RANG.get(regel.split()[0].rstrip(".:").upper(), 3)
             koppen = {r: k for r, k in koppen.items() if r < rang}
             koppen[rang] = regel.rstrip(".")
-            open_kop = rang
+            open_kop, scheiding = rang, " · "
         elif open_kop is not None and nummer is None:
-            # De ondertitel op de regel na de kop.
-            koppen[open_kop] += f" · {regel.rstrip('.')}"
-            open_kop = None
+            # De ondertitel op de regels tussen de kop en het eerste artikel.
+            koppen[open_kop] += f"{scheiding}{regel.rstrip('.')}"
+            scheiding = " "
+        elif nummer is not None and regel.isupper() and 3 < len(regel) <= 160:
+            # Suriname heeft tussenkopjes in kapitalen zonder "AFDELING" ("DISTRICTRADEN").
+            sluit()
+            koppen = {r: k for r, k in koppen.items() if r < 3}
+            koppen[3] = regel
+            open_kop, scheiding = 3, " "
         elif nummer is not None:
             alineas.append(regel)
     sluit()

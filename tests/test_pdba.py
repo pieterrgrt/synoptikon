@@ -6,7 +6,7 @@ from sqlalchemy import delete
 from synoptikon import db as database
 from synoptikon.importers import bronnen_wereld, pdba, register, store
 from synoptikon.models import Stelsel, Wettekst
-from synoptikon.services import gegevensbronnen
+from synoptikon.services import gegevensbronnen, wetboek
 from synoptikon.services.artikelen import herken
 
 FIX = Path(__file__).parent / "fixtures"
@@ -60,3 +60,24 @@ def test_import_register_inventaris_en_verwijzing():
         assert bronnen_wereld.status(per[c]) == "importer" and "tweede bron" in per[c].bron
     assert gegevensbronnen.van(_parse("gt", "Guate/guate93").bron_url).hergebruik == "nee"
     assert [(r.stelsel, r.nummer, r.wet) for r in herken("art. 2 CRBV")] == [("VE", "2", "CRBV")]
+
+
+def test_koppen_met_ondertitel_en_overgangsbepalingen():
+    pagina = "".join(f"<p>{r}</p>" for r in (
+        "TÍTULO I", "DE LOS DERECHOS", "Capítulo I", "Sección Segunda: de la Ciudadanía", "Artículo 1. Uno.",
+        "ZESDE AFDELING A", "Artículo 2. Dos.", "ELFDE AFDELING", "Rechten van vakverenigingen en",
+        "hun leden", "Artículo 3. Tres.", "ARTICLE 3:", "Vier.", "DISPOSICIÓN DEROGATORIA",
+        "Única. Weg.")).encode("cp1252")
+    g = pdba.parse(pagina, "Venezuela/vigente")
+    assert [a.nummer for a in g.artikelen] == ["1", "2", "3"]
+    assert g.artikelen[0].tekst == "Uno."
+    assert g.artikelen[0].pad.endswith("Sección Segunda: de la Ciudadanía")
+    assert g.artikelen[2].pad.endswith("ELFDE AFDELING · Rechten van vakverenigingen en hun leden")
+    assert g.artikelen[2].tekst == "Tres.\n\nVier."
+
+
+def test_pagina_noemt_tweede_bron():
+    assert gegevensbronnen.is_tweede("https://pdba.georgetown.edu/Constitutions/Guate/guate93.html")
+    assert not gegevensbronnen.is_tweede("https://lex.uz/docs/6445145")
+    w = Wettekst(bron_url="https://pdba.georgetown.edu/Constitutions/Haiti/haiti1987fr.html", versie="1987-03-29")
+    assert wetboek.peil(w).startswith("tekst uit een tweede bron, bijgewerkt tot")

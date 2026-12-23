@@ -1249,5 +1249,7 @@
  "Dit lukte niet": "Cela n’a pas fonctionné",
  "Ga terug en controleer wat je hebt ingevuld.": "Reviens en arrière et vérifie ta saisie.",
  "Naar de hoofdpagina": "Aller à la page d’accueil",
- "Onbekend stelsel": "Système juridique inconnu"
+ "Onbekend stelsel": "Système juridique inconnu",
+ "tweede bron ↗": "source secondaire ↗",
+ "tekst uit een tweede bron, bijgewerkt tot {datum}": "texte d’une source secondaire, à jour au {datum}"
 }
