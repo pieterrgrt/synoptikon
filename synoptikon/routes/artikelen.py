@@ -7,6 +7,7 @@ hun eigen plaats in hun eigen systematiek.
 from __future__ import annotations
 
 from collections import OrderedDict
+from dataclasses import replace
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
@@ -45,7 +46,7 @@ def overzicht(request: Request, q: str = "", stelsel: str = "", familie: str = "
         if len(kandidaten) == 1:
             return RedirectResponse(kandidaten[0][0].url, status_code=303)
         if not kandidaten:
-            treffers = [(Ref(wa.wettekst.stelsel_code, wa.nummer, wa.wettekst.wet), wa, s) for wa, s in zoeken.wetsartikelen(db, q, stelsel)]
+            treffers = [(wetboek.ref(wa.wettekst, wa.nummer), wa, s) for wa, s in zoeken.wetsartikelen(db, q, stelsel)]
     thema_s = corr.alle_correspondenties(db)
     groepen: OrderedDict[str, list[Correspondentie]] = OrderedDict()
     for c in thema_s:
@@ -210,6 +211,8 @@ def artikel(request: Request, stelsel: str, nummer: str, wet: str | None = None,
         ref = Ref(st.code, gelezen.nummer, wet or None, detail=ref.detail or gelezen.detail)
         if ref.nummer != nummer:
             return RedirectResponse(ref.url, status_code=303)
+    if wa := corr.wettekst_artikel(db, ref):  # de citeerstijl van de wet waaruit de pagina de tekst toont
+        ref = wetboek.met_stijl(ref, wa)
     p = huidig_profiel(request)
     if p is not None and not is_demo(p):  # het demoprofiel is gedeeld: niemands lijst
         gelezen_service.onthoud(db, p.id, ref, ref.citeer)
@@ -285,8 +288,8 @@ def _bestaat_niet(db: Session, ref: Ref) -> dict | None:
     # De wet waarin het nummer had moeten staan: bij het BW het boek van de buren.
     buur = next((b for b in (vorig, volgend) if b and b[1].split(":")[0] == ref.nummer.split(":")[0]), vorig or volgend)
     w = per_id[buur[2]] if buur else next(iter(per_id.values()))
-    return {"wet": w, "vorig": Ref(ref.stelsel, vorig[1], ref.wet) if vorig else None,
-            "volgend": Ref(ref.stelsel, volgend[1], ref.wet) if volgend else None}
+    return {"wet": w, "vorig": wetboek.ref(w, vorig[1]) if vorig else None,
+            "volgend": wetboek.ref(w, volgend[1]) if volgend else None}
 
 
 def _in_wettekst(db: Session, ref: Ref) -> dict | None:
@@ -329,9 +332,9 @@ def _buren(ctx: corr.Context, ref: Ref, pad: list) -> tuple[list[tuple[Ref, bool
     for wid, nr in wetboek.plaatsing(ctx.db, ref.stelsel).direct.get(knoop.id, []):
         w = wetten[wid] if wid in wetten else wetten.setdefault(wid, ctx.db.get(Wettekst, wid))
         if w is not None and (w.wet or "").lower() == (ref.wet or "").lower() and nr != ref.nummer:
-            uit.append((Ref(ref.stelsel, nr, ref.wet), nr in in_thema))
+            uit.append((replace(ref, nummer=nr, tot=None, detail=None), nr in in_thema))
     if uit:
         return uit, True
-    uit = [(Ref(ref.stelsel, nr, ref.wet), True) for nr in in_thema if nr != ref.nummer]
+    uit = [(replace(ref, nummer=nr, tot=None, detail=None), True) for nr in in_thema if nr != ref.nummer]
     uit.sort(key=lambda p: sleutel(p[0].stelsel, p[0].nummer) or ())
     return uit, False
