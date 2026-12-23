@@ -990,6 +990,8 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
         lijst, haal = _aanvullen_bron(stelsel)
         # ook `_wet_id`: het register heeft `cc/24/…` (CH) en `1915:218` (SE), de opgeslagen wet_id is anders
         kern = {i for w in register.WETTEN if w.stelsel == stelsel for i in (w.id, _wet_id(w))}
+        if stelsel == "AU" and not r.droog:
+            _au_doc_vrijgeven(r)
         with r.fabriek() as s:
             al = set(s.scalars(select(Wettekst.wet_id).where(Wettekst.stelsel_code == stelsel)))
             zonder = set(s.scalars(select(ZonderTekst.wet_id).where(ZonderTekst.stelsel_code == stelsel)))
@@ -1044,6 +1046,23 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
                 return
             yield Taak(sleutel=f"{stelsel}:{i}", stelsel=stelsel, wet_id=i, ontbreekt=True,
                        ophalen=lambda i=i, o=ophalen: o(i))
+
+
+# Reden van een AU-Act die ZonderTekst werd omdat de API een binair Word-bestand (.doc) gaf (#416).
+_AU_DOC_REDEN = ("BadZipFile", "word/document.xml")
+
+
+def _au_doc_vrijgeven(r: Ronde) -> None:
+    """AU-Acts die ZonderTekst werden door een .doc (`BadZipFile` of `KeyError: word/document.xml`) krijgen een nieuwe
+    kans: `legau.haal_op` leest die nu via epub."""
+    with r.fabriek() as s:
+        rijen = s.scalars(select(ZonderTekst).where(ZonderTekst.stelsel_code == "AU", ZonderTekst.titel.like("overgeslagen na %")))
+        vrij = [x for x in rijen if any(k in (x.titel or "") for k in _AU_DOC_REDEN)]
+        for x in vrij:
+            s.delete(x)
+        if vrij:
+            s.commit()
+            r.meld(f"aanvullen AU: {len(vrij)} Acts vrijgegeven die ZonderTekst waren door een .doc-bestand")
 
 
 def _aanvullen_vastgelopen(r: Ronde, stelsel: str, wet_id: str, vandaag: str) -> None:

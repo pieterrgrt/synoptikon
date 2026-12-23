@@ -922,3 +922,17 @@ def test_partijen_bron_in_de_nachtronde_volgt_deel(schoon, monkeypatch):
         with database.session() as s:
             s.execute(delete(Wettekst).where(Wettekst.wet_id.like("BWBV0009004%")))
             s.commit()
+
+
+def test_au_acts_zonder_tekst_door_een_doc_worden_vrijgegeven(schoon, monkeypatch):
+    with database.session() as s:
+        s.merge(ZonderTekst(stelsel_code="AU", wet_id="TEST-AU-DOC", titel="overgeslagen na 3 nachten: BadZipFile: File is not a zip file"))
+        s.merge(ZonderTekst(stelsel_code="AU", wet_id="TEST-AU-DOC2", titel="overgeslagen na 3 nachten: KeyError: \"There is no item named 'word/document.xml'\""))
+        s.merge(ZonderTekst(stelsel_code="AU", wet_id="TEST-AU-ANDERS", titel="overgeslagen na 3 nachten: ValueError: iets anders"))
+        s.commit()
+    r = bijwerken.Ronde(database.session_factory(), bronnen=["aanvullen"], melder=lambda t: None)
+    bijwerken._au_doc_vrijgeven(r)
+    with database.session() as s:
+        assert s.get(ZonderTekst, ("AU", "TEST-AU-DOC")) is None
+        assert s.get(ZonderTekst, ("AU", "TEST-AU-DOC2")) is None
+        assert s.get(ZonderTekst, ("AU", "TEST-AU-ANDERS")) is not None
