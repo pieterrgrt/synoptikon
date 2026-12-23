@@ -9,6 +9,7 @@ import httpx
 from synoptikon.importers import bronnen_wereld, esbirka, register
 from synoptikon.importers.bijwerken import _wet_id
 from synoptikon.services import gegevensbronnen
+from synoptikon.services.artikelen import citeer
 
 FIX = Path(__file__).parent / "fixtures"
 IRI = "https://opendata.eselpoint.gov.cz/esel-esb/eli/cz/sb/2012/89/2026-01-01"
@@ -115,3 +116,8 @@ def test_bladeren_op_volgordesleutel_over_drie_paginas(monkeypatch):
     monkeypatch.setattr(esbirka, "client", lambda **k: httpx.Client(transport=httpx.MockTransport(antwoord)))
     assert esbirka._haal_fragmenten("x") == rijen
     assert len(vragen) == 3 and not any("OFFSET" in v for v in vragen)
+
+
+def test_grondwet_citeert_in_clanky():
+    assert citeer("CZ", "3", "Ústava") == "čl. 3 Ústava"
+    assert citeer("CZ", "2910", None).startswith("§ 2910")
