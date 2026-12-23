@@ -4,5 +4,5 @@ from __future__ import annotations
 from .register import Wet
 
 WETTEN: list[Wet] = [
-    Wet("ZW", "CZ", "pdfsecties", "zw-constitution", "Constitution of Zimbabwe", systematiek=True),
+    Wet("ZW", "CoZ", "pdfsecties", "zw-constitution", "Constitution of Zimbabwe", systematiek=True),
 ]

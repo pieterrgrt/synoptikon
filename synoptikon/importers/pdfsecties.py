@@ -19,7 +19,7 @@ _VOETNOOTCIJFER = re.compile(r"(?<=[A-Za-z][,;])\d(?=\s|$)")
 # een opschrift dat hierop eindigt, loopt op de volgende regel door
 _DOORLOOP = re.compile(r"(?:-|\b(?:of|or|and|the|to|in|on|for|from|with|by|a|an))$")
 _NIVEAU = re.compile(r"^(CHAPTER|PART)\s+[\dIVXL]+$")
-_RUIS = re.compile(r"^(?:\d{1,4}|_{5,}.*|CONSTITUTION OF ZIMBABWE|\d{1,2} This (?:should|section|is) .*)$")
+_RUIS = re.compile(r"^(?:\d{1,4}|_{5,}.*|CONSTITUTION OF ZIMBABWE|\d{1,2} (?:This (?:should|section|is)|The 22nd August, 2013,) .*)$")
 
 
 def artikelen(regels: list[str]) -> list[Artikel]:
