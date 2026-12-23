@@ -1,4 +1,4 @@
-"""SI: stelsel en geen_bron omdat PISRS vanaf de server HTTP 407 geeft (#181)."""
+"""SI: stelsel gepland; PISRS gaf eerst HTTP 407 en is sinds 22-12-2026 bereikbaar (#181, #62)."""
 from sqlalchemy import select
 
 from synoptikon.db import session
@@ -15,10 +15,10 @@ def test_si_staat_in_stelsels_en_in_geen_profiel():
             assert "SI" not in (p.stelsels or "").split(",")
 
 
-def test_si_is_geen_bron_met_reden():
+def test_si_is_gepland_met_reden():
     inv = bronnen_wereld.per_code()["SI"]
-    assert inv.status == "geen_bron"
-    assert "407" in inv.reden and "21-12-2026" in inv.reden
+    assert inv.status == "gepland"
+    assert "407" in inv.reden and "22-12-2026" in inv.reden
     assert not [w for w in register.WETTEN if w.stelsel == "SI"]
     with session() as s:
         r = dekking.meet(s, "SI")
