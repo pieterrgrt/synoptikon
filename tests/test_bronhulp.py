@@ -48,6 +48,7 @@ def test_site_uit_de_omschrijving():
     ("https://njt.hu/a?b=1", "https://njt.hu/a?b=1"), (" njt.hu/a ", "https://njt.hu/a"), ("http://a.b", "http://a.b"),
     ("javascript:alert(1)", None), ("javascript://a.b/%0aalert(1)", None), ("ftp://a.b", None), ("https://", None),
     ("https://localhost", None), ("https://u:p@a.b", None), ("https://a.b/x y", None), ("https://[a", None), ("", None),
+    ("https://a.b:abc", None), ("https://a.b:99999", None), ("https://.", None), ("https://a.b:8443/x", "https://a.b:8443/x"),
     ("https://a.b/" + "x" * 1000, None)])
 def test_alleen_een_gewoon_webadres(url, goed):
     assert bronhulp.lees_url(url) == goed
@@ -83,7 +84,8 @@ def test_fout_adres_of_datum_wordt_niet_bewaard(client):
     for extra in ({"url": "javascript:alert(1)"}, {"url": "https://a.b", "versie": "gisteren"}):
         r = client.post("/dekking/bron", data={"stelsel": code} | extra)
         assert "Niet bewaard" in r.text
-    assert client.post("/dekking/bron", data={"stelsel": "ZZ", "url": "https://a.b"}).status_code == 404
+    for onbekend in ("ZZ", "NL"):  # NL heeft een bron
+        assert client.post("/dekking/bron", data={"stelsel": onbekend, "url": "https://a.b"}).status_code == 404
     assert _tips() == []
 
 

@@ -74,7 +74,8 @@ def bron_aandragen(request: Request, stelsel: str = Form(...), url: str = Form(.
 
     if not is_beheerder(request):
         raise HTTPException(403)
-    if stelsel not in bronnen_wereld.per_code():
+    b = bronnen_wereld.per_code().get(stelsel)
+    if b is None or bronnen_wereld.status(b) != "geen_bron":  # een ander stelsel staat niet in dit overzicht
         raise HTTPException(404)
     goed = bronhulp.draag_aan(db, stelsel, url, naam, versie, voorwaarden)
     adres = f"/dekking?hulp={bronhulp.soort(stelsel)}"

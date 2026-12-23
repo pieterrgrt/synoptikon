@@ -28,12 +28,12 @@ SOORTEN = {
 HULP = ("openen", "sleutel", "toestemming")
 
 _CODES = {
-    "openen": "HU IS SG UA MD GG IM AE IQ IR KG TD CU GT AU-NSW AU-ACT CA-NB CA-NS CA-NU CA-YT US-AL US-ID US-IL US-MA "
+    "openen": "HU IS SG UA MD GG IM AE IQ IR KG TD CU GT AZ AU-NSW AU-ACT CA-NB CA-NS CA-NU CA-YT US-AL US-ID US-IL US-MA "
               "US-MI US-NE US-NV US-NH US-NJ US-NM US-NC US-OH US-OR US-RI US-WI",
-    "sleutel": "KR US-NY BA",
+    "sleutel": "KR US-NY BA MK",
     "toestemming": "CY ME KZ CN BH CO SR BB KN TV KE UG MW LS SZ MR TG AU-VIC CA-BC CA-PE US-AK US-OK US-PR",
     "scan": "AG GY CM GM LR SO LA MM LK OHADA",
-    "storing": "IN BD AZ AF SA KW JO TN SD SS CI NE MZ BW ST VE PY HT GD TT VC PG CA-AB CA-NT",
+    "storing": "IN BD AF SA KW JO TN SD SS CI NE MZ BW ST VE PY HT GD TT VC PG CA-AB CA-NT",
 }
 SOORT = {code: soort for soort, codes in _CODES.items() for code in codes.split()}
 
@@ -83,8 +83,8 @@ def lees_url(url: str) -> str | None:
         url = f"https://{url}"
     try:
         d = urlsplit(url)
-        goed = d.scheme in ("http", "https") and "." in (d.hostname or "") and d.username is None
-    except ValueError:
+        goed = d.scheme in ("http", "https") and re.search(r"\w\.\w", d.hostname or "") and d.username is None and d.port != 0
+    except ValueError:  # ook bij een onmogelijke poort
         return None
     return url if goed and len(url) <= 1000 and not re.search(r"\s", url) else None
 
