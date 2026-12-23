@@ -50,4 +50,4 @@ def tekst(regels: list[str]) -> str | None:
 
 def importeer(db: Session, limiet: int | None = None, opnieuw: bool = False,
               melding: Callable[[str], None] = print, c=None) -> opslag.Resultaat:
-    return opslag.importeer(db, "NZ", "NZ-NZSC", lijst, tekst, limiet, opnieuw, melding, c)
+    return opslag.importeer(db, "NZ", "NZ-SC", lijst, tekst, limiet, opnieuw, melding, c)

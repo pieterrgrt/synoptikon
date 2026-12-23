@@ -134,7 +134,7 @@ def _antwoord(req: httpx.Request) -> httpx.Response:
     return httpx.Response(404)
 
 
-@pytest.mark.parametrize("module, stelsel, gerecht, aantal", [(insc, "IN", "IN-INSC", 2), (zacc, "ZA", "ZA-ZACC", 2), (nzsc, "NZ", "NZ-NZSC", 1)])
+@pytest.mark.parametrize("module, stelsel, gerecht, aantal", [(insc, "IN", "IN-INSC", 2), (zacc, "ZA", "ZA-ZACC", 2), (nzsc, "NZ", "NZ-SC", 1)])
 def test_importeer_en_tweede_keer_overslaan(monkeypatch, opgeruimd, module, stelsel, gerecht, aantal):
     monkeypatch.setattr(pdftekst, "regels", lambda data: [["[1] We follow [1932] AC 562."]])
     verzoeken = []
