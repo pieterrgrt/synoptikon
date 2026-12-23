@@ -62,7 +62,7 @@ def _groottes(client, paginas):
 
 @pytest.fixture
 def zestig_stelsels():
-    """Vult de database aan tot 60 actieve stelsels (codes uit seed/regios.py, verspreid over de wereld) en zet de
+    """Vult de database aan tot 60 actieve stelsels (minstens vijf extra, ook als er al 60 zijn) (codes uit seed/regios.py, verspreid over de wereld) en zet de
     keuze van het beheerdersprofiel op vier stelsels; ruimt daarna alles op."""
     from sqlalchemy import delete, select
 
@@ -77,7 +77,7 @@ def zestig_stelsels():
             with database.session() as s:
                 bestaand = set(s.scalars(select(Stelsel.code)).all())
                 actief = len(s.scalars(select(Stelsel.code).where(Stelsel.actief == True)).all())  # noqa: E712
-                extra[:] = [c for c in sorted(REGIO) if len(c) == 2 and c not in bestaand][::3][: max(0, 60 - actief)]
+                extra[:] = [c for c in sorted(REGIO) if len(c) == 2 and c not in bestaand][::3][: max(5, 60 - actief)]
                 for i, c in enumerate(extra):
                     s.add(Stelsel(code=c, naam=f"Stelsel {c}", taal="en", volgorde=1000 + i, actief=True, familie="common_law"))
             self[:] = extra
