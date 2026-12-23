@@ -84,6 +84,16 @@ def test_oude_lezer_en_nieuwe_versie_worden_opnieuw_gelezen(monkeypatch):
             s.commit()
         assert bijwerken._no_verouderd(ronde, ids) == {ids[1], ids[2]}
         assert bijwerken._no_verouderd(ronde, ids[:1]) == set()
+        # zelfde tekst onder een nieuwe versie: vastgelegd, dus de volgende nacht niet weer
+        with database.session() as s:
+            for i in ids[1:]:
+                w = s.scalar(select(Wettekst).where(Wettekst.wet_id == i))
+                bijwerken.vergelijk(s, "NO", lovdata.parse(_paragraaf("", gewijzigd), i), None, w, kern=False, historie=False)
+                uitkomst, w = bijwerken.vergelijk(s, "NO", lovdata.parse(_paragraaf("", gewijzigd), i), None, w, kern=False, historie=False)
+                assert uitkomst == "ongewijzigd"
+                w.gecontroleerd = na
+            s.commit()
+        assert bijwerken._no_verouderd(ronde, ids) == set()
     finally:
         with database.session() as s:
             for w in s.scalars(select(Wettekst).where(Wettekst.wet_id.in_(ids))):

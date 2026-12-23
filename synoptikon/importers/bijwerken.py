@@ -403,7 +403,7 @@ def vergelijk(s: Session, stelsel: str, g: Geparseerd, wet: str | None, bestaand
         bestaand.hash, bestaand.aantal, bestaand.grootte = store.db_hash(s, bestaand.id)
     if store.inhoud_hash(g.artikelen) == bestaand.hash:
         bestaand.gecontroleerd = now()
-        if stelsel == "CZ" or stelsel.split("-")[0] == "ES":  # andere versiedatum, zelfde tekst: vastleggen, anders morgen weer opgehaald
+        if stelsel in ("CZ", "NO") or stelsel.split("-")[0] == "ES":  # andere versiedatum, zelfde tekst: vastleggen, anders morgen weer opgehaald
             bestaand.versie, bestaand.bron_url = g.versie, g.bron_url
         return "ongewijzigd", bestaand
     if historie and g.versie != bestaand.versie:
