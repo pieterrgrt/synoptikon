@@ -359,6 +359,13 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("legiliban.ul.edu.lb", "LB", "Legiliban (Libanese Universiteit), tweede bron", "wetgeving",
                  "officiële teksten; geen licentie gepubliceerd", "onbekend", False, "https://legiliban.ul.edu.lb/",
                  "Geen officiële uitgave; robots.txt staat alles toe (23-12-2026). Alleen de Arabische tekst, één pagina per wet.", tweede=True),
+    # Guinee en Mali (#314)
+    Gegevensbron("journal-officiel.sgg.gov.gn", "GN", "Journal officiel (secrétariat général du gouvernement)", "wetgeving",
+                 "officiële teksten van de staat; geen licentie gepubliceerd", "onbekend", False, "https://journal-officiel.sgg.gov.gn/",
+                 "Geconsolideerde codes als pdf onder /codes/; robots.txt laat het toe (23-12-2026)."),
+    Gegevensbron("sgg-mali.ml", "ML", "Secrétariat général du gouvernement", "wetgeving",
+                 "officiële teksten van de staat; geen licentie gepubliceerd", "onbekend", False, "https://sgg-mali.ml/",
+                 "Codes als pdf onder /codes/; robots.txt laat het toe (23-12-2026)."),
 ]
 
 _PER_DOMEIN = {b.domein: b for b in BRONNEN}
