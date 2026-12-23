@@ -28,6 +28,12 @@ docker compose exec app synoptikon seed    # twee uitgewerkte voorbeeldvragen
 - [Autodeploy](#autodeploy)
 - [Ontwikkelen](#ontwikkelen)
 
+## Stelsels zonder bron
+
+`/dekking?hulp=<soort>` toont de stelsels zonder bron per soort van wat eraan te doen is; de indeling staat in
+`services/bronhulp.py`. De beheerder kan daar per stelsel een webadres aandragen (tabel `bron_tip`). De server haalt
+dat adres niet op. `synoptikon brontips` somt de aangedragen bronnen op voor wie een importer bouwt.
+
 ## Openbaar: demo en juridische pagina's
 
 Zonder account bereikbaar (`main._OPEN_PADEN`, `routes/openbaar.py`):

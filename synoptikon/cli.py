@@ -371,6 +371,19 @@ def cmd_rebuild_fts(_args) -> int:
     return 0
 
 
+def cmd_brontips(args) -> int:
+    """Bronnen die de beheerder op /dekking aandroeg, voor wie een importer gaat bouwen."""
+    from .db import init_db, session
+    from .services import bronhulp
+
+    init_db()
+    with session() as s:
+        for code, rij in sorted(bronhulp.tips(s).items()):
+            for t in rij:
+                print("\t".join([code, t.url, t.naam or "", str(t.versie or ""), (t.voorwaarden or "").replace("\n", " ")]))
+    return 0
+
+
 def cmd_wachtlijst(args) -> int:
     """Wachtlijst tonen, of het bericht van de opening sturen en elk adres na verzending wissen.
 
@@ -672,6 +685,8 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--doen", action="store_true", help="opslaan; zonder deze vlag een proef")
     s.set_defaults(fn=cmd_hertaal)
     sub.add_parser("rebuild-fts", help="zoekindex opnieuw opbouwen").set_defaults(fn=cmd_rebuild_fts)
+    s = sub.add_parser("brontips", help="bronnen die op /dekking zijn aangedragen voor stelsels zonder bron")
+    s.set_defaults(fn=cmd_brontips)
     s = sub.add_parser("wachtlijst", help="wachtlijst tonen; met --tekst het bericht van de opening (proef, met --doen versturen en wissen)")
     s.add_argument("--tekst", help="bestand: eerste regel onderwerp, daarna de tekst; per taal naast elkaar als naam.de.txt")
     s.add_argument("--doen", action="store_true", help="echt versturen en elk verstuurd adres wissen")
