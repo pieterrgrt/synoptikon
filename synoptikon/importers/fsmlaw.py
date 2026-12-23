@@ -111,5 +111,11 @@ def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
         if wet_id == "constitution":
             return parse(wet_id, [("", haal(BASIS + "constitution/constitution.htm").content)], titel)
         index = haal(BASIS + "code/indexcode2014.html").content.decode("cp1252", "replace")
-        paginas = [(kop, haal(f"{BASIS}code/{pad}").content) for pad, kop in hoofdstukken(index, wet_id)]
+        paginas = []
+        for pad, kop in hoofdstukken(index, wet_id):
+            r = c.get(f"{BASIS}code/{pad}")
+            if r.status_code == 404:  # de index linkt ook naar bijlagen die er niet zijn
+                continue
+            r.raise_for_status()
+            paginas.append((kop, r.content))
     return parse(wet_id, paginas, titel)
