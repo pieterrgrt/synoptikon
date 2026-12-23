@@ -68,3 +68,17 @@ def test_grondwet_met_preambule_en_overgangsbepalingen():
     assert g.artikelen[2].tekst == "La Nación ratifica.\n\n(Corresponde al Artículo 37)"
     assert citeer("AR", "transitoria 2", "CN") == "transitoria 2 CN"
     assert citeer("AR", "Preámbulo", "CN") == "Preámbulo CN"
+
+
+def test_procesrecht_afwijkende_artikelregels_en_kopjes():
+    g = argentina.parse(_pagina(
+        "LIBRO SEGUNDO", "Art. 268. - Sorteo.", "LIBRO DE SORTEOS", "Art. 269. - La secretaría llevará un libro.",
+        "SECCION 8ª - Recurso de inaplicabilidad de la ley.", "Admisibilidad", "Art. 288: Sólo será admisible.",
+        "Plazo. Fundamentación", "Art 684. - Cuando la notificación se cumpla.", "B) CONSTITUCION DE DOMICILIO", "DOMICILIO DEL COMPRADOR",
+        "Art. 637 QUINTER. - Todas las cuestiones."), argentina.PROCESRECHT)
+    assert [(a.nummer, a.opschrift) for a in g.artikelen] == [
+        ("268", None), ("269", "LIBRO DE SORTEOS"), ("288", "Admisibilidad"), ("684", "Plazo. Fundamentación"),
+        ("637 quinter", "B) CONSTITUCION DE DOMICILIO · DOMICILIO DEL COMPRADOR")]
+    assert g.artikelen[1].pad == "LIBRO SEGUNDO" and g.artikelen[1].tekst == "La secretaría llevará un libro."
+    assert g.artikelen[2].pad == "LIBRO SEGUNDO › SECCION 8ª - Recurso de inaplicabilidad de la ley."
+    assert [(r.stelsel, r.nummer) for r in herken("art. 637 quinter CPCCN")] == [("AR", "637 quinter")]

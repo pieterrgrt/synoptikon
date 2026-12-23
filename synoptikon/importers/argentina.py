@@ -27,9 +27,9 @@ GRONDWET = "ley-24430-804/texto"
 CODIGO = "ley-26994-235975/actualizacion"
 VENNOOTSCHAPPEN = "ley-19550-25553/actualizacion"
 PROCESRECHT = "ley-17454-16547/actualizacion"
-_ARTIKEL = re.compile(r"(?i)^(?:art[íi]culo|art\.)\s*(\d+)\s*[°º]?\s*(bis|ter|qu[aá]ter|quinquies)?\s*[°º]?\s*[.,:—–-]+[\s—–-]*(.*)$")
+_ARTIKEL = re.compile(r"(?i)^(?:art[íi]culo|art\.?)\s*(\d+)\s*[°º]?\s*(bis|ter|qu[aá]ter|quinquies|quinter)?\s*[°º]?\s*[.,:—–-]+[\s—–-]*(.*)$")
 _KOPPEN = (r"libro|primera parte|segunda parte|parte", r"t[íi]tulo", r"cap[íi]tulo", r"secci[óo]n", r"par[áa]grafo")
-_KOP = re.compile(r"(?i)^(?:" + "|".join(f"({k})" for k in _KOPPEN) + r")(?!\w)")
+_KOP = re.compile(r"(?i)^(?!libro de\b)(?:" + "|".join(f"({k})" for k in _KOPPEN) + r")(?!\w)")
 _EINDE = re.compile(r"(?i)^(?:dada en la sala|disposiciones transitorias|anexo ii\b)")
 
 
@@ -42,7 +42,7 @@ def _los(regel: str, lengte: int) -> bool:
 # Per wet: is de regel vlak vóór een artikel een kopje?
 _KOPJE = {
     VENNOOTSCHAPPEN: lambda r: _los(r, 150),
-    PROCESRECHT: lambda r: r.isupper() and len(r) < 150,
+    PROCESRECHT: lambda r: len(r) < 150 and (r.isupper() or (_los(r, 150) and not r.endswith("."))),
     CODIGO: lambda r: _los(r, 50) and not r.endswith("."),  # "debe establecer un plazo de duración" is tekst
 }
 _RANGTELWOORDEN = ("primera segunda tercera cuarta quinta sexta septima octava novena decima undecim duodecima "
@@ -100,10 +100,15 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
     kopje = _KOPJE.get(wet_id)
     opschrift: str | None = None  # kopje dat bij het volgende artikel hoort
     for i, regel in enumerate(regels):
-        if (kopje and open_kop is None and i + 1 < len(regels) and _ARTIKEL.match(regels[i + 1]) and not _ARTIKEL.match(regel)
-                and not _KOP.match(regel) and not _EINDE.match(regel) and (huidig is None or huidig[1]) and kopje(regel)):
-            opschrift = regel
-            continue
+        if (kopje and open_kop is None and not _ARTIKEL.match(regel) and not _KOP.match(regel) and not _EINDE.match(regel)
+                and (huidig is None or huidig[1] or opschrift) and kopje(regel)):
+            volgt = regels[i + 1:i + 3]
+            # In het procesrecht staan soms twee kopjes in hoofdletters boven elkaar.
+            dubbel = (wet_id == PROCESRECHT and regel.isupper() and len(volgt) == 2 and volgt[0].isupper()
+                      and not _KOP.match(volgt[0]) and _ARTIKEL.match(volgt[1]))
+            if dubbel or (volgt and _ARTIKEL.match(volgt[0])):
+                opschrift = f"{opschrift} · {regel}" if opschrift else regel
+                continue
         if _EINDE.match(regel):
             if huidig is not None or blokken:
                 break
@@ -116,7 +121,8 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
         elif open_kop is not None and re.fullmatch(r"(?i)parte (general|especial)", regel):  # naam van het Libro
             pad[open_kop] += f": {regel}"
             open_kop = None
-        elif (k := _KOP.match(regel)) and len(regel) < 120 and not regel.endswith((".", ";", ":", ",")):
+        elif (k := _KOP.match(regel)) and len(regel) < 120 and not regel.endswith((";", ":", ",")) and (
+                not regel.endswith(".") or (wet_id == PROCESRECHT and re.match(r"SECCION \d", regel))):
             niveau = k.lastindex - 1
             pad = {n: v for n, v in pad.items() if n < niveau} | {niveau: regel}
             # "CAPITULO I - COMPETENCIA" (procesrecht) heeft zijn naam al
