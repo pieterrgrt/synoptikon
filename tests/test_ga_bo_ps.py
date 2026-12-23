@@ -34,6 +34,24 @@ def test_palestina():
     assert (g.artikelen[1].tekst, g.artikelen[1].opschrift, g.artikelen[0].opschrift) == ("نص ثان.", "معدلة", None)
 
 
+@pytest.mark.parametrize("melding,label", [
+    ("ألغيت هذه المادة بموجب القرار رقم (24)", "ملغاة"),
+    ("الغيت بموجب المادة رقم(7)", "ملغاة"),
+    ("عدلت بحذف عبارة(بهيئة مغايرة)", "معدلة"),
+    ("حكمت المحكمة بموجب الدعوى رقم(5) بتفسير هذه المادة", "مفسرة"),
+])
+def test_palestina_meldingen(melding, label):
+    html = f'<dl><dt>المادة (1)</dt><dd><div class="alert alert-warning">{melding}</div><p>نص.</p></dd></dl>'
+    a = maqam.parse(html.encode(), "4").artikelen
+    assert [(x.opschrift, x.tekst) for x in a] == [(label, "نص.")]
+
+
+def test_palestina_geschrapt_boek():
+    html = ('<h5>الباب الرابع عشر</h5><dt>المادة (1)</dt><dd><div class="alert">تم الغاء الباب(الرابع عشر)</div><p>أ</p></dd>'
+            '<dt>المادة (2)</dt><dd><p>ب</p></dd><h5>الباب الخامس عشر</h5><dt>المادة (3)</dt><dd><p>ج</p></dd>')
+    assert [x.opschrift for x in maqam.parse(html.encode(), "4").artikelen] == ["ملغاة", "ملغاة", None]
+
+
 @pytest.mark.parametrize("code,ids,url", [
     ("GA", set(jo_ga.PAGINAS), "https://journal-officiel.ga/x/"),
     ("BO", set(lexivox.NORMEN), lexivox.BASIS + "x"),
