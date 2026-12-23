@@ -28,6 +28,10 @@ from pathlib import Path
 import httpx
 
 UA = "Synoptikon/0.1 (persoonlijke rechtsvergelijkingsapp; httpx)"
+# Wikimedia wil in de User-Agent een manier om de beheerder te bereiken, anders kan het zonder waarschuwing een 403
+# geven (User-Agent-beleid; "bot" in de naam volgens dezelfde pagina). Het adres van de site is genoeg.
+UA_WIKIMEDIA = "SynoptikonBot/0.1 (https://synoptikon.regoort.me) httpx"
+_WIKIMEDIA = (".wikisource.org", ".wikipedia.org", ".wikimedia.org", ".wikidata.org")
 _OPNIEUW = {429, 500, 502, 503, 504}
 _MAX_WACHT = 300.0
 
@@ -165,6 +169,8 @@ class Beleefd(httpx.BaseTransport):
     def handle_request(self, request: httpx.Request) -> httpx.Response:
         cond = _actief.get() if request.method == "GET" else None
         url = str(request.url)
+        if request.url.host.endswith(_WIKIMEDIA):
+            request.headers["User-Agent"] = UA_WIKIMEDIA
         if cond is not None:
             bekend = _validators().get(url) or {}
             if bekend.get("etag"):
