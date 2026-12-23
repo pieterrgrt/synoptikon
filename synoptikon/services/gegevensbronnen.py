@@ -266,7 +266,10 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("dati.normattiva.it", "IT", "Normattiva Open Data (IPZS)", "register",
                  "CC BY 4.0 (vanaf 1-1-2026)", "open", True, "https://dati.normattiva.it/informativa",
                  toelichting="Open-data-portaal; de lijst komt via api.normattiva.it (bff-opendata)."),
-    Gegevensbron("laws.e-gov.go.jp", "JP", "e-Gov 法令検索", "wetgeving", "nog na te gaan", "onbekend"),
+    Gegevensbron("laws.e-gov.go.jp", "JP", "e-Gov 法令検索", "wetgeving", "公共データ利用規約 1.0 (PDL1.0, verenigbaar met CC BY 4.0)", "open", True,
+                 "https://www.e-gov.go.jp/terms",
+                 "出典：e-Gov法令検索 (https://laws.e-gov.go.jp/). Door Synoptikon bewerkt: de XML is per artikel ingedeeld. "
+                 "PDL1.0 staat ook commercieel gebruik toe, met bronvermelding en de melding dat er bewerkt is (23-12-2026)."),
     Gegevensbron("lovdata.no", "NO", "Lovdata", "wetgeving", "vermoedelijk NLOD 2.0 (gjeldende lover)", "onbekend"),
     Gegevensbron("isap.sejm.gov.pl", "PL", "ISAP / ELI-API van de Sejm", "wetgeving", "officiële wetgeving; voorwaarden nog na te lezen", "onbekend"),
     Gegevensbron("www.pgdlisboa.pt", "PT", "Procuradoria-Geral Distrital de Lisboa", "wetgeving", "nog na te gaan", "onbekend",
@@ -280,7 +283,10 @@ BRONNEN: list[Gegevensbron] = [
                  "CC BY-NC-ND 4.0 (via Données Québec)", "nee", False,
                  toelichting="Site weigert geautomatiseerde verzoeken (CloudFront 403); de teksten komen via Données Québec."),
     Gegevensbron("rkrattsbaser.gov.se", "SE", "Rättsdatabaser (Regeringskansliet)", "wetgeving", "nog na te gaan", "onbekend"),
-    Gegevensbron("data.riksdagen.se", "SE", "Riksdagens öppna data", "wetgeving", "nog na te gaan", "onbekend"),
+    Gegevensbron("data.riksdagen.se", "SE", "Riksdagens öppna data", "wetgeving", "vrij te gebruiken en te verspreiden met bronvermelding", "open", True,
+                 "https://www.riksdagen.se/sv/dokument-och-lagar/riksdagens-oppna-data/anvandarstod/anvandningsvillkor/",
+                 "Källa: Sveriges riksdag. De Riksdag staat niet achter Synoptikon. De voorwaarden noemen commercieel gebruik niet "
+                 "apart; logo en naam mogen niet in de dienst staan (23-12-2026)."),
     Gegevensbron("uscode.house.gov", "US", "United States Code (Office of the Law Revision Counsel)", "wetgeving", "17 U.S.C. § 105 (werk van de federale overheid)", "open", True),
     Gegevensbron("laws.bahamas.gov.bs", "BS", "Bahamas Laws Online (Office of the Attorney General)", "wetgeving",
                  "© Government of The Bahamas; alleen niet-commercieel informatief gebruik, met vermelding van bron en auteursrecht", "nee",
