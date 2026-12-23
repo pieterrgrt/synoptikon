@@ -56,4 +56,4 @@ def test_register_bronnen_en_inventaris():
     assert bronnen_wereld.status(per["AU-QLD"]) == "importer"
     for code in ("AU-NSW", "AU-VIC", "SG", "KR"):
         assert per[code].status == "geen_bron" and per[code].reden and per[code].bron
-    assert per["IN"].status == "gepland" and per["IN"].reden
+    assert per["IN"].status == "geen_bron" and per["IN"].reden
