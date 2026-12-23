@@ -182,3 +182,6 @@ def test_kaart_in_de_kiezer(client):
     landen = re.findall(r'data-land="([^"]+)"', html)
     assert "NL" in landen and "EN" in landen and len(landen) == len(set(landen))
     assert all(f'name="stelsel" value="{c}"' in html for c in landen)
+    vormen = re.findall(r'<path d="[^"]*"([^>]*)>', html[html.index("kiezer-kaart"):html.index("</svg>", html.index("kiezer-kaart"))])
+    eerste = next(i for i, v in enumerate(vormen) if "data-land" in v)
+    assert all("data-land" in v for v in vormen[eerste:]), "wat je kunt kiezen ligt boven de rest (Engeland boven het VK)"

@@ -7,6 +7,7 @@
 {% elif request.query_params.get('afgewezen') %}<p class="melding ok" role="status">{{ _('{a} overgenomen, {b} afgewezen.', a='0', b=request.query_params.get('afgewezen')) }}</p>{% endif %}
 {% if stand and not stand.hash %}
 <p class="stil" role="status" data-wachten>{{ _('Claude leest nog. Dit kan een paar minuten duren; de voorstellen verschijnen hier vanzelf.') }}</p>
+<noscript><p class="stil">{{ _('Ververs de pagina om de stand te zien.') }}</p></noscript>
 <script src="/static/js/wachten.js?v={{ sv }}"></script>
 {% elif stand and stand.fout %}
 <p class="melding fout" role="alert">{{ _('Deze tekst lezen is mislukt.') }} <a href="/leren/notities">{{ _('Terug naar Notities') }}</a></p>

@@ -307,6 +307,23 @@ def test_tekst_plakken(map_, nep, client, monkeypatch, tmp_path):
     assert client.post("/leren/notities", data={"vak": "Plakvak", "tekst": "  "}).status_code == 400
 
 
+def test_blijft_wachten_tussen_de_rondes(map_, nep, client, monkeypatch, tmp_path):
+    """Elke ronde met Claude commit al: tot de laatste ronde zegt de pagina dat Claude nog leest."""
+    monkeypatch.setattr(settings, "data_dir", tmp_path / "data")
+    _wettekst()
+    pad, gezien, echt = "upload/§ 823 BGB.md", [], claude.loop
+
+    def loop(db, *a, **k):
+        db.commit()  # zoals _noteer na de eerste ronde
+        gezien.append(client.get("/leren/voorstellen", params={"notitie": pad}).text)
+        return echt(db, *a, **k)
+    monkeypatch.setattr(claude, "loop", loop)
+    client.post("/leren/notities", data={"vak": "Wachtvak", "tekst": LANG, "titel": "§ 823 BGB"}, follow_redirects=False)
+    assert len(gezien) == 1 and "data-wachten" in gezien[0]
+    na = client.get("/leren/voorstellen", params={"notitie": pad}).text
+    assert "data-wachten" not in na and 'class="voorstel"' in na and "§ 823 BGB" in na
+
+
 def test_titel_van():
     assert notities.titel_van(" Eigen  titel ", "x") == "Eigen titel"
     assert notities.titel_van("", "\n---\n# **Kop**\ntekst") == "Kop"

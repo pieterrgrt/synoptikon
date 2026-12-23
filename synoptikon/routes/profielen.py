@@ -103,7 +103,8 @@ def _kiezer(db: Session, p: Profiel) -> dict:
     codes = p.stelsel_codes
     # Kaart: landvorm → het stelsel van dat land, eerst op code, anders op ISO-code.
     op_code = {s.iso: s for s in beschikbaar if s.iso and not s.ouder} | {s.code: s for s in beschikbaar}
-    kaart = [(pad, op_code.get(code)) for code, pad in wereldkaart.paden().items()]
+    # Vormen zonder stelsel onderop: anders ligt het hele VK over Engeland en is dat niet aan te tikken.
+    kaart = sorted(((pad, op_code.get(code)) for code, pad in wereldkaart.paden().items()), key=lambda x: x[1] is not None)
     return dict(kaart=kaart, kaart_maat=(wereldkaart.BREEDTE, wereldkaart.HOOGTE), beschikbaar=beschikbaar, gekozen=set(codes if codes is not None else (s.code for s in beschikbaar)))
 
 
