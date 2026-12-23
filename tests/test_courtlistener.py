@@ -10,7 +10,7 @@ from sqlalchemy import delete, func, select
 from synoptikon.db import session
 from synoptikon.importers import courtlistener as cl
 from synoptikon.models import Gerecht, Uitspraak, Verwijzing
-from synoptikon.services import gegevensbronnen, gerechten, uitspraken
+from synoptikon.services import gegevensbronnen, gerechten, precedent, uitspraken
 
 VERSIE = "2026-09-30"
 OPINIE = ("id", "type", "author_str", "plain_text", "html", "html_lawbox", "html_columbia", "html_anon_2020", "xml_harvard",
@@ -157,6 +157,18 @@ def test_latere_vindplaats_maakt_geen_dubbele(client, map_):
         assert s.scalar(select(func.count()).select_from(Uitspraak).where(Uitspraak.stelsel_code == "US")) == 1
 
 
+def test_nieuwe_parallelle_vindplaats_wordt_bijgewerkt(client, map_):
+    kop = ("id", "volume", "reporter", "page", "type", "cluster_id")
+    with session() as s:
+        for rijen, citatie in (((), "Cooper v. Aaron, No. 1 Misc. (1958)"),
+                               (((1, "3", "L. Ed. 2d", "5", 1, 105746), (2, "78", "S. Ct.", "1401", 1, 105746)),
+                                "Cooper v. Aaron, 78 S. Ct. 1401 (1958)")):
+            with _client([], TABELLEN | {"citations": _csv(kop, *rijen)}, breuk=False) as c:
+                cl.importeer(s, c=c, melding=lambda m: None)
+            (map_ / "courtlistener" / f"{VERSIE}-scotus.db").unlink()
+            assert s.scalar(select(Uitspraak.citatie).where(Uitspraak.bron_id == "CourtListener 105746")) == citatie
+
+
 def test_afgekapt_bestand_telt_niet_als_klaar(client, map_):
     heel = bz2.compress(TABELLEN["dockets"])
     with pytest.raises(EOFError):
@@ -178,6 +190,8 @@ def test_onbekend_hof_en_licentie(client):
 def test_opzijgezet_alleen_door_hetzelfde_of_een_hoger_hof(client):
     with session() as s:
         gerechten.zorg(s)
+        negende = Uitspraak(stelsel_code="US", gerecht_code="US-CA9", bron_id="3 F.3d 3", citatie="x")
+        assert [precedent.werking(s, negende, g) for g in ("US-CA9", "US-CA2", "US-SCOTUS")] == ["bindend", "overtuigend", "overtuigend"]
         u, door = (Uitspraak(stelsel_code="US", gerecht_code=g, bron_id=b, citatie=b) for g, b in
                    (("US-CA1", "1 F.3d 1"), ("US-CA2", "2 F.3d 2")))
         s.add_all([u, door])
@@ -190,3 +204,32 @@ def test_opzijgezet_alleen_door_hetzelfde_of_een_hoger_hof(client):
             door.gerecht_code = hof
             s.flush()
             assert uitspraken.status(s, u) == "overruled"
+
+
+def test_overruled_in_procestaal_telt_niet():
+    def b(t):
+        return uitspraken.verwijzingen_van(t, "US")[0].behandeling
+    assert b("The district court overruled the defendant's objection. See Smith, 1 F.3d 1.") != "overruled"
+    assert b("His motion for a new trial was overruled. See Smith, 1 F.3d 1.") != "overruled"
+    assert b("We decline to overrule Smith, 1 F.3d 1.") != "overruled"
+    assert b("Smith, 1 F.3d 1, is overruled.") == "overruled"
+    assert b("We therefore overrule Smith, 1 F.3d 1, on this point.") == "overruled"
+
+
+def test_koppelen_van_andere_stelsels_raakt_de_vs_niet(client, map_):
+    """Een Britse uitspraak die Brown via S. Ct. aanhaalt, en andersom een nieuwe uitspraak voor een losse verwijzing."""
+    with session() as s, _client([], breuk=False) as c:
+        cl.importeer(s, c=c, melding=lambda m: None)
+        brown = s.scalar(select(Uitspraak).where(Uitspraak.bron_id == "347 U.S. 483"))
+        uk = Uitspraak(stelsel_code="EN", bron_id="[2099] UKSC 1", citatie="X v Y [2099] UKSC 1")
+        s.add(uk)
+        s.flush()
+        uitspraken.bewaar_verwijzingen(s, uk, uitspraken.verwijzingen_van("See 74 S.Ct. 686, 358 U. S. 1 and 9 F. 3d 9.", "EN"))
+        s.flush()
+        naar = dict(s.execute(select(Verwijzing.naar_citatie, Verwijzing.naar_uitspraak_id).where(Verwijzing.van_id == uk.id)).all())
+        assert naar["74 S. Ct. 686"] == brown.id and naar["358 U.S. 1"] and naar["9 F.3d 9"] is None
+        nieuw = Uitspraak(stelsel_code="US", bron_id="9 F.3d 9", citatie="Z")
+        s.add(nieuw)
+        s.flush()
+        assert uitspraken.koppel(s, nieuw) == 1
+        s.rollback()

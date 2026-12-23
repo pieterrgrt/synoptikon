@@ -12,7 +12,7 @@ import json
 import re
 from dataclasses import dataclass
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from ..models import Gerecht, Uitspraak, Verwijzing
@@ -88,6 +88,14 @@ BEHANDELINGEN: list[tuple[str, re.Pattern[str]]] = [
 ]
 
 
+# "The court overruled the objection", "motion for a new trial overruled": een beslissing in de procedure; en "we decline
+# to overrule Roe": juist niet. Geen van beide zegt dat het precedent opzij is gezet.
+_GEEN_OVERRULING = re.compile(
+    r"\boverrul\w*\s+(?:[\w'’.-]+\s+){0,5}?(?:objections?|motions?|demurrers?|exceptions?|pleas?|requests?|assignments?)\b"
+    r"|\b(?:objections?|motions?|demurrers?|exceptions?|pleas?|requests?|assignments?)\s+(?:[\w'’-]+\s+){0,6}?overruled\b"
+    r"|\b(?:declin\w+|refus\w+|not|never|without|(?:ask|urg|invit)\w*\s+us)\s+(?:[\w'’-]+\s+){0,3}?overrul\w*", re.I)
+
+
 def normaliseer(citatie: str) -> str:
     """Kanonieke vorm om citaties te vergelijken: één spatie, S.Ct. → S. Ct., en U. S. → U.S. en F. 3d → F.3d zoals het
     Supreme Court ze zelf schrijft (ook voor parallelle vindplaatsen)."""
@@ -127,7 +135,7 @@ def uitspraak_citaties(tekst: str) -> list[str]:
 
 def behandeling_van(tekst: str, start: int, eind: int, venster: int = 150) -> str | None:
     """De sterkste behandelingsaanduiding in een venster rond de citatie, of None."""
-    rondom = tekst[max(0, start - venster):min(len(tekst), eind + venster)]
+    rondom = _GEEN_OVERRULING.sub(" ", tekst[max(0, start - venster):min(len(tekst), eind + venster)])
     for naam, patroon in BEHANDELINGEN:
         if patroon.search(rondom):
             return naam
@@ -176,23 +184,33 @@ def _sleutels(u: Uitspraak) -> set[str]:
     return {normaliseer(u.bron_id)} | set(parallellen(u))
 
 
+def _vindplaatsen(db: Session, citaties_: set[str]) -> dict[str, int]:
+    """De uitspraak bij elke genormaliseerde citatie (in hoofdletters als sleutel). Eerst op `bron_id`, met de index; de
+    parallelle vindplaatsen (JSON, zonder index) alleen voor wat dan nog open is en geen ECLI is. Van de VS kunnen er
+    een miljoen staan (#323): daar zoekt de database, en alleen naar Amerikaanse citaties."""
+    ids = {b.upper(): i for i, b in db.execute(select(Uitspraak.id, Uitspraak.bron_id).where(
+        Uitspraak.bron_id.in_(citaties_ | {c.upper() for c in citaties_})))}
+    open_ = {c for c in citaties_ if c.upper() not in ids and not c.upper().startswith("ECLI:")}
+    vs = sorted(c for c in open_ if US_REPORTER.fullmatch(c))
+    gezocht = {c.upper() for c in open_}
+    kolommen = select(Uitspraak.id, Uitspraak.bron_id, Uitspraak.parallel)
+    vragen = [kolommen.where(Uitspraak.stelsel_code != "US")] if gezocht else []
+    vragen += [kolommen.where(Uitspraak.stelsel_code == "US", or_(*(Uitspraak.parallel.contains(f'"{c}"') for c in vs[k:k + 100])))
+               for k in range(0, len(vs), 100)]
+    for vraag in vragen:
+        for xid, bron_id, parallel in db.execute(vraag):
+            for c in ({normaliseer(bron_id).upper()} | {p.upper() for p in _parallellen(parallel)}) & gezocht:
+                ids.setdefault(c, xid)
+    return ids
+
+
 def bewaar_verwijzingen(db: Session, u: Uitspraak, verwijzingen: list[Verwijzing]) -> None:
     """Vervangt de verwijzingen van `u` en koppelt ze aan uitspraken die er al zijn (ook via een parallelle citatie)."""
-    db.query(Verwijzing).filter(Verwijzing.van_id == u.id).delete()
-    genormeerd = {normaliseer(v.naar_citatie).upper() for v in verwijzingen if v.naar_citatie}
-    ids: dict[str, int] = {}
-    if genormeerd:
-        # Alleen de lichte kolommen: parallelle vindplaatsen zijn JSON en bron_id kan anders gespeld zijn.
-        for xid, bron_id, parallel in db.execute(select(Uitspraak.id, Uitspraak.bron_id, Uitspraak.parallel)):
-            sleutels = {normaliseer(bron_id).upper()} | {c.upper() for c in _parallellen(parallel)}
-            if sleutels & genormeerd:
-                for g in sleutels & genormeerd:
-                    ids.setdefault(g, xid)
+    vervang_verwijzingen(db, u, verwijzingen)
+    ids = _vindplaatsen(db, {normaliseer(v.naar_citatie) for v in verwijzingen if v.naar_citatie})
     for v in verwijzingen:
-        v.van_id = u.id
         if v.naar_citatie:
             v.naar_uitspraak_id = ids.get(normaliseer(v.naar_citatie).upper())
-        db.add(v)
 
 
 def vervang_verwijzingen(db: Session, u: Uitspraak, verwijzingen: list[Verwijzing]) -> None:
@@ -203,41 +221,42 @@ def vervang_verwijzingen(db: Session, u: Uitspraak, verwijzingen: list[Verwijzin
         db.add(v)
 
 
-def koppel_alle(db: Session) -> int:
-    """Alle nog losse verwijzingen in één keer aan uitspraken koppelen. De eigen citatie van een uitspraak gaat voor een
-    parallelle; staat een parallelle vindplaats bij meer uitspraken, dan is niet te zeggen welke bedoeld is."""
+def koppel_alle(db: Session, portie: int = 20_000) -> int:
+    """Alle nog losse verwijzingen aan uitspraken koppelen, met een commit per portie: zo blijft het geheugen klein en
+    houdt de import de database niet lang bezet. De eigen citatie van een uitspraak gaat voor een parallelle; staat een
+    parallelle vindplaats bij meer uitspraken, dan is niet te zeggen welke bedoeld is."""
     eigen: dict[str, int] = {}
     ook: dict[str, int | None] = {}
-    for xid, bron_id, parallel in db.execute(select(Uitspraak.id, Uitspraak.bron_id, Uitspraak.parallel)):
+    for xid, bron_id, parallel in db.execute(select(Uitspraak.id, Uitspraak.bron_id, Uitspraak.parallel)
+                                             .execution_options(yield_per=10_000)):
         eigen[normaliseer(bron_id).upper()] = xid
         for c in {p.upper() for p in _parallellen(parallel)}:
             ook[c] = None if c in ook else xid
-    losse = db.execute(select(Verwijzing.id, Verwijzing.van_id, Verwijzing.naar_citatie).where(
-        Verwijzing.naar_uitspraak_id.is_(None), Verwijzing.naar_citatie.is_not(None)))
-    raak = []
-    for vid, van_id, citatie in losse:
-        sleutel = normaliseer(citatie).upper()
-        doel = eigen.get(sleutel) or ook.get(sleutel)
-        if doel and doel != van_id:
-            raak.append({"id": vid, "naar_uitspraak_id": doel})
-    for i in range(0, len(raak), 5000):
-        db.execute(update(Verwijzing), raak[i:i + 5000])
-    return len(raak)
+    aantal = laatste = 0
+    while losse := db.execute(select(Verwijzing.id, Verwijzing.van_id, Verwijzing.naar_citatie).where(
+            Verwijzing.id > laatste, Verwijzing.naar_uitspraak_id.is_(None), Verwijzing.naar_citatie.is_not(None))
+            .order_by(Verwijzing.id).limit(portie)).all():
+        laatste = losse[-1].id
+        raak = []
+        for vid, van_id, citatie in losse:
+            sleutel = normaliseer(citatie).upper()
+            doel = eigen.get(sleutel) or ook.get(sleutel)
+            if doel and doel != van_id:
+                raak.append({"id": vid, "naar_uitspraak_id": doel})
+        if raak:
+            db.execute(update(Verwijzing), raak)
+        db.commit()
+        aantal += len(raak)
+    return aantal
 
 
 def koppel(db: Session, u: Uitspraak) -> int:
     """Bestaande verwijzingen naar de citatie (of een parallelle citatie) van `u` krijgen alsnog zijn id."""
-    doelen = {s.upper() for s in _sleutels(u)}
-    if not doelen:
-        return 0
-    te_koppelen = [
-        v.id for v in db.scalars(select(Verwijzing).where(
-            Verwijzing.naar_uitspraak_id.is_(None), Verwijzing.naar_citatie.is_not(None)))
-        if normaliseer(v.naar_citatie or "").upper() in doelen
-    ]
-    if not te_koppelen:
-        return 0
-    r = db.execute(update(Verwijzing).where(Verwijzing.id.in_(te_koppelen)).values(naar_uitspraak_id=u.id))
+    doelen = _sleutels(u)
+    # Citaties staan genormaliseerd in de tabel (`verwijzingen_van`), dus de index op naar_citatie volstaat.
+    r = db.execute(update(Verwijzing).where(
+        Verwijzing.naar_uitspraak_id.is_(None), Verwijzing.naar_citatie.in_(doelen | {d.upper() for d in doelen}))
+        .values(naar_uitspraak_id=u.id).execution_options(synchronize_session="fetch"))
     return r.rowcount or 0
 
 

@@ -55,7 +55,8 @@ HOVEN: dict[str, tuple[str, str]] = {
     "cadc": ("US-CADC", "D.C. Cir."), "cafc": ("US-CAFC", "Fed. Cir."),
 }
 # De officiële vindplaats eerst; wat er niet in staat is een parallelle vindplaats.
-_OFFICIEEL = {"U.S.": 0, "F.4th": 1, "F.3d": 1, "F.2d": 1, "F.": 1}
+_RANG = {"U.S.": 0, "F.4th": 1, "F.3d": 1, "F.2d": 1, "F.": 1, "S. Ct.": 2, "L. Ed.": 3, "L. Ed. 2d": 3}
+_OFFICIEEL = 1  # tot en met deze rang
 _DATABANK = {"6", "7"}  # Lexis en Westlaw: nummers van betaalde databanken, geen vindplaats voor de lezer
 # Volgorde die CourtListener zelf aanraadt: html_with_citations bestaat voor bijna alles.
 _TEKSTVELDEN = ("html_with_citations", "html_columbia", "html_lawbox", "xml_harvard", "html_anon_2020", "html", "plain_text")
@@ -268,7 +269,7 @@ def _zaken(w: sqlite3.Connection, bron: Iterable[dict[str, str]], hoven: list[st
 def _vindplaatsen(w: sqlite3.Connection, bron: Iterable[dict[str, str]], hoven: list[str]) -> None:
     zaken = {i for (i,) in w.execute("SELECT id FROM zaak")}
     w.executemany("INSERT OR REPLACE INTO vindplaats VALUES (?, ?, ?)", (
-        (int(r["cluster_id"]), _OFFICIEEL.get(r["reporter"], 2),
+        (int(r["cluster_id"]), _RANG.get(r["reporter"], 4),
          dienst.normaliseer(f"{r['volume']} {r['reporter']} {r['page']}"))
         for r in bron if int(r["cluster_id"]) in zaken and r["type"] not in _DATABANK and r["page"]))
 
@@ -342,7 +343,7 @@ def zaken(w: sqlite3.Connection) -> Iterator[Gelezen]:
         plaatsen = w.execute("SELECT rang, citatie FROM vindplaats WHERE zaak = ? ORDER BY rang, citatie", (i,)).fetchall()
         yield Gelezen(i, hof, naam, _datum(datum), nummer or None, slug,
                       tekst({"html": samenvatting}) or None, [p for _, p in plaatsen],
-                      plaatsen[0][1] if plaatsen and plaatsen[0][0] < 2 else None)
+                      plaatsen[0][1] if plaatsen and plaatsen[0][0] <= _OFFICIEEL else None)
 
 
 def _tekst_van(w: sqlite3.Connection, zaak: int) -> str | None:
@@ -350,12 +351,16 @@ def _tekst_van(w: sqlite3.Connection, zaak: int) -> str | None:
         "SELECT soort, auteur, tekst FROM opinie WHERE zaak = ? ORDER BY soort, id", (zaak,))])
 
 
+def _parallel(g: Gelezen, bron_id: str) -> str | None:
+    ook = [p for p in g.vindplaatsen if p not in (bron_id, g.officieel)]
+    return json.dumps(ook) if ook else None
+
+
 def bewaar(db: Session, g: Gelezen, bron_id: str, bestaand: int | None = None) -> Uitspraak:
     """Koppelen gebeurt na afloop voor alles tegelijk (`uitspraken.koppel_alle`)."""
     u = (db.get(Uitspraak, bestaand) if bestaand else None) or Uitspraak(stelsel_code="US")
     u.bron_id, u.gerecht_code, u.citatie = bron_id, HOVEN[g.hof][0], citatie(g)
-    parallel = [p for p in g.vindplaatsen if p not in (bron_id, g.officieel)]
-    u.parallel = json.dumps(parallel) if parallel else None
+    u.parallel = _parallel(g, bron_id)
     u.datum, u.zaaknummer, u.titel = g.datum, (g.nummer or "")[:120] or None, g.naam[:400] or None
     u.samenvatting, u.tekst, u.taal, u.bron_url, u.opgehaald = g.samenvatting, g.tekst, "en", g.bron_url, now()
     db.add(u)
@@ -402,28 +407,28 @@ def importeer(db: Session, hoven: Iterable[str] = ("scotus",), limiet: int | Non
         if eigen:
             c.close()
     res.gekoppeld = dienst.koppel_alle(db)
-    db.commit()
     return res
 
 
 def _opslaan(db: Session, w: sqlite3.Connection, res: Resultaat, limiet: int | None, opnieuw: bool,
              melding: Callable[[str], None]) -> None:
     # Het clusternummer in bron_url blijft gelijk, ook als een zaak later zijn vindplaats in U.S. of F.4th krijgt.
-    bekend: dict[int, tuple[int, str]] = {}
+    bekend: dict[int, tuple[int, str, str, str | None]] = {}
     bezet: set[str] = set()
-    for uid, bron_id, url in db.execute(select(Uitspraak.id, Uitspraak.bron_id, Uitspraak.bron_url)
+    for uid, bron_id, cit, par, url in db.execute(select(Uitspraak.id, Uitspraak.bron_id, Uitspraak.citatie,
+                                                         Uitspraak.parallel, Uitspraak.bron_url)
                                         .where(Uitspraak.stelsel_code == "US")):
         bezet.add(bron_id)
         if m := re.match(r"https://www\.courtlistener\.com/opinion/(\d+)/", url or ""):
-            bekend[int(m.group(1))] = (uid, bron_id)
+            bekend[int(m.group(1))] = (uid, bron_id, cit, par)
     for g in zaken(w):
         if limiet and res.bekeken >= limiet:
             break
         res.bekeken += 1
-        uid, oud = bekend.get(g.id, (None, None))
+        uid, oud, *rest = bekend.get(g.id, (None, None))
         # Op één bladzijde van U.S. of F.3d kunnen meer zaken staan: de meest geciteerde krijgt de vindplaats als id.
         bron_id = g.officieel if g.officieel and (g.officieel == oud or g.officieel not in bezet) else f"CourtListener {g.id}"
-        if uid and bron_id == oud and not opnieuw:
+        if uid and bron_id == oud and rest == [citatie(g), _parallel(g, bron_id)] and not opnieuw:
             res.overgeslagen += 1
             continue
         try:
