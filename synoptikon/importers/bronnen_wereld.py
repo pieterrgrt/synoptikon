@@ -109,7 +109,8 @@ _BEKEND: dict[str, dict] = {
               "reden": "Civil, Commercial en Code of Civil Procedure; dekking tegen CODES_TBL.dat met alle geldende codes (21-12-2026)"},
     "AU": {"status": "gepland", "reden": f"{_GOLF_1} (#73)"},
     "NZ": {"status": "importer", "bron": "New Zealand Legislation (legislation.govt.nz): PCO-XML en API",
-           "reden": "open XML per wet; de API voor het register vraagt een sleutel"},
+           "reden": "open XML per wet, maar sinds 23-12-2026 houdt een controle op automatische verzoeken (AWS WAF) de site dicht; "
+                     "de API voor het register vraagt een sleutel en verwijst naar dezelfde bestanden"},
     "PL": {"status": "gepland", "bron": "ISAP / ELI-API van de Sejm"},
     "BG": {"status": "importer", "bron": "Държавен вестник (dv.parliament.bg, oorspronkelijke publicaties)",
            "reden": "alleen КМЧП (DV 42/2005) als bruikbare HTML-kernwet; de overige kernwetten ontbreken, zijn scans of hebben latere wijzigingen zonder consolidatie; geen geldende-wettenlijst (21-12-2026)"},

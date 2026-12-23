@@ -84,3 +84,15 @@ def test_stelsels_en_geen_profiel():
 def test_verwijzingen():
     assert [(r.stelsel, r.nummer, r.wet) for r in herken("neni 1054 LMD")] == [("XK", "1054", "LMD")]
     assert [(r.stelsel, r.nummer, r.wet) for r in herken("art. 3 LF")] == [("VA", "3", "LF")]
+
+
+def test_xk_kopjes_in_kapitalen_horen_niet_bij_het_artikel():
+    regels = ["Neni 33", "Objekti", "Kontrata është nule.", "", "II. OBJEKTI", "Neni 34", "Objekti", "Objekti është i mundshëm.",
+              "", "NËNKREU 3", "", "PËRGJEGJËSIA PËR TJETRIN", "", "1. KAPARI", "Neni 35", "Kapari", "1. Kapari jepet. NENKREU 4"]
+    html = f'<span id="MainContent_txtDocument">{"<br />".join(regels)}</span>'
+    g = gzk_xk.parse(html.encode(), "2828")
+    per = {a.nummer: a for a in g.artikelen}
+    assert per["33"].tekst == "Kontrata është nule."
+    assert per["34"].tekst == "Objekti është i mundshëm." and per["34"].pad == "II. OBJEKTI"
+    assert per["35"].pad == "NËNKREU 3 PËRGJEGJËSIA PËR TJETRIN › 1. KAPARI"
+    assert per["35"].tekst == "1. Kapari jepet."
