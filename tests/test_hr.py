@@ -72,5 +72,6 @@ def test_register_bron_inventaris_en_dekking_hr():
 
 
 def test_kroatische_verwijzingen():
-    assert [(r.stelsel, r.nummer, r.wet) for r in herken("art. 1 ZOO")] == [("HR", "1", None)]
+    # Servië kort zijn verbintenissenwet ook ZOO af (#316): beide stelsels
+    assert [(r.stelsel, r.nummer, r.wet) for r in herken("art. 1 ZOO")] == [("HR", "1", None), ("RS", "1", None)]
     assert [(r.stelsel, r.nummer, r.wet) for r in herken("art. 71.a ZMPP")] == [("HR", "71.a", "ZMPP")]

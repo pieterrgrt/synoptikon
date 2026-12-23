@@ -11,13 +11,27 @@ niet voor artikelen gehouden.
 from __future__ import annotations
 
 import re
+import ssl
 from collections import Counter
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import httpx
 
 from . import Artikel, Geparseerd, pdftekst
 from .http import client
 
 # id -> (pdf-adres, versie zoals de bron of de tekst die noemt)
 BRONNEN: dict[str, tuple[str, str]] = {
+    "do-constitucion": (
+        "https://consultoria.gov.do/uploads/1786127298458-819263307.pdf",
+        "Constitución 2024"),
+    "pa-constitucion": (
+        "https://ministeriopublico.gob.pa/wp-content/uploads/2016/09/constitucion-politica-con-indice-analitico.pdf",
+        "Texto de 2004, edición de 2016"),
+    "sv-constitucion": (
+        "https://www.asamblea.gob.sv/sites/default/files/2026-05/1.%20CONSTITUCI%C3%93N%20DE%20LA%20REP%C3%9ABLICA.pdf",
+        "Texto consolidado, reformas hasta mayo de 2026"),
     "hn-constitucion": ("https://www.tsc.gob.hn/web/leyes/Constitucion_de_la_republica.pdf",
                         "tekst van 1982 met hervormingen tot 2004"),
     "hn-familia": ("https://www.tsc.gob.hn/web/leyes/codigo_de_familia.pdf", "gepubliceerde tekst (TSC-bibliotheek)"),
@@ -67,8 +81,22 @@ _VOETNOOT = re.compile(
     r"|^\s*(?:=\s*)?\d{0,2}\s*(?:[ÚU]ltimo\s+)?(?:[Nn]umeral|Art[íi]culo|[Ii]nciso|Literal)\s+"
     r"(?:sustituido|agregado|incorporado|suprimido|reformado|eliminado|derogado)\b")
 
+# asamblea.gob.sv stuurt zijn tussencertificaat niet mee; dat is openbaar (crt.sectigo.com, geldig tot 2036).
+# De controle blijft volledig aan: alleen de ontbrekende schakel komt uit de repo.
+_TUSSENCERTIFICATEN = {"www.asamblea.gob.sv": "sectigo-ov-r36.pem"}
+
+
+def _transport(url: str) -> dict:
+    naam = _TUSSENCERTIFICATEN.get(urlsplit(url).hostname or "")
+    if not naam:
+        return {}
+    context = ssl.create_default_context()
+    context.load_verify_locations(Path(__file__).parent / "certs" / naam)
+    return {"transport": httpx.HTTPTransport(verify=context)}
+
+
 def _haal(url: str) -> bytes:
-    with client(timeout=180.0) as c:
+    with client(timeout=180.0, **_transport(url)) as c:
         r = c.get(url)
         r.raise_for_status()
         return r.content
@@ -135,6 +163,28 @@ def _cv_opschonen(paginas: list[list[str]]) -> list[list[str]]:
     return uit
 
 
+def _sv_opschonen(paginas: list[list[str]]) -> list[list[str]]:
+    """Na het slotartikel volgen de ondertekening en de lijst van hervormingsdecreten: die horen niet bij art. 274."""
+    uit: list[list[str]] = []
+    for pagina in paginas:
+        for i, regel in enumerate(pagina):
+            if regel.strip().startswith("DADO EN EL SAL"):
+                return [*uit, pagina[:i]]
+        uit.append(pagina)
+    return uit
+
+
+def _pa_opschonen(paginas: list[list[str]]) -> list[list[str]]:
+    """Na artikel 328 volgt de slotformule met de ondertekening."""
+    uit: list[list[str]] = []
+    for pagina in paginas:
+        for i, regel in enumerate(pagina):
+            if regel.strip().lstrip('“"').startswith("Dada en la ciudad de Panam"):
+                return [*uit, pagina[:i]]
+        uit.append(pagina)
+    return uit
+
+
 def _kh_contract_opschonen(paginas: list[list[str]]) -> list[list[str]]:
     """Decree 38 schrijft twee koppen als "Article : 114:" en "Article l 118:"."""
     return [[re.sub(r"^(\s*Article)\s*[:l]\s*(?=\d)", r"\1 ", r) for r in p] for p in paginas]
@@ -148,7 +198,7 @@ def _kh_companies_opschonen(paginas: list[list[str]]) -> list[list[str]]:
     return [[r for r in p if not _KH_TUSSENKOP.match(r)] for p in paginas]
 
 
-_OPSCHONEN = {"kh-contract": _kh_contract_opschonen, "kh-companies": _kh_companies_opschonen, "bf-constitution": _bf_opschonen, "cv-constituicao": _cv_opschonen}
+_OPSCHONEN = {"sv-constitucion": _sv_opschonen, "pa-constitucion": _pa_opschonen, "kh-contract": _kh_contract_opschonen, "kh-companies": _kh_companies_opschonen, "bf-constitution": _bf_opschonen, "cv-constituicao": _cv_opschonen}
 
 
 def _regels(paginas: list[list[str]], voetnoot_artikel: bool = False) -> list[str]:

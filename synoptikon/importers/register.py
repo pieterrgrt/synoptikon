@@ -41,6 +41,7 @@ class Wet:
     id: str
     titel: str
     systematiek: bool = False
+    taal: str | None = None  # alleen als die afwijkt van de taal van het stelsel (verdragen in meer talen)
 
 
 WETTEN: list[Wet] = [
