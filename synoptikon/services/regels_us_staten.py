@@ -144,7 +144,7 @@ REGELS: dict[str, Regels] = {
         None,
         ("VT UCC 1", "VT UCC 2", "VT UCC 9", "VT Cons.", "VT LLC", "VT Lim."),
         stijl="§",
-        nummer=r"\d+[a-z]*(?:[-.]\d+[a-z]*)?",
+        nummer=r"\d+[A-Za-z]*(?:[-.]\d+[A-Za-z]*)?",
         namen={"VT UCC 1": "Vermont Uniform Commercial Code: General Provisions (9A V.S.A. art. 1)",
                "VT UCC 2": "Vermont Uniform Commercial Code: Sales (9A V.S.A. art. 2)",
                "VT UCC 9": "Vermont Uniform Commercial Code: Secured Transactions (9A V.S.A. art. 9)",

@@ -409,26 +409,28 @@ def colorado(bron: list[Blok], deel: str) -> list[Artikel]:
 
 
 _MN_SEC = re.compile(r"^(\d+[A-Z]?\.[\dA-Z-]+)\s+(.*)$")
-_MN_KOP = re.compile(r"^(ARTICLE|PART|SUBPART) ([\dA-Z]+)\.?\s*(.*)$", re.I)
+_MN_KOP = re.compile(r"^(?:Revised )?(ARTICLE|PART|SUBPART) ([\dA-Z]+)\.?\s*(.*)$", re.I)
 _MN_LID = re.compile(r"^(Subd(?:ivision|\.) \w+\.)\s*(.*)$")
 
 
 def minnesota(bron: list[Blok], deel: str) -> list[Artikel]:
-    b, lid = _Bouw(), ""
+    b, lid, begonnen = _Bouw(), "", False
     begin = f"{deel}-" if "." in deel else f"{deel}."
     for k in bron:
         if k.klas == "shn" and (m := _MN_SEC.match(k.tekst)):
-            lid = ""
+            lid, begonnen = "", True
             if m[1].startswith(begin):
                 b.begin(m[1], m[2], "")
             else:
                 b.sluit()
         elif k.klas == "fgh":  # een kop kan boven het volgende article staan: ook buiten `deel` bijhouden
-            for kop in re.split(r" (?=Part \d+ [A-Z])", k.tekst):  # `Article 2 SALES Part 1 SHORT TITLE` staat in één kop
+            for kop in re.split(r" (?=(?:Part|PART|Subpart|SUBPART) \d+\.? [A-Z])", k.tekst):  # `Article 2 SALES Part 1 SHORT TITLE` staat in één kop
                 if m := _MN_KOP.match(kop):
                     b.kop(("ARTICLE", "PART", "SUBPART").index(m[1].upper()), f"{m[1].capitalize()} {m[2]}. {_naam(m[3])}".strip())
                 else:
                     b.kop(0, kop)
+        elif not begonnen:  # een regel uit de inhoudsopgave: de koppen daarboven gelden niet voor de tekst
+            b.koppen = {}
         elif k.klas in ("sr", "see_note") or k.tekst == "§":  # vervallen nummers, de verwijzing naar een noot, de link bij een lid
             continue
         elif k.klas == "subd_no" and (m := _MN_LID.match(k.tekst)):

@@ -189,6 +189,16 @@ def test_minnesota_alleen_het_article_met_de_koppen():
         ("336.2-201", "STATUTE OF FRAUDS", "Article 2. Sales › Part 2. Form of Contract", "(1) Een lid.\n\n(2) Nog een lid.")]
 
 
+def test_minnesota_koppen_uit_de_inhoudsopgave_tellen_niet():
+    pagina = """<table><tr><td>541.01</td><td>APPLICATION.</td></tr></table><h1 class="fgh">CONFLICT OF LAWS ACT</h1>
+<table><tr><td>541.30</td><td>TITLE.</td></tr></table><div class="section"><h1 class="shn">541.01 APPLICATION.</h1><p>Eerst.</p></div>
+<h1 class="fgh">Part 1<br/>GENERAL PROVISIONS<br/>SUBPART 1.<br/>SHORT TITLE</h1><h1 class="shn">541.30 TITLE.</h1><p>Dan.</p>
+<h1 class="fgh">SUBPART 2. SCOPE</h1><h1 class="shn">541.31 SCOPE.</h1><p>Slot.</p>""".encode()
+    assert [(a.nummer, a.pad) for a in us_staten.parse(pagina, "MN:541").artikelen] == [
+        ("541.01", None), ("541.30", "Part 1. General Provisions › Subpart 1. Short Title"),
+        ("541.31", "Part 1. General Provisions › Subpart 2. Scope")]
+
+
 def test_minnesota_leden_en_noten():
     pagina = """<h1 class="fgh">CONSUMER FRAUD</h1><div class="section"><h1 class="shn">325F.69 UNLAWFUL PRACTICES.</h1>
 <div class="subd"><a class="permalink" href="#x">§</a><h2 class="subd_no">Subdivision 1.<span class="headnote">Fraud.</span></h2>
@@ -291,6 +301,7 @@ def test_register_bronnen_en_inventaris():
     ("§ 57A-2-201 SD UCC 2", "US-SD", "57A-2-201", "SD UCC 2"),
     ("§ 15-2-14.1 SD Lim.", "US-SD", "15-2-14.1", "SD Lim."),
     ("§ 2-201 VT UCC 2", "US-VT", "2-201", "VT UCC 2"),
+    ("§ 9-103A VT UCC 9", "US-VT", "9-103A", "VT UCC 9"),
     ("§ 2451a VT Cons.", "US-VT", "2451a", "VT Cons.")])
 def test_verwijzingen(bron, stelsel, nummer, wet):
     assert [(r.stelsel, r.nummer, r.wet) for r in herken(bron)] == [(stelsel, nummer, wet)]
