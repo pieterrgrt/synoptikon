@@ -334,7 +334,7 @@ _BEKEND: dict[str, dict] = {
     "SYC": {"iso": "SC", "status": "importer", "bron": "Judiciary (judiciary.sc), Official Gazette (gazette.sc)",
         "reden": "grondwet, Civil Code, Code of Civil Procedure en Data Protection Act als pdf; vennootschaps- en consumentenrecht ontbreken (#313, 23-12-2026)"},
     "SL": {"status": "importer", "bron": "Sierra Leone Web (sierra-leone.org)",
-        "reden": "grondwet en vier wetten als pdf, zoals aangenomen; privésite als tweede bron, parliament.gov.sl heeft een ongeldig certificaat (#313, 23-12-2026)"},
+        "reden": "grondwet, consumentenwet en faillissementswet als pdf, zoals aangenomen; Companies Act 2009 en Criminal Procedure Act 1965 hebben kantlijnkoppen die de importer maar deels leest; privésite als tweede bron, parliament.gov.sl heeft een ongeldig certificaat (#313, 23-12-2026)"},
     "SO": {"status": "geen_bron", "bron": "Ministry of Justice (moj.gov.so)",
         "reden": "bereikbaar maar zonder wetteksten; de verzameling van Roma Tre bestaat uit scans (22-12-2026)"},
     "SS": {"status": "geen_bron", "bron": "Ministry of Justice (mojca.gov.ss)",

@@ -57,9 +57,7 @@ BRONNEN: dict[str, Bron] = {
     "tz-penal-code": Bron(f"{_TZ}/121/download", _TZ_VERSIE),
     # Sierra Leone (#313)
     "sl-constitution": Bron(f"{_SL}/constitution1991.pdf", "Act No. 6 of 1991, zoals aangenomen; latere wijzigingen ontbreken"),
-    "sl-companies": Bron(f"{_SL}/2009-05.pdf", "Act No. 5 of 2009, zoals aangenomen; latere wijzigingen ontbreken"),
     "sl-consumer": Bron(f"{_SL}/2020-07.pdf", "Act No. 7 of 2020, zoals aangenomen"),
-    "sl-criminal-procedure": Bron(f"{_SL}/1965-32.pdf", "Act No. 32 of 1965, zoals aangenomen; latere wijzigingen ontbreken"),
     "sl-bankruptcy": Bron(f"{_SL}/2009-07.pdf", "Act No. 7 of 2009, zoals aangenomen"),
     # Ethiopië (#313)
     "et-commercial-code": Bron("https://justice.gov.et/wp-content/uploads/2025/02/%E1%8A%A0%E1%8B%8B%E1%8C%85-%E1%89%81%E1%8C%A5%E1%88%AD-1243-2013.pdf",

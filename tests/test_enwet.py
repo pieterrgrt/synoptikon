@@ -31,7 +31,7 @@ def test_artikelkop_en_eritrea_zonder_bron():
 
 
 def test_register_bron_en_inventaris():
-    for stelsel, aantal in (("MU", 3), ("SYC", 4), ("TZ", 8), ("SL", 5), ("ET", 1)):
+    for stelsel, aantal in (("MU", 3), ("SYC", 4), ("TZ", 8), ("SL", 3), ("ET", 1)):
         wetten = [w for w in register.WETTEN if w.stelsel == stelsel]
         assert len(wetten) == aantal and all(w.id in enwet.BRONNEN for w in wetten)
         assert any(b.stelsel == stelsel for b in gegevensbronnen.BRONNEN)
