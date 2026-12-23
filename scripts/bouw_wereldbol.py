@@ -85,7 +85,7 @@ def main(argv=None) -> int:
         klein = code is not None and code != "QC"  # Delaware is kleiner dan het eilandminimum
         if code and (r := ringen(f.get("geometry") or {}, a.tol / 4 if klein else a.tol, 0.0 if klein else a.min_opp)):
             landen[code] = r
-    wil = {"EN": ("ENG", "WLS"), "SC": ("SCT",), "GB-NIR": ("NIR",), "HK": ("HKG",), "MT": ("MLT",), "JE": ("JEY",), "LI": ("LIE",), "MH": ("MHL",), "TO": ("TON",), "NR": ("NRU",)}   # MT, JE, LI, MH, TO en NR vallen op 110m weg
+    wil = {"EN": ("ENG", "WLS"), "SC": ("SCT",), "GB-NIR": ("NIR",), "HK": ("HKG",), "MT": ("MLT",), "JE": ("JEY",), "LI": ("LIE",), "MH": ("MHL",), "TO": ("TON",), "NR": ("NRU",), "VA": ("VAT",)}   # MT, JE, LI, MH, TO, NR en VA vallen op 110m weg
     for f in haal(SUBUNITS, data)["features"]:
         su = (f.get("properties") or {}).get("SU_A3") or ""
         for code, units in wil.items():
@@ -94,6 +94,14 @@ def main(argv=None) -> int:
     for code in wil:
         if code + "_" in landen:
             landen[code] = landen.pop(code + "_")
+    # Vaticaanstad is kleiner dan de afronding op 0,1°: een klein vierkant (0,3°) om het midden, zodat het stelsel zichtbaar blijft.
+    if "VA" not in landen:
+        for f in haal(SUBUNITS, data)["features"]:
+            if (f.get("properties") or {}).get("SU_A3") == "VAT":
+                pts = [pt for ring in ringen_van(f.get("geometry") or {}) for pt in ring]
+                if pts:
+                    x, y = round(sum(p[0] for p in pts) / len(pts), 1), round(sum(p[1] for p in pts) / len(pts), 1)
+                    landen["VA"] = [[x - 0.15, y - 0.15, x + 0.15, y - 0.15, x + 0.15, y + 0.15, x - 0.15, y + 0.15]]
 
     ankers = {c: x for c, d in landen.items() if (x := anker(d))}
     uit = dict(bron="Natural Earth (publiek domein)", eu=[c for c in EU_LIDSTATEN if c in landen],
