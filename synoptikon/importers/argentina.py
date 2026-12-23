@@ -43,7 +43,7 @@ def _los(regel: str, lengte: int) -> bool:
 _KOPJE = {
     VENNOOTSCHAPPEN: lambda r: _los(r, 150),
     PROCESRECHT: lambda r: r.isupper() and len(r) < 150,
-    CODIGO: lambda r: _los(r, 80) and not r.endswith("."),
+    CODIGO: lambda r: _los(r, 50) and not r.endswith("."),  # "debe establecer un plazo de duración" is tekst
 }
 _RANGTELWOORDEN = ("primera segunda tercera cuarta quinta sexta septima octava novena decima undecim duodecima "
                    "decimotercera decimocuarta decimoquinta decimosexta decimoseptima").split()
