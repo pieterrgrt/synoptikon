@@ -22,7 +22,7 @@
   <footer class="bron-voet">
     <a href="{{ tekst.url }}">{{ _('bron in Synoptikon') if tekst.herkomst == 'bron' else _('geïmporteerde wettekst') }}</a>
     {% if lezen %}<a href="{{ lezen.url }}">{{ _('in de wettekst lezen') }}{% if lezen.knoop %} · {{ lezen.knoop.label | truncate(60) }}{% elif lezen.deel %} · {{ lezen.deel.label | truncate(60) }}{% endif %}</a>{% endif %}
-    {% if tekst.officieel %}<a href="{{ tekst.officieel }}" target="_blank" rel="noopener">{{ _('officiële bron ↗') }}</a>{% endif %}
+    {% if tekst.officieel %}<a href="{{ tekst.officieel }}" target="_blank" rel="noopener">{{ _('tweede bron ↗') if tweede_bron(tekst.officieel) else _('officiële bron ↗') }}</a>{% endif %}
     {% if lezen and tekst.herkomst != 'bron' %}<span class="stil peil">{{ peil(lezen.wet) }}</span>{% endif %}
   </footer>
 </article>
@@ -50,6 +50,18 @@
 <h2>{{ _('Europese herkomst') }}</h2>
 <ul class="lijst">{% for o in europees %}<li>{{ _('{soort} van', soort=o.soort_label | capitalize) }} <a href="/eu/{{ o.celex }}#omzetting">{{ o.handeling.roepnaam or o.handeling.citeer }}</a>{% if o.eu_artikel %}, {{ _('art.') }} {{ o.eu_artikel }}{% endif %}{% if o.tot %} <span class="stil">({{ _('via') }} {{ o.ref.citeer }})</span>{% endif %}{% if not o.geverifieerd %} <span class="rol onzeker">{{ _('niet geverifieerd') }}</span>{% endif %}{% if o.opmerking %} <span class="stil">· {{ vt(o.opmerking) | md_inline }}</span>{% endif %}</li>{% endfor %}</ul>
 <p class="hint">{{ _('Uitleg in het licht van de richtlijn: zie de werking op de pagina van de handeling.') if europees[0].handeling.soort == 'richtlijn' else _('Uitleg in het licht van de handeling: zie de werking op de pagina van de handeling.') }}</p>
+{% endif %}
+
+{% if europees %}
+{% for h, mede in mede_europees %}
+<h3>{{ _('Zelfde handeling in andere stelsels') }}: {{ h.roepnaam or h.citeer }}</h3>
+{% macro mede_rij(m) %}<li>{{ m.omzetting.stelsel_code }} · <a href="{{ m.omzetting.ref.url }}">{{ m.omzetting.ref.citeer }}</a>{% if m.omzetting.eu_artikel %} <span class="stil">({{ _('art.') }} {{ m.omzetting.eu_artikel }})</span>{% endif %}{% if m.artikel_onbekend %} <span class="stil">· {{ _('zelfde handeling, artikel van de richtlijn onbekend') }}</span>{% endif %}{% if not m.omzetting.geverifieerd %} <span class="rol onzeker">{{ _('niet geverifieerd') }}</span>{% endif %}{% if m.omzetting.opmerking %} <span class="stil">· {{ vt(m.omzetting.opmerking) | md_inline }}</span>{% endif %}</li>{% endmacro %}
+{% if mede | length > 5 %}
+<details><summary>{{ _('{n} artikelen in andere stelsels', n=mede | length) }}</summary><ul class="lijst">{% for m in mede %}{{ mede_rij(m) }}{% endfor %}</ul></details>
+{% else %}
+<ul class="lijst">{% for m in mede %}{{ mede_rij(m) }}{% endfor %}</ul>
+{% endif %}
+{% endfor %}
 {% endif %}
 
 {% if not bestaat_niet %}

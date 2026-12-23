@@ -1249,5 +1249,18 @@
  "Dit lukte niet": "That did not work",
  "Ga terug en controleer wat je hebt ingevuld.": "Go back and check what you entered.",
  "Naar de hoofdpagina": "Go to the main page",
- "Onbekend stelsel": "Unknown legal system"
+ "Onbekend stelsel": "Unknown legal system",
+ "Zelfde handeling in andere stelsels": "Same act in other legal systems",
+ "zelfde handeling, artikel van de richtlijn onbekend": "same act, article of the directive unknown",
+ "{n} artikelen in andere stelsels": "{n} articles in other legal systems",
+ "Zwitserse wettekst (Fedlex):": "Swiss legislative text (Fedlex):",
+ "Synopsisblad": "Synopsis sheet",
+ "Synopsisblad (A4, drie stelsels)": "Synopsis sheet (A4, three systems)",
+ "Terug naar de vraag": "Back to the question",
+ "niet ingevuld": "not filled in",
+ "Nog geen stelsel ingevuld bij deze vraag.": "No legal system has been filled in for this question yet.",
+ "Waar […] staat, is de tekst ingekort; de volledige tekst staat in de app.": "Where […] appears, the text has been shortened; the full text is in the app.",
+ "Vertalingen zijn niet officieel.": "Translations are unofficial.",
+ "tweede bron ↗": "secondary source ↗",
+ "tekst uit een tweede bron, bijgewerkt tot {datum}": "text from a secondary source, updated to {datum}"
 }

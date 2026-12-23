@@ -1,0 +1,325 @@
+<akomaNtoso xmlns="http://docs.oasis-open.org/legaldocml/ns/akn/3.0" xmlns:uk="https://caselaw.nationalarchives.gov.uk/akn">
+  <judgment name="judgment">
+    <meta>
+      <identification source="#tna">
+	<FRBRWork>
+	  <FRBRthis value="https://caselaw.nationalarchives.gov.uk/id/ewca/civ/2026/1673"/>
+	  <FRBRuri value="https://caselaw.nationalarchives.gov.uk/id/ewca/civ/2026/1673"/>
+	  <FRBRdate date="2026-12-21" name="judgment"/>
+	  <FRBRauthor href="#ewca-civil"/>
+	  <FRBRcountry value="GB-UKM"/>
+	  <FRBRnumber value="1673"/>
+	  <FRBRname value="NEXT GENERATION HOLDINGS LIMITED v ALEC FINCH"/>
+	</FRBRWork>
+	<FRBRExpression>
+	  <FRBRthis value="https://caselaw.nationalarchives.gov.uk/ewca/civ/2026/1673"/>
+	  <FRBRuri value="https://caselaw.nationalarchives.gov.uk/ewca/civ/2026/1673"/>
+	  <FRBRdate date="2026-12-21" name="judgment"/>
+	  <FRBRauthor href="#ewca-civil"/>
+	  <FRBRlanguage language="eng"/>
+	</FRBRExpression>
+	<FRBRManifestation>
+	  <FRBRthis value="https://caselaw.nationalarchives.gov.uk/ewca/civ/2026/1673/data.xml"/>
+	  <FRBRuri value="https://caselaw.nationalarchives.gov.uk/ewca/civ/2026/1673/data.xml"/>
+	  <FRBRdate date="2026-12-21T10:33:22" name="transform"/>
+	  <FRBRdate date="2026-12-21T11:15:17" name="tna-enriched"/>
+	  <FRBRauthor href="#tna"/>
+	  <FRBRformat value="application/xml"/>
+	</FRBRManifestation>
+      </identification>
+      <lifecycle source="#">
+	<eventRef date="2026-12-21" refersTo="#judgment" source="#"/>
+      </lifecycle>
+      <references source="#tna">
+	<TLCOrganization eId="ewca-civil" href="https://www.gov.uk/courts-tribunals/court-of-appeal-civil-division" showAs="The Court of Appeal of England and Wales (Civil Division)"/>
+	<TLCOrganization eId="tna" href="https://www.nationalarchives.gov.uk/" showAs="The National Archives"/>
+	<TLCEvent eId="judgment" href="#" showAs="judgment"/>
+	<TLCPerson eId="next-generation-holdings-limited" href="" showAs="NEXT GENERATION HOLDINGS LIMITED"/>
+	<TLCPerson eId="ambon-brokers-limited" href="" showAs="AMBON BROKERS LIMITED"/>
+	<TLCPerson eId="alec-finch" href="" showAs="ALEC FINCH"/>
+	<TLCPerson eId="robert-andrew-finch" href="" showAs="ROBERT ANDREW FINCH"/>
+	<TLCRole eId="respondent" href="" showAs="Respondent"/>
+	<TLCRole eId="appellant" href="" showAs="Appellant"/>
+	<TLCPerson eId="judge-lord-justice-bean" href="/judge-lord-justice-bean" showAs="LORD JUSTICE BEAN"/>
+	<TLCPerson eId="judge-lord-justice-peter-jackson" href="/judge-lord-justice-peter-jackson" showAs="LORD JUSTICE PETER JACKSON"/>
+	<TLCPerson eId="judge-lord-snowden" href="/judge-lord-snowden" showAs="LORD SNOWDEN"/>
+      </references>
+      <proprietary source="#">
+	<uk:court>EWCA-Civil</uk:court>
+	<uk:year>2026</uk:year>
+	<uk:number>1673</uk:number>
+	<uk:cite>[2026] EWCA Civ 1673</uk:cite>
+	<uk:caseNumber>CA-2023-002391</uk:caseNumber>
+	<uk:parser>1.24.0</uk:parser>
+	<uk:hash>202c4f7c71a8016b5f8201069ab62f37fac89d489055a2ceb130190fc5acbd44</uk:hash>
+	<uk:tna-enrichment-engine>7.4.0</uk:tna-enrichment-engine>
+      </proprietary>
+      <presentation source="#">
+	<style xmlns="http://www.w3.org/1999/xhtml">
+#judgment { font-family: 'Times New Roman'; font-size: 12pt; }
+#judgment .Normal { font-size: 12pt; }
+#judgment .Heading1 { font-weight: bold; font-family: Arial; font-size: 16pt; }
+#judgment .Heading2 { font-size: 13pt; color: #2F5496; }
+#judgment .Heading3 { font-weight: bold; font-family: 'Calibri Light'; font-size: 13pt; }
+#judgment .CoverText { text-align: right; text-decoration-line: underline; text-decoration-style: solid; font-size: 12pt; }
+#judgment .CoverMain { font-weight: bold; text-decoration-line: underline; text-decoration-style: solid; font-size: 12pt; }
+#judgment .Header { font-family: Univers; font-size: 12pt; }
+#judgment .Footer { font-family: Univers; font-size: 12pt; }
+#judgment .CoverDesc { text-align: center; font-weight: bold; font-size: 18pt; }
+#judgment .ParaHeading { font-size: 12pt; }
+#judgment .ParaLevel1 { text-align: justify; margin-left: 0.5in; font-size: 12pt; }
+#judgment .ParaLevel2 { text-align: justify; margin-left: 0.98in; font-size: 12pt; }
+#judgment .ParaLevel3 { text-align: justify; margin-left: 1.48in; font-size: 12pt; }
+#judgment .ParaLevel4 { text-align: justify; margin-left: 1.97in; font-size: 12pt; }
+#judgment .ParaLevel5 { text-align: justify; margin-left: 2.46in; font-size: 12pt; }
+#judgment .ParaLevel6 { text-align: justify; margin-left: 2.95in; font-size: 12pt; }
+#judgment .ParaLevel7 { text-align: justify; margin-left: 3.45in; font-size: 12pt; }
+#judgment .ParaLevel8 { text-align: justify; margin-left: 3.94in; font-size: 12pt; }
+#judgment .ParaLevel9 { text-align: justify; margin-left: 4.43in; font-size: 12pt; }
+#judgment .ParaNoNumber { text-align: justify; font-size: 12pt; }
+#judgment .Quote { text-align: justify; margin-left: 1in; margin-right: 1in; font-size: 12pt; }
+#judgment .Title { text-align: center; font-weight: bold; font-size: 10pt; }
+#judgment .eMailBlock { text-align: center; font-weight: bold; font-size: 13pt; }
+#judgment .Revision { font-size: 12pt; }
+#judgment .ListParagraph { margin-left: 0.5in; font-size: 12pt; }
+#judgment .FootnoteText { font-size: 10pt; }
+#judgment .NormalWeb { font-size: 12pt; }
+#judgment .CommentText { font-size: 10pt; }
+#judgment .CommentSubject { font-weight: bold; font-size: 10pt; }
+#judgment .PageNumber { font-size: 10pt; }
+#judgment .Heading3Char { font-weight: bold; font-family: 'Calibri Light'; font-size: 13pt; }
+#judgment .Hyperlink { text-decoration-line: underline; text-decoration-style: solid; color: #0563C1; }
+#judgment .UnresolvedMention { color: #605E5C; background-color: initial; }
+#judgment .costarpage { }
+#judgment .FootnoteTextChar { }
+#judgment .FootnoteReference { vertical-align: super; }
+#judgment .Heading2Char { font-size: 13pt; color: #2F5496; }
+#judgment .coitalic { }
+#judgment .FooterChar { font-family: Univers; font-size: 12pt; }
+#judgment .CommentReference { font-size: 8pt; }
+#judgment .CommentTextChar { }
+#judgment .CommentSubjectChar { font-weight: bold; }
+</style>
+      </presentation>
+    </meta>
+    <header>
+      <p style="text-align:center"><img src="image1.png" style="width:76.3pt;height:75.6pt"/></p>
+      <p class="CoverText" style="text-align:left">Neutral Citation Number: <neutralCitation>[2026] EWCA Civ 1673</neutralCitation></p>
+      <p class="CoverText">Case No: <docketNumber>CA-2023-002391</docketNumber></p>
+      <p class="CoverMain"><courtType refersTo="#ewca-civil">IN THE COURT OF APPEAL (CIVIL DIVISION)</courtType></p>
+      <p class="CoverMain">ON APPEAL FROM THE HIGH COURT OF JUSTICE</p>
+      <p class="CoverMain">BUSINESS AND PROPERTY COURTS OF ENGLAND AND WALES</p>
+      <p class="CoverMain">BUSINESS LIST (ChD)</p>
+      <p class="CoverMain">His Honour Judge Johns KC, sitting as a Judge of the High Court</p>
+      <p class="CoverMain">[2023] EWHC 2383 (Ch)</p>
+      <p class="CoverText">Royal Courts of Justice</p>
+      <p class="CoverText">Strand, London, WC2A 2LL</p>
+      <p class="CoverText">Date: <docDate date="2026-12-21" refersTo="#judgment">Monday 21 December 2026</docDate></p>
+      <p style="text-align:center"><span style="font-weight:bold">Before:</span></p>
+      <p class="CoverMain" style="text-align:center"><judge refersTo="#judge-lord-justice-bean">LORD JUSTICE BEAN</judge></p>
+      <p class="CoverMain" style="text-align:center"><span style="text-decoration-line:none">(Vice-President of the Court of Appeal, Civil Division)</span></p>
+      <p class="CoverMain" style="text-align:center"><judge refersTo="#judge-lord-justice-peter-jackson">LORD JUSTICE PETER JACKSON</judge><br/><span style="font-weight:normal;text-decoration-line:none">and</span></p>
+      <p class="CoverMain" style="text-align:center"><judge refersTo="#judge-lord-snowden">LORD SNOWDEN</judge></p>
+      <p style="text-align:center">- - - - - - - - - - - - - - - - - - - - -</p>
+      <p style="text-align:center"><span style="font-weight:bold">Between:</span></p>
+      <table uk:widths="0.91in 4.31in 1in">
+	<tr>
+	  <td>
+	    <p/>
+	  </td>
+	  <td>
+	    <blockContainer>
+	      <num style="font-weight:bold;margin-left:0.5in;text-indent:-0.25in">(1)</num>
+	      <p class="ListParagraph" style="text-align:center;margin-left:0.5in;text-indent:0.12in"><party as="#respondent" refersTo="#next-generation-holdings-limited" style="font-weight:bold">NEXT GENERATION HOLDINGS LIMITED</party></p>
+	    </blockContainer>
+	    <blockContainer>
+	      <num style="font-weight:bold;margin-left:0.5in;text-indent:-0.25in">(2)</num>
+	      <p class="ListParagraph" style="text-align:center;margin-left:0.5in;text-indent:0.12in"><party as="#respondent" refersTo="#ambon-brokers-limited" style="font-weight:bold">AMBON BROKERS LIMITED</party></p>
+	    </blockContainer>
+	    <p class="ListParagraph" style="text-align:center;margin-left:0.5in"><span style="font-weight:bold">(formerly AFL Insurance Brokers Limited)</span></p>
+	    <p style="text-align:center"/>
+	  </td>
+	  <td>
+	    <p class="CoverMain" style="text-align:center"><role refersTo="#respondent">Claimants/</role></p>
+	    <p class="CoverMain" style="text-align:center;margin-left:-0.11in"><role refersTo="#respondent">Respondents</role></p>
+	  </td>
+	</tr>
+	<tr>
+	  <td>
+	    <p/>
+	  </td>
+	  <td>
+	    <p style="text-align:center"><span style="font-weight:bold">- and -</span></p>
+	  </td>
+	  <td>
+	    <p style="text-align:right"/>
+	  </td>
+	</tr>
+	<tr>
+	  <td>
+	    <p/>
+	  </td>
+	  <td>
+	    <blockContainer>
+	      <num style="font-weight:bold;margin-left:0.5in;text-indent:-0.25in">(1)</num>
+	      <p class="ListParagraph" style="text-align:center;margin-left:0.5in;text-indent:0.12in"><party as="#appellant" refersTo="#alec-finch" style="font-weight:bold">ALEC FINCH</party></p>
+	    </blockContainer>
+	    <blockContainer>
+	      <num style="font-weight:bold;margin-left:0.5in;text-indent:-0.25in">(2)</num>
+	      <p class="ListParagraph" style="text-align:center;margin-left:0.5in;text-indent:0.12in"><party as="#appellant" refersTo="#robert-andrew-finch" style="font-weight:bold">ROBERT ANDREW FINCH</party></p>
+	    </blockContainer>
+	    <p style="text-align:center"/>
+	  </td>
+	  <td>
+	    <p class="CoverMain" style="text-align:center"><role refersTo="#appellant">Defendants/</role></p>
+	    <p class="CoverMain" style="text-align:center"><role refersTo="#appellant">Appellants</role></p>
+	    <p class="CoverMain" style="text-align:center"/>
+	  </td>
+	</tr>
+      </table>
+      <p style="text-align:center">- - - - - - - - - - - - - - - - - - - - -</p>
+      <p style="text-align:center"><span style="font-weight:bold">Melody Hadfield</span> for the <span style="font-weight:bold">Appellants</span></p>
+      <p style="text-align:center"><span style="font-weight:bold">James Potts </span>(instructed by<span style="font-weight:bold"> Devonshires Solicitors LLP</span>) (both acting <span style="font-style:italic">pro bono</span>) for the <span style="font-weight:bold">Respondents</span></p>
+      <p style="text-align:center">Written Submissions dated 28 October 2026 and 6 November 2026</p>
+      <p style="text-align:center">- - - - - - - - - - - - - - - - - - - - -</p>
+      <p class="CoverDesc">Supplemental Judgment</p>
+      <p style="text-align:center">This judgment was handed down remotely at 11:00 on 21 December 2026 by circulation </p>
+      <p style="text-align:center">to the parties or their representatives by e-mail and by release to the National Archives.</p>
+      <p style="text-align:center">.............................</p>
+    </header>
+    <judgmentBody>
+      <decision>
+	<level eId="lvl_1">
+	  <content>
+	    <p><span style="font-weight:bold">Lord Justice Bean, Lord Justice Peter Jackson and Lord Snowden:</span></p>
+	  </content>
+	</level>
+	<paragraph eId="para_1">
+	  <num>1.</num>
+	  <content>
+	    <p class="ParaLevel1" style="margin-left:0.5in">On 31 July 2026 we handed down our judgments in this appeal: <ref href="https://caselaw.nationalarchives.gov.uk/ewca/civ/2026/1015" uk:canonical="[2026] EWCA Civ 1015" uk:isNeutral="true" uk:origin="TNA" uk:type="case" uk:year="2026">[2026] EWCA Civ 1015</ref> (&#8220;the Appeal Judgment&#8221;).  This is a supplemental judgment of the Court which deals with a point concerning the computation of damages which arose after that Appeal Judgment had been handed down.  It assumes that the reader has read the Appeal Judgment and uses the same abbreviations.</p>
+	  </content>
+	</paragraph>
+	<paragraph eId="para_2">
+	  <num>2.</num>
+	  <content>
+	    <p class="ParaLevel1" style="margin-left:0.5in">To recap briefly: the Judgment at first instance followed a three-week trial of two claims.  The first claim was by NGHL for fraudulent misrepresentation and breach of warranty in relation to its purchase of the majority of the shares in AFL from Alec Finch in September 2017.  The second claim was by AFL for damages for breach of duty and unlawful means conspiracy against Alec Finch and his son, Bob Finch, who were directors of AFL.  </p>
+	  </content>
+	</paragraph>
+	<paragraph eId="para_3">
+	  <num>3.</num>
+	  <content>
+	    <p class="ParaLevel1" style="margin-left:0.5in">The Judge found that prior to the share sale in 2017, the Finches had improperly caused AFL to misappropriate &#163;3,510,000 of its clients&#8217; money to pay AFL&#8217;s liabilities and expenses arising in its wholesale insurance broking business.  He also found that the Finches had conspired with AFL&#8217;s chief financial officer to cover up the misuse of client money and to present a false picture of AFL&#8217;s profitability and solvency to NGHL to induce it to acquire the shares in AFL.</p>
+	  </content>
+	</paragraph>
+	<paragraph eId="para_4">
+	  <num>4.</num>
+	  <content>
+	    <p class="ParaLevel1" style="margin-left:0.5in">After acquiring the shares, NGHL appointed new management and invested &#163;2,583,327.37 of new capital into AFL.  After the misappropriation of client monies had been discovered in 2020, NGHL injected a further &#163;633,508.94 and arranged for other money to be raised to enable AFL to restore the balance on the client money account. AFL also incurred &#163;158,135 in respect of the costs of investigating the Finches&#8217; wrongdoing.   Parts of AFL&#8217;s business were then sold for &#163;2,847,038 and the remainder of the business entered a solvent wind down.</p>
+	  </content>
+	</paragraph>
+	<paragraph eId="para_5">
+	  <num>5.</num>
+	  <content>
+	    <p class="ParaLevel1" style="margin-left:0.5in">The Judge awarded damages of &#163;3,216,836.31 to NGHL, being the aggregate investment it had made in AFL on the basis that it would not have made that investment had it not been deceived into buying the shares.  An additional claim by NGHL for damages for loss of the entirety of its purchase price of &#163;2,119,900, on the basis that the shares in AFL were worthless when acquired, was adjourned for further directions for the determination of the value of the shares.</p>
+	  </content>
+	</paragraph>
+	<paragraph eId="para_6">
+	  <num>6.</num>
+	  <content>
+	    <p class="ParaLevel1" style="margin-left:0.5in">The Judge also awarded damages/equitable compensation to AFL in respect of its trading losses and the costs of raising money to restore the client money account.  The Judge awarded &#163;2,810,000 for trading losses prior to the date of the share sale in 2017, a further &#163;4,304,167 for net trading losses from the date of the share sale to the termination of its business, and &#163;1,857,301.02 in respect of the costs of raising the money to restore the client money account and run-off costs.  Against those amounts the Judge gave the Finches credit in respect of &#163;2,847,038 realised by AFL from sale of parts of its business.  The total award in favour of AFL was &#163;6,124,430.02.</p>
+	  </content>
+	</paragraph>
+	<paragraph eId="para_7">
+	  <num>7.</num>
+	  <content>
+	    <p class="ParaLevel1" style="margin-left:0.5in">In his order, the Judge addressed what was seen to be an &#8220;overlap&#8221; between the order in favour of NGHL and that in respect of AFL.  He made an order that the Finches should be liable to AFL and NGHL jointly up to the amount of NGHL&#8217;s award (&#163;3,216,836.31); and that they should be liable solely to AFL in respect of the remaining &#163;2,907,593.71 of its award.</p>
+	  </content>
+	</paragraph>
+	<paragraph eId="para_8">
+	  <num>8.</num>
+	  <content>
+	    <p class="ParaLevel1" style="margin-left:0.5in">Permission to appeal was not granted in respect of the award of damages in favour of NGHL, nor in respect of the award of damages/equitable compensation to AFL for the extra finance costs and run-off costs resulting from the breaches of duty and conspiracy.  The appeal related to the award in respect of trading losses.</p>
+	  </content>
+	</paragraph>
+	<paragraph eId="para_9">
+	  <num>9.</num>
+	  <content>
+	    <p class="ParaLevel1" style="margin-left:0.5in">In the Appeal Judgment we held that the Finches&#8217; breaches of duty to AFL and their unlawful means conspiracy did not cause AFL&#8217;s trading losses.  Those losses were the direct result of the transactions that AFL undertook with its clients and counterparties in its business.  However, we held that the Finches&#8217; breaches of duty and conspiracy did cause AFL, as a trustee, to incur a liability to restore the &#163;3,510,000 wrongly misappropriated from the client money account, and that this was a loss for which the Finches should be liable to pay equitable compensation or damages to AFL.  We also held that credit did not need to be given for the &#163;2,847,038 realised by AFL from sale of parts of its business, but that the &#163;158,135 investigation costs were recoverable losses caused by the Finches&#8217; breaches of duty and conspiracy.  The net result was that we decided that the damages and compensation payable by the Finches to AFL should be reduced by &#163;598,994 to &#163;5,525,436.02.  </p>
+	  </content>
+	</paragraph>
+	<paragraph eId="para_10">
+	  <num>10.</num>
+	  <content>
+	    <p class="ParaLevel1" style="margin-left:0.5in">Following the handing down of the Appeal Judgment we asked the parties to agree an order, including making any necessary amendment to the overlap provision in the Judge&#8217;s order.  They could not agree an order.  </p>
+	  </content>
+	</paragraph>
+	<paragraph eId="para_11">
+	  <num>11.</num>
+	  <content>
+	    <p class="ParaLevel1" style="margin-left:0.5in">NGHL and AFL contended that the only overlap was &#163;633,508.94 which NGHL had invested to assist AFL to restore the client money account, and that there was no conceptual overlap between the other losses for which compensation or damages had been awarded.  This had the result, so they contended, that even though the Finches had won their appeal, they should end up being liable to AFL and NGHL for a total of &#163;8,108,763.39, which was significantly more than the total for which they were liable under the Judge&#8217;s order.</p>
+	  </content>
+	</paragraph>
+	<paragraph eId="para_12">
+	  <num>12.</num>
+	  <content>
+	    <p class="ParaLevel1" style="margin-left:0.5in">In response, having instructed counsel (Ms Hadfield), the Finches pointed out that they had not been given notice at the hearing of the appeal that we might decide to award damages or equitable compensation to AFL in respect of its &#163;3,510,000 liability to restore the client money fund.  The Finches also sought permission to appeal to the Supreme Court, contending that the Appeal Judgment wrongly failed to take into account the principles set out in <span style="font-style:italic">Target Holdings v Redferns</span> <ref href="#" uk:canonical="[1996] AC 421" uk:isNeutral="false" uk:origin="TNA" uk:type="case" uk:year="1996">[1996] AC 421</ref> and <span style="font-style:italic">AIB Group (UK) plc v Mark Redler</span> <ref href="https://caselaw.nationalarchives.gov.uk/uksc/2014/58" uk:canonical="[2014] UKSC 58" uk:isNeutral="true" uk:origin="TNA" uk:type="case" uk:year="2014">[2014] UKSC 58</ref> to the effect that awards of damages or equitable compensation should reflect a claimant&#8217;s <span style="font-style:italic">net</span> loss.  They contended that because AFL had obtained a benefit when the misappropriated client monies were used to discharge its trade liabilities and expenses, its <span style="font-style:italic">net</span> loss for which damages or compensation should have been awarded was limited to the extra finance costs and run-off costs which it had incurred.</p>
+	  </content>
+	</paragraph>
+	<paragraph eId="para_13">
+	  <num>13.</num>
+	  <content>
+	    <p class="ParaLevel1" style="margin-left:0.5in">Since the order giving effect to the Appeal Judgment had not been agreed or sealed, because the arguments now advanced had not featured at the appeal hearing, because the order contended for by AFL and NGHL to deal with the overlap appeared counter-intuitive, and because the net loss argument advanced by Ms Hadfield had some real force, we considered that this might be an appropriate case in which to exercise the so-called <span style="font-style:italic">Barrell</span> jurisdiction as explained in <span style="font-style:italic">re L and another (Children) (Preliminary Finding: Power to Reverse)</span> <ref href="https://caselaw.nationalarchives.gov.uk/uksc/2013/8" uk:canonical="[2013] UKSC 8" uk:isNeutral="true" uk:origin="TNA" uk:type="case" uk:year="2013">[2013] UKSC 8</ref>.  We therefore invited further submissions from the parties.  </p>
+	  </content>
+	</paragraph>
+	<paragraph eId="para_14">
+	  <num>14.</num>
+	  <content>
+	    <p class="ParaLevel1" style="margin-left:0.5in">In reply, the solicitors and counsel acting (pro bono) for AFL and NGHL accepted that it would be right, when assessing the damages/equitable compensation payable to AFL in respect of its liability to reconstitute the client money fund, to take account of the benefit obtained by AFL from use of the misappropriated monies to discharge its trading liabilities and expenses.  AFL and NGHL also accepted that it would be just to exercise the power under the <span style="font-style:italic">Barrell</span> jurisdiction, subject to there being no order for costs.</p>
+	  </content>
+	</paragraph>
+	<paragraph eId="para_15">
+	  <num>15.</num>
+	  <content>
+	    <p class="ParaLevel1" style="margin-left:0.5in">On the basis of those submissions, we agree that this is a case in which it would be just to exercise the <span style="font-style:italic">Barrell</span> jurisdiction.  We consider that the award of damages or equitable compensation in favour of AFL as set out in the Appeal Judgment should be further reduced to take account of the benefit to AFL of discharge of the trade liabilities and expenses.  The appropriate award is the sum of &#163;2,015,436.02.  This comprises the extra finance costs and run-off costs (against which permission to appeal was not granted) together with the &#163;158,135 investigation costs, which for the reasons set out in paragraph 55 of the Appeal Judgment, we held to have been caused by the breaches of duty and conspiracy.  </p>
+	  </content>
+	</paragraph>
+	<paragraph eId="para_16">
+	  <num>16.</num>
+	  <content>
+	    <p class="ParaLevel1" style="margin-left:0.5in">We shall therefore direct that the order of the Judge should be varied so as to provide for judgment against the Finches (jointly and severally) (i) in favour of NGHL in the sum of &#163;3,216,836.31, and (ii) in favour of AFL in the sum of &#163;2,015,436.02.</p>
+	  </content>
+	</paragraph>
+	<paragraph eId="para_17">
+	  <num>17.</num>
+	  <content>
+	    <p class="ParaLevel1" style="margin-left:0.5in">It would also appear that in late June 2026 AFL assigned its rights against the Finches to Next Gen Worldwide Limited (&#8220;Worldwide&#8221;) and has now been dissolved.  In the absence of any substantive objection from the Finches, the order should also make provision for Worldwide to be substituted as claimant (and thus judgment creditor) in place of AFL. </p>
+	  </content>
+	</paragraph>
+	<paragraph eId="para_18">
+	  <num>18.</num>
+	  <content>
+	    <p class="ParaLevel1" style="margin-left:0.5in">We consider that there should be no order for costs in respect of the appeal.  The Finches were refused permission to appeal by Newey LJ on most points in their application for permission to appeal and remain liable to both NGHL and AFL (now Worldwide) for substantial amounts which they have not yet paid.  Although they succeeded on the appeal, they were not represented and therefore did not incur any recoverable costs in that regard.</p>
+	  </content>
+	</paragraph>
+	<paragraph eId="para_19">
+	  <num>19.</num>
+	  <content>
+	    <p class="ParaLevel1" style="margin-left:0.5in">Although the Finches have succeeded in persuading us to vary the decision in the Appeal Judgment, their additional argument could have been raised when the draft judgment was circulated and dealt with at that stage without the need for a notice of appeal to the Supreme Court to have been prepared.  When the argument was advanced with the assistance of Ms Hadfield after the Appeal Judgment had been handed down and the possibility of dealing with it by an exercise of the <span style="font-style:italic">Barrell</span> jurisdiction was raised by the Court, NGHL and Worldwide promptly and sensibly conceded the point.  They also correctly contended that the losses in respect of the investigation costs should be recoverable.  Taking all these factors into account, the appropriate order for all consequential matters is that there should be no order for costs.</p>
+	  </content>
+	</paragraph>
+	<paragraph eId="para_20">
+	  <num>20.</num>
+	  <intro>
+	    <p class="ParaLevel1" style="margin-left:0.5in">In light of our exercise of the <span style="font-style:italic">Barrell</span> jurisdiction to vary the decision in the Appeal Judgment, the application for permission to appeal that decision to the Supreme Court is refused.</p>
+	  </intro>
+	  <subparagraph>
+	    <content>
+	      <p class="ParaLevel1" style="text-align:center;margin-left:0.5in">________________</p>
+	    </content>
+	  </subparagraph>
+	</paragraph>
+      </decision>
+    </judgmentBody>
+  </judgment>
+</akomaNtoso>

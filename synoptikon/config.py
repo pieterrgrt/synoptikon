@@ -46,6 +46,10 @@ class Settings:
     # SYNOPTIKON_DEMO=0 zet het uit.
     demo: bool = field(default_factory=lambda: _env("SYNOPTIKON_DEMO", "1") != "0")
 
+    # Wordt Synoptikon commercieel gebruikt? Dan slaan importers die ernaar vragen (nu ZA) bronnen over die alleen
+    # niet-commercieel hergebruik toestaan (services/gegevensbronnen.py, `mag_importeren`). Zet SYNOPTIKON_COMMERCIEEL=1 vóór zo'n stap.
+    commercieel: bool = field(default_factory=lambda: _env("SYNOPTIKON_COMMERCIEEL", "0") == "1")
+
     # Koppeling met Wunderkammer (routes/wunderkammer.py): Bearer-token, minstens 24 tekens; leeg = uit.
     wk_token: str | None = field(default_factory=lambda: _env("SYNOPTIKON_WK_TOKEN"))
     wk_url: str = field(default_factory=lambda: _env("SYNOPTIKON_WK_URL", "https://kammer.regoort.me").rstrip("/"))

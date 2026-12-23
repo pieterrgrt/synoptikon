@@ -90,9 +90,11 @@
 </main>
 
 <footer class="voet">Synoptikon {{ versie }}{% if mag_bewerken %} · <a href="/invoer">{{ _('snel invoeren') }}</a>{% endif %}
-  {% include "_juridisch_links.html" %}</footer>
+  {% include "_juridisch_links.html" %}
+  <p>{{ _('Zwitserse wettekst (Fedlex):') }} <span lang="de">{{ FEDLEX_VOORBEHOUD }}</span></p></footer>
 <script src="/static/js/positie.js?v={{ sv }}"></script>
 <script src="/static/js/app.js?v={{ sv }}"></script>
+<script src="/static/js/scroll.js?v={{ sv }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

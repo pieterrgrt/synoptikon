@@ -28,6 +28,11 @@ def test_licentiepagina_uit_het_register(anoniem):
     anoniem.post("/taal", data={"taal": "nl", "terug": "/"})
 
 
+def test_gevraagde_bronvermelding_staat_op_de_licentiepagina(anoniem):
+    html = anoniem.get("/licenties").text
+    assert "Källa: Sveriges riksdag" in html and "出典：e-Gov法令検索" in html
+
+
 def test_legi_stroom_onthoudt_geen_leden(tmp_path, monkeypatch):
     """Streamend uitpakken mag tar.members niet laten groeien (OOM bij de volledige LEGI-dump)."""
     import io

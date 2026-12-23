@@ -1,7 +1,11 @@
 """CH: Fedlex, Akoma Ntoso-XML van de systematische rechtsverzameling (SR).
 
 De XML-bestanden staan in de filestore onder het ELI van de akte en de
-datum van de stand (`…/eli/cc/24/233_245_233/20260701/de/xml/…xml`). Welke
+datum van de stand (`…/eli/cc/24/233_245_233/20260701/de/xml/…xml`). We halen
+ze bij www.fedlex.admin.ch: op fedlex.data.admin.ch sluit robots.txt
+`/filestore/*` uit (#305). Hergebruik mag onder art. 49 Publikationsverordnung
+(https://www.fedlex.admin.ch/de/broadcasters); de vermelding die daarbij hoort
+staat in `services/wetboek.peil`. Welke
 standen er zijn en welk bestand erbij hoort, staat in de SPARQL-endpoint van
 Fedlex; we nemen de laatste stand die vandaag geldt (Fedlex publiceert ook
 standen die pas later in werking treden).
@@ -49,6 +53,8 @@ def _tekst(el: ET.Element | None) -> str:
             if e.tail:
                 delen.append(e.tail)
             return
+        if e.tag == A + "br":  # regeleinde: "Bundesgesetz<br/>betreffend" zijn twee woorden
+            delen.append(" ")
         if e.text:
             delen.append(e.text)
         for k in e:
@@ -130,6 +136,14 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
                       artikelen=artikelen, ruw=data, ruw_extensie="xml")
 
 
+def _via_web(url: str) -> str:
+    """Zelfde bestand via www.fedlex.admin.ch; robots.txt van fedlex.data.admin.ch sluit /filestore/* uit (#305)."""
+    web = re.sub(r"^https?://fedlex\.data\.admin\.ch/filestore/", "https://www.fedlex.admin.ch/filestore/", url)
+    if not web.startswith("https://www.fedlex.admin.ch/filestore/"):
+        raise ValueError(f"Onverwacht Fedlex-adres: {url}")
+    return web
+
+
 def haal_op(eli: str, titel: str | None = None, taal: str = "de") -> Geparseerd:
     """`eli`: bijv. 'cc/24/233_245_233' (ZGB)."""
     eli = eli.strip("/").removeprefix("eli/")
@@ -142,7 +156,7 @@ def haal_op(eli: str, titel: str | None = None, taal: str = "de") -> Geparseerd:
         if not geldig:
             raise ValueError(f"Geen XML-stand gevonden voor eli/{eli}")
         datum, url = max(geldig)
-        x = c.get(url)
+        x = c.get(_via_web(url))
         x.raise_for_status()
     return parse(x.content, f"eli/{eli}", WEB.format(eli=eli, taal=taal), titel, datum)
 

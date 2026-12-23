@@ -31,6 +31,7 @@ class Gegevensbron:
     geverifieerd: bool = False
     licentie_url: str | None = None
     toelichting: str | None = None
+    tweede: bool = False  # niet de uitgever zelf: de pagina\'s noemen dit een tweede bron (#319)
 
 
 BRONNEN: list[Gegevensbron] = [
@@ -105,21 +106,67 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("www.legislation.tas.gov.au", "AU-TAS", "Tasmanian Legislation Online (Office of Parliamentary Counsel)", "wetgeving",
                  "officiële publicatie van de Tasmaanse overheid; geen expliciete hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt: alleen /admin/ uitgesloten (22-12-2026). Geldende tekst als HTML per wet."),
+    Gegevensbron("legislation.nt.gov.au", "AU-NT", "Northern Territory Legislation (Office of the Parliamentary Counsel)", "wetgeving",
+                 "© Northern Territory; publiceren toegestaan mits niet als officiële versie, zonder wapen en juist weergegeven", "open",
+                 licentie_url="https://legislation.nt.gov.au/en/Footer/Terms-of-Use",
+                 toelichting="robots.txt: alleen controlebots van Siteimprove uitgesloten (23-12-2026). Geldende tekst als pdf per wet."),
     Gegevensbron("www.flsenate.gov", "US-FL", "Florida Statutes (Online Sunshine)", "wetgeving",
                  "officiële publicatie van de Florida Legislature; geen expliciete hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt: /Laws/ toegestaan, /api/ verboden, Crawl-delay 10 (21-12-2026)."),
     Gegevensbron("www.impo.com.uy", "UY", "IMPO (Normativa y Avisos Legales del Uruguay)", "wetgeving",
                  "Copyright IMPO, alle rechten voorbehouden; geen open licentie gevonden", "onbekend",
                  toelichting="robots.txt: Crawl-delay 10, /bases/constitucion niet uitgesloten (22-12-2026). Alleen de Constitución als HTML; de Código Civil staat er niet als open tekst."),
+    Gegevensbron("www.tsc.gob.hn", "HN", "Tribunal Superior de Cuentas de Honduras (bibliotheek)", "wetgeving",
+                 "officiële overheidswebsite; geen expliciete hergebruiklicentie gevonden", "onbekend",
+                 toelichting="robots.txt: alleen /wp-admin/ uitgesloten (23-12-2026). Constitución en codes als pdf."),
+    Gegevensbron("www.asambleanacional.gob.ec", "EC", "Asamblea Nacional del Ecuador", "wetgeving",
+                 "officiële overheidswebsite; geen expliciete hergebruiklicentie gevonden", "onbekend",
+                 toelichting="robots.txt: Crawl-delay 1, /sites/default/files/ niet uitgesloten (23-12-2026). Constitución als pdf."),
+    Gegevensbron("boe.gob.gq", "GQ", "Boletín Oficial del Estado de Guinea Ecuatorial", "wetgeving",
+                 "officieel publicatieblad; geen expliciete hergebruiklicentie gevonden", "onbekend",
+                 toelichting="robots.txt: /files/ niet uitgesloten (23-12-2026). Ley Fundamental als pdf."),
+    Gegevensbron("laws.gov.fj", "FJ", "Laws of Fiji (Office of the Attorney-General)", "wetgeving",
+                 "officiële overheidsdatabank; geen expliciete hergebruiklicentie gevonden", "onbekend",
+                 toelichting="Geen robots.txt (23-12-2026). Open API: inhoudsopgave per wet en HTML per sectie; de grondwet als pdf."),
+    Gegevensbron("mejlis.gov.tm", "TM", "Mejlis van Turkmenistan", "wetgeving",
+                 "officiële tekst van het parlement; geen hergebruiklicentie gevonden", "onbekend",
+                 toelichting="robots.txt laat alles toe (23-12-2026). Per wetboek één HTML-pagina."),
+    Gegevensbron("ronlaw.gov.nr", "NR", "RonLaw: Laws of Naoero (Department of Justice and Border Control)", "wetgeving",
+                 "officiële overheidsdatabank; geen expliciete hergebruiklicentie gevonden", "onbekend",
+                 toelichting="Geen robots.txt (23-12-2026). De zoek-API van de site zelf geeft de geconsolideerde tekst per pagina."),
+    Gegevensbron("lex.ao", "AO", "LEX.AO, Legislação de Angola (Diário da República)", "wetgeving",
+                 "gratis openbare verzameling van officiële publicaties; geen hergebruiklicentie gevonden", "onbekend",
+                 toelichting="Geen overheidssite. robots.txt sluit alleen pdf's uit; llms.txt biedt markdown per wet aan (23-12-2026)."),
+    Gegevensbron("www.mj.gov.tl", "TL", "Jornal da República (Ministério da Justiça de Timor-Leste)", "wetgeving",
+                 "officieel publicatieblad; geen expliciete hergebruiklicentie gevonden", "onbekend",
+                 toelichting="robots.txt: Crawl-delay 10, /jornal/ niet uitgesloten (23-12-2026). Constituição en wetboeken als pdf."),
+    Gegevensbron("www.sinalevi.go.cr", "CR", "SINALEVI (Procuraduría General de la República)", "wetgeving",
+                 "officiële publicatie van de Costa Ricaanse overheid; geen expliciete hergebruiklicentie gevonden", "onbekend",
+                 toelichting="robots.txt: 404, dus geen beperking (22-12-2026). Tekst per norm via een POST van de eigen pagina; Constitución Política en Código Civil."),
     Gegevensbron("lawphil.net", "PH", "The Lawphil Project (Arellano Law Foundation)", "wetgeving",
                  "CC BY-NC 4.0 (niet-commercieel, naamsvermelding)", "nee",
                  toelichting="Geen robots.txt (404); een verzoek per seconde (22-12-2026). Grondwet 1987, Civil Code, Revised Penal Code en Revised Corporation Code als HTML. Alleen voor niet-commercieel gebruik."),
     Gegevensbron("matsne.gov.ge", "GE", "Matsne (Wetgevingsblad van Georgië)", "wetgeving",
                  "officiële overheidswebsite (LEPL Legislative Herald of Georgia); geen expliciete hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt: Crawl-delay 10, /ka/document/view/<id> toegestaan (22-12-2026). Constitutie en vier kerncodes als geconsolideerde HTML."),
+    Gegevensbron("www.argentina.gob.ar", "AR", "Argentina.gob.ar, Normativa (InfoLEG)", "wetgeving",
+                 "CC BY 4.0 (gebruiksvoorwaarden van argentina.gob.ar)", "open",
+                 toelichting="robots.txt: Crawl-delay 10. Código Civil y Comercial, Grondwet en consumentenwet als HTML. Bronvermelding: Argentina.gob.ar (23-12-2026)."),
+    Gegevensbron("kremlin.ru", "RU", "Президент России, Банк документов (kremlin.ru)", "wetgeving",
+                 "CC BY 4.0 (voettekst van de site)", "open",
+                 toelichting="robots.txt sluit alleen zoeken, abonnementen en kopieerroutes uit; tien seconden per verzoek. Grondwet en Burgerlijk Wetboek als HTML. Bronvermelding: kremlin.ru (23-12-2026)."),
+    Gegevensbron("www.arlis.am", "AM", "ARLIS (juridische informatiedatabank van Armenië)", "wetgeving",
+                 "officiële databank; geen licentie, alleen een copyrightregel van het ministerie van Justitie", "onbekend",
+                 toelichting="Geen robots.txt (404, 23-12-2026). Burgerlijk Wetboek en Grondwet als HTML; wetteksten zijn in Armenië niet auteursrechtelijk beschermd (niet geverifieerd)."),
     Gegevensbron("lex.uz", "UZ", "Nationale database van wetgeving van Oezbekistan (lex.uz)", "wetgeving",
                  "officiële overheidswebsite; geen expliciete hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt geeft een 302 naar een 404-pagina, dus geen opgegeven beperkingen (22-12-2026). Alleen de Konstitutsiya als HTML; de overige kernwetten zijn niet uitgewerkt."),
+    Gegevensbron("pravo.by", "BY", "Nationaal juridisch internetportaal van de Republiek Wit-Rusland (pravo.by)", "wetgeving",
+                 "officieel overheidsportaal; geen expliciete hergebruiklicentie gevonden", "onbekend",
+                 toelichting="robots.txt laat /document/ toe en verbiedt zoekopdrachten en printweergaven (22-12-2026). Geconsolideerde tekst ('в актуальном состоянии'); de voorwaarden van het portaal zijn niet nagelezen (niet geverifieerd)."),
+    Gegevensbron("legalinfo.mn", "MN", "Geïntegreerd systeem van juridische informatie van Mongolië (legalinfo.mn)", "wetgeving",
+                 "officiële overheidswebsite; geen expliciete hergebruiklicentie gevonden", "onbekend",
+                 toelichting="Geen robots.txt (404), dus geen opgegeven beperkingen (23-12-2026). Grondwet en Burgerlijk Wetboek als HTML; de overige kernwetten niet uitgewerkt."),
     Gegevensbron("primature.sn", "SN", "Primature du Sénégal (Gouvernement du Sénégal)", "wetgeving",
                  "© Primature; geen expliciete hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt: alleen /core/, /profiles/, /admin/, /search/ e.d. uitgesloten, /publications/lois-et-reglements/ toegestaan (22-12-2026). De Constitution staat als HTML; de overige kernwetten niet als bruikbare open HTML."),
@@ -211,7 +258,9 @@ BRONNEN: list[Gegevensbron] = [
                  toelichting="Open API achter Normas.leg.br (OpenAPI /sigen/v3/api-docs, geen sleutel); robots.txt geeft een 403."),
     Gegevensbron("laws-lois.justice.gc.ca", "CA", "Justice Laws Website", "wetgeving", "Reproduction of Federal Law Order", "onbekend",
                  toelichting="De XML komt via de GitHub-spiegel justicecanada/laws-lois-xml; de site geeft sinds 17-12-2026 een beveiligingscontrole (403)."),
-    Gegevensbron("www.fedlex.admin.ch", "CH", "Fedlex", "wetgeving", "Art. 5 URG (amtliche Erlasse)", "onbekend"),
+    Gegevensbron("www.fedlex.admin.ch", "CH", "Fedlex", "wetgeving", "Art. 5 URG; art. 49 Publikationsverordnung (SR 170.512.1)", "open", True,
+                 "https://www.fedlex.admin.ch/de/broadcasters",
+                 "Inhoud niet wijzigen en vermelden dat het geen officiële publicatie is; tegen betaling alleen in veredelde vorm."),
     Gegevensbron("www.bcn.cl", "CL", "LeyChile (Biblioteca del Congreso Nacional)", "wetgeving",
                  "CC BY-NC-ND 4.0 (condiciones de uso Ley Chile)", "nee", True,
                  "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es",
@@ -245,7 +294,10 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("dati.normattiva.it", "IT", "Normattiva Open Data (IPZS)", "register",
                  "CC BY 4.0 (vanaf 1-1-2026)", "open", True, "https://dati.normattiva.it/informativa",
                  toelichting="Open-data-portaal; de lijst komt via api.normattiva.it (bff-opendata)."),
-    Gegevensbron("laws.e-gov.go.jp", "JP", "e-Gov 法令検索", "wetgeving", "nog na te gaan", "onbekend"),
+    Gegevensbron("laws.e-gov.go.jp", "JP", "e-Gov 法令検索", "wetgeving", "公共データ利用規約 1.0 (PDL1.0, verenigbaar met CC BY 4.0)", "open", True,
+                 "https://www.e-gov.go.jp/terms",
+                 "出典：e-Gov法令検索 (https://laws.e-gov.go.jp/). Door Synoptikon bewerkt: de XML is per artikel ingedeeld. "
+                 "PDL1.0 staat ook commercieel gebruik toe, met bronvermelding en de melding dat er bewerkt is (23-12-2026)."),
     Gegevensbron("lovdata.no", "NO", "Lovdata", "wetgeving", "vermoedelijk NLOD 2.0 (gjeldende lover)", "onbekend"),
     Gegevensbron("isap.sejm.gov.pl", "PL", "ISAP / ELI-API van de Sejm", "wetgeving", "officiële wetgeving; voorwaarden nog na te lezen", "onbekend"),
     Gegevensbron("www.pgdlisboa.pt", "PT", "Procuradoria-Geral Distrital de Lisboa", "wetgeving", "nog na te gaan", "onbekend",
@@ -259,8 +311,21 @@ BRONNEN: list[Gegevensbron] = [
                  "CC BY-NC-ND 4.0 (via Données Québec)", "nee", False,
                  toelichting="Site weigert geautomatiseerde verzoeken (CloudFront 403); de teksten komen via Données Québec."),
     Gegevensbron("rkrattsbaser.gov.se", "SE", "Rättsdatabaser (Regeringskansliet)", "wetgeving", "nog na te gaan", "onbekend"),
-    Gegevensbron("data.riksdagen.se", "SE", "Riksdagens öppna data", "wetgeving", "nog na te gaan", "onbekend"),
+    Gegevensbron("data.riksdagen.se", "SE", "Riksdagens öppna data", "wetgeving", "vrij te gebruiken en te verspreiden met bronvermelding", "open", True,
+                 "https://www.riksdagen.se/sv/dokument-och-lagar/riksdagens-oppna-data/anvandarstod/anvandningsvillkor/",
+                 "Källa: Sveriges riksdag. De Riksdag staat niet achter Synoptikon. De voorwaarden noemen commercieel gebruik niet "
+                 "apart; logo en naam mogen niet in de dienst staan (23-12-2026)."),
     Gegevensbron("uscode.house.gov", "US", "United States Code (Office of the Law Revision Counsel)", "wetgeving", "17 U.S.C. § 105 (werk van de federale overheid)", "open", True),
+    Gegevensbron("ago.gov.to", "TO", "Attorney General's Office of Tonga (Current Revised Edition)", "wetgeving",
+                 "© Government of Tonga; geen licentie of voorwaarden op de site gevonden", "nee",
+                 toelichting="robots.txt: alleen systeemmappen van de site uitgesloten (23-12-2026). Pdf per wet."),
+    Gegevensbron("rmiparliament.org", "MH", "Acts of the Nitijela (Parliament of the Marshall Islands)", "wetgeving",
+                 "© the Marshall Islands, All Rights Reserved; geen licentie of voorwaarden gevonden", "nee",
+                 toelichting="robots.txt: alleen systeemmappen en zoekpagina's uitgesloten, /cms/images/LEGISLATION/ toegestaan (23-12-2026). Pdf per wet."),
+    Gegevensbron("laws.bahamas.gov.bs", "BS", "Bahamas Laws Online (Office of the Attorney General)", "wetgeving",
+                 "© Government of The Bahamas; alleen niet-commercieel informatief gebruik, met vermelding van bron en auteursrecht", "nee",
+                 True, "https://laws.bahamas.gov.bs/cms/?view=article&id=115:copyright&catid=14:general-articles",
+                 "robots.txt: alleen systeemmappen van de site uitgesloten (23-12-2026). Herziene wetten als pdf per wet."),
     Gegevensbron("www.justice.gov.za", "ZA", "Department of Justice and Constitutional Development", "wetgeving",
                  "Website Terms and Conditions: alleen niet-commerciële informatie/referentie", "nee", True,
                  "https://www.justice.gov.za/about_web/terms_conditions.htm",
@@ -298,6 +363,27 @@ BRONNEN: list[Gegevensbron] = [
                  "VN-voorwaarden: persoonlijk, niet-commercieel gebruik; geen wederverkoop of herdistributie", "nee", True,
                  "https://www.un.org/en/about-us/terms-of-use",
                  "Engelse tekst op de UNCITRAL-site; robots.txt sluit de tekst- en pdf-paden niet uit (17-12-2026)."),
+    # Oman en Qatar (#272)
+    Gegevensbron("qanoon.om", "OM", "Qanoon.om, tweede bron", "wetgeving",
+                 "officiële teksten zijn in Oman publiek domein", "open", True, "https://qanoon.om/aboutqanoon/",
+                 "Geen officiële uitgave; robots.txt weert alleen /wp-admin/ (23-12-2026). De teksten uit mjla.gov.om zijn pdf's zonder bruikbare tekstlaag.", tweede=True),
+    Gegevensbron("www.almeezan.qa", "QA", "Al Meezan (ministerie van Justitie van Qatar)", "wetgeving",
+                 "officiële teksten van de staat; geen licentie gepubliceerd", "onbekend", False, "https://www.almeezan.qa/",
+                 "De tekst komt uit de API achter de site (api.moj.gov.qa), zonder inloggen; almeezan.qa/robots.txt staat alles toe, api.moj.gov.qa heeft er geen (23-12-2026)."),
+    # Albanië en Libanon (#272)
+    Gegevensbron("qbz.gov.al", "AL", "Fletorja Zyrtare (Qendra e Botimeve Zyrtare)", "wetgeving",
+                 "officiële teksten van de staat; geen licentie gepubliceerd", "onbekend", False, "https://qbz.gov.al/",
+                 "De open API achter de site; geen robots.txt (het adres geeft de app zelf), 23-12-2026."),
+    Gegevensbron("legiliban.ul.edu.lb", "LB", "Legiliban (Libanese Universiteit), tweede bron", "wetgeving",
+                 "officiële teksten; geen licentie gepubliceerd", "onbekend", False, "https://legiliban.ul.edu.lb/",
+                 "Geen officiële uitgave; robots.txt staat alles toe (23-12-2026). Alleen de Arabische tekst, één pagina per wet.", tweede=True),
+    # Guinee en Mali (#314)
+    Gegevensbron("journal-officiel.sgg.gov.gn", "GN", "Journal officiel (secrétariat général du gouvernement)", "wetgeving",
+                 "officiële teksten van de staat; geen licentie gepubliceerd", "onbekend", False, "https://journal-officiel.sgg.gov.gn/",
+                 "Geconsolideerde codes als pdf onder /codes/; robots.txt laat het toe (23-12-2026)."),
+    Gegevensbron("sgg-mali.ml", "ML", "Secrétariat général du gouvernement", "wetgeving",
+                 "officiële teksten van de staat; geen licentie gepubliceerd", "onbekend", False, "https://sgg-mali.ml/",
+                 "Codes als pdf onder /codes/; robots.txt laat het toe (23-12-2026)."),
 ]
 
 _PER_DOMEIN = {b.domein: b for b in BRONNEN}
@@ -313,6 +399,11 @@ def van(url: str | None) -> Gegevensbron | None:
     if not h:
         return None
     return _PER_DOMEIN.get(h) or _PER_DOMEIN.get(h.removeprefix("www.")) or _PER_DOMEIN.get("www." + h)
+
+
+def is_tweede(url: str | None) -> bool:
+    b = van(url)
+    return b is not None and b.tweede
 
 
 def mag_importeren(url: str | None, commercieel: bool = False) -> bool:
