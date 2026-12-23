@@ -118,6 +118,23 @@
       r.addEventListener('change', function () { tel(r); });
       tel(r);
     });
+    var kaart = form.querySelector('.kiezer-kaart');
+    if (!kaart) return;
+    var landen = Array.prototype.slice.call(kaart.querySelectorAll('[data-land]'));
+    function vakje(land) { return form.querySelector('input[name=stelsel][value="' + land.dataset.land + '"]'); }
+    function kleur() { landen.forEach(function (l) { l.classList.toggle('aan', vakje(l).checked); }); }
+    landen.forEach(function (l) {
+      l.addEventListener('click', function () {
+        var cb = vakje(l);
+        cb.checked = !cb.checked;
+        cb.dispatchEvent(new Event('change', { bubbles: true }));
+        kaart.querySelector('[data-kaart-stand]').textContent = l.dataset.naam + ': ' + (cb.checked ? kaart.dataset.aan : kaart.dataset.uit);
+      });
+    });
+    form.addEventListener('change', kleur);
+    form.addEventListener('click', function (e) { if (e.target.closest('.kiezer-alles')) kleur(); });
+    kaart.hidden = false;
+    kleur();
   });
 })();
 

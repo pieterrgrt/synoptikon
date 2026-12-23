@@ -1,9 +1,24 @@
 {% extends "base.html" %}
 {% block titel %}{{ u.bron_id }} · Synoptikon{% endblock %}
 {% block inhoud %}
+{% if common_law %}
+<div class="paginakop"><h1>{% if u.titel %}<em>{{ u.titel }}</em>{% else %}{{ u.citatie }}{% endif %}</h1></div>
+{% if overruled_door %}<p class="melding fout">{{ _('Overruled door') }} <a href="/uitspraken/{{ overruled_door.id }}">{{ overruled_door.citatie }}</a></p>
+{% endif %}
+<p class="klein mono">{{ u.citatie }}{% for c in parallel %} · {{ c }}{% endfor %}</p>
+<p class="stil klein">{{ vlag(u.stelsel_code) }}{% if gerecht %}{{ gerecht.naam }}{% endif %}{% if u.datum %} · {{ u.datum.strftime('%d-%m-%Y') }}{% endif %}{% if u.zaaknummer %} · {{ u.zaaknummer }}{% endif %}
+  {% if u.bron_url %} · <a href="{{ u.bron_url }}" rel="noopener" target="_blank">{{ _('Bron') }}</a>{% endif %}</p>
+{% if bindend or overtuigend %}
+<details class="werking"><summary>{{ _('Werking van deze uitspraak') }}</summary>
+  {% if bindend %}<p class="klein"><strong>{{ _('Bindend voor') }}</strong> {% for g in bindend %}{{ g.kort }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  {% if overtuigend %}<p class="klein"><strong>{{ _('Overtuigend in') }}</strong> {% for g in overtuigend %}{{ g.kort }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+</details>
+{% endif %}
+{% else %}
 <div class="paginakop"><h1>{{ u.citatie }}</h1></div>
 <p class="stil klein">{{ vlag(u.stelsel_code) }}{% if gerecht %}{{ gerecht.naam }}{% endif %}{% if u.zaaknummer %} · {{ u.zaaknummer }}{% endif %}{% if u.titel %} · {{ u.titel }}{% endif %}
   {% if u.bron_url %} · <a href="{{ u.bron_url }}" rel="noopener" target="_blank">{{ _('Bron') }}</a>{% endif %}</p>
+{% endif %}
 {% if u.samenvatting %}<h2>{{ _('Inhoudsindicatie') }}</h2><p>{{ u.samenvatting }}</p>{% endif %}
 {% if wetten %}
 <h2>{{ _('Genoemde artikelen') }}</h2>
@@ -16,7 +31,10 @@
   </section>
   <section><h2>{{ _('Geciteerd door') }} <span class="stil klein">{{ n.geciteerd_door | length }}</span></h2>
     {% if not n.geciteerd_door %}<p class="stil klein">{{ _('Nog niet geciteerd door een ingelezen uitspraak.') }}</p>{% endif %}
-    <ul class="klein">{% for d in n.geciteerd_door %}<li><a href="/uitspraken/{{ d.id }}">{{ d.citatie }}</a></li>{% endfor %}</ul>
+    {% if common_law and behandelingen %}
+    <p class="klein"><a href="/uitspraken/{{ u.id }}"{% if not b %} aria-current="true"{% endif %}>{{ _('Alle') }}</a>{% for x in behandelingen %} · <a href="/uitspraken/{{ u.id }}?b={{ x | urlencode }}"{% if b == x %} aria-current="true"{% endif %}>{{ x }}</a>{% endfor %}</p>
+    {% endif %}
+    <ul class="klein">{% for d in (door if common_law else n.geciteerd_door) %}<li><a href="/uitspraken/{{ d.id }}">{{ d.citatie }}</a>{% if common_law and behandeld.get(d.id) %} <span class="stil">· {{ behandeld[d.id] }}</span>{% endif %}</li>{% endfor %}</ul>
   </section>
 </div>
 {% if u.tekst %}

@@ -65,3 +65,8 @@ def test_afbaken_telt_redenen_en_voegt_toe():
 @pytest.mark.parametrize("titel", ["Sulla libertà e dignità dei lavoratori", "Sulla liberta' e dignita' dei lavoratori"])
 def test_kern_met_accent_of_apostrof(titel):
     assert afbakening.buiten("IT", titel, 1900) is None
+
+
+@pytest.mark.parametrize("titel", ["Dà esecuzione all'Accordo di Parigi", "Da' piena esecuzione all'Accordo di Parigi"])
+def test_uitvoering_verdrag_met_accent_of_apostrof(titel):
+    assert afbakening.buiten("IT", titel, 1950) == "goedkeuring verdrag"

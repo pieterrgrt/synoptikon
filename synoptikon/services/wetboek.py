@@ -28,6 +28,8 @@ SCHEIDING = " › "
 MAX_ARTIKELEN = 120  # meer artikelen in één afdeling: eerst een onderafdeling kiezen
 # Verplichte vermelding bij hergebruik van Fedlex (art. 49 lid 1 onder c Publikationsverordnung): letterlijk, dus niet vertaald.
 FEDLEX_VOORBEHOUD = "Dies ist keine amtliche Veröffentlichung. Massgebend ist allein die Veröffentlichung durch die Bundeskanzlei."
+# e-Sbírka: bron en aanduiding dat de geconsolideerde tekst ter informatie is, in de taal van de bron (#303).
+ESBIRKA_VOORBEHOUD = "Zdroj: e-Sbírka, Ministerstvo vnitra ČR. Konsolidované znění má pouze informativní povahu."
 
 
 @dataclass
@@ -395,6 +397,7 @@ def peil(w: Wettekst | None) -> str:
     `versie` is de begindatum van de toestand (BWB, LEGI, GII); `gecontroleerd` de laatste keer dat het bijwerken de
     tekst met de bron vergeleek. Een jurist moet kunnen zeggen welke tekst hij gebruikte."""
     from ..i18n import _
+    from ..importers.esbirka import AFGEKONDIGD_NAAM
 
     if w is None:
         return ""
@@ -403,6 +406,8 @@ def peil(w: Wettekst | None) -> str:
     if w.versie and w.bron_url and w.bron_url.endswith(normasleg.ORIGINEEL):
         delen.append(_("oorspronkelijke publicatie van {datum}: latere wijzigingen ontbreken, de tekst kan verouderd zijn",
                        datum=toon_datum(w.versie)))
+    elif w.versie == AFGEKONDIGD_NAAM:  # geen datum: de tekst zoals afgekondigd, in de taal van de bron
+        delen.append(w.versie)
     elif w.versie and gegevensbronnen.is_tweede(w.bron_url):
         delen.append(_("tekst uit een tweede bron, bijgewerkt tot {datum}", datum=toon_datum(w.versie)))
     elif w.versie:
@@ -418,4 +423,6 @@ def peil(w: Wettekst | None) -> str:
 def voorbehoud(w: Wettekst) -> str | None:
     """De vermelding die bij deze tekst hoort. Zwitserse tekst zonder adres komt uit een lokaal Fedlex-bestand."""
     fedlex = w.bron_url.startswith("https://www.fedlex.admin.ch/") if w.bron_url else w.stelsel_code == "CH"
-    return FEDLEX_VOORBEHOUD if fedlex else None
+    if fedlex:
+        return FEDLEX_VOORBEHOUD
+    return ESBIRKA_VOORBEHOUD if w.stelsel_code == "CZ" and "e-sbirka." in (w.bron_url or "") else None

@@ -17,6 +17,13 @@
   {% endfor %}
 </details>
 {% endif %}
+{% if common_law and niveaus %}
+<details class="gerechten"{% if gerecht %} open{% endif %}><summary class="klein">{{ _('Gerechten') }}</summary>
+  {% for niveau, gs in niveaus %}
+  <p class="klein">{% for g, n in gs %}{% if not loop.first %} · {% endif %}<a href="/uitspraken?stelsel={{ stelsel }}&gerecht={{ g.code }}"{% if g.code == gerecht %} aria-current="true"{% endif %}>{{ g.kort }}</a> <span class="stil">{{ '{:,}'.format(n).replace(',', '.') }}</span>{% endfor %}</p>
+  {% endfor %}
+</details>
+{% endif %}
 {% if top %}
 <h2>{{ _('Meest geciteerd') }}</h2>
 <ol class="uitspraken-top">

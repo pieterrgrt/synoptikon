@@ -159,12 +159,88 @@ class _TabelLezer(HTMLParser):
             self._cel.append(data)
 
 
+_DATUMKOP = "subheading-datum-voorbehoud"
+_BREUK = "\x00"  # regeleinde uit de opmaak; de regeleinden in de HTML-bron zelf zijn gewone witruimte
+
+
+class _VoorbehoudLezer(HTMLParser):
+    """Leest na `<h3 id="Voorbehouden">` per partij het blok `<div id="<staat>">`: `<h2>` is de staat, elke
+    `<h3 class="subheading-datum-voorbehoud">` een datum, alles daarna tot de volgende datum de tekst."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.blokken: list[tuple[str, list[tuple[str, str]]]] = []  # (staat, [(datum, tekst)])
+        self._sectie = False
+        self._diepte = 0  # diepte van <div> binnen het blok van één partij
+        self._staat: list[str] = []
+        self._data: list[tuple[list[str], list[str]]] = []
+        self._in: list[str] | None = None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "h3" and a.get("id") == "Voorbehouden":
+            self._sectie = True
+        elif not self._sectie:
+            return
+        elif not self._diepte:
+            if tag == "div" and a.get("id"):
+                self._diepte, self._staat, self._data, self._in = 1, [], [], None
+        elif tag == "h2":
+            self._in = self._staat
+        elif tag == "h3" and _DATUMKOP in (a.get("class") or "").split():
+            self._data.append(([], []))
+            self._in = self._data[-1][0]
+        else:
+            if tag == "div":
+                self._diepte += 1
+            if tag in ("br", "p", "li", "div", "tr") and self._in is not None:
+                self._in.append(_BREUK)
+
+    def handle_endtag(self, tag):
+        if not self._diepte:
+            return
+        if tag == "h2":
+            self._in = None
+        elif tag == "h3":
+            self._in = self._data[-1][1] if self._data else None
+        elif tag in ("p", "li", "tr") and self._in is not None:
+            self._in.append(_BREUK)
+        elif tag == "div":
+            self._diepte -= 1
+            if not self._diepte:
+                delen = [(_plat(d), _plat(t)) for d, t in self._data]
+                self.blokken.append((_plat(self._staat), [(d, t) for d, t in delen if t]))
+
+    def handle_data(self, data):
+        if self._diepte and self._in is not None:
+            self._in.append(data)
+
+
+def _plat(stukken: list[str]) -> str:
+    """Platte tekst: witruimte samengevouwen, één regel per alinea of `<br>`, zonder lege regels."""
+    regels = (" ".join(r.split()) for r in "".join(stukken).split(_BREUK))
+    return "\n".join(r for r in regels if r)
+
+
+def voorbehoudteksten(data: str) -> dict[str, str]:
+    """Stelselcode → voorbehouden, verklaringen en bezwaren in de taal van de bron; per datum een alinea."""
+    lezer = _VoorbehoudLezer()
+    lezer.feed(data)
+    lezer.close()
+    uit: dict[str, list[str]] = {}
+    for staat, delen in lezer.blokken:
+        if (c := code(staat)) and delen:
+            uit.setdefault(c, []).extend(f"{datum}\n{tekst}" for datum, tekst in delen)
+    return {c: "\n\n".join(v) for c, v in uit.items()}
+
+
 def statustabel(data: bytes | str, bron_url: str | None = None) -> list[PartijRegel]:
     """Leest de partijentabel van één verdrag uit de Verdragenbank."""
     tekst = data.decode("utf-8", "replace") if isinstance(data, (bytes, bytearray)) else data
     lezer = _TabelLezer()
     lezer.feed(tekst)
     lezer.close()
+    teksten = voorbehoudteksten(tekst)
     uit: list[PartijRegel] = []
     for rij in lezer.rijen:
         if len(rij) < 4 or not rij[0][0]:
@@ -178,7 +254,7 @@ def statustabel(data: bytes | str, bron_url: str | None = None) -> list[PartijRe
             geratificeerd=_datum(ratificatie),
             in_werking=_datum(rij[3][0]),
             handeling=_handeling(ratificatie),
-            voorbehouden="voorbehoud" if heeft_link else None,
+            voorbehouden=teksten.get(code(naam)) or ("voorbehoud" if heeft_link else None),
         ))
     return uit
 
@@ -206,7 +282,8 @@ class Resultaat:
 
 
 def importeer_partijen(db: Session, limiet: int | None = None, melding: Callable[[str], None] = print,
-                       c=None) -> Resultaat:
+                       c=None, wet_ids: set[str] | None = None,
+                       bewaak: Callable[[], None] = lambda: None) -> Resultaat:
     """Schrijft de partijen bij elke BWBV-wettekst in de database idempotent naar tabel `Partij`."""
     res = Resultaat()
     wetten = list(db.scalars(select(Wettekst).where(Wettekst.stelsel_code == "NL", Wettekst.wet_id.like("BWBV%"))
@@ -214,7 +291,7 @@ def importeer_partijen(db: Session, limiet: int | None = None, melding: Callable
     per_basis: dict[str, list[Wettekst]] = {}
     for w in wetten:
         per_basis.setdefault(w.wet_id.split(".", 1)[0], []).append(w)
-    basisgroepen = list(per_basis.items())
+    basisgroepen = [(b, g) for b, g in per_basis.items() if wet_ids is None or b in wet_ids]
     if limiet:
         basisgroepen = basisgroepen[:limiet]
     eigen = c is None
@@ -222,6 +299,7 @@ def importeer_partijen(db: Session, limiet: int | None = None, melding: Callable
         c = client(timeout=120.0)
     try:
         for basis, groep in basisgroepen:
+            bewaak()
             if any(w.verdragnummer for w in groep):
                 nr = next(w.verdragnummer for w in groep if w.verdragnummer)
                 for w in groep:
@@ -242,6 +320,7 @@ def importeer_partijen(db: Session, limiet: int | None = None, melding: Callable
             if nr:
                 for w in groep:
                     w.verdragnummer = nr
+                db.commit()  # per verdrag: een ronde die hier stopt, houdt wat al is opgezocht
         db.commit()
 
         per_nummer: dict[str, list[Wettekst]] = {}
@@ -250,6 +329,7 @@ def importeer_partijen(db: Session, limiet: int | None = None, melding: Callable
                 if w.verdragnummer:
                     per_nummer.setdefault(w.verdragnummer, []).append(w)
         for nr, groep in per_nummer.items():
+            bewaak()
             res.bekeken += 1
             url = URL.format(nr=nr)
             try:
@@ -263,6 +343,8 @@ def importeer_partijen(db: Session, limiet: int | None = None, melding: Callable
                         melding(f"  {nr}: onbekende staat {regel.staat!r}")
                         continue
                     gezien.setdefault(regel.stelsel_code, regel)
+                if not gezien and b'id="verdrag-tekst"' in r.content and b'id="partijtabel"' not in r.content:
+                    continue  # een gewone verdragspagina zonder partijentabel (veel bilaterale verdragen): geen fout
                 if not gezien:
                     # Geen leesbare tabel (andere opmaak, foutpagina): bestaande partijen niet weggooien.
                     res.fouten += 1

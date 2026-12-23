@@ -13,7 +13,7 @@ Formaat `synoptikon-wunderkammer`, versie 1:
                               artikelen: [{stelsel, wet, nummer, tot, detail, rol, opmerking}]}], "begrippen": [paren]}
     POST /api/wk/artikelen   {"refs": [{stelsel, wet, nummer}]} (wet leeg = hoofdwet: BGB, BW, Code civil; max. 500)
                              → {"artikelen": [{stelsel, wet, nummer, opschrift, tekst, pad: [..], versie, bron_url,
-                               voorbehoud}]} (voorbehoud: verplichte vermelding van de bron, nu alleen Fedlex, anders null)
+                               voorbehoud}]} (voorbehoud: verplichte vermelding van de bron, nu Fedlex en e-Sbírka, anders null)
 
 De begrippenparen hebben de vorm van `/begrippen/export.json` (zie services/export.py).
 
