@@ -154,7 +154,7 @@ LEADING_CASES = [
        "Undue influence kan bewezen worden of worden vermoed uit een vertrouwensrelatie plus een transactie die om "
        "uitleg vraagt. Een bank die weet dat iemand borg staat voor de schulden van de partner, moet zorgen dat die "
        "persoon onafhankelijk juridisch advies krijgt; anders kan zij zich niet op de zekerheid beroepen.", ("[2002] 2 AC 773",)),
-    _z("EN", "[1965] 1 QB 525", "Car and Universal Finance Co Ltd v Caldwell", "EN-EWCA", "1965",
+    _z("EN", "[1965] 1 QB 525", "Car and Universal Finance Co Ltd v Caldwell", "EN-EWCA", "1965",  # jaar van de law report; de bron noemt geen dag
        WIKI + "Car_and_Universal_Finance_Co_Ltd_v_Caldwell",
        "Wie door bedrog een contract sloot, vernietigt het in beginsel door mededeling aan de wederpartij. Is die "
        "onvindbaar, dan volstaat een ondubbelzinnige daad, zoals aangifte bij de politie; een latere koper te goeder "
@@ -187,7 +187,7 @@ LEADING_CASES = [
     _z("EN", "[1980] AC 827", "Photo Production Ltd v Securicor Transport Ltd", "EN-UKHL", "1980-02-14",
        WIKI + "Photo_Production_Ltd_v_Securicor_Transport_Ltd",
        "Of een uitsluitingsbeding een ernstige tekortkoming dekt, is een kwestie van uitleg; een aparte regel dat "
-       "fundamental breach het beding wegneemt, bestaat niet. Een beveiliger stak de fabriek in brand, maar zijn "
+       "fundamental breach het beding wegneemt, bestaat niet. Een bewaker stookte een vuurtje waardoor de fabriek afbrandde, maar zijn "
        "werkgever was door het beding niet aansprakelijk.", ("[1980] UKHL 2",)),
     _z("EN", "(1863) 3 B & S 826", "Taylor v Caldwell", "EN-KBC", "1863-05-06",
        WIKI + "Taylor_v_Caldwell",
@@ -235,7 +235,8 @@ LEADING_CASES = [
     _z("EN", "[1958] 2 QB 9", "Hanak v Green", "EN-EWCA", "1958",
        FCL + "ewca/civ/2010/667",  # Geldof v Simon Carves, [22]-[24]: bespreekt Hanak v Green met deze vindplaats
        "Tegenvorderingen die nauw met de vordering samenhangen, kunnen in equity worden verrekend, ook als hun "
-       "omvang nog niet vaststaat. De uitspraak ordent de verschillende soorten verrekening."),
+       "omvang nog niet vaststaat. De uitspraak ordent de verschillende soorten verrekening. De bronlink gaat naar "
+       "Geldof v Simon Carves [2010] EWCA Civ 667, dat de zaak bespreekt."),
     _z("EN", "[2011] UKSC 41", "Autoclenz Ltd v Belcher", "EN-UKSC", "2011-07-27",
        FCL + "uksc/2011/41",
        "Bij arbeid telt de werkelijke afspraak, niet de tekst die de sterkere partij heeft opgesteld. Autowassers "
@@ -655,7 +656,7 @@ LEADING_CASES = [
        "Een arts die een bewusteloze in nood behandelt, heeft recht op een redelijke vergoeding, ook als de "
        "behandeling niet slaagt. De verplichting ontstaat uit de wet (quasi-contract), niet uit een fictieve "
        "belofte."),
-    _z("US", "6 N.H. 481", "Britton v. Turner", "US-ST-NH", "1834",
+    _z("US", "6 N.H. 481", "Britton v. Turner", "US-ST-NHSUP", "1834",
        _cap("nh/6/0481-01"),
        "Ook wie zijn contract breekt, krijgt de waarde vergoed van wat hij al heeft gepresteerd, na aftrek van de "
        "schade van de wederpartij. De knecht die voor het einde van het jaar vertrok, kreeg zijn gewerkte maanden "

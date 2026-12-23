@@ -13,11 +13,12 @@ from sqlalchemy import select
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session
 
-from ..models import Correspondentie, Uitspraak, now
+from ..models import Correspondentie, Systematiek, Uitspraak, now
 from . import gerechten, uitspraken
 
 PREFIX = "zaak:"
 COMMON_LAW = ("EN", "US")
+EERSTE_KEER = "US-LEER"  # knoop die er pas is als de zaken één keer in de thema's zijn gezet
 
 
 def vind(db: Session, stelsel: str, citatie: str) -> Uitspraak | None:
@@ -36,6 +37,13 @@ def citatie(z: dict) -> str:
     if z["stelsel"] == "US":
         return f"{z['titel']}, {z['bron_id']} ({' '.join(filter(None, (z.get('hof'), z['datum'][:4])))})"
     return f"{z['titel']} {z['bron_id']}"
+
+
+def is_eigen_samenvatting(u: Uitspraak) -> bool:
+    """Of de samenvatting die van de seed is, en niet de inhoudsindicatie van de bron."""
+    from ..seed.leading_cases import LEADING_CASES
+
+    return bool(u.samenvatting) and any(z["samenvatting"] == u.samenvatting for z in LEADING_CASES)
 
 
 def zorg(db: Session) -> list[Uitspraak]:
@@ -70,16 +78,18 @@ def zorg(db: Session) -> list[Uitspraak]:
 
 def bij_start(db: Session) -> None:
     """Bij elke start: nieuwe zaken met hun thema's en leerstukken erbij, zonder terug te zetten wat een beheerder uit een
-    thema haalde. Een thema zonder enig lid voor EN of US krijgt ze allemaal; een thema dat er al heeft, alleen de zaken
-    die nu voor het eerst binnenkomen. Een lege database (nog geen thema's) wacht op `synoptikon seed`."""
+    thema haalde. De eerste keer krijgt een thema zonder enig lid voor EN of US ze allemaal, ook de wetsartikelen; daarna
+    komen er alleen zaken bij die voor het eerst binnenkomen. Of het de eerste keer is, blijkt uit de tak *Leerstukken*:
+    die wordt hier aan het eind aangelegd. Een lege database (nog geen thema's) wacht op `synoptikon seed`."""
     from .. import seed
 
     if db.scalar(select(Correspondentie.id).limit(1)) is None:
         return
+    eerste = db.scalar(select(Systematiek.id).where(Systematiek.code == EERSTE_KEER)) is None
     nieuw = {u.id for u in zorg(db)}
     for c, leden in seed.thema_s_met_leden(db):
         for stelsel in COMMON_LAW:
-            leeg = not c.voor(stelsel)
+            leeg = eerste and not c.voor(stelsel)
             c.artikelen.extend(a for a in leden if a.stelsel_code == stelsel and (leeg or a.uitspraak_id in nieuw))
     seed.leerstukken(db)
     db.flush()

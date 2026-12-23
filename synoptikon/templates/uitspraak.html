@@ -19,7 +19,7 @@
 <p class="stil klein">{{ vlag(u.stelsel_code) }}{% if gerecht %}{{ gerecht.naam }}{% endif %}{% if u.zaaknummer %} · {{ u.zaaknummer }}{% endif %}{% if u.titel %} · {{ u.titel }}{% endif %}
   {% if u.bron_url %} · <a href="{{ u.bron_url }}" rel="noopener" target="_blank">{{ _('Bron') }}</a>{% endif %}</p>
 {% endif %}
-{% if u.samenvatting %}<h2>{{ _('Inhoudsindicatie') }}</h2><p>{{ u.samenvatting }}</p>{% endif %}
+{% if u.samenvatting %}<h2>{{ _('Samenvatting van Synoptikon') if eigen_samenvatting else _('Inhoudsindicatie') }}</h2><p>{{ vt(u.samenvatting) if eigen_samenvatting else u.samenvatting }}</p>{% endif %}
 {% if wetten %}
 <h2>{{ _('Genoemde artikelen') }}</h2>
 <p class="klein">{% for r in wetten %}{% if r.url %}<a href="{{ r.url }}">{{ r.citeer }}</a>{% else %}{{ r.citeer }}{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</p>

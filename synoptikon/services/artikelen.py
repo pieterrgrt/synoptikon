@@ -119,7 +119,7 @@ REGELS: dict[str, Regels] = {
         ("SGA 1979", "SGSA 1982", "CRA 2015", "MA 1967", "UCTA 1977", "LA 1980", "CPA 1987", "C(RTP)A 1999", "LPA 1925", "LRA 2002",
          "LP(MP)A 1989", "TOLATA 1996", "MCA 1973", "CA 1989", "ACA 2002", "I(PFD)A 1975", "AEA 1925", "WA 1837", "CA 2006", "IA 1986",
          "PA 1890", "LR(FC)A 1943", "LR(CN)A 1945", "OLA 1957", "CL(C)A 1978", "FA 1889", "T(IG)A 1977", "MCA 2005", "FLRA 1969",
-         "HFEA 2008", "LP(I)A 1998", "SCA 1981", "AA 1971", "FAA 1976", "CPA 2004", "DMPA 1973", "BEA 1882", "BSA 1882", "Statute of Frauds 1677"),
+         "HFEA 2008", "LP(I)A 1998", "SCA 1981", "AA 1971", "FAA 1976", "CPA 2004", "DMPA 1973", "BEA 1882", "BSA 1882", "LT(C)A 1995", "Statute of Frauds 1677"),
         stijl="s",
         nummer=r"\d+[A-Z]{0,3}",
         namen={"SGA 1979": "Sale of Goods Act 1979", "SGSA 1982": "Supply of Goods and Services Act 1982", "CRA 2015": "Consumer Rights Act 2015",
@@ -136,7 +136,7 @@ REGELS: dict[str, Regels] = {
                "HFEA 2008": "Human Fertilisation and Embryology Act 2008", "LP(I)A 1998": "Late Payment of Commercial Debts (Interest) Act 1998",
                "SCA 1981": "Senior Courts Act 1981", "AA 1971": "Animals Act 1971", "FAA 1976": "Fatal Accidents Act 1976",
                "CPA 2004": "Civil Partnership Act 2004", "DMPA 1973": "Domicile and Matrimonial Proceedings Act 1973", "BEA 1882": "Bills of Exchange Act 1882",
-               "BSA 1882": "Bills of Sale Act (1878) Amendment Act 1882"},
+               "BSA 1882": "Bills of Sale Act (1878) Amendment Act 1882", "LT(C)A 1995": "Landlord and Tenant (Covenants) Act 1995"},
     ),
     "US": Regels(
         None,

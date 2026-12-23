@@ -4,6 +4,7 @@ heeft. `zorg(db)` zet ontbrekende gerechten erbij (idempotent) en laat bestaande
 from __future__ import annotations
 
 from sqlalchemy import select
+from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session
 
 from ..models import Gerecht, Stelsel
@@ -97,6 +98,7 @@ GERECHTEN: list[tuple[str, str, str, str, int, str | None]] = [
     ("US-ST-MA", "US", "Mass.", "Supreme Judicial Court of Massachusetts", 2, "US-SCOTUS"),
     ("US-ST-MI", "US", "Mich.", "Supreme Court of Michigan", 2, "US-SCOTUS"),
     ("US-ST-NH", "US", "N.H.", "Supreme Court of New Hampshire", 2, "US-SCOTUS"),
+    ("US-ST-NHSUP", "US", "N.H. Super. Ct.", "Superior Court of New Hampshire (historisch)", 2, "US-SCOTUS"),
     ("US-ST-NJ", "US", "N.J.", "Supreme Court of New Jersey", 2, "US-SCOTUS"),
     ("US-ST-NY", "US", "N.Y.", "New York Court of Appeals", 2, "US-SCOTUS"),
     ("US-ST-NYSUP", "US", "N.Y. Sup. Ct.", "New York Supreme Court of Judicature (historisch, tot 1847)", 2, "US-SCOTUS"),
@@ -123,11 +125,11 @@ def zorg(db: Session) -> int:
     for code, st, kort, naam, niveau, boven in GERECHTEN:
         if code in bestaand or st not in stelsels:
             continue
-        db.add(Gerecht(code=code, stelsel_code=st, kort=kort, naam=naam, niveau=niveau, boven=boven))
+        # Webapp en nachttaak kunnen tegelijk starten: wie tweede is, slaat de rij over.
+        db.execute(insert(Gerecht).values(
+            code=code, stelsel_code=st, kort=kort, naam=naam, niveau=niveau, boven=boven).on_conflict_do_nothing())
         bestaand.add(code)
         nieuw += 1
-    if nieuw:
-        db.flush()
     return nieuw
 
 

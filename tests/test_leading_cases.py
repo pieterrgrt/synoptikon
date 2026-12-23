@@ -87,7 +87,8 @@ def test_themapagina_toont_zaak(client):
     assert f'href="/uitspraken/{uid}"' in html and "<em>Donoghue v Stevenson</em> [1932] AC 562" in html
     assert "House of Lords" in html and "neighbour principle" in html and "Duty of care" in html
     assert "zaak:" not in re.sub(r'placeholder="[^"]*"', "", html)
-    assert "neighbour principle" in client.get(f"/uitspraken/{uid}").text
+    html = client.get(f"/uitspraken/{uid}").text
+    assert "neighbour principle" in html and "Samenvatting van Synoptikon" in html and "Inhoudsindicatie" not in html
     assert "⚖ Donoghue v Stevenson" in client.get("/artikelen?ook=EN").text
 
 
@@ -153,7 +154,11 @@ def test_start_vult_aan_zonder_verwijderde_leden_terug_te_zetten():
         s.flush()
         s.expire(c)
         leading_cases.bij_start(s)
-        assert c.voor("US")  # nog niets voor dit stelsel: aanvullen
+        assert not c.voor("US")  # ook het laatste lid van een stelsel blijft weg
+        s.scalar(select(Systematiek).where(Systematiek.code == leading_cases.EERSTE_KEER)).code = "OUD"
+        s.flush()
+        leading_cases.bij_start(s)
+        assert c.voor("US")  # een database van vóór de leading cases: aanvullen
         rijen = s.scalar(select(func.count()).select_from(CorrespondentieArtikel))
         leading_cases.bij_start(s)
         assert s.scalar(select(func.count()).select_from(CorrespondentieArtikel)) == rijen
