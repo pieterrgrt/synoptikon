@@ -1,8 +1,9 @@
 """MH: Acts of the Nitijela (rmiparliament.org), de herziene wetten (MIRC) en de grondwet als pdf.
 
 Id = `<jaar>-<nr>` (`1970-0032`): het wetnummer in het pdf-pad; de titellijst wijst de huidige versie aan. In de pdf
-is de wettekst 12 punt, een section-kop 13 punt (`§405. Restraint of prohibited acts.`); de inhoudsopgave (11 punt),
-de lopende kopregels (10 punt) en voetnoten vallen weg. Parts, divisions en (in de grondwet) articles vormen het pad;
+is de wettekst 12 punt (tabellen 10 punt), een section-kop 13 punt (`§405. Restraint of prohibited acts.`); de
+inhoudsopgave (11 punt), de lopende kopregel (eerste regel van de bladzijde), voetnoten en alles na `NOTE 1:` vallen
+weg, ook de preambule. Parts, divisions en (in de grondwet) articles vormen het pad;
 in de grondwet tellen de sections per article en is het nummer `<article>.<section>`.
 
 robots.txt sluit alleen systeemmappen en de zoekpagina's uit en noemt /cms/images/LEGISLATION/ uitdrukkelijk
@@ -26,7 +27,7 @@ LIJST = BASIS + "/cms/legislation/acts-of-nitijela/by-title.html"
 _SECTIE = re.compile(r"^§ ?(\d+(?:\.\d+)?[A-Z]?)(?: ?\.)? *(.*)$")
 _NIVEAU = re.compile(r"^(ARTICLE|PART|DIVISION|CHAPTER|SUBCHAPTER) *([IVXL]+|\d+[A-Z]?) *(?:[-–—:] *(.*))?$")
 _VOET = re.compile(r"^(?:[lr] ?)?(?:Page ?\d+)?(?: ?[lr])?$")
-_EINDE = re.compile(r"^(?:SCHEDULE\b|LEGISLATIVE HISTORY\b)")
+_EINDE = re.compile(r"^(?:SCHEDULE\b|LEGISLATIVE HISTORY\b|NOTE ?1? ?:)")
 _ROMEINS = {"I": 1, "V": 5, "X": 10, "L": 50}
 
 
@@ -42,9 +43,10 @@ def _getal(romeins: str) -> int:
 
 
 def _regels(data: bytes) -> list[tuple[float, str]]:
-    """Alle regels met de grootste lettergrootte die erin voorkomt."""
+    """Alle regels met de grootste lettergrootte die erin voorkomt, zonder de lopende kopregel."""
     uit: list[tuple[float, str]] = []
     for pagina in PdfReader(io.BytesIO(data)).pages:
+        begin = len(uit)
         buffer: list[str] = []
         grootte = [0.0]
 
@@ -61,11 +63,14 @@ def _regels(data: bytes) -> list[tuple[float, str]]:
 
         pagina.extract_text(visitor_text=stuk)
         uit.append((grootte[0], "".join(buffer)))
+        eerste = next((i for i in range(begin, len(uit)) if uit[i][1].strip()), None)
+        if eerste is not None and uit[eerste][0] < 10.5:
+            del uit[eerste]
     return [(g, " ".join(r.split())) for g, r in uit if r.strip()]
 
 
 def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None) -> Geparseerd:
-    regels = [(g, r) for g, r in _regels(data) if g >= 11.5 and not _VOET.match(r)]
+    regels = [(g, r) for g, r in _regels(data) if (g >= 11.5 or 9.5 <= g < 10.5) and not _VOET.match(r)]
     artikelen: list[Artikel] = []
     pad: dict[str, str] = {}
     artikel = ""  # article van de grondwet
@@ -74,7 +79,7 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
     def sluit() -> None:
         nonlocal huidig
         if huidig:
-            artikelen.append(Artikel(nummer=huidig["nr"], tekst="\n\n".join(huidig["regels"]) or "(repealed)",
+            artikelen.append(Artikel(nummer=huidig["nr"], tekst="\n\n".join(huidig["regels"]) or ("(reserved)" if "eserved" in huidig["kop"] else "(repealed)"),
                                      opschrift=huidig["kop"].rstrip(". ") or None, pad=huidig["pad"]))
         huidig = None
 
@@ -106,12 +111,14 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             sluit()
         elif huidig:
             vorige = huidig["regels"]
-            if not vorige or r.startswith("(") or vorige[-1].endswith((".", ";", ":", "—", "–")):
+            opsomming = r.startswith("(") and vorige and vorige[-1].endswith((" or", " and", "]", ","))
+            if punt < 11 or huidig.get("tabel") or not vorige or opsomming or vorige[-1].endswith((".", ";", ":", "—", "–")):
                 vorige.append(r)
             elif vorige[-1].endswith("-") and vorige[-1][-2:-1].isalpha():
                 vorige[-1] += r
             else:
                 vorige[-1] += " " + r
+            huidig["tabel"] = punt < 11
     sluit()
     if not artikelen:
         raise RuntimeError(f"Marshallese wet {wet_id}: geen sections gevonden")

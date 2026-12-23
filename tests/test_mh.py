@@ -14,7 +14,12 @@ REGELS = [
     (12.0, "(2) Bail shall not be excessive."),
     (14.0, "DIVISION15 - RULES AND"), (14.0, "REGULATIONS"),
     (13.0, "§129.5 Power to Prescribe New Rules."),
-    (12.0, "The Registrar may prescribe rules."),
+    (12.0, "The Registrar may prescribe rules in accordance with paragraphs"),
+    (12.0, "(2) of this Section, selected as follows:"),
+    (10.0, "from Mili 1 Iroijlaplap"),
+    (12.0, "(3) The list is final."),
+    (12.0, "NOTE 1:"),
+    (12.0, "Referendum notes."),
 ]
 
 
@@ -25,6 +30,8 @@ def test_secties_koppen_en_paden(monkeypatch):
     een, twee = g.artikelen
     assert (een.nummer, een.opschrift, een.pad) == ("2.4", "Due Process and Fair Trial", "ARTICLE II — BILL OF RIGHTS")
     assert een.tekst == "(1) No person shall be deprived of life without due process of law.\n\n(2) Bail shall not be excessive."
+    assert twee.tekst == ("The Registrar may prescribe rules in accordance with paragraphs (2) of this Section, selected as follows:"
+                          "\n\nfrom Mili 1 Iroijlaplap\n\n(3) The list is final.")
     assert twee.nummer == "2.129.5" and twee.pad.endswith("DIVISION 15 — RULES AND REGULATIONS")
     monkeypatch.setattr(rmiparliament, "_regels", lambda data: [(12.0, "niets")])
     with pytest.raises(RuntimeError):
