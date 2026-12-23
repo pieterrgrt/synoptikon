@@ -434,7 +434,7 @@ _BEKEND: dict[str, dict] = {
     "BN": {"status": "geen_bron", "bron": "Attorney General's Chambers (agc.gov.bn)",
         "reden": "tekst gelezen op 22-12-2026; de BRULAW-pagina's geven alleen losse besluiten; de geconsolideerde wetten en grondwet verkoopt de Law Library of zijn er op aanvraag (#315, 23-12-2026)"},
     "KH": {"status": "importer", "bron": "Council for the Development of Cambodia (cdc.gov.kh)",
-        "reden": "tekst gelezen op 22-12-2026; grondwet, Law on Commercial Enterprises en Decree 38 (contracten) in Engelse vertaling als pdf; het Burgerlijk Wetboek van 2007 niet gevonden (#315, 23-12-2026)"},
+        "reden": "tekst gelezen op 22-12-2026; Law on Commercial Enterprises en Decree 38 (contracten) in Engelse vertaling als pdf; de grondwet staat er alleen als tekst van 1993 zonder latere herzieningen en het Burgerlijk Wetboek van 2007 is niet gevonden (#315, 23-12-2026)"},
     "CN": {"status": "geen_bron", "bron": "flk.npc.gov.cn (国家法律法规数据库)",
         "reden": "flk.npc.gov.cn verbiedt alles in robots.txt; het Hooggerechtshof (court.gov.cn) toont het Burgerlijk Wetboek als HTML, maar was bij de tweede poging niet bereikbaar en heeft geen leesbare robots.txt; losse wetten staan verder op gov.cn, geen register (22-12-2026)"},
     "IN": {"status": "geen_bron", "bron": "India Code (indiacode.gov.in)",

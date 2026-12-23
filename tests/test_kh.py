@@ -12,9 +12,17 @@ def test_hoofdstuk_en_opschrift():
     assert a[0].pad.startswith("CHAPTER I") and a[1].pad.startswith("CHAPTER II")
 
 
+def test_vormen_uit_de_bronnen():
+    d38 = pdfwet._kh_contract_opschonen([["Article 113:", "One.", "Article : 114:", "Two.", "Article l 115:", "Three."]])
+    assert [x.nummer for x in pdfwet.artikelen(["Article 112:", "Zero.", *d38[0]], sprong=200)] == ["112", "113", "114", "115"]
+    lce = pdfwet._kh_companies_opschonen([["Article 1: One", "Text.", "Part 2. Limited Partnerships", "A. Formation of a Company",
+                                           "(a) item stays."]])
+    assert lce == [["Article 1: One", "Text.", "(a) item stays."]]
+
+
 def test_register_bron_inventaris_en_citeerregel():
     w = [w for w in register.WETTEN if w.stelsel == "KH"]
-    assert [x.wet for x in w] == ["CONST", "LCE", "D38"] and all(x.id in pdfwet.BRONNEN for x in w)
+    assert [x.wet for x in w] == ["LCE", "D38"] and all(x.id in pdfwet.BRONNEN for x in w)
     assert any(b.stelsel == "KH" for b in gegevensbronnen.BRONNEN)
     inv = bronnen_wereld.per_code()
     assert bronnen_wereld.status(inv["KH"]) == "importer"

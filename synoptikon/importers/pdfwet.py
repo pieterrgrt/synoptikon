@@ -28,7 +28,6 @@ BRONNEN: dict[str, tuple[str, str]] = {
                         "tekst met de enmiendas van 2015"),
     "gq-ley-fundamental": ("https://boe.gob.gq/files/LEY%20FUNDAMENTAL.pdf", "Ley Núm. 1/2012"),
     "tl-constituicao": ("https://www.mj.gov.tl/jornal/public/docs/ConstituicaoRDTL_Portugues.pdf", "tekst van 2002"),
-    "kh-constitution": ("https://cdc.gov.kh/wp-content/uploads/2022/04/THE-CONSTITUTION.pdf", "Engelse vertaling (CDC), geen officiële tekst"),
     "kh-companies": ("https://cdc.gov.kh/wp-content/uploads/2022/04/Law-on-Commercial-Enterprises_English_050517.pdf",
                      "Engelse vertaling van de wet van 2005 (CDC)"),
     "kh-contract": ("https://cdc.gov.kh/wp-content/uploads/2022/04/DECREE-38-REFERRING-TO-CONTRACT-AND-OTHER-LIABILITIES_881028.pdf",
@@ -136,7 +135,20 @@ def _cv_opschonen(paginas: list[list[str]]) -> list[list[str]]:
     return uit
 
 
-_OPSCHONEN = {"bf-constitution": _bf_opschonen, "cv-constituicao": _cv_opschonen}
+def _kh_contract_opschonen(paginas: list[list[str]]) -> list[list[str]]:
+    """Decree 38 schrijft twee koppen als "Article : 114:" en "Article l 118:"."""
+    return [[re.sub(r"^(\s*Article)\s*[:l]\s*(?=\d)", r"\1 ", r) for r in p] for p in paginas]
+
+
+# "Part 2. Limited Partnerships" en "B. Relations of Partners to One Another": tussenkoppen zonder eigen artikel
+_KH_TUSSENKOP = re.compile(r"^\s*(?:Part\s+\d+\b.*|[A-M]\.\s+[A-Z][^.;:]*)$")
+
+
+def _kh_companies_opschonen(paginas: list[list[str]]) -> list[list[str]]:
+    return [[r for r in p if not _KH_TUSSENKOP.match(r)] for p in paginas]
+
+
+_OPSCHONEN = {"kh-contract": _kh_contract_opschonen, "kh-companies": _kh_companies_opschonen, "bf-constitution": _bf_opschonen, "cv-constituicao": _cv_opschonen}
 
 
 def _regels(paginas: list[list[str]], voetnoot_artikel: bool = False) -> list[str]:
