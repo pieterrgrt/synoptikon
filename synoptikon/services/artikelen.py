@@ -400,6 +400,8 @@ def citeer(stelsel: str, nummer: str | None, wet: str | None = None, tot: str | 
         stijl = "Art"
     if stelsel == "IE" and wet == "Constitution":
         return f"Article {nr}{d} {w}".strip()
+    if stelsel == "CZ" and wet == "Ústava":  # de grondwet telt in články, niet in paragrafen
+        return f"čl. {nr}{d} {w}".strip()
     if stijl == "§":
         return f"{'§§' if tot else '§'} {nr}{d} {w}".strip()
     if stijl == "Art":
