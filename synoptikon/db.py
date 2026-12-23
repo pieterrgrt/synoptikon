@@ -258,6 +258,7 @@ _NIEUWE_KOLOMMEN = [
     ("stelsel", "ouder", "VARCHAR(8)"),
     ("stelsel", "iso", "VARCHAR(8)"),
     ("dekking", "reden", "TEXT"),
+    ("verwijzing", "behandeling", "VARCHAR(20)"),
 ]
 
 
