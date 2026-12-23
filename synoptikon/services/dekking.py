@@ -381,8 +381,9 @@ def _it(db: Session) -> Meting:
     sel = normattiva_register.afgebakend()
     return Meting("register",
                   "Normattiva Open Data (dati.normattiva.it): geldende leggi, decreti legislativi en Codici, zonder "
-                  "begrotings-, conversie-, wijzigings- en goedkeuringswetten, regelingen voor één plaats of persoon en "
-                  f"overheidspersoneel ({afbakening.getal(sel.aantal_buiten)} buiten de telling)",
+                  "begrotings-, uitgave-, conversie-, wijzigings- en goedkeuringswetten, regelingen voor één plaats of "
+                  "persoon, overheidspersoneel en wetten van vóór 1948 buiten de kernonderwerpen "
+                  f"({afbakening.getal(sel.aantal_buiten)} buiten de telling)",
                   sel.binnen)
 
 

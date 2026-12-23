@@ -44,3 +44,8 @@ def test_afbaken_telt_redenen_en_voegt_toe():
     assert "urn:nir:stato:regio.decreto:1933-12-14;1669" in s.binnen
     assert s.redenen == {"wijzigingswet": 1} and s.aantal_buiten == 1
     assert afbakening.getal(29042) == "29.042"
+
+
+@pytest.mark.parametrize("titel", ["Sulla libertà e dignità dei lavoratori", "Sulla liberta' e dignita' dei lavoratori"])
+def test_kern_met_accent_of_apostrof(titel):
+    assert afbakening.buiten("IT", titel, 1900) is None
