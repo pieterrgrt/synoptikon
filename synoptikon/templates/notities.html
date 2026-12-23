@@ -7,6 +7,17 @@
 {% if not claude_aan %}
 <p class="stil">{{ _('Claude staat uit op deze installatie.') }}</p>
 {% else %}
+<form method="post" action="/leren/notities" class="formulier">
+  <label>{{ _('Tekst') }} <textarea name="tekst" rows="8" required></textarea>
+    <span class="hint">{{ _('Plak een Folie, een stuk van je aantekeningen of een samenvatting van een uitspraak. Claude zoekt de artikelen op en stelt kaarten voor.') }}</span>
+  </label>
+  <label>{{ _('Titel') }} <input name="titel" maxlength="80">
+    <span class="hint">{{ _('Leeg: de eerste regel van de tekst. Een tekst met dezelfde titel vervangt de vorige.') }}</span>
+  </label>
+  <label>{{ _('Vak') }} <input name="vak" list="vakken" required maxlength="60" value="{{ vakken[0] if vakken | length == 1 else '' }}"></label>
+  <div class="acties"><button class="knop primair">{{ _('Kaarten laten voorstellen') }}</button></div>
+</form>
+<h2>{{ _('Bestanden') }}</h2>
 <form method="post" action="/leren/notities" enctype="multipart/form-data" class="formulier">
   <label>{{ _('Bestanden') }} <input type="file" name="bestand" multiple required accept=".md,.markdown,.txt,text/markdown,text/plain">
     <span class="hint">{{ _('Markdown of platte tekst, hooguit {n} tegelijk. Claude leest elke notitie en stelt kaarten voor; een bestand met dezelfde naam vervangt het vorige.', n=max_bestanden) }}</span>
@@ -25,7 +36,7 @@
   <tr>
     <td>{{ n.pad.split('/', 1)[1] | replace('.md', '') }}</td>
     <td>{{ n.vak }}</td>
-    <td>{% if n.fout %}<strong>{{ _('mislukt') }}</strong>{% elif not n.hash %}<span class="stil">{{ _('Claude leest…') }}</span>{% else %}<a href="/leren/voorstellen">{{ n_('{n} voorstel uit je notities', '{n} voorstellen uit je notities', n.voorstellen) }}</a>{% endif %}</td>
+    <td>{% if n.fout %}<strong>{{ _('mislukt') }}</strong>{% elif not n.hash %}<span class="stil"><a href="/leren/voorstellen?notitie={{ n.pad | urlencode }}">{{ _('Claude leest…') }}</a></span>{% else %}<a href="/leren/voorstellen?notitie={{ n.pad | urlencode }}">{{ n_('{n} voorstel uit je notities', '{n} voorstellen uit je notities', n.voorstellen) }}</a>{% endif %}</td>
   </tr>
   {% endfor %}
   </tbody>

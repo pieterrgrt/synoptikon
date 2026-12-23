@@ -748,10 +748,15 @@ a.wk-fase { text-decoration: none; }
 .regio-naam { font-size: .82rem; color: var(--inkt-3); flex-basis: 100%; }
 .stelsel-erbij { font-size: .85rem; white-space: nowrap; }
 .stelselkiezer .kiezer-zoek { margin-bottom: .5rem; }
+.kiezer-kaart { margin: 0 0 .6rem; }
+.kiezer-kaart svg { display: block; width: 100%; height: auto; }
+.kiezer-kaart path { fill: var(--papier-2); stroke: var(--papier); stroke-width: .6; }
+.kiezer-kaart [data-land] { fill: var(--papier); stroke: var(--inkt-3); stroke-width: 1; vector-effect: non-scaling-stroke; cursor: pointer; }
+.kiezer-kaart [data-land].aan { fill: var(--inkt); stroke: var(--papier); }
 .kiezer-regio { border-bottom: 1px solid var(--lijn); padding: .35rem 0; }
 .kiezer-regio > summary { color: var(--inkt); font-size: 1rem; }
 .kiezer-lijst { list-style: none; margin: .3rem 0 .2rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .1rem 1rem; }
-.kiezer-lijst label.vinkje { display: flex; align-items: baseline; gap: .35rem; padding: .25rem 0; }
+.formulier .kiezer-lijst label.vinkje { flex-flow: row wrap; align-items: baseline; gap: .35rem; padding: .25rem 0; }
 .kiezer-alles { margin: .2rem 0; }
 .stelsel-rijen { list-style: none; padding: 0; margin: .2rem 0 .6rem; }
 .stelsel-rijen li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .6rem; padding: .3rem 0; border-bottom: 1px solid var(--lijn); }

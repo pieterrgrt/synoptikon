@@ -1287,6 +1287,16 @@
  "De site was niet bereikbaar, had een ongeldig certificaat of toonde geen wetten. Later opnieuw proberen.": "Le site était inaccessible, avait un certificat non valide ou n’affichait aucune loi. À réessayer plus tard.",
  "Geen open bron gevonden": "Aucune source ouverte trouvée",
  "Een andere bron is hier welkom.": "Une autre source est la bienvenue ici.",
+ "Plak een Folie, een stuk van je aantekeningen of een samenvatting van een uitspraak. Claude zoekt de artikelen op en stelt kaarten voor.": "Collez une diapositive, une partie de vos notes ou le résumé d’une décision. Claude recherche les articles et propose des cartes.",
+ "Leeg: de eerste regel van de tekst. Een tekst met dezelfde titel vervangt de vorige.": "Vide : la première ligne du texte. Un texte portant le même titre remplace le précédent.",
+ "Kaarten laten voorstellen": "Proposer des cartes",
+ "Claude leest nog. Dit kan een paar minuten duren; de voorstellen verschijnen hier vanzelf.": "Claude lit encore. Cela peut prendre quelques minutes ; les propositions apparaîtront ici d’elles-mêmes.",
+ "Deze tekst lezen is mislukt.": "La lecture de ce texte a échoué.",
+ "Terug naar Notities": "Retour aux notes",
+ "gekozen": "sélectionné",
+ "niet gekozen": "non sélectionné",
+ "Tik op een land om het te kiezen. Kleine landen en deelstaten staan in de lijst.": "Touchez un pays pour le sélectionner. Les petits pays et les États fédérés figurent dans la liste.",
+ "Ververs de pagina om de stand te zien.": "Actualisez la page pour voir l’état d’avancement.",
  "Voorbehouden, verklaringen en bezwaren": "Réserves, déclarations et objections",
  "voorbehoud": "réserve"
 }
