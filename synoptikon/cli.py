@@ -494,6 +494,13 @@ def cmd_uitspraken(args) -> int:
         print(f"icj-cij.org: {r.bekeken} bekeken, {r.nieuw} nieuw, {r.overgeslagen} al aanwezig, "
               f"{r.fouten} fouten (bron meldt {r.totaal_bron})")
         return 0
+    if args.bron in ("insc", "zacc", "nzsc"):
+        from .plugins import importer
+
+        with database.session() as s:
+            r = importer(args.bron).importeer(s, limiet=args.limiet, opnieuw=args.opnieuw)
+        print(f"{args.bron}: {r.bekeken} bekeken, {r.nieuw} nieuw, {r.overgeslagen} al aanwezig, {r.fouten} fouten")
+        return 0
     from .importers import rechtspraak_nl
 
     with database.session() as s:
@@ -560,8 +567,8 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--stelsel", nargs="*", help="alleen deze stelsels, bijv. --stelsel de nl")
     s.set_defaults(fn=cmd_dekking)
     s = sub.add_parser("uitspraken", help="uitspraken inlezen uit data.rechtspraak.nl (standaard de Hoge Raad), icj-cij.org, HUDOC (EHRM) of Find Case Law (VK; vergunning vereist)")
-    s.add_argument("--bron", choices=["rechtspraak", "icj", "hudoc", "find-case-law"], default="rechtspraak",
-                   help="rechtspraak (data.rechtspraak.nl, standaard), icj (Internationaal Gerechtshof), hudoc (EHRM) of find-case-law (Find Case Law, VK; vergunning voor computationele analyse vereist)")
+    s.add_argument("--bron", choices=["rechtspraak", "icj", "hudoc", "find-case-law", "insc", "zacc", "nzsc"], default="rechtspraak",
+                   help="rechtspraak (data.rechtspraak.nl, standaard), icj (Internationaal Gerechtshof), hudoc (EHRM) of find-case-law (Find Case Law, VK; vergunning voor computationele analyse vereist); insc, zacc en nzsc: de hoogste rechters van India, Zuid-Afrika en Nieuw-Zeeland")
     s.add_argument("--instantie", nargs="*", default=["HR"], help="HR · PHR · RVS · CRVB · CBB (rechtspraak)")
     s.add_argument("--hof", default="uksc", help="find-case-law: uksc · ukpc · ewca/civ · ewca/crim · ewhc of ewhc/<kamer> (standaard uksc)")
     s.add_argument("--belang", type=int, default=1, help="hudoc: importance 1–4 (1 = key cases)")
