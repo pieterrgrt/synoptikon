@@ -10,7 +10,8 @@ from synoptikon.services.artikelen import herken, sleutel
 HTML = "".join(f"<p class=x>{r}</p>" for r in [
     "CÓDIGO", "TEXTO VIGENTE", "Última reforma publicada DOF", "17 de enero de 2024", "LIBRO PRIMERO", "De las Personas",
     "Título Primero", "De las <i>cosas</i>", "Artículo 1o.- Eerste.", "Artículo reformado DOF 23-12-1974", "Tweede lid.",
-    "ARTICULO 2°.- Twee.", "Artículo 2 Bis.- Bis.", "Artículo 2 Bis 1. Bis een.", "Artículo 2448 A.- te ver: aanhaling.",
+    "Cantidad actualizada DOF 21-12-2023", "Nota: redactie.", "Definición adicionada DOF 04-06-2014", "PARTE SEGUNDA",
+    "ARTICULO 2°.- Twee (sic DOF 01-01-2000).", "Artículo 2 Bis.- Bis.", "Artículo 2 Bis 1. Bis een.", "Artículo 2448 A.- te ver: aanhaling.",
     "Artículo 3.- Drie.", "TRANSITORIOS", "Artículo 1.- Overgang."])
 
 

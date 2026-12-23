@@ -1,24 +1,27 @@
 """PE: opschonen van de MINJUS-uitgaven met verzonnen regels (geen netwerk), register, bron en citeerwijze (#316)."""
 from synoptikon.db import session
-from synoptikon.importers import bronnen_wereld, pdfwet, register
+from synoptikon.importers import bronnen_wereld, pdftekst, pdfwet, register
 from synoptikon.models import Stelsel
 from synoptikon.services import gegevensbronnen
 from synoptikon.services.artikelen import herken
 
 
-def test_opschrift_boven_het_artikel_voetnoten_en_concordanties():
-    paginas = [["Código Civil  Decreto LegisLativo  Nº 295", "61", "TÍTULO I", "Principio de la Persona",
-                "Sujeto de Derecho", "Artículo 1º.- Eerste zin.33", "  CONCORDANCIAS: R.M. 1", "    R.M. 2",
-                "Capacidad de goce", "Artículo 2.- Tweede zin.", "33 Párrafo agregado.", "vervolg van de noot"]]
-    a = pdfwet.artikelen(pdfwet._regels(pdfwet._pe_opschonen(paginas)))
+def _artikelen(regels):
+    paginas = [[pdftekst.VET + r[1:] if r.startswith("*") else r for r in regels]]
+    return pdfwet.artikelen(pdfwet._regels(pdfwet._pe_opschonen(paginas)))
+
+
+def test_opschrift_verwijzing_en_concordantie():
+    a = _artikelen(["61", "*TÍTULO I", "*Principio de la Persona", "*Sujeto de Derecho", "*Artículo 1º.- Salvo lo del",
+                    "Artículo 6º.", "  CONCORDANCIA: R.M. 1", "R.M. 2", "*Capacidad de goce", "*Artículo 2.- Zie 96º.64"])
     assert [(x.nummer, x.opschrift, x.tekst) for x in a] == [
-        ("1", "Sujeto de Derecho", "Eerste zin."), ("2", "Capacidad de goce", "Tweede zin.")]
+        ("1", "Sujeto de Derecho", "Salvo lo del Artículo 6º."), ("2", "Capacidad de goce", "Zie 96º.")]
 
 
-def test_geschrapte_reeks_houdt_de_telling_bij():
-    paginas = [["Artículo 1.- Een.", "Artículos 2º al 14º.- DEROGADOS213", "Artículo 15.- Vijftien."]]
-    a = pdfwet.artikelen(pdfwet._regels(pdfwet._pe_opschonen(paginas)))
-    assert [x.nummer for x in a] == [str(n) for n in range(1, 16)] and a[1].tekst == "DEROGADO"
+def test_geschrapte_reeksen_houden_de_telling_bij():
+    a = _artikelen(["*Artículo 1.- Een.", "Artículos 2º al 14º.- DEROGADOS213", "Artículos 15º y 16º.- DEROGADOS",
+                    "*Artículo 17.- Zeventien."])
+    assert [x.nummer for x in a] == [str(n) for n in range(1, 18)] and a[1].tekst == "DEROGADO"
 
 
 def test_register_bron_en_citeerwijze():

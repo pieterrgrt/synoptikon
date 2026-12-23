@@ -33,7 +33,7 @@ _CIJFER = re.compile(r"(?:(?<=[a-záéíóúñIVXL”)])|(?<=[a-záéíóúñ”
 
 
 # ondertekening en de voet van de pagina: niet bij het laatste artikel
-_SLOT = re.compile(r"^(?:Dad[oa] en (?:la ciudad|la Sala|el Salón)|Por tanto:?\s*(?:Téngase|$)|Avenida Peatonal|Enviar sus comentarios)")
+_SLOT = re.compile(r"^(?:Dad[oa] en (?:la ciudad|la Sala|el Salón)|Por tanto:?\s*(?:Téngase|$)|Avenida Peatonal|Enviar sus comentarios|ANEXOS?\b|Anexos?\s*$)")
 # geschrapte artikelen in het burgerlijk wetboek: "Artículo 199 hasta el artículo 282 (inclusive)."
 _REEKS = re.compile(r"^hasta (?:el )?(?:art[íi]culo )?(\d+)", re.I)
 

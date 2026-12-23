@@ -21,9 +21,10 @@ _REEKS = (r"(?:bis|ter|qu[aá]ter|quintus|qu[ií]nquies|sexies|septies|octies|no
 # "Artículo 1o.-", "ARTICULO 2°.-", "Artículo 1390 Bis 1.-", "Artículo 2448 A.-"
 _KOP = re.compile(rf"^(?:Art[íi]culo|ART[ÍI]CULO)\s+(\d+)\s*(?:o\b|[°º])?\.?"
                   rf"(?:\s*-?\s*((?i:{_REEKS}))\b(?:\s+(\d+))?)?(?:\s*-?\s*([A-Z])\b)?\s*(?:[.:]\s*[-–]?|[-–])\s*(.*)$")
-# "Artículo reformado DOF 07-01-1988": aantekening van de redactie, geen wettekst
-_NOTITIE = re.compile(r"^\(?(?:Art[íi]culo|P[áa]rrafo|Fracci[óo]n|Inciso|Apartado|Denominaci[óo]n|Cap[íi]tulo|T[íi]tulo|"
-                      r"Secci[óo]n|Libro|Numeral|Reforma|Fe de erratas|Encabezado|Base|Tabla)\b.{0,120}\bDOF\b")
+# aantekeningen van de redactie, geen wettekst: elke korte regel met "DOF 07-01-1988", en "Nota:"
+_NOTITIE = re.compile(r"^(?=.{0,300}$).*\bDOF\s*:?\s*\d{1,2}[-/]\d{1,2}[-/]\d{4}|^\(?Nota\b[^:]{0,40}:|"
+                      r"^\(?Suspensi[óo]n provisional")
+_SIC = re.compile(r"\s*\((?i:sic)\b[^)]*\)")
 _SLOT = re.compile(r"^(?:ART[ÍI]CULOS )?TRANSITORIOS?\s*:?$", re.I)
 # "Título Primero", "CAPITULO III": ook in kleine letters, dus niet `pdfwet._NIVEAU`
 _NIVEAU = re.compile(r"(?i)^(libro|t[íi]tulo|cap[íi]tulo|secci[óo]n)\s+([IVXL]+|\w+[oa]|primer|tercer|[úu]nico)(?:\s+bis)?\b\s*(.{0,120})$")
@@ -32,7 +33,7 @@ _REFORMA = re.compile(r"[ÚU]ltima reforma.*?DOF\s*:?\s*(.*)$", re.I)
 
 def alineas(document: str) -> list[str]:
     stukken = (" ".join(html.unescape(re.sub(r"<[^>]+>", "", m)).split()) for m in _ALINEA.findall(document))
-    return [s for s in stukken if s]
+    return [s for s in (_SIC.sub("", s).strip() for s in stukken) if s]
 
 
 def versie(regels: list[str]) -> str:
@@ -75,6 +76,8 @@ def artikelen(regels: list[str]) -> list[Artikel]:
             niveaus = {r: t for r, t in niveaus.items() if r < rang}
             niveaus[rang] = f"{niveau[1]} {niveau[2]} {titel}".strip()
             lopend = None
+        elif regel == regel.upper() and len(regel) < 120 and regel[-1] not in ".;:," and any(c.isalpha() for c in regel):
+            lopend = None  # tussenkop ("PARTE SEGUNDA", "DE LA INMATRICULACION")
         elif lopend is not None:
             lopend.append(regel)
         i += 1
