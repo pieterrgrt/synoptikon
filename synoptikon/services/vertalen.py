@@ -36,6 +36,7 @@ from ..models import (
     Notitie,
     Omzetting,
     Stelsel,
+    Uitspraak,
     Vraag,
 )
 from .wijzigingen import huidige_auteur
@@ -99,6 +100,9 @@ def bronteksten(db: Session) -> list[Brontekst]:
         url = f"/artikelen/thema/{ca.correspondentie_id}"
         neem(ca.rol, "rol", ca.stelsel_code, url)
         neem(ca.opmerking, "opmerking", ca.stelsel_code, url)
+    for u in db.scalars(select(Uitspraak).where(Uitspraak.id.in_(
+            select(CorrespondentieArtikel.uitspraak_id).where(CorrespondentieArtikel.uitspraak_id.is_not(None)))).order_by(Uitspraak.id)):
+        neem(u.samenvatting, "leading case", u.citatie, f"/uitspraken/{u.id}")
     for o in db.scalars(select(Omzetting).order_by(Omzetting.id)):
         neem(o.opmerking, "omzetting", o.celex, f"/eu/{o.celex}#omzetting")
     for c in db.scalars(select(Concordantie).order_by(Concordantie.id)):

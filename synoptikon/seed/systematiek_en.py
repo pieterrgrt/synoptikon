@@ -69,6 +69,15 @@ EN = [
         ], 'BEA 1882'),
     ]),
     ('EN-TORT', 'Tort', '', [
+        ('EN-TORT-LEER', 'Leerstukken (rechtspraak)', '', [
+            ('EN-TORT-LEER-NEG', 'Negligence', '', [
+                ('EN-TORT-LEER-NEG-DUTY', 'Duty of care', '', [
+                    ('EN-Z-DONOGHUE', 'Donoghue v Stevenson', 'zaak:[1932] AC 562', []),
+                    ('EN-Z-CAPARO', 'Caparo Industries plc v Dickman', 'zaak:[1990] 2 AC 605', []),
+                    ('EN-Z-ROBINSON-CC', 'Robinson v Chief Constable of West Yorkshire Police', 'zaak:[2018] UKSC 4', []),
+                ]),
+            ]),
+        ]),
         ('EN-CPA1987', 'Consumer Protection Act 1987', 'ss 1–50', [
             ('EN-CPA1987-I', 'Part I · Product Liability', 'ss 1–9', []),
             ('EN-CPA1987-II', 'Part II · Consumer Safety', 'ss 10–19', []),

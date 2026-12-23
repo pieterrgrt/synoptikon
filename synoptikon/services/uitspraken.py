@@ -168,7 +168,8 @@ def parallellen(u: Uitspraak) -> list[str]:
     return _parallellen(u.parallel)
 
 
-def _sleutels(u: Uitspraak) -> set[str]:
+def sleutels(u: Uitspraak) -> set[str]:
+    """Alle genormaliseerde citaties waaronder een uitspraak bekend is: de eigen id en de parallelle vindplaatsen."""
     return {normaliseer(u.bron_id)} | set(parallellen(u))
 
 
@@ -193,7 +194,7 @@ def bewaar_verwijzingen(db: Session, u: Uitspraak, verwijzingen: list[Verwijzing
 
 def koppel(db: Session, u: Uitspraak) -> int:
     """Bestaande verwijzingen naar de citatie (of een parallelle citatie) van `u` krijgen alsnog zijn id."""
-    doelen = {s.upper() for s in _sleutels(u)}
+    doelen = {s.upper() for s in sleutels(u)}
     if not doelen:
         return 0
     te_koppelen = [

@@ -1,10 +1,12 @@
-"""Corresponderende artikelen in NL, DE en FR, per thema.
+"""Corresponderende artikelen in NL, DE en FR, met de leading cases en statutes van EN en US, per thema.
 
 Elk thema is een functionele vraag; per stelsel de artikelen die haar
 beantwoorden. Een lid is (stelsel, verwijzing[, rol[, opmerking]]). De
 verwijzing wordt gelezen door `services.artikelen.lees`: "3:84", "§ 929",
 "art. 1196", "§§ 203–213", "art. 1242 al. 5", "§ 1 ProdHaftG",
-"art. L217-3 C. consom.". "—" betekent: geen wettelijke regeling (de
+"art. L217-3 C. consom.". "zaak:[1932] AC 562" is een leading case uit
+`leading_cases.py` (op `bron_id` of een parallelle citatie), voor EN en US
+waar rechtspraak de regel draagt. "—" betekent: geen wettelijke regeling (de
 opmerking zegt dan waar het wel geregeld is).
 
 Correspondentie is functioneel, niet terminologisch: dat § 929 BGB en
@@ -709,6 +711,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 252", "gederfde winst"),
             ("FR", "art. 1231-2", "perte subie, gain manqué"),
             ("FR", "art. 1231-3–1231-4", "voorzienbaarheid en suite immédiate et directe"),
+            ("EN", "zaak:(1854) 9 Exch 341", "voorzienbaarheid", "Twee sporen: gewone gevolgen en bekende bijzondere omstandigheden."),
+            ("US", "UCC § 2-715", "hoofdregel koop"),
         ],
     },
     {
@@ -859,6 +863,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 147", "Annahmefrist"),
             ("FR", "art. 1113–1114", "hoofdregel"),
             ("FR", "art. 1118", "acceptation"),
+            ("EN", "zaak:[1893] 1 QB 256", "aanbod aan het publiek"),
+            ("US", "zaak:196 Va. 493", "objectieve leer"),
         ],
     },
     {
@@ -1118,6 +1124,10 @@ CORRESPONDENTIES = [
             ("DE", "§ 823 Abs. 2", "Schutzgesetzverletzung"),
             ("DE", "§ 826", "sittenwidrige Schädigung"),
             ("FR", "art. 1240–1241", "hoofdregel", "Voorheen art. 1382–1383."),
+            ("EN", "zaak:[1932] AC 562", "negligence"),
+            ("EN", "zaak:[1990] 2 AC 605", "zorgplicht"),
+            ("EN", "zaak:[2018] UKSC 4", "zorgplicht"),
+            ("US", "zaak:248 N.Y. 339", "negligence"),
         ],
     },
     {
@@ -1183,6 +1193,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 1 ProdHaftG", "hoofdregel", "Buiten het BGB."),
             ("FR", "art. 1245", "hoofdregel"),
             ("FR", "art. 1245-3", "gebrek"),
+            ("EN", "s 2 CPA 1987", "hoofdregel"),
+            ("EN", "zaak:[1932] AC 562", "negligence"),
+            ("US", "zaak:217 N.Y. 382", "negligence"),
         ],
     },
     {

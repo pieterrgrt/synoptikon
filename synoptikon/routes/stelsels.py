@@ -13,7 +13,7 @@ from ..models import RECHTSFAMILIES, Antwoord, AntwoordBron, Bron, Stelsel, Syst
 from ..models import Wettekst
 from ..services import correspondentie as corr
 from ..auth import huidig_profiel, is_beheerder
-from ..services import leren, wetboek, zoeken
+from ..services import leading_cases, leren, wetboek, zoeken
 from ..services.artikelen import herken, plaatser, ref_uit_bron
 from ..services import stelselkeuze
 from ..services.helpers import actieve_stelsels, leeg_naar_none, op_familie, per_familie, stelsels_per_code
@@ -316,6 +316,8 @@ def knoop(request: Request, code: str, knoop_id: int, db: Session = Depends(get_
     k = db.get(Systematiek, knoop_id)
     if k is None or k.stelsel_code != code:
         raise HTTPException(404)
+    if k.zaak and (u := leading_cases.vind(db, code, k.zaak)):
+        return RedirectResponse(f"/uitspraken/{u.id}", status_code=303)
     ctx = corr.Context(db)
     stelsels = actieve_stelsels(db)
     eigen = corr.leden_in_knoop(ctx, k)
@@ -346,6 +348,8 @@ def lees(request: Request, code: str, knoop_id: int, fragment: int = 0, db: Sess
     k = db.get(Systematiek, knoop_id)
     if k is None or k.stelsel_code != code:
         raise HTTPException(404)
+    if k.zaak:
+        return RedirectResponse(f"/stelsels/{code}/knoop/{k.id}", status_code=303)
     stelsel = db.get(Stelsel, code)
     pl = wetboek.plaatsing(db, code)
     ws = {w.id: w for w in wetboek.wetten(db, code)}

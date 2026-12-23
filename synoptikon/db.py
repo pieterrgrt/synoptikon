@@ -362,6 +362,7 @@ def init_db() -> None:
         _stelsel_wereld(conn)  # na de nieuwe rijen, zodat die ook soort, ouder en iso krijgen
     _profielen()
     _voorbeeldcasussen()
+    _leading_cases()
 
 
 def lege_plek(i: int):
@@ -404,6 +405,14 @@ def _voorbeeldcasussen() -> None:
 
     with session() as s:
         laad(s)
+
+
+def _leading_cases() -> None:
+    """Nieuwe leading cases (EN en US) met hun plaats in de thema's en de systematiek."""
+    from .services.leading_cases import bij_start
+
+    with session() as s:
+        bij_start(s)
 
 
 def _splits_ddl(ddl: str) -> list[str]:

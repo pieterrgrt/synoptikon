@@ -342,6 +342,15 @@ class Systematiek(Base):
     kinderen: Mapped[list["Systematiek"]] = relationship(back_populates="parent", order_by="Systematiek.volgorde")
     bronnen: Mapped[list[Bron]] = relationship(back_populates="systematiek")
 
+    @property
+    def zaak(self) -> str | None:
+        """De citatie als dit blad een leading case is (bereik `zaak:[1932] AC 562`), anders None."""
+        return self.bereik[5:].strip() if (self.bereik or "").startswith("zaak:") else None
+
+    @property
+    def bereik_tekst(self) -> str:
+        return self.zaak or self.bereik or ""
+
     def pad(self) -> list["Systematiek"]:
         knoop, pad = self, []
         while knoop is not None:
@@ -402,6 +411,7 @@ class CorrespondentieArtikel(Base):
 
     correspondentie: Mapped[Correspondentie] = relationship(back_populates="artikelen")
     stelsel: Mapped[Stelsel] = relationship()
+    uitspraak: Mapped["Uitspraak | None"] = relationship()
 
     @property
     def ref(self):
@@ -509,11 +519,13 @@ class Uitspraak(Base):
     datum: Mapped[date | None] = mapped_column(Date, index=True)
     zaaknummer: Mapped[str | None] = mapped_column(String(120))
     titel: Mapped[str | None] = mapped_column(String(400))  # partijen of zaaknaam (common law: Donoghue v Stevenson)
-    samenvatting: Mapped[str | None] = mapped_column(Text)  # inhoudsindicatie / headnote van de bron zelf
+    samenvatting: Mapped[str | None] = mapped_column(Text)  # inhoudsindicatie van de bron, of de eigen samenvatting (leading cases)
     tekst: Mapped[str | None] = mapped_column(Text)
     taal: Mapped[str | None] = mapped_column(String(5))
     bron_url: Mapped[str | None] = mapped_column(String(500))
     opgehaald: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+    gerecht: Mapped[Gerecht | None] = relationship()
 
 
 class Verwijzing(Base):

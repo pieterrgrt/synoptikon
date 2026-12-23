@@ -1,0 +1,139 @@
+"""Leading cases (#325): de seed klopt, de thema's en leerstukken verwijzen naar bestaande zaken, en de pagina's tonen ze."""
+import re
+
+import pytest
+from sqlalchemy import func, select
+
+from synoptikon import db as database
+from synoptikon.models import Correspondentie, CorrespondentieArtikel, Systematiek, Uitspraak
+from synoptikon.seed.correspondenties import CORRESPONDENTIES
+from synoptikon.seed.leading_cases import LEADING_CASES
+from synoptikon.seed.stelsels import SYSTEMATIEK
+from synoptikon.services import correspondentie, gerechten, leading_cases, uitspraken
+
+CITATIES = {(z["stelsel"], c) for z in LEADING_CASES for c in (z["bron_id"], *z["parallel"])}
+
+
+def _zaken_in_themas():
+    return [(lid[0], lid[1][5:]) for c in CORRESPONDENTIES for lid in c["artikelen"] if lid[1].startswith("zaak:")]
+
+
+def _bladen(knopen):
+    for code, label, bereik, kinderen, *_ in knopen:
+        if bereik.startswith("zaak:"):
+            yield code, label, bereik[5:], kinderen
+        yield from _bladen(kinderen)
+
+
+def test_elk_zaaklid_staat_in_de_seed():
+    assert _zaken_in_themas()
+    assert [z for z in _zaken_in_themas() if z not in CITATIES] == []
+
+
+@pytest.mark.parametrize("z", LEADING_CASES, ids=lambda z: z["titel"])
+def test_zaak_is_volledig(z):
+    assert z["bron_url"].startswith("https://")
+    assert z["samenvatting"].strip() and len(z["samenvatting"]) < 700
+    assert re.fullmatch(r"\d{4}(-\d\d-\d\d)?", z["datum"])
+    assert z["gerecht"] in {g[0] for g in gerechten.GERECHTEN if g[1] == z["stelsel"]}
+    assert z["bron_id"] == uitspraken.normaliseer(z["bron_id"])
+    assert len(leading_cases.citatie(z)) <= 200
+
+
+def test_citaties_zijn_uniek():
+    alle = [(z["stelsel"], c) for z in LEADING_CASES for c in (z["bron_id"], *z["parallel"])]
+    assert len(alle) == len(set(alle))
+
+
+@pytest.mark.parametrize("stelsel", ["EN", "US"])
+def test_leerstukken_verwijzen_naar_zaken(stelsel):
+    titels = {(z["stelsel"], z["bron_id"]): z["titel"] for z in LEADING_CASES}
+    for code, label, citatie, kinderen in _bladen(SYSTEMATIEK[stelsel]):
+        assert titels.get((stelsel, citatie)) == label, code
+        assert kinderen == []
+
+
+def test_geladen_met_metadata_en_zonder_tekst():
+    with database.session() as s:
+        for z in LEADING_CASES:
+            u = leading_cases.vind(s, z["stelsel"], z["bron_id"])
+            assert u is not None and u.tekst is None and u.bron_url == z["bron_url"]
+        u = leading_cases.vind(s, "EN", "[1932] UKHL 100")  # ook via de parallelle citatie
+        assert u.citatie == "Donoghue v Stevenson [1932] AC 562" and u.gerecht.code == "EN-UKHL"
+        assert leading_cases.vind(s, "US", "248 N.Y. 339").citatie == "Palsgraf v. Long Island Railroad Co., 248 N.Y. 339 (1928)"
+        assert leading_cases.vind(s, "EN", "[1932] AC 56") is None
+
+
+def _thema(s, begin):
+    return s.scalar(select(Correspondentie).where(Correspondentie.titel.startswith(begin)))
+
+
+def test_themapagina_toont_zaak(client):
+    with database.session() as s:
+        cid = _thema(s, "Onrechtmatige daad: algemene").id
+        uid = leading_cases.vind(s, "EN", "[1932] AC 562").id
+    html = client.get(f"/artikelen/thema/{cid}").text
+    assert f'href="/uitspraken/{uid}"' in html and "<em>Donoghue v Stevenson</em> [1932] AC 562" in html
+    assert "House of Lords" in html and "neighbour principle" in html and "Duty of care" in html
+    assert "zaak:" not in re.sub(r'placeholder="[^"]*"', "", html)
+    assert "neighbour principle" in client.get(f"/uitspraken/{uid}").text
+    assert "⚖ Donoghue v Stevenson" in client.get("/artikelen?ook=EN").text
+
+
+def test_leerstuk_in_de_systematiek(client):
+    with database.session() as s:
+        blad = s.scalar(select(Systematiek).where(Systematiek.code == "EN-Z-DONOGHUE"))
+        duty, uid = blad.parent, leading_cases.vind(s, "EN", "[1932] AC 562").id
+        ctx = correspondentie.Context(s)
+        assert "Onrechtmatige daad: algemene grondslag" in {c.titel for c, _a in correspondentie.leden_in_knoop(ctx, duty)}
+        assert correspondentie.tellingen(ctx, "EN")[duty.id] >= 1
+        blad_id, duty_id = blad.id, duty.id
+    r = client.get(f"/stelsels/EN/knoop/{blad_id}", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == f"/uitspraken/{uid}"
+    html = client.get(f"/stelsels/EN/knoop/{duty_id}").text
+    assert "Donoghue v Stevenson" in html and "zaak:" not in html and "6:162" in html
+    html = client.get("/stelsels/EN").text
+    assert "Donoghue v Stevenson" in html and "zaak:" not in html
+
+
+def test_start_vult_aan_zonder_verwijderde_leden_terug_te_zetten():
+    with database.session() as s:
+        c = _thema(s, "Onrechtmatige daad: algemene")
+        aantal = len(c.artikelen)
+        weg = next(a for a in c.artikelen if a.uitspraak and a.uitspraak.titel.startswith("Caparo"))
+        s.delete(weg)
+        s.flush()
+        s.expire(c)
+        leading_cases.bij_start(s)
+        assert len(c.artikelen) == aantal - 1  # een beheerder haalde Caparo eruit: dat blijft zo
+        for a in [a for a in c.artikelen if a.stelsel_code == "US"]:
+            s.delete(a)
+        s.flush()
+        s.expire(c)
+        leading_cases.bij_start(s)
+        assert c.voor("US")  # nog niets voor dit stelsel: aanvullen
+        rijen = s.scalar(select(func.count()).select_from(CorrespondentieArtikel))
+        leading_cases.bij_start(s)
+        assert s.scalar(select(func.count()).select_from(CorrespondentieArtikel)) == rijen
+        s.rollback()
+
+
+def test_ingelezen_uitspraak_blijft_van_de_importer():
+    with database.session() as s:
+        u = leading_cases.vind(s, "EN", "[2018] UKSC 4")
+        u.tekst, u.titel, u.samenvatting = "[1] …", "Robinson (Appellant) v Chief Constable", None
+        s.flush()
+        leading_cases.zorg(s)
+        assert u.titel == "Robinson (Appellant) v Chief Constable" and "Caparo" in u.samenvatting
+        s.rollback()
+
+
+def test_zaak_met_de_hand_toevoegen(client):
+    with database.session() as s:
+        cid = _thema(s, "Stichting").id
+    client.post(f"/artikelen/thema/{cid}/artikel", data={"stelsel_code": "EN", "verwijzing": "zaak:[1932] UKHL 100"})
+    with database.session() as s:
+        a = next(a for a in s.get(Correspondentie, cid).artikelen if a.uitspraak)
+        assert a.uitspraak.titel == "Donoghue v Stevenson"
+        s.delete(a)
+    assert client.post(f"/artikelen/thema/{cid}/artikel", data={"stelsel_code": "EN", "verwijzing": "zaak:[1900] AC 1"}).status_code == 400

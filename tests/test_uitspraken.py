@@ -135,15 +135,15 @@ def test_normaliseer():
 
 def test_parallelle_citatie_koppelt():
     with session() as s:
-        b = Uitspraak(stelsel_code="EN", bron_id="[1990] UKHL 2", citatie="Caparo",
-                      parallel='["[1990] 2 AC 605", "[1990] 3 WLR 1"]')
+        b = Uitspraak(stelsel_code="EN", bron_id="[1990] UKHL 902", citatie="Caparo",
+                      parallel='["[1990] 2 AC 9605", "[1990] 3 WLR 1"]')
         a = Uitspraak(stelsel_code="EN", bron_id="TEST-A-321", citatie="A")
         s.add_all([b, a])
         s.flush()
         uitspraken.bewaar_verwijzingen(
-            s, a, uitspraken.verwijzingen_van("Zoals eerder beslist in [1990] 2 AC 605.", "EN"))
+            s, a, uitspraken.verwijzingen_van("Zoals eerder beslist in [1990] 2 AC 9605.", "EN"))
         s.flush()
-        v = s.query(Verwijzing).filter_by(van_id=a.id, naar_citatie="[1990] 2 AC 605").one()
+        v = s.query(Verwijzing).filter_by(van_id=a.id, naar_citatie="[1990] 2 AC 9605").one()
         assert v.naar_uitspraak_id == b.id
         # En andersom: een bestaande verwijzing wordt bij `koppel` aan de parallelle uitspraak gehangen.
         c = Uitspraak(stelsel_code="EN", bron_id="TEST-C-321", citatie="C")

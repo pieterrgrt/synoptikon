@@ -488,7 +488,7 @@ def sleutel(stelsel: str, nummer: str) -> tuple | None:
 @lru_cache(maxsize=1 << 14)
 def parse_bereik(stelsel: str, bereik: str | None) -> tuple[tuple, tuple] | None:
     """`"art. 3:83–3:98"`, `"§§ 929–936"`, `"art. 1101–1231-7"`, `"ss 12–15"`, `"§§ 2-101–2-107"` → (laag, hoog)."""
-    if not bereik:
+    if not bereik or bereik.startswith("zaak:"):  # een leading case als blad: geen artikelbereik
         return None
     s = re.sub(r"^(art\.|artt\.|§§|§|ss?\b)\s*", "", bereik.strip(), flags=re.I)
     delen = [d.strip() for d in re.split(r"\s*–\s*|\s+-\s+", s)]

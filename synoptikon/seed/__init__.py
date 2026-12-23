@@ -12,7 +12,7 @@ from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.dialects.sqlite import insert
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from ..models import (
     Antwoord,
@@ -29,6 +29,7 @@ from ..models import (
     Vraag,
     VraagBegrip,
 )
+from ..services import leading_cases as zaken
 from . import data_eigendom, data_precontractueel
 from .correspondenties import CORRESPONDENTIES
 from .stelsels import CONCORDANTIES, SOORT, STELSELS, SYSTEMATIEK, VERVALLEN
@@ -79,22 +80,35 @@ def _systematiek(db: Session) -> dict[str, Systematiek]:
             index[nieuw] = index.pop(oud)
             index[nieuw].code = nieuw
 
-    def voeg_toe(code: str, knopen: list, parent: Systematiek | None, wet: str | None):
-        for i, (kcode, label, bereik, kinderen, *eigen_wet) in enumerate(knopen):
-            knoop = index.get(kcode)
-            if knoop is None:
-                knoop = Systematiek(stelsel_code=code, code=kcode)
-                db.add(knoop)
-                index[kcode] = knoop
-            knoop.parent, knoop.label, knoop.bereik, knoop.volgorde = parent, label, bereik or None, (i + 1) * 10
-            knoop.wet = eigen_wet[0] if eigen_wet else wet
-            voeg_toe(code, kinderen, knoop, knoop.wet)
-
     for code, knopen in SYSTEMATIEK.items():
-        voeg_toe(code, knopen, None, None)
+        _voeg_knopen_toe(db, index, code, knopen, None, None)
     db.flush()
     _ruim_vervallen_op(db, index)
     return index
+
+
+def _voeg_knopen_toe(db: Session, index: dict[str, Systematiek], code: str, knopen: list, parent: Systematiek | None, wet: str | None) -> None:
+    for i, (kcode, label, bereik, kinderen, *eigen_wet) in enumerate(knopen):
+        knoop = index.get(kcode)
+        if knoop is None:
+            knoop = Systematiek(stelsel_code=code, code=kcode)
+            db.add(knoop)
+            index[kcode] = knoop
+        knoop.parent, knoop.label, knoop.bereik, knoop.volgorde = parent, label, bereik or None, (i + 1) * 10
+        knoop.wet = eigen_wet[0] if eigen_wet else wet
+        _voeg_knopen_toe(db, index, code, kinderen, knoop, knoop.wet)
+
+
+def leerstukken(db: Session) -> None:
+    """Alleen de takken *Leerstukken* (code eindigt op `-LEER`) aanleggen of bijwerken, onder hun bestaande rubriek."""
+    index: dict[str, Systematiek] = {k.code: k for k in db.scalars(select(Systematiek).where(Systematiek.stelsel_code.in_(("EN", "US"))))}
+    for stelsel in ("EN", "US"):
+        for rubriek, _label, _bereik, kinderen, *_wet in SYSTEMATIEK[stelsel]:
+            for i, tak in enumerate(kinderen):
+                if tak[0].endswith("-LEER") and rubriek in index:
+                    _voeg_knopen_toe(db, index, stelsel, [tak], index[rubriek], None)
+                    index[tak[0]].volgorde = (i + 1) * 10
+    db.flush()
 
 
 def _ruim_vervallen_op(db: Session, index: dict[str, Systematiek]) -> None:
@@ -134,28 +148,53 @@ def _correspondenties(db: Session) -> None:
     Bestaande thema's (zelfde titel) krijgen alleen artikelen erbij die er nog
     niet in staan, zodat eigen aanpassingen blijven staan.
     """
-    from ..services.artikelen import lees
+    bestaand = set(db.scalars(select(Correspondentie.titel)))
+    for spec in CORRESPONDENTIES:
+        if spec["titel"] not in bestaand:
+            db.add(Correspondentie(titel=spec["titel"], rechtsgebied=spec.get("rechtsgebied"), toelichting=spec.get("toelichting")))
+    db.flush()
+    zaken.zorg(db)
+    for c, leden in thema_s_met_leden(db):
+        c.artikelen.extend(leden)
+    db.flush()
 
-    bestaand = {c.titel: c for c in db.scalars(select(Correspondentie)).all()}
+
+def thema_s_met_leden(db: Session) -> list[tuple[Correspondentie, list[CorrespondentieArtikel]]]:
+    """Per bestaand thema uit de seed de leden die er nog niet in staan (nog niet aan het thema gehangen).
+
+    Een verwijzing `zaak:<citatie>` wijst naar een uitspraak uit `leading_cases.py`, de rest leest `artikelen.lees`."""
+    from ..services.artikelen import Ref, lees
+
+    ids: dict[tuple[str, str], int] = {}  # (stelsel, verwijzing) → uitspraak
+    bestaand = {c.titel: c for c in db.scalars(select(Correspondentie).options(selectinload(Correspondentie.artikelen)))}
+    uit = []
     for spec in CORRESPONDENTIES:
         c = bestaand.get(spec["titel"])
         if c is None:
-            c = Correspondentie(titel=spec["titel"], rechtsgebied=spec.get("rechtsgebied"), toelichting=spec.get("toelichting"))
-            db.add(c)
-        aanwezig = {(a.stelsel_code, a.wet, a.nummer, a.tot) for a in c.artikelen}
+            continue
+        aanwezig = {(a.stelsel_code, a.wet, a.nummer, a.tot, a.uitspraak_id) for a in c.artikelen}
+        leden = []
         for i, lid in enumerate(spec["artikelen"]):
             stelsel, verwijzing, rol, opmerking = (*lid, None, None)[:4]
-            ref = lees(stelsel, verwijzing)
+            zaak = None
+            if verwijzing.startswith(zaken.PREFIX):
+                if (stelsel, verwijzing) not in ids:
+                    u = zaken.vind(db, stelsel, verwijzing.removeprefix(zaken.PREFIX))
+                    if u is None:
+                        raise ValueError(f"Onbekende zaak in correspondentie {spec['titel']!r}: {stelsel} {verwijzing}")
+                    ids[(stelsel, verwijzing)] = u.id
+                zaak, ref = ids[(stelsel, verwijzing)], Ref(stelsel, None)
+            else:
+                ref = lees(stelsel, verwijzing)
             if ref is None:
                 raise ValueError(f"Onleesbare verwijzing in correspondentie {spec['titel']!r}: {stelsel} {verwijzing}")
-            if (ref.stelsel, ref.wet, ref.nummer, ref.tot) in aanwezig:
+            if (stelsel, ref.wet, ref.nummer, ref.tot, zaak) in aanwezig:
                 continue
-            c.artikelen.append(
-                CorrespondentieArtikel(
-                    stelsel_code=stelsel, wet=ref.wet, nummer=ref.nummer, tot=ref.tot, detail=ref.detail, rol=rol, opmerking=opmerking, volgorde=(i + 1) * 10
-                )
-            )
-    db.flush()
+            leden.append(CorrespondentieArtikel(
+                stelsel_code=stelsel, wet=ref.wet, nummer=ref.nummer, tot=ref.tot, detail=ref.detail, uitspraak_id=zaak,
+                rol=rol, opmerking=opmerking, volgorde=(i + 1) * 10))
+        uit.append((c, leden))
+    return uit
 
 
 def _bron(db: Session, systematiek: dict[str, Systematiek], spec: dict) -> Bron:

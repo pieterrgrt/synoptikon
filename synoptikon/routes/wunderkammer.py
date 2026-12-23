@@ -77,7 +77,8 @@ def themen(db: Session = Depends(get_session)):
     corr = [
         dict(id=c.id, titel=c.titel, rechtsgebied=c.rechtsgebied, toelichting=c.toelichting,
              artikelen=[dict(stelsel=a.stelsel_code, wet=a.wet, nummer=a.nummer, tot=a.tot, detail=a.detail, rol=a.rol,
-                             opmerking=a.opmerking) for a in sorted(c.artikelen, key=lambda a: (a.volgorde, a.id))])
+                             opmerking=": ".join(filter(None, (a.uitspraak.citatie, a.opmerking))) if a.uitspraak else a.opmerking)
+                        for a in sorted(c.artikelen, key=lambda a: (a.volgorde, a.id))])
         for c in alle_correspondenties(db)
     ]
     relaties = db.scalars(select(BegripRelatie).options(

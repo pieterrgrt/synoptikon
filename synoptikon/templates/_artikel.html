@@ -9,6 +9,7 @@
 
 {% macro lid(l, toon_tekst=True) -%}
 {% set a = l.artikel %}
+{% if a.uitspraak %}{{ zaaklid(l, toon_tekst) }}{% else %}
 <div class="lid {% if a.nummer is none %}geen{% endif %}">
   {% if a.nummer is none %}<span class="citeertitel">{{ '⚖ ' ~ _('rechtspraak') if a.rol in ('case law', 'rechtspraak') else _('geen wettelijke regeling') }}</span>{% else %}<a class="citeertitel" href="{{ l.ref.url }}"{% if l.ref.wet_naam %} title="{{ l.ref.wet_naam }}"{% endif %}>{{ l.ref.citeer }}</a>{% endif %}
   {{ rol(a.rol) }}
@@ -17,5 +18,19 @@
   {% if toon_tekst and l.tekst %}
   <details><summary>{{ _('tekst') }}{% if l.tekst.opschrift %} · {{ l.tekst.opschrift }}{% endif %}</summary><div class="origineel" dir="auto">{{ l.tekst.tekst | md_lid(a.detail) }}</div></details>
   {% endif %}
+</div>
+{% endif %}
+{%- endmacro %}
+
+{# Een leading case: zaaknaam, citatie, hof en de eigen samenvatting van de regel. #}
+{% macro zaaklid(l, toon_tekst=True) -%}
+{% set a = l.artikel %}{% set u = a.uitspraak %}
+<div class="lid zaaklid">
+  <a class="citeertitel" href="/uitspraken/{{ u.id }}">{% if u.titel %}<em>{{ u.titel }}</em>{{ u.citatie[u.titel | length:] if u.citatie.startswith(u.titel) else ' ' ~ u.bron_id }}{% else %}{{ u.citatie }}{% endif %}</a>
+  {{ rol(a.rol) }}
+  {% if u.gerecht %}<p class="hof">{{ u.gerecht.naam }}</p>{% endif %}
+  {% if a.opmerking %}<p class="opmerking">{{ vt(a.opmerking) | md_inline }}</p>{% endif %}
+  {% if toon_tekst and u.samenvatting %}<p class="opmerking">{{ vt(u.samenvatting) }}</p>{% endif %}
+  {{ pad(l.pad, a.stelsel_code) }}
 </div>
 {%- endmacro %}

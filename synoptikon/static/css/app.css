@@ -448,6 +448,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .thema-kolom h4 { font-family: var(--sans); font-size: .82rem; color: var(--inkt-3); margin: 0 0 .4rem; border-bottom: 2px solid var(--inkt); padding-bottom: .2rem; }
 .lid { margin-bottom: .9rem; }
 .lid .opmerking { font-size: .88rem; color: var(--inkt-2); margin: .15rem 0; }
+.lid .hof { font-size: .82rem; color: var(--inkt-3); margin: .1rem 0; }
+.zaaklid .citeertitel { overflow-wrap: anywhere; }
 .lid .pad { margin: .1rem 0; font-size: .82rem; }
 .lid .origineel { font-size: .92rem; }
 .lid details summary { font-size: .82rem; }
