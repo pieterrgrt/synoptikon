@@ -837,7 +837,11 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
     """Per stelsel (volgorde `AANVULLEN_STELSELS`) de wetten die het register geldend noemt en die nog niet in de
     database staan, op volgorde van id. Wat in het register staat (kernwetten) loopt via `register`; wat in
     `ZonderTekst` staat niet meer. Een mislukte wet telt hooguit één poging per nacht; de derde keer wordt ze
-    `ZonderTekst` met de reden. Stopt `AANVULLEN_MARGE_MIN` minuten vóór het einde van de ronde."""
+    `ZonderTekst` met de reden. Stopt `AANVULLEN_MARGE_MIN` minuten vóór het einde van de ronde.
+
+    Een netwerkfout zegt niets over de wet en telt niet. De wet komt de volgende nacht wel achteraan, zodat een paar
+    trage wetten vooraan het stelsel niet elke nacht op dezelfde plek stoppen (#331). Loopt ze dan weer vast terwijl
+    de bron in diezelfde ronde andere wetten gaf, dan ligt het aan de wet en telt de poging wel."""
     stop = r.einde - AANVULLEN_MARGE_MIN * 60 if r.einde else None
     if r.boven_plafond:
         r.meld("aanvullen: plafond bereikt, geen nieuwe wetten")
@@ -852,7 +856,7 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
             al = set(s.scalars(select(Wettekst.wet_id).where(Wettekst.stelsel_code == stelsel)))
             zonder = set(s.scalars(select(ZonderTekst.wet_id).where(ZonderTekst.stelsel_code == stelsel)))
         try:
-            geldend = lijst()
+            geldend = list(lijst())
         except Exception as e:  # het register van dit stelsel is nu niet op te halen: de andere stelsels gaan door
             r.meld(f"aanvullen {stelsel}: lijst niet op te halen: {_kort(e)}")
             if not r.droog:
@@ -860,26 +864,33 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
                     s.add(Bijwerking(bron="aanvullen", stelsel=stelsel, fouten=1, melding=f"lijst niet op te halen: {_kort(e)}"))
                     s.commit()
             continue
-        ids = [i for i in geldend if i not in al and i not in zonder and i not in kern]
+        pogingen = _lees_pogingen()
+        vastgelopen = {i: net for i in geldend if (net := pogingen.get(f"{stelsel}:{i}", {}).get("net"))}
+        # Eerst wat nog niet vastliep, in de volgorde van het register; dan wat het langst geleden geprobeerd is.
+        ids = sorted((i for i in geldend if i not in al and i not in zonder and i not in kern), key=lambda i: vastgelopen.get(i, ""))
         r.rest[stelsel] = len(ids)
         r.meld(f"aanvullen {stelsel}: {len(ids)} te gaan ({len(al)} aanwezig, {len(zonder)} zonder tekst)")
 
-        netfouten = 0
+        netfouten = gelukt = 0
 
-        def ophalen(i: str, stelsel=stelsel, haal=haal) -> Geparseerd | None:
-            nonlocal netfouten
+        def ophalen(i: str, stelsel=stelsel, haal=haal, vastgelopen=vastgelopen) -> Geparseerd | None:
+            nonlocal netfouten, gelukt
             try:
                 g = haal(i)
                 if g is None or not g.artikelen:
                     raise ImportOvergeslagen("de bron geeft geen tekst")
-            except httpx.TransportError:  # geen antwoord van de bron zegt niets over de wet: geen mislukte nacht
+            except httpx.TransportError as e:
                 netfouten += 1
+                _aanvullen_vastgelopen(r, stelsel, i, _vandaag())
+                if gelukt and vastgelopen.get(i, _vandaag()) < _vandaag():  # op een eerdere dag ook al
+                    _aanvullen_mislukt(r, stelsel, i, _kort(e), _vandaag())
                 raise
             except Exception as e:
                 netfouten = 0
                 _aanvullen_mislukt(r, stelsel, i, _kort(e), _vandaag())
                 raise
             netfouten = 0
+            gelukt += 1
             r.rest[stelsel] -= 1
             return g
 
@@ -894,6 +905,15 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
                        ophalen=lambda i=i, o=ophalen: o(i))
 
 
+def _aanvullen_vastgelopen(r: Ronde, stelsel: str, wet_id: str, vandaag: str) -> None:
+    """Onthouden dat de bron voor deze wet geen antwoord gaf; geen poging, alleen een plek achteraan."""
+    if r.droog:
+        return
+    d = _lees_pogingen()
+    d[f"{stelsel}:{wet_id}"] = {**d.get(f"{stelsel}:{wet_id}", {"n": 0, "datum": ""}), "net": vandaag}
+    _bewaar_pogingen(d)
+
+
 def _aanvullen_mislukt(r: Ronde, stelsel: str, wet_id: str, reden: str, vandaag: str) -> None:
     """Eén poging per nacht tellen; bij `AANVULLEN_POGINGEN` mislukte nachten de wet als zonder tekst vastleggen."""
     if r.droog:
@@ -901,7 +921,7 @@ def _aanvullen_mislukt(r: Ronde, stelsel: str, wet_id: str, reden: str, vandaag:
     d = _lees_pogingen()
     rij = d.get(f"{stelsel}:{wet_id}", {"n": 0, "datum": ""})
     if rij["datum"] != vandaag:
-        rij = {"n": rij["n"] + 1, "datum": vandaag}
+        rij = {**rij, "n": rij["n"] + 1, "datum": vandaag}
     if rij["n"] >= AANVULLEN_POGINGEN:
         with r.fabriek() as s:
             s.merge(ZonderTekst(stelsel_code=stelsel, wet_id=wet_id, titel=f"overgeslagen na {rij['n']} nachten: {reden}"[:300],
