@@ -1,0 +1,109 @@
+"""AL: geconsolideerde wetten van de Fletorja Zyrtare (qbz.gov.al), het Albanese staatsblad (#272).
+
+De JavaScript-app haalt alles zonder inloggen uit `https://qbz.gov.al/api/v1/`: `eli?path=/eli/ligj/…` geeft het
+nummer van de akte, `acts/<nr>/versions` de geconsolideerde versies met `validFrom` en een Word- en pdf-bestand.
+qbz.gov.al heeft geen robots.txt (het adres geeft de app zelf), gecontroleerd op 23-12-2026. Id = het ELI-pad zonder
+`/eli/`. We nemen de jongste versie; het Word-bestand, of de pdf als dat nog het oude .doc-formaat is.
+
+Opbouw: koppen (`PJESA`, `TITULLI`, `KREU`, `SEKSIONI`) met de ondertitel in kapitalen erna, dan `Neni 12` (of
+`Neni 232/1`), soms met een opschrift op de regel erna, en de alinea's.
+"""
+from __future__ import annotations
+
+import io
+import re
+import zipfile
+from datetime import date
+from urllib.parse import quote
+from xml.etree import ElementTree as ET
+
+from . import Artikel, Geparseerd, pdftekst
+from .http import client
+
+BASIS = "https://qbz.gov.al"
+_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+_ARTIKEL = re.compile(r"^Neni\s*([\dl]\d{0,3})(?:\s*/\s*(\w{1,3}))?\s*(?:\*+)?$")
+_KOP = re.compile(r"^(PJESA|TITULLI|KREU|SEKSIONI|NËNSEKSIONI)\b")
+_RANG = {"PJESA": 0, "TITULLI": 1, "KREU": 2, "SEKSIONI": 3, "NËNSEKSIONI": 4}
+# "A. Zotësia juridike": een tussenkopje in het Burgerlijk Wetboek, geen artikeltekst.
+_TUSSENKOP = re.compile(r"^(?:[A-ZÇË]|[IVX]+)\.\s+[A-ZÇË][^.;:]{2,80}$")
+_EINDE = re.compile(r"^(?:KRYETARI\b|Shpallur me dekret)")
+
+
+def _docx_regels(data: bytes) -> list[str]:
+    wortel = ET.fromstring(zipfile.ZipFile(io.BytesIO(data)).read("word/document.xml"))
+    return [" ".join("".join((e.text or "") if e.tag == _W + "t" else " " if e.tag in (_W + "tab", _W + "br") else ""
+                             for e in p.iter()).split()) for p in wortel.iter(_W + "p")]
+
+
+def _pdf_regels(data: bytes) -> list[str]:
+    return [" ".join(r.split()) for pagina in pdftekst.regels(data) for r in pagina if not r.strip().isdigit()]
+
+
+def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None,
+          versie: str | None = None) -> Geparseerd:
+    pdf = data.startswith(b"%PDF")
+    artikelen: list[Artikel] = []
+    koppen: dict[int, str] = {}
+    nummer: str | None = None
+    opschrift: str | None = None
+    pad: str | None = None
+    regels: list[str] = []
+    open_kop: int | None = None
+    scheiding = " · "
+
+    def sluit() -> None:
+        nonlocal nummer, opschrift, regels
+        if nummer is not None and (regels or opschrift):
+            # Een pdf breekt regels midden in een zin; Word geeft alinea's.
+            tekst = re.sub(r"\s+", " ", " ".join(regels)) if pdf else "\n\n".join(regels)
+            artikelen.append(Artikel(nummer=nummer, opschrift=opschrift if tekst else None,
+                                     tekst=tekst or opschrift, pad=pad))
+        nummer, opschrift, regels = None, None, []
+
+    for regel in (_pdf_regels(data) if pdf else _docx_regels(data)):
+        if not regel:
+            continue
+        if artikelen and _EINDE.match(regel):
+            break
+        if m := _ARTIKEL.match(regel):
+            sluit()
+            n = m[1].replace("l", "1")  # tikfout in het Burgerlijk Wetboek: "Neni l006"
+            nummer = f"{n}/{m[2]}" if m[2] else n
+            pad = " › ".join(koppen[k] for k in sorted(koppen)) or None
+            open_kop = None
+        elif (m := _KOP.match(regel)) and len(regel) < 100:
+            sluit()
+            open_kop, scheiding = _RANG[m[1]], " · "
+            koppen = {k: v for k, v in koppen.items() if k < open_kop}
+            koppen[open_kop] = regel
+        elif open_kop is not None and nummer is None and regel.isupper():
+            koppen[open_kop] += f"{scheiding}{regel}"
+            scheiding = " "
+        elif _TUSSENKOP.match(regel):
+            sluit()
+            open_kop = None
+        elif nummer is not None:
+            if not regels and opschrift is None and len(regel) < 110 and regel[0].isupper() and regel[-1] not in ".;:,":
+                opschrift = regel
+            else:
+                regels.append(regel)
+    sluit()
+    return Geparseerd(wet_id=wet_id, titel=titel or wet_id, versie=versie or date.today().isoformat(),
+                      bron_url=bron_url or f"{BASIS}/eli/{wet_id}", artikelen=artikelen, ruw=data,
+                      ruw_extensie="pdf" if pdf else "docx")
+
+
+def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
+    with client(timeout=180.0) as c:
+        def haal(pad: str):
+            r = c.get(BASIS + pad)
+            r.raise_for_status()
+            return r
+
+        akte = haal(f"/api/v1/eli?path={quote('/eli/' + wet_id)}").json()["actId"]
+        versie = max(haal(f"/api/v1/acts/{akte}/versions").json(), key=lambda v: (v["validFrom"], v["versionNo"]))
+        data = haal(versie["word"]["url"]).content
+        if not data.startswith(b"PK"):
+            data = haal(versie["pdf"]["url"]).content
+    return parse(data, wet_id, f"{BASIS}/eli/{wet_id}", titel, versie["validFrom"])
