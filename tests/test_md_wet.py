@@ -61,4 +61,5 @@ def test_html_in_markdown_verschijnt_als_tekst():
     assert not any(tag in html for tag in ("<img", "<b ", "<script", "<form")) and "&lt;script&gt;" in html
     assert "<img" not in str(md.render_inline('<img src="x">')) and "href" not in str(md.render("[x](javascript:alert(1))"))
     assert "§ 1<sup>1</sup>" in str(md.render("§ 1<sup>1</sup>"))  # Estland: het artikelnummer op een leerkaart
+    assert 'title="&lt;sup&gt;"' in str(md.render('[x](u "<sup>")'))  # niet in een attribuut
     assert md.platte_tekst("<b>AG</b> **München**") == "AG München"

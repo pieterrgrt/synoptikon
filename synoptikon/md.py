@@ -28,18 +28,24 @@ def _maak(html: bool) -> MarkdownIt:
 _md = _maak(html=False)
 _md_html = _maak(html=True)  # alleen om tags uit platte tekst te halen
 _SUP = re.compile(r"&lt;(/?su[bp])&gt;")  # Estland nummert met <sup>: § 1<sup>1</sup>
+_SUP_OF_TAG = re.compile(r"(<[^>]*>)|&lt;(/?su[bp])&gt;")
+
+
+def _met_sup(html: str) -> Markup:
+    """Zet `<sup>` en `<sub>` terug, maar niet in een attribuut (de titel van een link)."""
+    return Markup(_SUP_OF_TAG.sub(lambda m: m[1] or f"<{m[2]}>", html))
 
 
 def render(tekst: str | None) -> Markup:
     if not tekst:
         return Markup("")
-    return Markup(_SUP.sub(r"<\1>", _md.render(tekst)))
+    return _met_sup(_md.render(tekst))
 
 
 def render_inline(tekst: str | None) -> Markup:
     if not tekst:
         return Markup("")
-    return Markup(_SUP.sub(r"<\1>", _md.renderInline(tekst)))
+    return _met_sup(_md.renderInline(tekst))
 
 
 # --- wettekst ------------------------------------------------------------------------------------------------------
