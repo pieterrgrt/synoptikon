@@ -8,12 +8,6 @@ from markdown_it.rules_core.replacements import RARE_RE, replace_rare
 from markdown_it.rules_core.state_core import StateCore
 from markupsafe import Markup, escape
 
-_md = MarkdownIt("commonmark", {"typographer": True, "linkify": False}).enable(["table", "strikethrough", "replacements", "smartquotes"])
-# Juridische teksten gebruiken §, ′ en Franse guillemets; laat de
-# typografische vervangingen dat ongemoeid.
-_md.options["quotes"] = "“”‘’"
-
-
 def _vervang(state: StateCore) -> None:
     """Alleen `...` en `--`: de standaardregel maakt ook van onderdeel "(c)" een ©-teken en van "(r)" een ®."""
     if state.md.options.typographer:
@@ -22,27 +16,42 @@ def _vervang(state: StateCore) -> None:
                 replace_rare(token.children)
 
 
-_md.core.ruler.at("replacements", _vervang)
+def _maak(html: bool) -> MarkdownIt:
+    # Juridische teksten gebruiken §, ′ en Franse guillemets; laat de typografische vervangingen dat ongemoeid.
+    md = MarkdownIt("commonmark", {"typographer": True, "linkify": False, "html": html, "quotes": "“”‘’"})
+    md.enable(["table", "strikethrough", "replacements", "smartquotes"])
+    md.core.ruler.at("replacements", _vervang)
+    return md
+
+
+# Notities, reacties en gedeelde lijsten komen van gebruikers: HTML daarin verschijnt als tekst, niet als opmaak.
+_md = _maak(html=False)
+_md_html = _maak(html=True)  # alleen om tags uit platte tekst te halen
+_SUP = re.compile(r"&lt;(/?su[bp])&gt;")  # Estland nummert met <sup>: § 1<sup>1</sup>
+_SUP_OF_TAG = re.compile(r"(<[^>]*>)|&lt;(/?su[bp])&gt;")
+
+
+def _met_sup(html: str) -> Markup:
+    """Zet `<sup>` en `<sub>` terug, maar niet in een attribuut (de titel van een link)."""
+    return Markup(_SUP_OF_TAG.sub(lambda m: m[1] or f"<{m[2]}>", html))
 
 
 def render(tekst: str | None) -> Markup:
     if not tekst:
         return Markup("")
-    return Markup(_md.render(tekst))
+    return _met_sup(_md.render(tekst))
 
 
 def render_inline(tekst: str | None) -> Markup:
     if not tekst:
         return Markup("")
-    return Markup(_md.renderInline(tekst))
+    return _met_sup(_md.renderInline(tekst))
 
 
 # --- wettekst ------------------------------------------------------------------------------------------------------
 # Een wettekst is geen Markdown. Als Markdown gelezen telt de browser een opsomming zelf door (bron: 1, 2; scherm: 3, 4),
 # lopen onderdelen en tabelrijen in één alinea, wordt een ingesprongen onderdeel een codeblok en valt een streepje in
 # een tabelcel weg. Hier blijft elke regel staan zoals ze is opgeslagen.
-
-_SUP = re.compile(r"&lt;(/?su[bp])&gt;")  # Estland nummert met <sup>: § 1<sup>1</sup>
 
 
 def render_wet(tekst: str | None) -> Markup:
@@ -74,7 +83,7 @@ def platte_tekst(tekst: str | None) -> str:
     """Markdown of HTML als platte tekst, voor titels en lijsten: `**AG München**` wordt `AG München`."""
     if not tekst:
         return ""
-    return Markup(_md.render(tekst)).striptags()
+    return Markup(_md_html.render(tekst)).striptags()
 
 
 # --- één lid uitlichten --------------------------------------------------------------------------------------------
