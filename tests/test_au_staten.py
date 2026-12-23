@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import delete
 
 from synoptikon import db as database
-from synoptikon.importers import bronnen_wereld, legsa, legtas, legwa, register, store
+from synoptikon.importers import bronnen_wereld, legnt, legsa, legtas, legwa, register, store
 from synoptikon.models import Wettekst
 from synoptikon.services import gegevensbronnen
 
@@ -103,12 +103,50 @@ def test_lokale_import_van_fixtures():
 def test_register_bronnen_en_inventaris():
     assert {w.wet for w in register.WETTEN if w.stelsel == "AU-SA"} == {"SGA", "LAA", "FTA", "CLA"}
     assert {w.wet for w in register.WETTEN if w.stelsel == "AU-WA"} == {"SGA", "LA", "FTA", "CLA"}
-    assert {w.wet for w in register.WETTEN if w.stelsel == "AU-TAS"} == {"SGA", "CLA"}
+    assert {w.wet for w in register.WETTEN if w.stelsel == "AU-TAS"} == {"SGA", "CLA", "LA", "ACLTA"}
+    assert {w.wet for w in register.WETTEN if w.stelsel == "AU-NT"} == {"SGA", "LA", "CAFTA", "PILDA"}
+    assert gegevensbronnen.van("https://legislation.nt.gov.au/en/Legislation/SALE-OF-GOODS-ACT-1972").stelsel == "AU-NT"
     assert gegevensbronnen.van("https://www.legislation.wa.gov.au/legislation/statutes.nsf/law_a726.html").stelsel == "AU-WA"
     assert gegevensbronnen.van("https://www.legislation.tas.gov.au/view/whole/html/inforce/current/act-1896-014").stelsel == "AU-TAS"
     assert gegevensbronnen.van("https://legislation.sa.gov.au/lz?path=/c/a/sale%20of%20goods%20act%201895").stelsel == "AU-SA"
     per = bronnen_wereld.per_code()
-    for code in ("AU-SA", "AU-WA", "AU-TAS"):
+    for code in ("AU-SA", "AU-WA", "AU-TAS", "AU-NT"):
         assert bronnen_wereld.status(per[code]) == "importer"
     assert per["AU-ACT"].status == "geen_bron" and per["AU-ACT"].reden and per["AU-ACT"].bron
-    assert per["AU-NT"].status == "gepland" and per["AU-NT"].reden
+
+
+def _nt_paginas():
+    voor = ["", "NORTHERN TERRITORY OF AUSTRALIA", "SALE OF GOODS ACT 1972", "As in force at 14 December 1999",
+            "Table of provisions", "Part I Preliminary", "1 Short title ............... 1",
+            "Division 1 Transfer of property as between seller and", "buyer",
+            "21 Goods must be ascertained ........ 8",
+            "35D Action for recovery of certain money paid under mistake after", "Limitation Amendment Act 1993 ........ 9",
+            "ENDNOTES"]
+    tekst = ["", "NORTHERN TERRITORY OF AUSTRALIA", "As in force at 14 December 1999", "SALE OF GOODS ACT 1972",
+             "An Act relating to the Sale of Goods", "Part I Preliminary", "1 Short title",
+             "This Act may be cited as the Sale of Goods Act", "1972."]
+    vervolg = ["", "Part I Preliminary", "", "Sale of Goods Act 1972 2", "",
+               "Division 1 Transfer of property as between seller and", "buyer", "21 Goods must be ascertained",
+               " (1) Where there is a contract for the sale of unascertained goods, no", "property passes.",
+               "35D Action for recovery of certain money paid under mistake after", "Limitation Amendment Act 1993",
+               " (1) Where money is paid under a mistake, an action is not maintainable",
+               "12 months after the date of payment.", "Schedule", "Niet meer", "ENDNOTES"]
+    return [voor, tekst, vervolg]
+
+
+def test_nt_inhoudsopgave_koppen_en_delen(monkeypatch):
+    monkeypatch.setattr(legnt, "pdf_regels", lambda data: _nt_paginas())
+    g = legnt.parse(b"%PDF", "sale-of-goods-act-1972")
+    assert (g.titel, g.versie, g.ruw_extensie) == ("Sale Of Goods Act 1972", "1999-12-14", "pdf")
+    assert g.bron_url == "https://legislation.nt.gov.au/en/Legislation/SALE-OF-GOODS-ACT-1972"
+    assert [a.nummer for a in g.artikelen] == ["1", "21", "35D"]
+    per = {a.nummer: a for a in g.artikelen}
+    assert per["1"].pad == "Part I Preliminary" and per["1"].tekst.endswith("Sale of Goods Act 1972.")
+    assert per["21"].pad == "Part I Preliminary › Division 1 Transfer of property as between seller and buyer"
+    assert per["35D"].opschrift.endswith("mistake after Limitation Amendment Act 1993")
+    assert "12 months after the date of payment." in per["35D"].tekst and "Niet meer" not in per["35D"].tekst
+    with pytest.raises(ValueError):
+        legnt._id("../x")
+    monkeypatch.setattr(legnt, "pdf_regels", lambda data: [["niets"]])
+    with pytest.raises(RuntimeError):
+        legnt.parse(b"%PDF", "sale-of-goods-act-1972")
