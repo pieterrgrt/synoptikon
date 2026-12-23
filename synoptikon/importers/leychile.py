@@ -12,19 +12,34 @@ als die er is). De tekst is in vaste regelbreedte gezet: een alinea begint met v
 door; wijzigingsnoten staan in een rechterkolom ("L. 19.585", "Art. 1º, Nº 91") en vallen weg. De norm zelf
 draagt fechaVersion "2222-02-02" (geldend); `versie` is daarom de jongste fechaVersion van de onderdelen.
 
+Twee wegen naar dezelfde XML. De oude dienst hierboven (zonder sleutel) geeft voor de meeste wetten 401 of 429. De
+nieuwe API (`/leychile/api/v1/servicio/7/`) staat alleen aan met `SYNOPTIKON_LEYCHILE_API=aan` en een sleutel in
+`LEYCHILE_API_KEY`: de voorwaarden (versie 1.1) verbieden zonder toestemming van de BCN het opbouwen van een
+vergelijkbare databank en opslag buiten het opgegeven doel, dus dat aanzetten is een keuze van de beheerder (#372).
+Hoogstens 500 verzoeken per 24 uur, gerekend vanaf het eerste; de teller staat in `<datamap>/leychile_quotum.json`.
+
 Bijlagen (tabellen, formulieren) zitten er als base64-pdf in (<DataCodificada>, bij het Código de Procedimiento
 Civil 55 MB); die laten we uit het bewaarde ruwe bestand weg.
 """
 from __future__ import annotations
 
+import fcntl
+import json
+import os
 import re
+import time
 import xml.etree.ElementTree as ET
 from datetime import date
 
+import httpx
+
+from ..config import settings
 from . import Artikel, Geparseerd
 from .http import client
 
 URL = "https://www.leychile.cl/Consulta/obtxml?opt=7&idNorma={id}"
+API = "https://www.bcn.cl/leychile/api/v1/servicio/7/"
+QUOTUM, VENSTER = 500, 24 * 3600
 WEB = "https://www.bcn.cl/leychile/navegar?idNorma={id}"
 NS = "{http://www.leychile.cl/esquemas}"
 _KOPPEN = {"Libro", "Título", "Párrafo", "Enumeración", "Capítulo", "Otros"}
@@ -111,9 +126,81 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
                       ruw=_BIJLAGE.sub(rb"\1", data), ruw_extensie="xml")
 
 
+class ApiFout(RuntimeError):
+    """Fout van de nieuwe API. De melding bevat nooit de URL: daar staat de sleutel in."""
+
+
+def _sleutel() -> str | None:
+    if os.environ.get("SYNOPTIKON_LEYCHILE_API") != "aan":
+        return None
+    sleutel = os.environ.get("LEYCHILE_API_KEY")
+    if not sleutel:
+        raise ApiFout("SYNOPTIKON_LEYCHILE_API=aan, maar LEYCHILE_API_KEY is leeg")
+    return sleutel
+
+
+def _tel(vol: bool = False) -> None:
+    """Eén verzoek van het quotum afschrijven (of met `vol` het venster opmaken, na een 429)."""
+    pad = settings.data_dir / "leychile_quotum.json"
+    pad.parent.mkdir(parents=True, exist_ok=True)
+    with open(pad, "a+") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        f.seek(0)
+        try:
+            stand = json.loads(f.read())
+        except ValueError:
+            stand = {}
+        nu = time.time()
+        if nu - stand.get("start", 0) >= VENSTER:
+            stand = {"start": nu, "n": 0}
+        if not vol and stand["n"] >= QUOTUM:
+            raise ApiFout(f"LeyChile: daglimiet van {QUOTUM} verzoeken bereikt; "
+                          f"weer over {int((stand['start'] + VENSTER - nu) // 3600) + 1} uur")
+        stand["n"] = QUOTUM if vol else stand["n"] + 1
+        f.seek(0)
+        f.truncate()
+        json.dump(stand, f)
+
+
+class _Teller(httpx.BaseTransport):
+    """Onder de beleefde transport, zodat ook elke nieuwe poging meetelt."""
+
+    def __init__(self, onder: httpx.BaseTransport) -> None:
+        self.onder = onder
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        _tel()
+        r = self.onder.handle_request(request)
+        if r.status_code == 429:  # de server telt ook verzoeken van buiten dit proces
+            _tel(vol=True)
+            r.close()
+            raise ApiFout("LeyChile: HTTP 429 (limiet van de server); 24 uur geen verzoeken meer")  # niet opnieuw proberen
+        return r
+
+    def close(self) -> None:
+        self.onder.close()
+
+
+def _api(norma: str, sleutel: str, transport: httpx.BaseTransport | None = None) -> bytes:
+    # Niet doorverwijzen: de sleutel mag niet naar een andere host.
+    with client(timeout=180.0, follow_redirects=False, transport=_Teller(transport or httpx.HTTPTransport())) as c:
+        try:
+            r = c.get(API, params={"idNorma": norma, "secret": sleutel})
+        except httpx.HTTPError as e:
+            raise ApiFout(f"LeyChile {norma}: {type(e).__name__}") from None
+    if r.status_code != 200:
+        raise ApiFout(f"LeyChile {norma}: HTTP {r.status_code}")
+    return r.content
+
+
 def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     norma = wet_id.partition("/")[0]
-    with client(timeout=180.0) as c:
-        r = c.get(URL.format(id=norma))
-        r.raise_for_status()
-    return parse(r.content, wet_id, WEB.format(id=norma), titel)
+    sleutel = _sleutel()
+    if sleutel:
+        data = _api(norma, sleutel)
+    else:
+        with client(timeout=180.0) as c:
+            r = c.get(URL.format(id=norma))
+            r.raise_for_status()
+        data = r.content
+    return parse(data, wet_id, WEB.format(id=norma), titel)

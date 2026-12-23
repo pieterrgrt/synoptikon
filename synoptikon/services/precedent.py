@@ -52,7 +52,7 @@ BINDT_ZICHZELF: set[str] = {
     "IE-CA", "IE-HC",
     "HK-CA", "HK-CFI",
     "ZA-ZASCA", "ZA-HC",
-    "US-CA", "US-DC",
+    "US-CA", *(f"US-CA{n}" for n in range(1, 12)), "US-CADC", "US-CAFC", "US-DC",
 }
 
 # Stelsels met een civil-law-kern (gemengd) doen niet aan binding als bedoeld in deze functie,

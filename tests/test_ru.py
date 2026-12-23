@@ -34,7 +34,7 @@ def test_grondwet_superscript_in_de_html():
 
 def test_register_bron_en_citeren_ru():
     ru = [w for w in register.WETTEN if w.stelsel == "RU"]
-    assert [(w.wet, w.id) for w in ru] == [(None, "7279"), (None, "8804"), (None, "24743"), ("Конституция РФ", "constitution")]
+    assert [(w.wet, w.id) for w in ru] == [(None, "7279"), (None, "8804"), (None, "17547"), (None, "24743"), ("Конституция РФ", "constitution")]
     assert bronnen_wereld.status(bronnen_wereld.per_code()["RU"]) == "importer"
     bron = gegevensbronnen.van(kremlin.BASIS + "7279")
     assert bron is not None and bron.stelsel == "RU" and bron.hergebruik == "open"

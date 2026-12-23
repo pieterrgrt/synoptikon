@@ -1,8 +1,8 @@
 """Inventarisregels van zuidelijk en noordoostelijk Afrika (#231)."""
 from synoptikon.importers import bronnen_wereld
 
-GEEN_BRON = ("MZ", "BW", "MW", "LS", "SZ", "SD", "SS", "SO")
-GEPLAND = ("NA", "MG", "MU", "SYC", "ET")  # AO (#317) en ZW (#318) hebben een importer
+GEEN_BRON = ("MZ", "BW", "MW", "LS", "SZ", "SD", "SS", "SO", "NA")
+GEPLAND = ()  # MG (#317) heeft geen bron: robots.txt weert AI-agents
 
 
 def test_status_met_gecontroleerde_reden():

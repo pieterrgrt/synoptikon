@@ -23,11 +23,14 @@ Per stelsel één methode:
   - CA: de geconsolideerde federale Acts uit `lookup/lookup.xml` van justicecanada/laws-lois-xml (zonder de Constitution Acts);
   - EU: de catalogus van geldende handelingen uit Cellar (tabel `eu_handeling`, bijgehouden door `bijwerken`);
   - US: de titels van de US Code (laatste release point van uscode.house.gov);
+  - US-CA: de geldende codes in CODES_TBL.dat van de Californische PUBINFO-download;
   - FR: de codes uit de LEGI-dump, als die er is;
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken);
   - ES: de geldende staatswetten met rang van wet (Constitución, LO, Ley, RDL, RD-ley) en de codes uit de BOE legislación consolidada;
   - IT: de geldende leggi, decreti legislativi en Codici uit de Normattiva Open Data (dati.normattiva.it), afgebakend
     op titel (`importers/afbakening.py`);
+  - IT: de geldende leggi, decreti legislativi en Codici uit de Normattiva Open Data (dati.normattiva.it);
+  - ES-CT, ES-AR, ES-NC, ES-PV, ES-GA, ES-IB: de geldende wetten van de deelstaat met rang van wet (Ley, Ley Foral, Decreto Legislativo, Decreto-ley) uit de BOE legislación consolidada;
   - NO: alle geldende wetten in de Lovdata-dataset "Gjeldende lover";
   - HK: de geldende principal Ordinances uit de open data van Hong Kong e-Legislation (DoJ), zonder de ingetrokken.
   - SE: de geldende lagar, balkar en grundlagar in de SFST van Riksdagens öppna data;
@@ -116,6 +119,16 @@ def _zonder_tekst(db: Session, stelsel: str) -> set[str]:
     return set(db.scalars(select(ZonderTekst.wet_id).where(ZonderTekst.stelsel_code == stelsel))) - _aanwezig(db, stelsel)
 
 
+def _zonder_lege(db: Session, stelsel: str, bron: str, lijst: set[str]) -> Meting:
+    """`lijst` zonder de wetten waarvan de aanvulronde vaststelde dat er geen tekst is of dat ze ingetrokken zijn. Een wet
+    die om een andere reden mislukte (de server gaf een fout), blijft meetellen."""
+    leeg = lijst & set(db.scalars(select(ZonderTekst.wet_id).where(
+        ZonderTekst.stelsel_code == stelsel,
+        ZonderTekst.titel.contains("de bron geeft geen tekst") | ZonderTekst.titel.contains("ingetrokken per"))))
+    leeg -= _aanwezig(db, stelsel)
+    return Meting("register", f"{bron} ({len(leeg)} zonder tekst of ingetrokken tellen niet mee)" if leeg else bron, lijst - leeg)
+
+
 def _de(db: Session) -> Meting:
     from ..importers import gii
 
@@ -147,6 +160,13 @@ def _es(db: Session) -> Meting:
                   boe_register.geldende_wetten())
 
 
+def _es_deelstaat(stelsel: str, naam: str) -> Meting:
+    from ..importers import boe_register
+
+    return Meting("register", f"BOE legislación consolidada: geldende wetten van {naam} met rang van wet",
+                  boe_register.geldende_regionale_wetten(stelsel))
+
+
 def _ch(db: Session) -> Meting:
     from ..importers import fedlex
 
@@ -170,12 +190,15 @@ def _cl(db: Session) -> Meting:
 
 
 def _br(db: Session) -> Meting:
-    from ..importers import normasleg_register
+    from ..importers import afbakening, normasleg_register
 
+    sel = normasleg_register.afgebakend()
     return Meting("register",
                   "Normas.leg.br / SIGEN (Congresso Nacional): geldende federale leis, leis complementares en "
-                  "decretos-leis, zonder ingetrokken",
-                  normasleg_register.geldende_wetten())
+                  "decretos-leis, zonder ingetrokken wetten, krediet-, begrotings- en wijzigingswetten, regelingen voor "
+                  "één persoon, plaats of project, herdenkingen, overheidspersoneel en wetten van vóór 1946 buiten de "
+                  f"kernonderwerpen ({afbakening.getal(sel.aantal_buiten)} buiten de telling)",
+                  sel.binnen)
 
 
 def _qc(db: Session) -> Meting:
@@ -312,26 +335,35 @@ def _us(db: Session) -> Meting:
     return Meting("register", "US Code, titels van de laatste release point (uscode.house.gov)", uscode_titels.titels())
 
 
+def _us_ca(db: Session) -> Meting:
+    from ..importers import california_register
+
+    return Meting("register", "California Legislative Information (PUBINFO): geldende codes in CODES_TBL.dat",
+                  california_register.geldende_codes())
+
+
 def _no(db: Session) -> Meting:
     from ..importers import lovdata
 
-    return Meting("register", "Lovdata Gjeldende lover: alle geldende wetten (NLOD 2.0)", lovdata.geldende_ids())
+    return _zonder_lege(db, "NO", "Lovdata Gjeldende lover: geldende wetten zonder wijzigingswetten (NLOD 2.0)", lovdata.geldende_ids())
 
 
 def _se(db: Session) -> Meting:
     from ..importers import riksdagen
 
-    return Meting("register", "Riksdagens öppna data (SFST): geldende lagar, balkar en grundlagar",
-                  riksdagen.geldende_wetten())
+    return _zonder_lege(db, "SE", "Riksdagens öppna data (SFST): geldende lagar, balkar en grundlagar", riksdagen.geldende_wetten())
 
 
 def _en(db: Session) -> Meting:
-    from ..importers import legislation_uk_register
+    from ..importers import afbakening, legislation_uk_register
 
+    sel = legislation_uk_register.afgebakend()
     return Meting("beste_bron",
-                  "legislation.gov.uk Atom-feed ukpga: alle UK Public General Acts; de feed bevat geen extent, dus "
-                  "ook wetten die niet voor Engeland en Wales gelden en ingetrokken wetten tellen mee",
-                  legislation_uk_register.geldende_wetten("EN"))
+                  "legislation.gov.uk Atom-feed ukpga: UK Public General Acts met XML-tekst, zonder volgens de titel "
+                  "ingetrokken, begrotings- en wijzigingswetten en wetten die alleen voor Schotland, Ierland of overzee "
+                  f"gelden ({afbakening.getal(sel.aantal_buiten)} buiten de telling); de feed bevat geen extent, dus dit "
+                  "volgt alleen uit de titel",
+                  sel.binnen)
 
 
 def _sc(db: Session) -> Meting:
@@ -365,14 +397,14 @@ def _dk(db: Session) -> Meting:
 def _jp(db: Session) -> Meting:
     from ..importers import egov
 
-    return Meting("register", "e-Gov 法令検索: geldende wetten (法律) en de grondwet", egov.geldende_wetten())
+    return _zonder_lege(db, "JP", "e-Gov 法令検索: geldende wetten (法律) en de grondwet", egov.geldende_wetten())
 
 
 def _at(db: Session) -> Meting:
     from ..importers import ris_register
 
-    return Meting("register", "RIS (Bundesrecht konsolidiert): geldende Bundesgesetze (BG) en Bundesverfassungsgesetze (BVG)",
-                  ris_register.geldende_gesetze())
+    return _zonder_lege(db, "AT", "RIS (Bundesrecht konsolidiert): geldende Bundesgesetze (BG) en Bundesverfassungsgesetze (BVG)",
+                        ris_register.geldende_gesetze())
 
 
 def _it(db: Session) -> Meting:
@@ -391,6 +423,15 @@ def _hcch(db: Session) -> Meting:
     from ..importers import hcch
 
     return Meting("register", "hcch.net: verdragen en protocollen (zonder de verdragen van vóór 1951)", hcch.lijst())
+
+
+def _rve(db: Session) -> Meting:
+    from ..importers import rve
+
+    return Meting("beste_bron",
+                  "CETS-nummers volgens Wikidata; teksten via het Basiswettenbestand, dus alleen verdragen die in de "
+                  "Nederlandse Verdragenbank staan",
+                  set(rve.VERDRAGEN))
 
 
 def _un(db: Session) -> Meting:
@@ -437,10 +478,16 @@ def _hk(db: Session) -> Meting:
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "NZ": _nz, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
     "MT": _mt, "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "EE": _ee, "LU": _lu, "LT": _lt, "IE": _ie, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
-    "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr,
+    "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr, "US-CA": _us_ca,
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,
-    "HCCH": _hcch, "UN": _un, "WTO": _wto,
+    "HCCH": _hcch, "RVE": _rve, "UN": _un, "WTO": _wto,
+    "ES-CT": lambda db: _es_deelstaat("ES-CT", "Catalonië"),
+    "ES-AR": lambda db: _es_deelstaat("ES-AR", "Aragón"),
+    "ES-NC": lambda db: _es_deelstaat("ES-NC", "Navarra"),
+    "ES-PV": lambda db: _es_deelstaat("ES-PV", "Baskenland"),
+    "ES-GA": lambda db: _es_deelstaat("ES-GA", "Galicië"),
+    "ES-IB": lambda db: _es_deelstaat("ES-IB", "Balearen"),
     "UNIDROIT": _unidroit, "UNCITRAL": _uncitral, "HK": _hk, "JE": _je,
 }
 
@@ -466,7 +513,7 @@ def _fouttekst(e: Exception) -> str:
 
 
 # Minuten voor bronnen die door hun Crawl-delay langer bezig zijn dan `SYNOPTIKON_DEKKING_MINUTEN` toelaat.
-RUIME_GRENS = {"EN": 120.0}  # 73 minuten op 22-12-2026 (17.564 wetten, 20 per pagina, 5 s per pagina)
+RUIME_GRENS: dict[str, float] = {}
 
 
 def tijdgrens(stelsel: str) -> float:
@@ -549,7 +596,7 @@ def meet(db: Session, stelsel: str, haal: Callable[[Session, str], Meting] = _me
     else:
         al = _aanwezig(db, stelsel)
     # EU-teksten in andere talen dragen een achtervoegsel (32016R0679.fr); die tellen voor de handeling zelf.
-    if stelsel == "EU":
+    if stelsel in ("EU", "RVE"):  # RVE: cets/148.fr
         al = {w.split(".")[0] for w in al}
     if m.methode == "selectie" and not m.officieel:
         m = _geen_bron(stelsel)

@@ -26,7 +26,9 @@ BASIS = "https://laws.bahamas.gov.bs"
 LIJST = BASIS + "/cms/legislation/acts_only/by-alphabetical-order.html"
 _SECTIE = re.compile(r"^(\d+[A-Z]?)\. *(\S.*)$")
 _PART = re.compile(r"^PART ([IVXL]+[A-Z]?|\d+[A-Z]?)$")
-_KOPREGEL = re.compile(r"^(?:–{5,}.*|.*STATUTE LAW OF THE BAHAMAS.*|.*\[CH\. ?\d+ – \d+|CH\. ?\d+ – \d+\].*)$")
+_KOPREGEL = re.compile(
+    r"^(?:–{5,}.*|.*STATUTE LAW OF THE BAHAMAS.*|\[?The next page is \d+[A-Z]?\W*"
+    r"|.*\[CH\. ?\d+[A-Z]? ?– ?\d+[A-Z]?|CH\. ?\d+[A-Z]? ?– ?\d+[A-Z]?\].*)$")
 _EINDE = re.compile(r"^(?:(?:FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH) )?SCHEDULES?\b")
 
 

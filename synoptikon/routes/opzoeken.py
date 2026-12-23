@@ -16,7 +16,7 @@ from ..auth import huidig_profiel, mag_bewerken
 from ..db import get_session
 from ..i18n import _
 from ..models import Bron, Kaart, Leerlijst, Opzoeking
-from ..services import claude, herkennen, leren, markeringen, opzoeken, vakken, zoeken
+from ..services import claude, herkennen, leren, markeringen, opzoeken, vakken, wetboek, zoeken
 from ..services.artikelen import Ref, herken, noemt_wet
 from ..services.helpers import actieve_stelsels
 from ..services.notities import LIJST_PREFIX
@@ -55,7 +55,7 @@ def pagina(request: Request, q: str = "", stelsel: str = "", alle: int = 0, p: i
         uitkomst = _met_stelsels(opzoeken.lokaal, db, q, stelsel, stelsels=codes)
         resultaat = _met_stelsels(zoeken.zoek, db, q, limiet=PER_PAGINA, stelsel=stelsel, stelsels=codes)
         if p > 1:
-            resultaat.wetteksten = [zoeken.Treffer("wettekst", Ref(wa.wettekst.stelsel_code, wa.nummer, wa.wettekst.wet).citeer, s,
+            resultaat.wetteksten = [zoeken.Treffer("wettekst", wetboek.ref(wa.wettekst, wa.nummer).citeer, s,
                                                    Ref(wa.wettekst.stelsel_code, wa.nummer, wa.wettekst.wet).url, wa.wettekst.stelsel_code, wa.opschrift)
                                     for wa, s in _met_stelsels(zoeken.wetsartikelen, db, q, stelsel, PER_PAGINA, vanaf=(p - 1) * PER_PAGINA, stelsels=codes)]
         if codes is not None:

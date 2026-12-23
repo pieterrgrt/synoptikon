@@ -18,7 +18,8 @@ Elk stelsel heeft zijn eigen nummering en citeerwijze:
 * **ES** (Código civil): `1902`, `94 bis`.
 * **EN**, **AU** (common law): geen codificatie; een `section` van een wet,
   `s 17 SGA 1979`, `s 18 ACL`, leden tussen haakjes (`s 2(1)(a)`).
-* **US**: `UCC § 2-401`, `Rest. 2d Contracts § 90`, `La. C.C. art. 2315`.
+* **US**: `UCC § 2-401`, `Rest. 2d Contracts § 90`. `La. C.C.` en `Cal. Civ. Code` horen bij US-LA en US-CA, maar
+  blijven onder `US` herkend voor verwijzingen die daar al staan.
 * **EU**: `art. 6 Rome I`, `art. 101 VWEU`, `art. 2:301 PECL`, `art. II.-3:301 DCFR`.
 
 Een `Ref` is (stelsel, wet, nummer[, tot], detail). `wet` is de afkorting
@@ -33,7 +34,7 @@ from __future__ import annotations
 import re
 import time
 from dataclasses import dataclass, field
-from functools import lru_cache
+from functools import cache, lru_cache
 from typing import Iterable
 from urllib.parse import quote
 
@@ -45,6 +46,9 @@ from . import eunamen
 _LATIJN = ["bis", "ter", "quater", "quinquies", "sexies", "septies", "octies", "novies", "decies",
            "undecies", "duodecies", "terdecies", "quaterdecies", "quinquiesdecies", "sexiesdecies",
            "septiesdecies", "octiesdecies"]
+# Servisch: Latijnse en Cyrillische letters staan een op een; artikelnummers bewaren we Cyrillisch
+CYRILLISCH = str.maketrans("abvgdđežzijklmnoprstćufhcčš", "абвгдђежзијклмнопрстћуфхцчш")
+_SERVISCH = "абвгдђежзијклљмнњопрстћуфхцчџш"
 _LATIJN_WAARDE = {w: i + 2 for i, w in enumerate(_LATIJN)}
 # Italiaanse codes tellen verder: 135-quindecies … 135-duodevicies, 135-vicies, 135-vicies-semel, 135-vicies-ter.
 _LATIJN_WAARDE.update({"quindecies": 15, "sexdecies": 16, "duodevicies": 18, "undevicies": 19, "vicies": 20, "semel": 1})
@@ -292,6 +296,7 @@ _GELADEN = {"tijd": 0.0}
 _DE_WETTEN: dict[str, str] = {}  # kleine letters → afkorting ("patg" → "PatG", "sgb v" → "SGB 5")
 _NL_WETTEN: dict[str, str] = {}  # kleine letters → afkorting zoals opgeslagen ("gemw" → "Gemw", "gw" → "GW")
 _DE_ART: set[str] = {"EGBGB", "GG"}  # Duitse wetten met artikelen in plaats van paragrafen (aangevuld uit de database)
+_ART_WETTEN: set[tuple[str, str]] = set()  # (stelsel, afkorting) buiten DE van wetten die in artikelen tellen
 # Een afkorting begint met een hoofdletter, of met een kleine letter gevolgd door een hoofdletter (eWpG, eIDKG).
 _DE_TOKEN = re.compile(r"(?<![\w.])((?:\d{1,2}\.\s?|\d+-)?(?:[A-ZÄÖÜ]|[a-zäöü](?=[\wÄÖÜäöüß\-]*[A-ZÄÖÜ]))[\wÄÖÜäöüß\-]*(?:\.[A-Za-z]+)*(?:\s(?:\d{1,2}|[IVX]{1,4}))?)(?![\w-])")
 _ROMEINS_NAAR = {1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII", 8: "VIII", 9: "IX", 10: "X", 11: "XI", 12: "XII", 14: "XIV"}
@@ -309,7 +314,7 @@ def laad_wetnamen(db=None) -> None:
     try:
         de = db.scalars(select(Wettekst.wet).where(Wettekst.stelsel_code == "DE", Wettekst.wet.is_not(None)).distinct()).all()
         nl = db.scalars(select(Wettekst.wet).where(Wettekst.stelsel_code == "NL", Wettekst.wet.is_not(None)).distinct()).all()
-        art = db.scalars(select(Wettekst.wet).where(Wettekst.stelsel_code == "DE", Wettekst.stijl == "Art")).all()
+        art = db.execute(select(Wettekst.stelsel_code, Wettekst.wet).where(Wettekst.stijl == "Art", Wettekst.wet.is_not(None))).all()
         eu = db.execute(select(EuHandeling.celex, EuHandeling.soort, EuHandeling.nummer)).all()
     finally:
         if eigen:
@@ -328,7 +333,8 @@ def laad_wetnamen(db=None) -> None:
     elders = {a.lower() for code, r in REGELS.items() if code != "NL" for a in (r.hoofdwet, *r.andere) if a} | set(_DE_WETTEN)
     _NL_WETTEN.update({w.lower(): w for w in nl if re.fullmatch(r"[A-Za-z][\w.\-]{1,14}(?: \d{4})?", w)
                        and w.lower() not in elders and w != "BW"})
-    _DE_ART.update(w for w in art if w)
+    _DE_ART.update(w for code, w in art if code == "DE")
+    _ART_WETTEN.update((code, w) for code, w in art if code != "DE")
     eunamen.laad([tuple(r) for r in eu])
     _GELADEN["tijd"] = time.time()
 
@@ -363,6 +369,9 @@ class Ref:
     wet: str | None = None  # None = hoofdwet
     tot: str | None = None  # einde van een bereik
     detail: str | None = None  # "lid 4", "Abs. 2", "al. 5", "(1)(a)"
+    # Uit de wettekst zelf (`wetboek.ref`); hoort niet bij de identiteit van de verwijzing.
+    stijl: str | None = field(default=None, compare=False)  # "Art": deze wet telt in artikelen
+    los: bool = field(default=False, compare=False)  # een wet zonder afkorting die niet de hoofdwet is
 
     @property
     def wet_label(self) -> str:
@@ -374,7 +383,7 @@ class Ref:
 
     @property
     def citeer(self) -> str:
-        return citeer(self.stelsel, self.nummer, self.wet, self.tot, self.detail)
+        return citeer(self.stelsel, self.nummer, self.wet, self.tot, self.detail, self.stijl, self.los)
 
     @property
     def url(self) -> str | None:
@@ -387,17 +396,34 @@ class Ref:
         return u + ("?" + "&".join(q) if q else "")
 
 
-def citeer(stelsel: str, nummer: str | None, wet: str | None = None, tot: str | None = None, detail: str | None = None) -> str:
+def _hele_tekst(stelsel: str, nummer: str) -> str | None:
+    """De citatie van een wet zonder artikelnummers, waarvan het nummer de id van de wet zelf is (#406)."""
+    if stelsel == "SE" and (m := re.fullmatch(r"sfs-(\d{4})-(.+)", nummer)):
+        return f"SFS {m.group(1)}:{m.group(2)}"
+    if stelsel == "NO" and re.fullmatch(r"\d{4}-\d{2}-\d{2}-\d+", nummer):
+        return f"LOV-{nummer.removesuffix('-0')}"
+    return nummer if stelsel == "JP" and re.fullmatch(r"\d{3}[A-Z]{2}\d{10}", nummer) else None
+
+
+def citeer(stelsel: str, nummer: str | None, wet: str | None = None, tot: str | None = None, detail: str | None = None,
+           stijl_wet: str | None = None, los: bool = False) -> str:
     if nummer is None:
         return vertaal("geen wettelijke regeling")
-    w = wet_kort(stelsel, wet) or HOOFDWET.get(stelsel, "")
+    if heel := _hele_tekst(stelsel, nummer):
+        return heel
+    w = "" if los else wet_kort(stelsel, wet) or HOOFDWET.get(stelsel, "")
     nr = f"{nummer}{_STREEP}{tot}" if tot else nummer
     d = (detail if detail.startswith("(") else f" {detail}") if detail else ""
-    if re.match(r"^(?:\(|[^\d\s(]{3,})", nummer):  # bijlage, preambule, protocol: "Anlage 2 1. BImSchV", "Protokoll 2 Art. 9 AEUV"
+    romeins = stijl_wet == "Art" and re.fullmatch(r"[IVXLC]+", nummer)  # "Art. VIII" van een Noors verdrag
+    if not romeins and re.match(r"^(?:\(|[^\d\s(]{3,})", nummer):  # bijlage, preambule, protocol: "Anlage 2 1. BImSchV", "Protokoll 2 Art. 9 AEUV"
         return f"{nr}{d} {w}".strip()
     stijl = regels(stelsel).stijl
     if stelsel == "DE" and wet in _DE_ART:
         stijl = "Art"
+    elif stijl == "§" and (stijl_wet == "Art" or (stelsel, wet) in _ART_WETTEN):
+        stijl = "Art"
+    if stelsel == "ES-NC" and wet is None and not los:  # de Compilación telt in leyes, niet in artikelen
+        return f"Ley {nr}{d} {w}".strip()
     if stelsel == "IE" and wet == "Constitution":
         return f"Article {nr}{d} {w}".strip()
     if stelsel == "CZ" and wet == "Ústava":  # de grondwet telt in články, niet in paragrafen
@@ -411,7 +437,7 @@ def citeer(stelsel: str, nummer: str | None, wet: str | None = None, tot: str | 
     if stelsel == "EU" and rechtstaal() not in ("nl", "fr"):
         return f"Art. {nr}{d} {w}".strip()
     if stijl == "us":
-        teken = "art." if w == "La. C.C." else ("§§" if tot else "§")
+        teken = "art." if w in ("La. C.C.", "La. C.C.P.") else ("§§" if tot else "§")
         return f"{w} {teken} {nr}{d}".strip()
     return f"art. {nr}{d} {w}".strip()
 
@@ -438,7 +464,7 @@ def _romeins(s: str) -> int | None:
 
 def _natuurlijk(nummer: str) -> tuple | None:
     """Natuurlijke sleutel: '40' < '40a' < '41', '94' < '94 bis' < '94 ter', '2-401' < '2-402', 'VI.37' < 'XII.1'."""
-    delen = re.findall(r"\d+|[A-Za-z]+", nummer)
+    delen = re.findall(r"\d+|[A-Za-z]+|[а-шђјљњћџ]", nummer)
     if not delen or not any(d.isdigit() for d in delen):
         return None
     uit = []
@@ -447,6 +473,8 @@ def _natuurlijk(nummer: str) -> tuple | None:
             uit.append((1, int(d), ""))
         elif i == 0 and _romeins(d) is not None:
             uit.append((0, _romeins(d), ""))
+        elif d in _SERVISCH:
+            uit.append((2, _SERVISCH.index(d) + 2, d))
         else:
             uit.append((2, _LATIJN_WAARDE.get(d.lower(), 0), d.lower()))
     return tuple(uit)
@@ -592,6 +620,8 @@ def _normaliseer(stelsel: str, nr: str) -> str:
     """Eén schrijfwijze per stelsel: '2262 bis' → '2262bis' (BE), '1469 bis' → '1469-bis' (IT), '94bis' → '94 bis' (ES)."""
     if stelsel == "SK":
         nr = re.sub(r"^[Čč]l\.\s*", "Čl. ", nr)
+    if stelsel == "RS":
+        return nr.replace(" ", "").lower().translate(CYRILLISCH)
     if stelsel == "LU":
         nr = re.sub(r"^([LRD])\.\s*", lambda m: m.group(1).upper(), nr, flags=re.I)
         nr = nr.replace(" ", "")
@@ -599,7 +629,8 @@ def _normaliseer(stelsel: str, nr: str) -> str:
     if not m:
         return nr
     basis, lat = m.group(1), m.group(2).lower()
-    return {"IT": f"{basis}-{lat}", "ES": f"{basis} {lat}", "AR": f"{basis} {lat}"}.get(stelsel, f"{basis}{lat}")
+    return {"IT": f"{basis}-{lat}", "AR": f"{basis} {lat}"}.get(
+        stelsel, f"{basis} {lat}" if stelsel.split("-")[0] == "ES" else f"{basis}{lat}")
 
 
 def lees(stelsel: str, tekst: str) -> Ref | None:
@@ -656,12 +687,15 @@ def lees(stelsel: str, tekst: str) -> Ref | None:
     return Ref(stelsel, nummers[0], wet, tot, detail)
 
 
+@cache
+def _wetpatroon(wet: str) -> re.Pattern[str]:
+    """Bewaard: het zijn er meer dan `re` zelf onthoudt, en ze worden per verwijzing allemaal gebruikt."""
+    return re.compile(r"(?<![\w.])" + re.escape(wet).replace(r"\ ", r"\s*") + r"(?!\w)")
+
+
 def _wet_treffers(t: str) -> list[str]:
     """Stelsels waarvan een wet in de tekst genoemd wordt. Een specifieke wet ("La. C.C.", "oud BW")
     gaat voor de afkorting van een hoofdcodificatie die erin past ("c.c.", "BW")."""
-    def patroon(w: str) -> str:
-        return r"(?<![\w.])" + re.escape(w).replace(r"\ ", r"\s*") + r"(?!\w)"
-
     _zorg_geladen()
     uit, rest = [], t
     if eunamen.noemt_eu(t):
@@ -673,8 +707,7 @@ def _wet_treffers(t: str) -> list[str]:
     treffers = []
     for code, r in REGELS.items():
         for w in r.andere:
-            pat = re.compile(patroon(w))
-            for m in pat.finditer(t):
+            for m in _wetpatroon(w).finditer(t):
                 treffers.append((m.start(), m.end(), code, w))
     gekozen = []
     for s, e, code, w in treffers:
@@ -683,7 +716,7 @@ def _wet_treffers(t: str) -> list[str]:
         gekozen.append((s, e, code, w))
         uit.append(code)
     for w in sorted({w for _, _, _, w in gekozen}, key=len, reverse=True):
-        rest = re.sub(patroon(w), " ", rest)
+        rest = _wetpatroon(w).sub(" ", rest)
     if "DE" not in uit and _de_wet(rest)[0]:
         uit.append("DE")
     elif "NL" not in uit and _de_wet(rest, _NL_WETTEN)[0]:
@@ -693,8 +726,14 @@ def _wet_treffers(t: str) -> list[str]:
             continue
         if (code == "FR" and _FR_HOOFD.search(rest)) or (code == "IT" and _IT_HOOFD.search(rest)):
             uit.append(code)
-        elif r.hoofdwet and code not in ("FR", "IT") and re.search(patroon(r.hoofdwet), rest):
+        elif r.hoofdwet and code not in ("FR", "IT") and _wetpatroon(r.hoofdwet).search(rest):
             uit.append(code)
+    # "La. C.C." en "Cal. Civ. Code" staan ook bij de US-regels (bestaande verwijzingen); vrije invoer is van de staat.
+    for staat in ("US-LA", "US-CA"):
+        if staat not in uit and _wetpatroon(REGELS[staat].hoofdwet).search(t):
+            uit.append(staat)
+    if "US-LA" in uit or "US-CA" in uit:
+        uit = [c for c in uit if c != "US"]
     if "AT" in uit and "LI" in uit:
         # "ABGB" is zowel Oostenrijks als Liechtensteins; zonder Liechtensteins signaal houden we AT.
         uit.remove("LI")
@@ -721,6 +760,9 @@ def herken(tekst: str, stelsel: str | None = None) -> list[Ref]:
         return []  # "art. 3:40 Awb" zonder Awb: niet stil art. 3:40 BW
     if "NL" in kandidaten and "BE" in kandidaten:  # "BW" in beide: de nummering beslist
         kandidaten.remove("BE" if _NL_NR.search(t) and "WVV" not in t else "NL")
+    if "US-LA" in kandidaten and "IT" in kandidaten and re.search(r"(?<![\w.])La\.\s*C\.\s*C\.", t, re.I):
+        # De volledige Louisiana-naam gaat voor de kortere Italiaanse c.c., zoals de docstring van _wet_treffers bedoelt.
+        kandidaten.remove("IT")
     if not kandidaten:
         if _NL_NR.search(t):
             kandidaten = ["NL"]

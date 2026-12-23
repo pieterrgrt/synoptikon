@@ -4,6 +4,7 @@
 {% block inhoud %}
 <p class="kruimel"><a href="/wetteksten">{{ _('Wetteksten') }}</a> › {{ w.stelsel_code }} · <a href="/stelsels/{{ w.stelsel_code }}/wet/{{ w.id }}">{{ _('Inhoudsopgave') }}</a></p>
 <h1>{{ wet_titel(w) }} <span class="stil">{{ _('versie {versie}', versie=w.versie) }}</span></h1>
+<p class="stil klein peil">{{ peil(w) }}</p>
 {{ partijblok.blok(w) }}
 <form method="get" class="formulier compact rij"><input type="search" name="q" value="{{ q }}" placeholder="{{ _('artikelnummer of opschrift') }}" aria-label="{{ _('artikelnummer of opschrift') }}"><button class="knop klein">{{ _('Filter') }}</button><span class="stil">{{ _('{n} van {totaal}', n=artikelen | length, totaal=totaal) }}</span></form>
 <div class="wettekst">
@@ -11,7 +12,7 @@
 <article class="bron soort-wet" id="{{ a.nummer }}">
   <header class="bron-kop"><span class="citeertitel">{{ a.nummer }}</span>{% if a.opschrift %} <span class="bron-titel">{{ a.opschrift }}</span>{% endif %}</header>
   {% if a.pad %}<p class="stil klein">{{ a.pad }}</p>{% endif %}
-  <div class="origineel" dir="auto" lang="{{ {'CH': 'de', 'BE': 'nl', 'EN': 'en', 'EU': 'nl', 'AU': 'en', 'US': 'en'}.get(w.stelsel_code, w.stelsel_code | lower) }}">{{ a.tekst | md }}</div>
+  <div class="origineel" dir="auto" lang="{{ {'CH': 'de', 'BE': 'nl', 'EN': 'en', 'EU': 'nl', 'AU': 'en', 'US': 'en'}.get(w.stelsel_code, w.stelsel_code | lower) }}">{{ a.tekst | md_wet }}</div>
 </article>
 {% endfor %}
 </div>

@@ -9,6 +9,9 @@ vraagt toestemming. robots.txt bestaat niet (404). Eén pagina per grondwet.
 De tekst is zo oud als de pagina: `GRONDWETTEN` legt per wet vast tot welke herziening hij loopt. Een grondwet die
 sindsdien vervangen is (Cuba 2019, Barbados 2021), staat er niet in.
 
+De grondwetten van Belize en Dominica (#318) zijn Engelstalig en anders opgebouwd (secties "13.-(1)", onderdelen als
+HTML-lijst); zie `_engels`.
+
 Opbouw: koppen (`TITULO`, `CAPÍTULO`, `HOOFDSTUK`, `CHAPITRE` …) met de ondertitel op de regel erna, daaronder de
 artikelen. Een artikel telt alleen als zijn nummer hoger is dan het vorige: overgangsbepalingen die opnieuw bij 1
 beginnen, horen niet bij de tekst. Die bepalingen en de ondertekening vallen weg.
@@ -31,16 +34,31 @@ GRONDWETTEN = {
                           "2009-02-15"),
     "Suriname/dutch": ("Grondwet van de Republiek Suriname (1987, herziening van 1992)", "1992-04-08"),
     "Haiti/haiti1987fr": ("Constitution de la République d'Haïti (1987, sans l'amendement de 2011)", "1987-03-29"),
+    "Belize/belize81": ("Belize Constitution (1981, as amended up to 1988)", "1988-12-31"),
+    "Dominica/dominica78": ("Constitution of the Commonwealth of Dominica (1978)", "1984-12-31"),
+    "Colombia/vigente": ("Constitución Política de la República de Colombia (1991, reformas hasta 2009)",
+                         "2009-07-14"),
+    "Grenada/gren73eng": ("Grenada Constitution (1973)", "1974-02-07"),
+}
+
+# id → (regel waarna de grondwet begint, of None; regel waarmee de bijlagen beginnen)
+_ENGELS = {
+    "Belize/belize81": (None, "SCHEDULE 1 TO THE CONSTITUTION"),
+    "Dominica/dominica78": ("SCHEDULE 1 TO THE ORDER", "SCHEDULE 1 TO THE CONSTITUTION"),
+    # De eerste "SCHEDULE 2 TO THE ORDER" sluit de inhoudsopgave; de grondwet zelf komt daarna.
+    "Grenada/gren73eng": ("SCHEDULE 2 TO THE ORDER", "SCHEDULE 1 TO THE CONSTITUTION"),
 }
 
 # stelselcode, citeerafkorting, id
 STATEN = (("GT", "CPRG", "Guate/guate93"), ("PY", "CNPY", "Paraguay/para1992"), ("VE", "CRBV", "Venezuela/vigente"),
-          ("SR", "GwSr", "Suriname/dutch"), ("HT", "CHt", "Haiti/haiti1987fr"))
+          ("SR", "GwSr", "Suriname/dutch"), ("HT", "CHt", "Haiti/haiti1987fr"),
+          ("BZ", "CoBZ", "Belize/belize81"), ("DM", "CoDM", "Dominica/dominica78"),
+          ("CO", "CPCo", "Colombia/vigente"), ("GD", "CoGD", "Grenada/gren73eng"))
 
 # De Surinaamse pagina heeft tikfouten in enkele kopjes: Atikel, Artkel, Artike, Arrtikel.
 _ARTIKEL = re.compile(
     r"^(?:art[íi]culo|ar{0,2}ti?k(?:el|e)|article)\s+(premier|\d{1,3})(?:\s*[.\-]\s*(\d{1,2})(?!\d))?\s*"
-    r"(?:[°º]\s*)?(?:[.:\-–]+\s*(.*))?$", re.I)
+    r"(?:(?:[°º]|o(?=\.))\s*)?(?:[.:\-–]+\s*(.*))?$", re.I)
 # Een kop is het woord met een nummer of letter erachter; zo telt een zin die met "Sección" begint niet mee.
 _RANGWOORD = (r"(?:[IVXL]+|\d+|[A-Z]|[ÚU]NICO|(?:(?:D[ÉE]CIM[AO]|PRIMER[AO]?|PRIMARI[AO]|SEGUND[AO]|TERCER[AO]?|CUART[AO]|QUINT[AO]|"
               r"SEXT[AO]|S[ÉE]PTIM[AO]|OCTAV[AO]|NOVEN[AO])\s*)+)")
@@ -69,8 +87,130 @@ def _sleutel(nummer: str) -> tuple[int, ...]:
     return tuple(int(d) for d in nummer.split("-"))
 
 
+_SECTIE = re.compile(r"^(\d{1,3}[A-Z]?)(?:\.\s*(?:-+\s*)?|\s*-+\s*(?=\())(\(?\s*[A-Za-z0-9\"“].*)$")
+_DEEL = re.compile(r"^(?:CHAPTER|PART|Part)\s+[IVXL0-9]+(?:\s[^.;:]{0,100})?$")
+
+
+def _nummer_lijsten(tekst: str) -> str:
+    """Zet de nummering van `<ol>`-lijsten als tekst in elk item; anders verwijst "subsection (2)" nergens naar."""
+    stapel: list[list] = []
+    def vervang(m: re.Match) -> str:
+        tag = m[0]
+        if tag.lower().startswith("</"):
+            if stapel:
+                stapel.pop()
+            return tag
+        if tag.lower().startswith("<ol"):
+            soort = re.search(r"type\s*=\s*[\"']?([1aAiI])", tag)
+            stapel.append([soort[1] if soort else "1", 0])
+            return tag
+        if tag.lower().startswith("<ul"):
+            stapel.append(["", 0])
+            return tag
+        if not stapel or not stapel[-1][0]:
+            return tag
+        stapel[-1][1] += 1
+        soort, n = stapel[-1]
+        if soort in "aA":
+            teken = chr(ord(soort) + (n - 1) % 26)
+        elif soort in "iI":
+            teken = ("i ii iii iv v vi vii viii ix x xi xii xiii xiv xv".split() + [str(n)] * n)[n - 1]
+        else:
+            teken = str(n)
+        return f"{tag}\x01({teken}) "
+    return re.sub(r"(?i)</?(?:ol|ul)\b[^>]*>|<li\b[^>]*>", vervang, tekst)
+
+
+def _merk_vet(tekst: str) -> str:
+    """Kopjes staan in de bron vet (`<strong>`, `<b>`): elke regel daarbinnen krijgt een merkteken."""
+    return re.sub(r"(?is)(<(strong|b)\b[^>]*>)(.*?)(</\2>)",
+                  lambda m: m[1] + "\x02" + re.sub(r"(<[^>]+>)", "\\1\x02", m[3]) + m[4], tekst)
+
+
+def _engels(data: bytes, wet_id: str) -> list[Artikel]:
+    """Secties met de kantlijnkop op de regel ervoor (Dominica) en delen als `PART`/`CHAPTER`."""
+    start, einde = _ENGELS[wet_id]
+    vet_kopjes = wet_id.startswith("Dominica")  # alleen daar zijn alle kopjes vet en hoort er een boven elke sectie
+    regels: list[str] = []
+    merk = ""
+    for regel in _regels(_nummer_lijsten(_merk_vet(data.decode("cp1252", errors="replace"))).encode("cp1252", errors="replace")):
+        vet = "\x02" if "\x02" in regel[:12] else ""
+        regel = regel.replace("\x02", "").strip()
+        if not regel:
+            continue
+        if re.fullmatch(r"\x01\(\w+\)", regel):
+            merk = regel[1:] + " "
+            continue
+        # Belize: "66. -( I )" is sectie 66, lid 1.
+        regels.append(vet + merk + re.sub(r"\(\s*[Il]\s*\)(?=[ A-Z])", "(1)", regel.replace("\x01", ""), count=1))
+        merk = ""
+    if start:
+        kaal = [r.lstrip("\x02") for r in regels]
+        regels = regels[kaal.index(start) + 1:] if start in kaal else []
+    artikelen: list[Artikel] = []
+    alineas: list[str] = []  # de regels van de lopende sectie, of die vóór de eerste
+    delen: dict[str, str] = {}  # "chapter"/"part" → kop met titel
+    vorige = 0
+    huidige: Artikel | None = None
+
+    def kopblok() -> list[str]:
+        """De kopjes onderaan de verzamelde regels: die horen bij wat volgt, niet bij de vorige sectie."""
+        blok: list[str] = []
+        while len(alineas) > (huidige is not None) and _is_kop(alineas[-1], vet_vereist=vet_kopjes):  # de eerste regel van een sectie blijft
+            blok.insert(0, alineas.pop().lstrip("\x02"))
+        return blok
+
+    def sluit() -> None:
+        if huidige is not None:
+            huidige.tekst = "\n\n".join(alineas).replace("\x02", "")
+            artikelen.append(huidige)
+
+    for ruw in regels:
+        regel = ruw.lstrip("\x02")
+        if regel == einde or regel == "Section I" or regel.startswith("Sponsor the Database"):
+            break
+        if (m := _SECTIE.match(regel)) and vorige < int(re.match(r"\d+", m[1])[0]) <= vorige + 3:
+            blok = kopblok()
+            # Dominica zet boven elke sectie een kantlijnkop; Belize heeft alleen koppen van delen.
+            opschrift = blok.pop().rstrip(".") if vet_kopjes and blok and not _DEEL.match(blok[-1]) else None
+            soort = None
+            for kop in blok:
+                if _DEEL.match(kop):
+                    soort = kop.split()[0].lower()
+                    if soort == "chapter" or (soort == "part" and wet_id.startswith("Belize")):
+                        delen.clear()
+                    delen[soort] = kop.rstrip(".")
+                elif soort:
+                    delen[soort] += f" {kop.rstrip('.')}"
+            sluit()
+            vorige = int(re.match(r"\d+", m[1])[0])
+            huidige = Artikel(nummer=m[1], opschrift=opschrift, tekst="", pad=" › ".join(delen.values()) or None)
+            alineas = [m[2]]
+        else:
+            alineas.append(ruw)
+    kopblok()
+    sluit()
+    return artikelen
+
+
+def _is_kop(regel: str, vet_vereist: bool) -> bool:
+    """Een deelkop, of een kort kopje. In Dominica is een kopje vet (zo valt een korte regel wettekst zonder punt niet
+    weg); Belize maakt niet alle kopjes vet, daar telt een korte regel met hoofdletter zonder zinseinde."""
+    kaal = regel.lstrip("\x02")
+    if _DEEL.match(kaal):
+        return True
+    if len(kaal) >= 110 or _SECTIE.match(kaal):
+        return False
+    if vet_vereist:
+        return regel.startswith("\x02")
+    return kaal[:1].isupper() and kaal[-1] not in ".;:,-"
+
+
 def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None) -> Geparseerd:
     naam, versie = GRONDWETTEN[wet_id]
+    if wet_id in _ENGELS:
+        return Geparseerd(wet_id=wet_id, titel=titel or naam, versie=versie, bron_url=bron_url or f"{BASIS}{wet_id}.html",
+                          artikelen=_engels(data, wet_id), ruw=data, ruw_extensie="html")
     artikelen: list[Artikel] = []
     koppen: dict[int, str] = {}
     nummer: str | None = None

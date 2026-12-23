@@ -10,8 +10,9 @@ from sqlalchemy import delete, select
 
 from synoptikon import cli
 from synoptikon import db as database
-from synoptikon.importers import insc, nzsc, pdftekst, zacc
-from synoptikon.models import Uitspraak, Verwijzing
+from synoptikon.importers import bijwerken, insc, nzsc, pdftekst, uitspraak_opslag, zacc
+from synoptikon.importers.ruimte import Stop
+from synoptikon.models import Bijwerking, Uitspraak, Verwijzing, ZonderTekst
 from synoptikon.services import gegevensbronnen, uitspraken
 
 INSC_HTML = ("<button><font size='4'> <strong>VIJAY SINGH<span class='fst-italic'> versus </span>THE STATE OF BIHAR &amp; ANR. </strong>- "
@@ -79,6 +80,7 @@ def opgeruimd():
         ids = list(s.scalars(select(Uitspraak.id).where(Uitspraak.stelsel_code.in_(("IN", "ZA", "NZ")))))
         s.execute(delete(Verwijzing).where(Verwijzing.van_id.in_(ids)))
         s.execute(delete(Uitspraak).where(Uitspraak.id.in_(ids)))
+        s.execute(delete(ZonderTekst).where(ZonderTekst.wet_id.like("uitspraak:%")))
         s.commit()
 
 
@@ -137,6 +139,7 @@ def _antwoord(req: httpx.Request) -> httpx.Response:
 @pytest.mark.parametrize("module, stelsel, gerecht, aantal", [(insc, "IN", "IN-INSC", 2), (zacc, "ZA", "ZA-ZACC", 2), (nzsc, "NZ", "NZ-SC", 1)])
 def test_importeer_en_tweede_keer_overslaan(monkeypatch, opgeruimd, module, stelsel, gerecht, aantal):
     monkeypatch.setattr(pdftekst, "regels", lambda data: [["[1] We follow [1932] AC 562."]])
+    monkeypatch.setattr(pdftekst, "regels_en_noten", lambda data: [(["[1] We follow [1932] AC 562."], [])])
     verzoeken = []
     c = httpx.Client(transport=httpx.MockTransport(lambda r: verzoeken.append(str(r.url)) or _antwoord(r)))
     with database.session() as s:
@@ -153,7 +156,7 @@ def test_importeer_en_tweede_keer_overslaan(monkeypatch, opgeruimd, module, stel
 
 
 def test_pdf_zonder_tekst_telt_als_fout(monkeypatch, opgeruimd):
-    monkeypatch.setattr(pdftekst, "regels", lambda data: [[""]])
+    monkeypatch.setattr(pdftekst, "regels_en_noten", lambda data: [([""], [])])
     meldingen = []
     with database.session() as s:
         r = nzsc.importeer(s, c=httpx.Client(transport=httpx.MockTransport(_antwoord)), melding=meldingen.append)
@@ -173,3 +176,175 @@ def test_elk_stelsel_heeft_een_regel_voor_rechtspraak():
     assert {"CA", "AU", "NZ", "IE", "IN", "SG", "HK", "ZA"} <= met
     assert gegevensbronnen.mag_importeren(insc.META, commercieel=True)
     assert gegevensbronnen.mag_importeren(nzsc.LIJST) and not gegevensbronnen.mag_importeren(nzsc.LIJST, commercieel=True)
+
+
+# --- nachtronde, koppelen en voetnoten (#363) ---------------------------------------------
+
+@pytest.fixture
+def nacht(monkeypatch, opgeruimd):
+    """Een ronde zonder netwerk; geeft (maak, verzoeken)."""
+    monkeypatch.setattr(pdftekst, "regels", lambda data: [["1. See [2024] 9 SCR 1 and [2007] 3 SCR 507."]])
+    monkeypatch.setattr(pdftekst, "regels_en_noten", lambda data: [(["[1] We follow [1932] AC 562."], [])])
+    monkeypatch.setattr(insc, "jaren", lambda tot=None: list(range(2026, 2009, -1)))
+    verzoeken = []
+    monkeypatch.setattr(uitspraak_opslag.http, "client", lambda: httpx.Client(
+        transport=httpx.MockTransport(lambda r: verzoeken.append(str(r.url)) or _antwoord(r))))
+    def maak(**kw):
+        return bijwerken.Ronde(database.session_factory(), melder=lambda t: None, **kw)
+    yield maak, verzoeken
+    with database.session() as s:
+        s.execute(delete(Bijwerking).where(Bijwerking.bron.in_(("insc", "zacc", "nzsc"))))
+
+
+@pytest.mark.parametrize("bron, stelsel, aantal", [("insc", "IN", 2), ("zacc", "ZA", 2), ("nzsc", "NZ", 1)])
+def test_nachtronde_leest_nieuwe_uitspraken(nacht, bron, stelsel, aantal):
+    maak, _ = nacht
+    for nieuw in (aantal, 0):  # de tweede nacht is er niets nieuws
+        (t,) = maak(bronnen=[bron]).draai()
+        assert (t.bron, t.stelsel, t.nieuw, t.fouten) == (bron, stelsel, nieuw, 0)
+    with database.session() as s:
+        assert [b.nieuw for b in s.scalars(select(Bijwerking).where(Bijwerking.bron == bron).order_by(Bijwerking.id))] == [aantal, 0]
+
+
+def test_nachtlimiet_telt_alleen_wat_nieuw_is(nacht, monkeypatch):
+    maak, _ = nacht
+    monkeypatch.setitem(bijwerken.HOOGSTE_PER_NACHT, "zacc", 1)
+    assert [maak(bronnen=["zacc"]).draai()[0].nieuw for _ in range(3)] == [1, 1, 0]
+
+
+def test_nachtronde_slaat_over_bij_droog_en_ander_stelsel(nacht):
+    maak, verzoeken = nacht
+    assert maak(bronnen=["insc"], stelsels=["DE"]).draai() == []
+    assert maak(bronnen=["nzsc"], droog=True).draai()[0].nieuw == 0
+    assert verzoeken == []
+
+
+def test_india_per_nacht_twee_nieuwste_jaren_en_een_deel_van_de_rest(nacht):
+    maak, verzoeken = nacht
+    per_nacht = []
+    for k in range(1, 8):
+        verzoeken.clear()
+        maak(bronnen=["insc"], deel=(k, 7)).draai()
+        per_nacht.append({int(v.split("year=")[1][:4]) for v in verzoeken if v.endswith("metadata.tar")})
+    assert all({2026, 2025} <= n for n in per_nacht)
+    assert set.union(*per_nacht) == set(range(2010, 2027)) and sum(len(n - {2026, 2025}) for n in per_nacht) == 15
+    verzoeken.clear()
+    r = maak(bronnen=["insc"])
+    r.boven_plafond = True
+    list(bijwerken.BRON_TAKEN["insc"](r))
+    assert len([v for v in verzoeken if v.endswith("metadata.tar")]) == 2
+
+
+def test_stop_bewaart_en_koppelt_wat_er_al_is(nacht, monkeypatch):
+    maak, _ = nacht
+    r, keer, gekoppeld = maak(bronnen=["insc"]), [], []
+
+    def bewaak():
+        keer.append(1)
+        if len(keer) == 3:  # de bron zelf, de eerste en de tweede uitspraak
+            raise Stop("schijf vol")
+
+    monkeypatch.setattr(r, "bewaak", bewaak)
+    monkeypatch.setattr(uitspraken, "koppel_uitgaand", lambda db, ids: gekoppeld.append(len(ids)))
+    with pytest.raises(Stop):
+        bijwerken.BRON_TAKEN["insc"](r)
+    assert gekoppeld == [1] and r.tellingen[0].nieuw == 1 and r.tellingen[0].meldingen[0] == "gestopt: schijf vol"
+    with database.session() as s:
+        assert len(s.scalars(select(Uitspraak.id).where(Uitspraak.stelsel_code == "IN")).all()) == 1
+
+
+def test_lijst_onbereikbaar_is_een_fout_van_de_bron(nacht, monkeypatch):
+    maak, _ = nacht
+    monkeypatch.setattr(nzsc, "lees", lambda pagina: 1 / 0)
+    (t,) = maak(bronnen=["nzsc"]).draai()
+    assert t.fouten == 1 and "ZeroDivisionError" in t.meldingen[0]
+
+
+def test_koppelen_via_parallelle_vindplaats(nacht):
+    """Een latere uitspraak citeert 2024 INSC 735 via haar vindplaats in de S.C.R."""
+    maak, _ = nacht
+    maak(bronnen=["insc"]).draai()
+    with database.session() as s:
+        per_id = {u.bron_id: u.id for u in s.scalars(select(Uitspraak).where(Uitspraak.stelsel_code == "IN"))}
+        naar = dict(s.execute(select(Verwijzing.naar_citatie, Verwijzing.naar_uitspraak_id).where(Verwijzing.van_id == per_id["[2024] INSC 735"])).all())
+        assert naar["[2007] 3 S.C.R. 507"] is None
+        s.get(Uitspraak, per_id["[2024] INSC 735"]).parallel = '["[2024] 11 S.C.R. 5"]'
+        u = Uitspraak(stelsel_code="IN", bron_id="[2025] INSC 1", citatie="X", taal="en")
+        s.add(u)
+        s.flush()
+        uitspraken.vervang_verwijzingen(s, u, [Verwijzing(soort="uitspraak", naar_citatie="[2024] 11 S.C.R. 5")])
+        s.flush()
+        assert uitspraken.koppel_uitgaand(s, [u.id]) == 1
+        s.expire_all()
+        assert s.scalar(select(Verwijzing.naar_uitspraak_id).where(Verwijzing.van_id == u.id)) == per_id["[2024] INSC 735"]
+
+
+def test_voetnoten_los_van_de_tekst():
+    g, k, n = 12.0, 9.96, 6.48  # gewone tekst, voetnoot, nummer: de maten van het Supreme Court van NZ
+    een = [("[1] The claim fails.", g), ("1", 8.04), (" It was", g), ("\n", g), (" \n", k), ("1", n), ("  Smith v Jones ", k), ("[2020] NZSC 7", k), (".\n", k),
+           ("2", n), ("  See above n ", k), ("1", k), (", at", k)]
+    twee = [("[12].\n", k), ("3", n), (" At [4].", k)]
+    assert pdftekst._splits_noten(een, g) == (["[1] The claim fails.1 It was", "", ""], [("1", "Smith v Jones [2020] NZSC 7."), ("2", "See above n 1, at")])
+    assert pdftekst._splits_noten([("out of time.", g), ("8", 8.04), (" \n", g)], g)[1] == []  # verwijzing aan het eind, geen noot
+    assert pdftekst._splits_noten([("Alles even groot. 1 See", g)], g) == (["Alles even groot. 1 See"], [])
+    assert pdftekst._splits_noten([("Tekst.\n", g), ("9  Sentencing remarks.\n", n), ("10  At [5].", n)], g)[1] == [("9", "Sentencing remarks."), ("10", "At [5].")]
+    assert pdftekst._splits_noten(twee, g)[1] == [(None, "[12]."), ("3", "At [4].")]
+
+
+def test_voetnoot_komt_achter_de_lopende_alinea(monkeypatch):
+    monkeypatch.setattr(pdftekst, "regels_en_noten", lambda data: [
+        (["[1] It was"], [("1", "See above, at")]), (["out of time.", "[2] Next."], [(None, "[12]."), ("2", "At [4].")])])
+    assert nzsc.tekst(uitspraak_opslag._regels(b"", True)) == "[1] It was out of time.\n\nfn 1: See above, at [12].\n\n[2] Next.\n\nfn 2: At [4]."
+
+
+def test_cli_bijwerken_kent_alle_bronnen(monkeypatch):
+    gekozen = []
+    monkeypatch.setattr(bijwerken.Ronde, "draai", lambda self: gekozen.append(self.bronnen) or [])
+    cli.main(["bijwerken", "--bron", *bijwerken.BRONNEN])
+    assert gekozen == [list(bijwerken.BRONNEN)] and set(bijwerken.BRONNEN) == set(bijwerken.BRON_TAKEN)
+
+
+def _lijst(n):
+    return lambda c: iter([uitspraak_opslag.Gelezen(f"[2020] ZACC {i}", f"A v {i}", None, f"https://collections.concourt.org.za/{i}/download", "u")
+                           for i in range(n)])
+
+
+def test_kapotte_pdfs_houden_de_rest_niet_tegen(nacht, monkeypatch):
+    """25 kapotte vooraan: de eerste nacht stopt daar, de tweede slaat ze over en leest de goede."""
+    maak, verzoeken = nacht
+    monkeypatch.setattr(zacc, "lijst", _lijst(30))
+    monkeypatch.setattr(uitspraak_opslag, "_regels", lambda data, noten: ["[1] Goed."] if int(verzoeken[-1].split("/")[-2]) >= 25 else [""])
+    (een,), (twee,) = maak(bronnen=["zacc"]).draai(), maak(bronnen=["zacc"]).draai()
+    assert (een.nieuw, een.fouten) == (0, 25) and "gestopt na 25 fouten" in een.meldingen
+    assert (twee.nieuw, twee.fouten) == (5, 0)
+
+
+def test_storing_bij_de_bron_wordt_niet_onthouden(nacht, monkeypatch):
+    maak, _ = nacht
+    monkeypatch.setattr(zacc, "lijst", _lijst(3))
+    def storing(data, noten):
+        raise httpx.ConnectError("weg")
+    monkeypatch.setattr(uitspraak_opslag, "_regels", storing)
+    assert maak(bronnen=["zacc"]).draai()[0].fouten == 3
+    monkeypatch.setattr(uitspraak_opslag, "_regels", lambda data, noten: ["[1] Goed."])
+    assert maak(bronnen=["zacc"]).draai()[0].nieuw == 3
+
+
+def test_volgende_ronde_koppelt_wat_een_harde_stop_los_liet(nacht):
+    maak, _ = nacht
+    maak(bronnen=["insc"]).draai()
+    with database.session() as s:
+        ids = list(s.scalars(select(Uitspraak.id).where(Uitspraak.stelsel_code == "IN").order_by(Uitspraak.id)))
+        s.add(Verwijzing(van_id=ids[1], soort="uitspraak", naar_citatie=s.get(Uitspraak, ids[0]).bron_id))
+    maak(bronnen=["insc"]).draai()
+    with database.session() as s:
+        assert s.scalar(select(Verwijzing.id).where(Verwijzing.van_id == ids[1], Verwijzing.naar_uitspraak_id == ids[0]))
+
+
+def test_advocaten_onder_de_slotalinea_zijn_geen_voetnoot(monkeypatch):
+    monkeypatch.setattr(pdftekst, "regels_en_noten", lambda data: [
+        (["[1] Text."], [("1", "At [39].")]), (["[2] We sustain the award."], [(None, "Solicitors: Crown Law Office"), ("2", "At [4].")])])
+    assert nzsc.tekst(uitspraak_opslag._regels(b"", True)).split("\n\n") == [
+        "[1] Text.", "fn 1: At [39].", "[2] We sustain the award.", "Solicitors: Crown Law Office", "fn 2: At [4]."]
+    monkeypatch.setattr(pdftekst, "regels_en_noten", lambda data: [(["[1] Text."], [("1", "A.")]), (["more"], []), (["end"], [(None, "klein slot")])])
+    assert uitspraak_opslag._regels(b"", True)[-1] == "klein slot"  # vorige bladzijde zonder noten: geen vervolg

@@ -23,6 +23,7 @@ class Bron:
     vorm: str = "sectie"
     sprong: int = 10  # grootste gat in de nummering (vervallen bepalingen)
     hoofdstuk_boven_deel: bool = False  # sommige grondwetten: CHAPTER › PART in plaats van andersom
+    min_corps: float = 0  # kleiner gezette tekst (kantlijn) weglaten
     vanaf: int = 0  # eerste pagina (vanaf 0): tweetalige bladen met het Engels achterin
 
 
@@ -43,22 +44,22 @@ BRONNEN: dict[str, Bron] = {
                           "Act 1 of 2021, stand 4 januari 2021 (Laws.Africa); latere wijzigingen ontbreken", "artikel", 200),
     "sc-civil-procedure": Bron(f"{_SCJ}/08/seychelles-code-of-civil-procedure-1855-cap-213.pdf", "Cap. 213 (Laws.Africa)"),
     "sc-constitution": Bron(f"{_SCJ}/05/the-constitution-of-the-republic-of-seychelles-cap42.pdf",
-                            "Cap. 42, bijgewerkt tot augustus 2018", hoofdstuk_boven_deel=True),
+                            "Cap. 42, bijgewerkt tot augustus 2018", hoofdstuk_boven_deel=True, min_corps=8.7),
     "sc-data-protection": Bron("https://www.gazette.sc/sites/default/files/2023-12/"
                                "Act%2024%20-%202023%20-%20Data%20Protection%20Act%202023.pdf", "Act 24 of 2023, zoals aangenomen"),
     # Tanzania (#313)
-    "tz-contract": Bron(f"{_TZ}/448/download", _TZ_VERSIE),
-    "tz-companies": Bron(f"{_TZ}/316/download", _TZ_VERSIE),
-    "tz-sale-of-goods": Bron(f"{_TZ}/318/download", _TZ_VERSIE),
-    "tz-civil-procedure": Bron(f"{_TZ}/138/download", _TZ_VERSIE),
-    "tz-employment": Bron(f"{_TZ}/570/download", _TZ_VERSIE),
-    "tz-competition": Bron(f"{_TZ}/389/download", _TZ_VERSIE),
-    "tz-evidence": Bron(f"{_TZ}/111/download", _TZ_VERSIE),
-    "tz-penal-code": Bron(f"{_TZ}/121/download", _TZ_VERSIE),
+    "tz-contract": Bron(f"{_TZ}/448/download", _TZ_VERSIE, min_corps=10.5),
+    "tz-companies": Bron(f"{_TZ}/316/download", _TZ_VERSIE, min_corps=10.5),
+    "tz-sale-of-goods": Bron(f"{_TZ}/318/download", _TZ_VERSIE, min_corps=10.5),
+    "tz-civil-procedure": Bron(f"{_TZ}/138/download", _TZ_VERSIE, min_corps=10.5),
+    "tz-employment": Bron(f"{_TZ}/570/download", _TZ_VERSIE, min_corps=10.5),
+    "tz-competition": Bron(f"{_TZ}/389/download", _TZ_VERSIE, min_corps=10.5),
+    "tz-evidence": Bron(f"{_TZ}/111/download", _TZ_VERSIE, min_corps=10.5),
+    "tz-penal-code": Bron(f"{_TZ}/121/download", _TZ_VERSIE, min_corps=10.5),
     # Sierra Leone (#313)
-    "sl-constitution": Bron(f"{_SL}/constitution1991.pdf", "Act No. 6 of 1991, zoals aangenomen; latere wijzigingen ontbreken"),
-    "sl-consumer": Bron(f"{_SL}/2020-07.pdf", "Act No. 7 of 2020, zoals aangenomen"),
-    "sl-bankruptcy": Bron(f"{_SL}/2009-07.pdf", "Act No. 7 of 2009, zoals aangenomen"),
+    "sl-constitution": Bron(f"{_SL}/constitution1991.pdf", "Act No. 6 of 1991, zoals aangenomen; latere wijzigingen ontbreken", min_corps=9),
+    "sl-consumer": Bron(f"{_SL}/2020-07.pdf", "Act No. 7 of 2020, zoals aangenomen", min_corps=9),
+    "sl-bankruptcy": Bron(f"{_SL}/2009-07.pdf", "Act No. 7 of 2009, zoals aangenomen", min_corps=9),
     # Ethiopië (#313)
     "et-commercial-code": Bron("https://justice.gov.et/wp-content/uploads/2025/02/%E1%8A%A0%E1%8B%8B%E1%8C%85-%E1%89%81%E1%8C%A5%E1%88%AD-1243-2013.pdf",
                                "Proclamation No. 1243/2021, Engelse tekst uit de Federal Negarit Gazette", "artikelkop", vanaf=790),
@@ -67,13 +68,17 @@ BRONNEN: dict[str, Bron] = {
 _KOPPEN = {
     "sectie": re.compile(r"^(\d{1,4}[A-Z]{0,2})\s?\.(?!\d)\s*(.*)$"),
     "artikel": re.compile(r"^Article (\d{1,4}[A-Z]{0,2})()$"),
-    "artikelkop": re.compile(r"^Article (\d{1,4}[A-Z]{0,2})\s?[.:]\s*(.*)$"),
+    "artikelkop": re.compile(r"^Article\s*(\d{1,4}[A-Z]{0,2})\s?(?:[.:]|-{2,})\s*(.*)$"),
 }
 _NIVEAU = re.compile(r"^(BOOK|PART|CHAPTER|TITLE|SUB[- ]PART)\s+([IVXLC]+[A-Z]?|\d+[A-Z]?|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN)\b"
                      r"\s*[-–—:]?\s*(.*)$")
 _RANG = {"BOOK": 0, "PART": 1, "CHAPTER": 2, "TITLE": 3, "SUBPART": 4}
 _BIJLAGE = re.compile(r"^(?:Passed by the National Assembly|I certify that this|Schedule(?:\s+\d+)?$)|^(?:(?:THE\s+)?(?:FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH|SEVENTH)\s+)?SCHEDULES?\b(?:\s+\d+)?\s*(?:$|[\[(-–—])")
 _RUIS = re.compile(r"\.{5,}|^(?:-\s*)?\d{1,4}(?:\s*-)?$|^[ivxl]{1,6}$|^By Laws\.Africa|^[-_—]{5,}")
+# de rest van een afgebroken opschrift: een korte regel zonder leesteken, met hoofdletters op de woorden
+_KOPVERVOLG = re.compile(r"^(?!Article)(?=.{2,45}$)[A-Z][\w’'-]*(?: (?:of|on|in|to|the|and|or|a|an|by|for|its|with|[A-Z][\w’'-]*))*$")
+# een nummer aan het begin van een regel hoort hier nog bij de zin ervoor: "sections 20, 21 and / 22."
+_VERWIJZING = re.compile(r"(?:\b(?:and|sections?)|\d,)$")
 _ALINEA = re.compile(r"^(?:\(\w{1,5}\)|[“\"])")
 
 
@@ -87,13 +92,13 @@ def _regels(paginas: list[list[str]]) -> list[str]:
     tellen: dict[str, int] = {}
     for pagina in paginas:
         rand = [r.strip() for r in pagina if r.strip()]
-        for regel in {re.sub(r"\d+", "", r) for r in rand[:3] + rand[-2:]}:
+        for regel in {re.sub(r"\d+", "", r) for r in rand[:5] + rand[-2:]}:
             tellen[regel] = tellen.get(regel, 0) + 1
     drempel = max(3, len(paginas) // 4)
     uit: list[str] = []
     for pagina in paginas:
         vol = [i for i, r in enumerate(pagina) if r.strip()]
-        rand = set(vol[:3] + vol[-2:])
+        rand = set(vol[:5] + vol[-2:])
         for i, regel in enumerate(pagina):
             kaal = " ".join(regel.split())
             if not kaal or _RUIS.search(kaal):
@@ -126,30 +131,38 @@ def _zijkop(regels: list[str]) -> str | None:
 
 
 def artikelen(regels: list[str], vorm: str = "sectie", sprong: int = 10,
-              hoofdstuk_boven_deel: bool = False) -> list[Artikel]:
+              hoofdstuk_boven_deel: bool = False, zonder_kantlijn: bool = False) -> list[Artikel]:
     koppatroon = _KOPPEN[vorm]
     reeksen: list[list[tuple[str, str | None, list[str]]]] = [[]]
     niveaus: dict[int, str] = {}
     vers: set[float] = set()  # niveaus van na de laatste kop: die blijven bij een nieuwe reeks
     vorige: tuple[int, str] | None = None
     lopend: list[str] | None = None
+    overslaan = 0
     for i, regel in enumerate(regels):
+        if overslaan:  # al bij het opschrift genomen
+            overslaan -= 1
+            continue
         kop = koppatroon.match(regel)
-        if kop:
+        if kop and not (i and _VERWIJZING.search(regels[i - 1])):
             nummer = _cijfer(kop.group(1))
             if nummer == (1, "") and vorige and vorige[0] > 1:
                 reeksen.append([])
                 niveaus, vorige, lopend = {r: t for r, t in niveaus.items() if r in vers}, None, None
             if (vorige is None and nummer[0] == 1) or (vorige and vorige < nummer and nummer[0] <= vorige[0] + sprong):
                 pad = " › ".join(niveaus[r] for r in sorted(niveaus)) or None
-                rest = kop.group(2).strip()
+                rest = re.sub(r"^[–—-]+\s*(?=\()", "", kop.group(2).strip())  # "52.–(1)"
                 volgende = regels[i + 1] if i + 1 < len(regels) else ""
                 # "12. Short title" met de tekst op de volgende regel; anders begint de tekst op de kopregel.
                 opschrift = _zijkop(lopend) if lopend else None
                 if vorm == "artikelkop":  # "Article 106. Definition"
                     opschrift, rest = rest or None, ""
+                    while opschrift and i + 1 + overslaan < len(regels) and _KOPVERVOLG.match(regels[i + 1 + overslaan]):
+                        opschrift += " " + regels[i + 1 + overslaan]
+                        overslaan += 1
                 elif rest and len(rest) < 90 and rest[0].isupper() and rest[-1] not in ".,;:—–-" \
-                        and re.match(r"^(?:\(1\)|[A-Z][a-z]*\s)", volgende):
+                        and re.match(r"^\(1\)" if zonder_kantlijn else r"^(?:\(1\)|[A-Z][a-z]*\s)", volgende):
+                    # zonder kantlijn stonden de opschriften daar; dan is alleen vóór "(1)" een kopregel een opschrift
                     opschrift, rest = rest, ""
                 lopend = [rest] if rest else []
                 reeksen[-1].append((kop.group(1), opschrift, pad, lopend))
@@ -195,8 +208,8 @@ def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
     bron = BRONNEN[wet_id]
     return Geparseerd(
         wet_id=wet_id, titel=titel or wet_id, versie=bron.versie, bron_url=bron.url,
-        artikelen=artikelen(_regels(pdftekst.regels(data)[bron.vanaf:]), bron.vorm, bron.sprong,
-                           bron.hoofdstuk_boven_deel),
+        artikelen=artikelen(_regels(pdftekst.regels(data, min_corps=bron.min_corps)[bron.vanaf:]), bron.vorm, bron.sprong,
+                           bron.hoofdstuk_boven_deel, zonder_kantlijn=bool(bron.min_corps)),
         ruw=data, ruw_extensie="pdf",
     )
 

@@ -21,6 +21,22 @@ REGELS = [
      "Norme sulla tutela della libertà e dignità dei lavoratori", 1970),
     ("IT", "Concessioni ferroviarie", 1912, "van vóór de jaargrens, geen kernonderwerp",
      "Sulla cittadinanza italiana", 1912),
+    ("BR", "Abre ao Ministério da Fazenda o crédito especial", 2000, "krediet en begroting",
+     "Institui o Código Civil.", 2002),
+    ("BR", "Concede pensão especial à viúva", 1949, "persoon of instelling",
+     "Lei Geral de Proteção de Dados Pessoais (LGPD).", 2018),
+    ("BR", "Institui o Dia Nacional da Matemática", 2013, "herdenking, naam of titel",
+     "Institui a arbitragem.", 1996),
+    ("BR", "Altera a Lei nº 8.069, de 1990", 2016, "wijzigingswet",
+     "Dispõe sobre as sociedades por ações.", 1976),
+    ("BR", "Autoriza o Poder Executivo a doar um terreno", 1936, "overheidsvermogen, gebied, project",
+     "Aprova a Consolidação das Leis do Trabalho.", 1943),
+    ("BR", "Fixa os vencimentos dos servidores", 1964, "organisatie en personeel overheid",
+     "Dispõe sobre as locações dos imóveis urbanos.", 1991),
+    ("BR", "Dispõe sobre o Município de Santos", 2025, "gebied of tijdelijk",
+     "Regula o mandado de segurança.", 2009),
+    ("BR", "Dispõe sobre o comércio de ovos", 1940, "van vóór de jaargrens, geen kernonderwerp",
+     "Dispõe sobre a falência.", 1945),
 ]
 
 

@@ -31,6 +31,10 @@ tbody .rijkop { padding-top: 2.4mm; }
 .tekst { font-size: 10.8pt; line-height: 1.2; }
 .tekst p + p, .vertaling p + p { margin-top: 1mm; }
 .tekst ol, .tekst ul, .vertaling ol, .vertaling ul { margin: 0; padding-left: 4mm; }
+.trap { display: block; padding-left: 3mm; }
+.trap-2 { padding-left: 6mm; }
+.trap-3 { padding-left: 9mm; }
+.trap-4 { padding-left: 12mm; }
 .vertaling { color: #3b4f6b; font-size: 8.5pt; line-height: 1.26; margin-top: 1.2mm; }
 .leeg { color: #636363; }
 /* De lijn: uit het vak met de regel, naar beneden langs de rest, tot op de grond. */

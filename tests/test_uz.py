@@ -1,4 +1,4 @@
-"""UZ: lex.uz (Konstitutsiya, fixture zonder netwerk); TJ, NP en KH gepland (#226, #62)."""
+"""UZ: lex.uz (Konstitutsiya, fixture zonder netwerk); NP en KH gepland (#226, #62)."""
 from pathlib import Path
 
 from sqlalchemy import delete, select
@@ -61,7 +61,7 @@ def test_oezbeekse_verwijzing():
     assert [(r.stelsel, r.nummer, r.wet) for r in herken("art. 154 KUZ")] == [("UZ", "154", "KUZ")]
 
 
-def test_inventaris_gepland():
+def test_inventaris_nepal_en_cambodja():
     per = bronnen_wereld.per_code()
-    for c, woord in (("TJ", "404"), ("NP", "time-out"), ("KH", "pdf")):
-        assert bronnen_wereld.status(per[c]) == "gepland" and woord in per[c].reden and "22-12-2026" in per[c].reden
+    for c, status in (("NP", "geen_bron"), ("KH", "importer")):  # sinds #315
+        assert bronnen_wereld.status(per[c]) == status and "22-12-2026" in per[c].reden

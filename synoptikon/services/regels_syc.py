@@ -1,7 +1,18 @@
-"""Citeerregels voor de Seychellen (#313), bv. `s. 3 SeyCC`."""
+"""Citeerregels voor de Seychellen (#313), bv. `art. 3 SeyCon`."""
 from __future__ import annotations
 
-from ..importers.register_syc import WETTEN
 from .artikelen import Regels
 
-REGELS = {"SYC": Regels(None, tuple(w.wet for w in WETTEN), nummer=r"\d+[A-Z]{0,2}", namen={w.wet: w.titel for w in WETTEN})}
+REGELS = {
+    "SYC": Regels(
+        None,
+        ("SeyCon", "SeyCC", "SeyCCP", "SeyDPA"),
+        nummer=r"\d+[A-Z]{0,2}",
+        namen={
+            "SeyCon": "Constitution of the Republic of Seychelles",
+            "SeyCC": "Civil Code of Seychelles",
+            "SeyCCP": "Seychelles Code of Civil Procedure",
+            "SeyDPA": "Data Protection Act 2023 (Seychelles)",
+        },
+    ),
+}

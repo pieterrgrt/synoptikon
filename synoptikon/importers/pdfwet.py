@@ -11,12 +11,27 @@ niet voor artikelen gehouden.
 from __future__ import annotations
 
 import re
+import ssl
+from collections import Counter
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import httpx
 
 from . import Artikel, Geparseerd, pdftekst
 from .http import client
 
 # id -> (pdf-adres, versie zoals de bron of de tekst die noemt)
 BRONNEN: dict[str, tuple[str, str]] = {
+    "do-constitucion": (
+        "https://consultoria.gov.do/uploads/1786127298458-819263307.pdf",
+        "Constitución 2024"),
+    "pa-constitucion": (
+        "https://ministeriopublico.gob.pa/wp-content/uploads/2016/09/constitucion-politica-con-indice-analitico.pdf",
+        "Texto de 2004, edición de 2016"),
+    "sv-constitucion": (
+        "https://www.asamblea.gob.sv/sites/default/files/2026-05/1.%20CONSTITUCI%C3%93N%20DE%20LA%20REP%C3%9ABLICA.pdf",
+        "Texto consolidado, reformas hasta mayo de 2026"),
     "hn-constitucion": ("https://www.tsc.gob.hn/web/leyes/Constitucion_de_la_republica.pdf",
                         "tekst van 1982 met hervormingen tot 2004"),
     "hn-familia": ("https://www.tsc.gob.hn/web/leyes/codigo_de_familia.pdf", "gepubliceerde tekst (TSC-bibliotheek)"),
@@ -27,7 +42,16 @@ BRONNEN: dict[str, tuple[str, str]] = {
                         "tekst met de enmiendas van 2015"),
     "gq-ley-fundamental": ("https://boe.gob.gq/files/LEY%20FUNDAMENTAL.pdf", "Ley Núm. 1/2012"),
     "tl-constituicao": ("https://www.mj.gov.tl/jornal/public/docs/ConstituicaoRDTL_Portugues.pdf", "tekst van 2002"),
+    "kh-companies": ("https://cdc.gov.kh/wp-content/uploads/2022/04/Law-on-Commercial-Enterprises_English_050517.pdf",
+                     "Engelse vertaling van de wet van 2005 (CDC)"),
+    "kh-contract": ("https://cdc.gov.kh/wp-content/uploads/2022/04/DECREE-38-REFERRING-TO-CONTRACT-AND-OTHER-LIABILITIES_881028.pdf",
+                    "Engelse vertaling van Decree 38 van 1988 (CDC)"),
     "tl-civil": ("https://www.mj.gov.tl/jornal/files/Codigo_Civil.pdf", "Lei n.º 10/2011"),
+    "bf-constitution": ("https://legiburkina.gov.bf/documents/b157d74c-23a1-4025-a8d6-0061e83df0c2/visualiser",
+                        "tekst van 1991 met herzieningen tot 2015; sinds 2022 geldt daarnaast het overgangshandvest"),
+    "cv-constituicao": ("https://presidencia.cv/wp-content/uploads/2018/06/"
+                        "Constitui%C3%A7%C3%A3o-da-Rep%C3%BAblica-de-Cabo-verde-2010.pdf",
+                        "tekst met de herziening van 2010"),
 }
 
 # Kop van een artikel aan het begin van een regel. Alleen met hoofdletter: in lopende tekst
@@ -39,11 +63,11 @@ _KOP = re.compile(
 )
 # Voetnootteken dat de pdf aan het nummer plakt: "ARTICULO 51.5 Para …".
 _VOETTEKEN = re.compile(r"^\s*[.º°o]{0,2}\d{0,2}(?=\s|$)")
-_NIVEAU = re.compile(r"^\s*(PARTE|LIBRO|LIVRO|LIVRE|T[ÍI]TULO|TITRE|SUBT[ÍI]TULO|CAP[ÍI]TULO|CHAPITRE|SUBSEC[CÇ][ÃA]O|SUBSECCI[ÓO]N|"
+_NIVEAU = re.compile(r"^\s*(CHAPTER|Chapter|PARTE|LIBRO|LIVRO|LIVRE|T[ÍI]TULO|TITRE|SUBT[ÍI]TULO|CAP[ÍI]TULO|CHAPITRE|SUBSEC[CÇ][ÃA]O|SUBSECCI[ÓO]N|"
                      r"T[íi]tulo(?=\s+[IVX]+\s*$)|SUBDIVIS[ÃA]O|DIVIS[ÃA]O|SEC[CÇ][IÃ]?[ÓO]?N?|SECÇÃO|SECCIÓN|SECTION)"
                      r"\s+([IVXLC\d]+|PRIMER[OA]|SEGUND[OA]|TERCER[OA]|CUART[OA]|QUINT[OA]|SEXT[OA]|S[ÉE]PTIM[OA]|OCTAV[OA]|NOVEN[OA]|D[ÉE]CIM[OA]|UND[ÉE]CIM[OA]|DUOD[ÉE]CIM[OA]|DECIMO[A-ZÉ]+|FINAL|PRELIMINAR|GERAL|ESPECIAL|[ÚU]NICO)\b\.?\s*(.*)$")
 _RANG = {"PARTE": -1, "LIBRO": 0, "LIVRO": 0, "LIVRE": 0, "TITULO": 1, "TÍTULO": 1, "TITRE": 1, "SUBTITULO": 2, "SUBTÍTULO": 2,
-         "CAPITULO": 3, "CAPÍTULO": 3, "CHAPITRE": 3, "SUBSECÇÃO": 5, "SUBSECCIÓN": 5, "SUBSECCÃO": 5, "DIVISÃO": 6, "SUBDIVISÃO": 7}
+         "CAPITULO": 3, "CAPÍTULO": 3, "CHAPITRE": 3, "CHAPTER": 3, "SUBSECÇÃO": 5, "SUBSECCIÓN": 5, "SUBSECCÃO": 5, "DIVISÃO": 6, "SUBDIVISÃO": 7}
 _PAGINA = re.compile(r"^\s*(?:-\s*)?(?:1\s+)?\d{1,4}(?:\s*-|\s+1)?\s*$")  # "125 1": paginanummer in de EC-grondwet
 # Slotbepalingen na het laatste artikel, niet bij dat artikel.
 _SLOTKOP = re.compile(r"^(?:DISPOSICI[ÓO]N(?:ES)?\s+(?:TRANSITORIAS?|DEROGATORIAS?|FINAL(?:ES)?)\s*:?|R[ÉE]GIMEN DE TRANSICI[ÓO]N)$")
@@ -57,8 +81,22 @@ _VOETNOOT = re.compile(
     r"|^\s*(?:=\s*)?\d{0,2}\s*(?:[ÚU]ltimo\s+)?(?:[Nn]umeral|Art[íi]culo|[Ii]nciso|Literal)\s+"
     r"(?:sustituido|agregado|incorporado|suprimido|reformado|eliminado|derogado)\b")
 
+# asamblea.gob.sv stuurt zijn tussencertificaat niet mee; dat is openbaar (crt.sectigo.com, geldig tot 2036).
+# De controle blijft volledig aan: alleen de ontbrekende schakel komt uit de repo.
+_TUSSENCERTIFICATEN = {"www.asamblea.gob.sv": "sectigo-ov-r36.pem"}
+
+
+def _transport(url: str) -> dict:
+    naam = _TUSSENCERTIFICATEN.get(urlsplit(url).hostname or "")
+    if not naam:
+        return {}
+    context = ssl.create_default_context()
+    context.load_verify_locations(Path(__file__).parent / "certs" / naam)
+    return {"transport": httpx.HTTPTransport(verify=context)}
+
+
 def _haal(url: str) -> bytes:
-    with client(timeout=180.0) as c:
+    with client(timeout=180.0, **_transport(url)) as c:
         r = c.get(url)
         r.raise_for_status()
         return r.content
@@ -68,6 +106,99 @@ def _haal(url: str) -> bytes:
 _VOETNOOT_ARTIKEL = re.compile(r"^\s*Art[íi]culo\s+\d+.{0,20}?\b(?:Reformado|Derogado|Adicionado|Interpretado)\b.{0,30}?"
                               r"\b(?:mediante|expresamente|por|seg[úu]n)\b")
 _VOETNOTEN_PER_ARTIKEL = {"hn-familia"}
+
+
+# BF, grondwet: voetnoten onderaan de pagina, en het voetnootcijfer plakt aan woorden en aan het artikelnummer.
+_BF_VOETNOOT = re.compile(r"^\s*\d{1,2}\s*-?\s*(?:(?:La|Les)\s+(?:loi|modification)|Idem|Cette|Cet\s|Ce\s|L’article|Modification|"
+                          r"Deux\s+lois|Quatre\s|Cinq\s|Sur\s+cet|Dans\s+cet)")
+_BF_CIJFER = re.compile(r"(?<=[a-zàâçéèêîïôûü’'»])\d{1,2}(?=[\s,;.:)]|$)")
+_BF_KOP = re.compile(r"^\s*Article\s+(premier|\d+(?:\.\d+)?)\s*:?\s*$")
+
+
+def _bf_opschonen(paginas: list[list[str]]) -> list[list[str]]:
+    """Voetnoten weg en de koppen hersteld: "Article 1410 :" is artikel 14 met voetnoot 10."""
+    vorige, uit = 0, []
+    for pagina in paginas:
+        nieuw, voetnoot = [], False
+        for regel in pagina:
+            kop = _BF_KOP.match(regel)
+            if _BF_VOETNOOT.match(regel):
+                voetnoot = True
+            # Een voetnoot loopt tot de witregel; soms staat het volgende artikel er direct onder.
+            elif not regel.strip() or kop or regel.lstrip().startswith(("TITRE", "Chapitre")):
+                voetnoot = False
+            if voetnoot:
+                continue
+            if kop:
+                cijfers = "1" if kop[1] == "premier" else kop[1]
+                if cijfers.startswith(str(vorige + 1)):
+                    vorige += 1
+                    regel = f"Article {vorige}"
+                elif cijfers.startswith(f"{vorige}."):
+                    regel = f"Article {vorige}-A."  # ingevoegd artikel ("13.1"); de punt laat _KOP de letter herkennen
+            else:
+                regel = re.sub(r"^\s*Chapitre\b", "CHAPITRE", re.sub(r"^(\s*TITRE\s+[IVXL]+)\d+", r"\1", regel))
+                regel = _BF_CIJFER.sub("", regel)
+            nieuw.append(regel)
+        uit.append(nieuw)
+    return uit
+
+
+def _cv_opschonen(paginas: list[list[str]]) -> list[list[str]]:
+    """De opmaakregel van de drukker en de witregels aan de paginaranden weg (anders breekt een afgebroken woord in
+    twee alinea's), en na het laatste artikel de ondertekening en de bijlagen met het volkslied."""
+    uit: list[list[str]] = []
+    for pagina in paginas:
+        nieuw = []
+        for regel in pagina:
+            if len(uit) >= len(paginas) // 2 and re.match(r"^\s*(?:ANEXOS?\b|O Presidente da Assembleia Nacional Popular,)", regel):
+                return [*uit, nieuw]
+            if ".indd" not in regel and not re.fullmatch(r"\s*(?:\d{1,3}|.*CONSTITUIÇÃO DA REPÚBLICA DE CABO VERDE.*)\s*", regel):
+                nieuw.append(regel)
+        while nieuw and not nieuw[0].strip():
+            nieuw.pop(0)
+        while nieuw and not nieuw[-1].strip():
+            nieuw.pop()
+        uit.append(nieuw)
+    return uit
+
+
+def _sv_opschonen(paginas: list[list[str]]) -> list[list[str]]:
+    """Na het slotartikel volgen de ondertekening en de lijst van hervormingsdecreten: die horen niet bij art. 274."""
+    uit: list[list[str]] = []
+    for pagina in paginas:
+        for i, regel in enumerate(pagina):
+            if regel.strip().startswith("DADO EN EL SAL"):
+                return [*uit, pagina[:i]]
+        uit.append(pagina)
+    return uit
+
+
+def _pa_opschonen(paginas: list[list[str]]) -> list[list[str]]:
+    """Na artikel 328 volgt de slotformule met de ondertekening."""
+    uit: list[list[str]] = []
+    for pagina in paginas:
+        for i, regel in enumerate(pagina):
+            if regel.strip().lstrip('“"').startswith("Dada en la ciudad de Panam"):
+                return [*uit, pagina[:i]]
+        uit.append(pagina)
+    return uit
+
+
+def _kh_contract_opschonen(paginas: list[list[str]]) -> list[list[str]]:
+    """Decree 38 schrijft twee koppen als "Article : 114:" en "Article l 118:"."""
+    return [[re.sub(r"^(\s*Article)\s*[:l]\s*(?=\d)", r"\1 ", r) for r in p] for p in paginas]
+
+
+# "Part 2. Limited Partnerships" en "B. Relations of Partners to One Another": tussenkoppen zonder eigen artikel
+_KH_TUSSENKOP = re.compile(r"^\s*(?:Part\s+\d+\b.*|[A-M]\.\s+[A-Z][^.;:]*)$")
+
+
+def _kh_companies_opschonen(paginas: list[list[str]]) -> list[list[str]]:
+    return [[r for r in p if not _KH_TUSSENKOP.match(r)] for p in paginas]
+
+
+_OPSCHONEN = {"sv-constitucion": _sv_opschonen, "pa-constitucion": _pa_opschonen, "kh-contract": _kh_contract_opschonen, "kh-companies": _kh_companies_opschonen, "bf-constitution": _bf_opschonen, "cv-constituicao": _cv_opschonen}
 
 
 def _regels(paginas: list[list[str]], voetnoot_artikel: bool = False) -> list[str]:
@@ -98,18 +229,53 @@ def _regels(paginas: list[list[str]], voetnoot_artikel: bool = False) -> list[st
     return uit
 
 
-def _tekst(regels: list[str]) -> str:
+_WOORD = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)*")
+_AFGEBROKEN = re.compile(r"([^\W\d_]+(?:-[^\W\d_]+)*)-$")
+
+
+class Koppeltekens:
+    """Is het streepje aan het eind van een regel een afbreking ("prescrip-/tion") of hoort het erbij ("procès-/verbal")?
+
+    De wet zegt het zelf: staat het woord elders in één stuk, dan telt de vorm die daar het vaakst staat. Voor de rest
+    telt wat de bron meestal doet, want een pdf breekt woorden af of doet dat nergens (#380).
+    """
+
+    def __init__(self, regels: list[str]) -> None:
+        self.woorden = Counter(w for r in regels for w in _WOORD.findall(r.lower()))
+        self.breekt_af = sum(self._elders(a, b) for a, b in zip(regels, regels[1:]) if a.endswith("-") and b[:1].islower()) <= 0
+
+    def _delen(self, voor: str, na: str) -> tuple[str, str]:
+        links, rechts = _AFGEBROKEN.search(voor.lower()), _WOORD.match(na.lower())
+        return (links[1] if links else "", rechts[0] if rechts else "")
+
+    def _elders(self, voor: str, na: str) -> int:
+        """1: elders met streepje, -1: elders aan elkaar, 0: niet te zeggen."""
+        links, rechts = self._delen(voor, na)
+        met, zonder = self.woorden[f"{links}-{rechts}"], self.woorden[links + rechts]
+        return (met > zonder) - (met < zonder) if links and rechts else 0
+
+    def echt(self, voor: str, na: str) -> bool:
+        if not _AFGEBROKEN.search(voor):  # een los streepje ("la peine -") hoort bij geen woord
+            return False
+        elders = self._elders(voor, na)
+        return elders > 0 if elders else not self.breekt_af
+
+
+def _tekst(regels: list[str], koppeltekens: Koppeltekens | None = None) -> str:
     """Alinea's: een lege regel of een genummerd onderdeel begint een nieuwe."""
+    koppeltekens = koppeltekens or Koppeltekens(regels)
     alineas: list[str] = []
     nieuw = True
     for regel in regels:
         if not regel:
             nieuw = True
             continue
-        if nieuw or re.match(r"^(?:\d{1,2}(?:[).]|\.-)|\d{1,2}\s*[-–—]|[a-z]\))\s", regel):
+        # "alíneas b) e" + "c) do artigo 178º" is een verwijzing, geen nieuw onderdeel
+        verwijzing = bool(alineas) and re.search(r"(?:alíneas?|[a-z]\)\s+(?:e|ou))$", alineas[-1])
+        if nieuw or (not verwijzing and re.match(r"^(?:\d{1,2}(?:[).]|\.-)|\d{1,2}\s*[-–—]|[a-z]\))\s", regel)):
             alineas.append(regel)
         elif alineas[-1].endswith("-") and regel[:1].islower():
-            alineas[-1] = alineas[-1][:-1] + regel
+            alineas[-1] = (alineas[-1] if koppeltekens.echt(alineas[-1], regel) else alineas[-1][:-1]) + regel
         else:
             alineas[-1] += " " + regel
         nieuw = False
@@ -223,21 +389,37 @@ def artikelen(regels: list[str], sprong: int = 10) -> list[Artikel]:
     # Een inhoudsopgave telt net zoveel artikelen als het wetboek; de meeste tekst wint.
     beste = max(reeksen, key=lambda reeks: sum(len(r) for _, tekstregels in reeks for r in tekstregels))
     uit = []
+    koppeltekens = Koppeltekens(regels)
     for artikel, tekstregels in beste:
-        artikel.tekst = _tekst(tekstregels) or (artikel.opschrift or "")
+        artikel.tekst = _tekst(tekstregels, koppeltekens) or (artikel.opschrift or "")
         if artikel.tekst:
             uit.append(artikel)
     return uit
 
 
+def _kop_als_eerste_alinea(lijst: list[Artikel]) -> list[Artikel]:
+    """KH: "Article 5: Use of Khmer name", met de tekst na een witregel."""
+    for a in lijst:
+        kop, sep, rest = a.tekst.partition("\n\n")
+        if sep and len(kop) < 120 and kop[-1] not in ".;:":
+            a.opschrift, a.tekst = kop, rest
+    return lijst
+
+
 def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
     url, versie = BRONNEN[wet_id]
+    paginas = pdftekst.regels(data, opmaak=wet_id == "cv-constituicao")  # anders verschuiven de letters a), b)
+    if wet_id in _OPSCHONEN:
+        paginas = _OPSCHONEN[wet_id](paginas)
+    lijst = artikelen(_regels(paginas, wet_id in _VOETNOTEN_PER_ARTIKEL))
+    if wet_id == "kh-companies":
+        lijst = _kop_als_eerste_alinea(lijst)
     return Geparseerd(
         wet_id=wet_id,
         titel=titel or wet_id,
         versie=versie,
         bron_url=url,
-        artikelen=artikelen(_regels(pdftekst.regels(data), wet_id in _VOETNOTEN_PER_ARTIKEL)),
+        artikelen=lijst,
         ruw=data,
         ruw_extensie="pdf",
     )
