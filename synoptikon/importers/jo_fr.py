@@ -36,10 +36,10 @@ _KOP = re.compile(r"^\s*(?:ARTICLE|Articles?(?!\s+\d+[\d -]*\s+(?:et|à)\b)|Arti
 # Wat na het nummer een verwijzing is en geen kop: "Article 5 de la loi", "Art. 12, alinéa 2".
 _VERWIJZING = re.compile(r"^\s*(?:[;,)]|(?:de|du|des|à|et|ou|ci|est|sont)\b)")
 _NIVEAU = re.compile(r"^\s*(LIVRE|Livre|TITRE|Titre|SOUS-TITRE|Sous-titre|CHAPITRE|Chapitre|SECTION|Section|"
-                     r"SOUS[- ]SECTION|Sous[- ]section|SOUS TITRE)\s+"
+                     r"SOUS[- ]SECTION|Sous[- ]section|SOUS TITRE|PARAGRAPHE|Paragraphe)\s+"
                      r"(PREMIER|PREMIERE|PREMIÈRE|Premier|Première|premier|première|PRELIMINAIRE|Préliminaire|[IVXL]+|\d+)(?:ER|er)?\b"
                      r"\s*[:\-–.]?\s*(.*)$")
-_RANG = {"LIVRE": 0, "TITRE": 1, "SOUS-TITRE": 2, "CHAPITRE": 3, "SECTION": 4, "SOUS-SECTION": 5}
+_RANG = {"LIVRE": 0, "TITRE": 1, "SOUS-TITRE": 2, "CHAPITRE": 3, "SECTION": 4, "SOUS-SECTION": 5, "PARAGRAPHE": 6}
 # Kop- en voetregels die per pagina verschillen en daarom niet als herhaling opvallen.
 _PAGINAKOP = re.compile(r"^[\s\d]*(?:Décembre \d{4})?\s*JOURNAL OFFICIEL DE LA REPUBLIQUE DU MALI[\s\d]*(?:Décembre \d{4})?\s*"
                        r"|^\s*(?:Page\s*\d+(?:\s*sur\s*\d+)?|JO\s+Spécial\b.*JOURNAL OFFICIEL.*?\d+\s*$)")
@@ -56,6 +56,8 @@ def _niveautitel(titel: str, volgende: list[str]) -> tuple[str, int]:
     hoofdletterregels daaronder; nooit een artikel of een volgende kop."""
     if titel:
         n = 0
+        while _LOOPT_DOOR.search(titel) and n < len(volgende) and not volgende[n]:
+            n += 1
         while n < len(volgende) and volgende[n] and not (_KOP.match(volgende[n]) or _NIVEAU.match(volgende[n])) and (
                 _LOOPT_DOOR.search(titel) or (titel == titel.upper() and volgende[n] == volgende[n].upper()
                                               and any(c.isalpha() for c in volgende[n]))):
@@ -65,9 +67,10 @@ def _niveautitel(titel: str, volgende: list[str]) -> tuple[str, int]:
     blok: list[str] = []
     gebruikt = 0
     for n, regel in enumerate(volgende, 1):
-        if not regel and not blok:
+        door = bool(blok) and bool(_LOOPT_DOOR.search(blok[-1]))
+        if not regel and (not blok or door):
             continue
-        if not regel or _KOP.match(regel) or _NIVEAU.match(regel) or (blok and regel != regel.upper()):
+        if not regel or _KOP.match(regel) or _NIVEAU.match(regel) or (blok and not door and regel != regel.upper()):
             break
         blok.append(regel)
         gebruikt = n

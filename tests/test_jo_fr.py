@@ -79,3 +79,10 @@ def test_meervoud_subkoppen_paginakop_en_titel_over_twee_regels():
 def test_inhoudsopgave_voor_de_promulgatie_levert_geen_pad():
     regels = ["LIVRE V DE L'ARBITRAGE", "a adopté la loi dont la teneur suit :", "Article 1: Un."]
     assert jo_fr.parse(b"", "gn-civil", paginas=[regels]).artikelen[0].pad is None
+
+
+def test_paragraaf_is_een_eigen_niveau():
+    regels = ["SECTION I : DES PEINES", "Article 1: Un.", "PARAGRAPHE I : DES JOURS-AMENDE", "Article 2: Deux."]
+    g = jo_fr.parse(b"", "gn-penal", paginas=[regels])
+    assert g.artikelen[0].tekst == "Un."
+    assert g.artikelen[1].pad == "SECTION I DES PEINES › PARAGRAPHE I DES JOURS-AMENDE"
