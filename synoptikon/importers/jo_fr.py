@@ -1,7 +1,8 @@
 """Franstalige wetteksten als pdf met tekstlaag van een overheidssite (#314).
 
-Eén importer voor Guinee, Mali, Congo, de Comoren en Algerije; de pdf-adressen staan in ``BRONNEN``. Anders dan `pdfwet` (waarvan we de
-paginaopschoning en de koppen van boeken en hoofdstukken gebruiken) herkent hij ook "ART. 1", "Article 1er",
+Eén importer voor Guinee, Mali, Congo, de Comoren en Algerije; de pdf-adressen staan in ``BRONNEN``. Anders dan
+`pdfwet` (waarvan we de paginaopschoning en de
+koppen van boeken en hoofdstukken gebruiken) herkent hij ook "ART. 1", "Article 1er",
 "Art.1.-" en de Franse nummering "111-4", en leest hij pagina's met twee kolommen kolom voor kolom.
 robots.txt van journal-officiel.sgg.gov.gn, sgg-mali.ml, sgg.cg en justice.gouv.km laat de pdf's toe; joradp.dz heeft
 geen robots.txt (23-12-2026).
@@ -33,30 +34,40 @@ BRONNEN: dict[str, tuple[str, str, bool]] = {
     "cg-constitution": ("https://sgg.cg/JO/2015/congo-jo-2015-08-sp.pdf", "2015", False),
     "km-civil": (_KM + "comores-code-civil-1974.pdf", "1974", False),
     "km-procedure-penale": (_KM + "loi-du-22-decembre-2014-portant-code-de-procedure-penale.pdf", "2014-12-22", False),
-    "dz-constitution": ("https://www.joradp.dz/FTP/jo-francais/2020/F2020082.pdf", "2020-12-30", True),
+    "dz-constitution": ("https://www.joradp.dz/FTP/jo-francais/2020/F2020082.pdf", "2020-12-30", False),
 }
 # Het Comorese Code civil is een keuze uit het Franse: de nummering springt van 16 naar 102 en van 138 naar 516.
 _SPRONG = {"km-civil": 500}
 
-_KOP = re.compile(r"^\s*(?:ARTICLE|Articles?(?!\s+\d+[\d -]*\s+(?:et|à)\b)|Articule|ART\.?(?![A-Za-z])|Art\.?(?![a-z]))\s*(?::\s*)?"
+# ARTTICLE (art. 195) en ARTILE (art. 719) zijn tikfouten in de Comorese strafvordering.
+_KOP = re.compile(r"^\s*(?:ARTICLE|ARTTICLE|ARTILE|Articles?(?!\s+\d+[\d -]*\s+(?:et|à)\b)|Articule|ART\.?(?![A-Za-z])|Art\.?(?![a-z]))\s*(?::\s*)?"
                   r"(1\s?er\b|[Pp]remier\b|PREMIER\b|\d{1,4}(?:\s?-\s?\d{1,3})?)"
                   r"(\s*(?:bis|ter|quater|BIS|TER)\b)?\s*(.*)$")
 # Wat na het nummer een verwijzing is en geen kop: "Article 5 de la loi", "Art. 12, alinéa 2".
 _VERWIJZING = re.compile(r"^\s*(?:[;,)]|(?:de|du|des|à|et|ou|ci|est|sont)\b)")
 _NIVEAU = re.compile(r"^\s*(LIVRE|Livre|TITRE|Titre|SOUS-TITRE|Sous-titre|CHAPITRE|Chapitre|SECTION|Section|"
-                     r"SOUS[- ]SECTION|Sous[- ]section|SOUS TITRE|PARAGRAPHE|Paragraphe|SOUS[- ]PARAGRAPHE|Sous[- ]paragraphe)\s+"
+                     r"SOUS[- ]SECTION|Sous[- ]section|SOUS TITRE|PARAGRAPHE|Paragraphe|SOUS[- ]PARAGRAPHE|Sous[- ]paragraphe|§)\s+(?::\s*)?"
                      r"(PREMIER|PREMIERE|PREMIÈRE|Premier|Première|premier|première|PRELIMINAIRE|Préliminaire|[IVXL]+|\d+)(?:ER|er)?\b"
                      r"\s*[:\-–.]?\s*(.*)$")
-_RANG = {"LIVRE": 0, "TITRE": 1, "SOUS-TITRE": 2, "CHAPITRE": 3, "SECTION": 4, "SOUS-SECTION": 5, "PARAGRAPHE": 6, "SOUS-PARAGRAPHE": 7}
+_RANG = {"LIVRE": 0, "TITRE": 1, "SOUS-TITRE": 2, "CHAPITRE": 3, "SECTION": 4, "SOUS-SECTION": 5, "PARAGRAPHE": 6, "SOUS-PARAGRAPHE": 7, "§": 8}
 # Kop- en voetregels die per pagina verschillen en daarom niet als herhaling opvallen.
 _PAGINAKOP = re.compile(r"^[\s\d]*(?:Décembre \d{4})?\s*JOURNAL OFFICIEL DE LA REPUBLIQUE DU MALI[\s\d]*(?:Décembre \d{4})?\s*"
                        r"|^\s*(?:Page\s*\d+(?:\s*sur\s*\d+)?|JO\s+Spécial\b.*JOURNAL OFFICIEL.*?\d+\s*$"
-                       r"|.*Journal officiel de la République du Congo\s*Edition spéciale.*"
+                       r"|^[\s\d]*Journal officiel de la République du Congo\s*(?:(?:De \w+ \d{4}|Edition spéciale.*?)[\s\d]*)?$"
+                       r"|^\s*Code civil\s+\d+/\d+\s*$"
                        r"|.*JOURNAL OFFICIEL DE LA REPUBLIQUE ALGERIENNE.*"
                        r"|.*(?:Joumada El Oula 1442|30 décembre 2020)\s*\d{0,2}\s*$)")
 # Ondertekening na het slotartikel, of de inhoudsopgave achterin.
-_SLOT = re.compile(r"^(?:Le |La )?(?:Président (?:de la|du)\b.{0,60}$|Fait à\b|(?:A |À )?(?:Bamako|Conakry|Koulouba), le\b|T?ABLE DES MATI[EÈ]RES|"
-                   r"Délibérée et adoptée|Journal officiel de la République du Congo|Imprimé dans les ateliers|Imprimerie Officielle)")
+_SLOT = re.compile(r"^(?:Le |La )?(?:Fait à\b|(?:A |À )?(?:Bamako|Conakry|Koulouba), le\b|T?ABLE DES MATI[EÈ]RES|"
+                   r"Délibérée et adoptée|Imprimé dans les ateliers|Imprimerie Officielle)")
+# De ondertekenaar. Alleen als de regel niets anders bevat en de zin ervoor af is: in de artikelen begint een
+# afgebroken regel heel vaak met "Président de la République".
+_ONDERTEKENAAR = re.compile(r"^(?:Le )?Président (?:de la (?:République|Transition)|du (?:Comité|Conseil))"
+                            r"(?:, Chef de l['’]Etat)?\s*,?$")
+_ZIN_AF = re.compile(r"[.!»”:;—]$")
+# De Algerijnse grondwet citeert de eed en de basmala in het Arabisch; pypdf maakt daar glyfnamen van.
+_ARABISCH = re.compile(r"[\u0600-\u06ff]|u0[0-9a-f]{3}\.")
+_ARABISCH_WEG = "[Arabische tekst niet overgenomen; zie de bron]"
 
 
 # Een titel die hierop eindigt, loopt op de volgende regel door.
@@ -98,8 +109,14 @@ def _schoon(paginas: list[list[str]]) -> list[list[str]]:
     uit = []
     for pagina in paginas:
         regels = [(r, _PAGINAKOP.sub("", r.replace("\t", " ").replace("\u2010", "-").replace("\uf6ba", "-"))) for r in pagina]
+        regels = [(r, _ARABISCH_WEG if _ARABISCH.search(schoon) else schoon) for r, schoon in regels]
         # Een weggehaalde kopregel mag geen witregel achterlaten: die zou de alinea breken.
-        uit.append([schoon for r, schoon in regels if schoon or not r.strip()])
+        behouden: list[str] = []
+        for r, schoon in regels:
+            # Eén melding per Arabisch blok.
+            if (schoon or not r.strip()) and not (schoon == _ARABISCH_WEG and behouden[-1:] == [schoon]):
+                behouden.append(schoon)
+        uit.append(behouden)
     return uit
 
 
@@ -165,7 +182,8 @@ def artikelen(regels: list[str], sprong: int = 30) -> list[Artikel]:
             niveaus.clear()  # de koppen hierboven waren de inhoudsopgave of de promulgatie
             lopend = None
         elif lopend is not None:
-            if _SLOT.match(regel):
+            vorige_regel = next((r for r in reversed(lopend) if r), "")
+            if _SLOT.match(regel) or (_ONDERTEKENAAR.match(regel) and (not vorige_regel or _ZIN_AF.search(vorige_regel))):
                 lopend = None
             else:
                 lopend.append(regel)

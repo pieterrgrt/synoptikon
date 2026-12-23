@@ -452,7 +452,7 @@ BRONNEN: list[Gegevensbron] = [
                  "Pdf's met tekstlaag; robots.txt laat het toe (23-12-2026)."),
     Gegevensbron("justice.gouv.km", "KM", "Ministère de la Justice", "wetgeving",
                  "officiële teksten van de staat; geen licentie gepubliceerd", "onbekend", False, "https://justice.gouv.km/",
-                 "Pdf's onder /wp-content/uploads/; robots.txt weert alleen /wp-admin/ (23-12-2026)."),
+                 "Pdf's onder /wp-content/uploads/; robots.txt weert alleen /wp-admin/ (23-12-2026). Het Code civil is een uitgave van Droit-Afrique.com die het ministerie zelf aanbiedt; de voorwaarden van die uitgever zijn niet nagelezen."),
 ]
 
 _PER_DOMEIN = {b.domein: b for b in BRONNEN}
