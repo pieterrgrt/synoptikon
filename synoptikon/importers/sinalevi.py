@@ -9,7 +9,8 @@ niet (404).
 
 Opbouw van de tekst (Word-export, regels hard afgebroken): per artikel `ARTÍCULO 1º.-` of `ARTÍCULO 1º.` gevolgd door de
 tekst, daarna de annotatie `(Así reformado por Ley …)` en de regel ` Ficha Artículo N`. Vóór een artikel staan de koppen
-(`TITULO I`, `Capítulo Único`, `SECCIÓN II`) met hun naam op de volgende regel(s). Annotaties vallen weg.
+(`TITULO I`, `Capítulo Único`, `SECCIÓN II`) met hun naam op de volgende regel(s). Annotaties vallen weg; van een
+vervallen artikel blijft de annotatie `(Derogado …)` als tekst staan.
 """
 from __future__ import annotations
 
@@ -24,9 +25,28 @@ from .http import client
 BASIS = "https://www.sinalevi.go.cr"
 _TEKST = BASIS + "/ResultadosNormativa/_CargarTextoCompleto"
 _FICHA = re.compile(r"^\s*Ficha Art[ií]culo\b.*$", re.M)
-_ARTIKEL = re.compile(r"^\s*ART[ÍI]CULO\s+(\d+(?:\s*(?:bis|ter|quater|quinquies|sexies))?)\s*[º°o]?\s*[-.–]*\s*", re.M | re.I)
-_KOP = re.compile(r"^\s*(T[ÍI]TULO|LIBRO|PARTE|SECCI[ÓO]N|CAP[ÍI]TULO|DISPOSICIONES)\b", re.I)
-_ANNOTATIE = re.compile(r"\(\s*(?:As[ií]\s+(?:reformad|adicionad|modificad|derogad|corrid)|Reformad|Adicionad|Modificad|Derogad|Corrid|Anteriormente|Interpretad|Declarad)[^()]*(?:\([^()]*\)[^()]*)*\)", re.I | re.S)
+# Koppen staan in de bron in hoofdletters (of als "Capítulo Único"). De tekst is hard afgebroken, dus een gewone zin die
+# na een regeleinde met "artículo 73" of "título, ese derecho" verdergaat is geen kop: daarom niet hoofdletterongevoelig.
+# Een artikelkop is "ARTÍCULO 5" of "Artículo 5" met een punt of streep erna ("Artículo 38.—", "Artículo 522-").
+_ARTIKELKOP = (r"(?:ART[ÍI]CULO\s+(?=\d)|Art[íi]culo\s+(?=\d+(?:\s*(?:bis|ter|quater|quinquies|sexies))?\s*[º°o]?\s*[-.–—]))")
+_ARTIKEL = re.compile(rf"^\s*{_ARTIKELKOP}(\d+(?:\s*(?:bis|ter|quater|quinquies|sexies|BIS|TER))?)\s*[º°o]?\s*[-.–—]*\s*", re.M)
+# Een kop in kleine letters ("Capítulo Único") staat alleen op zijn regel, met hooguit een nummer en leesteken.
+_NR = (r"(?=[ \t]*(?:(?:[IVXL]+|\d+|[ÚUúu](?:nico|NICO)|[Pp]rimer[oa]?|[Ss]egund[oa])(?!\w))?[ \t]*[.:]?[ \t\r]*$)")
+_WOORD = (r"(?:T[ÍI]TULO|LIBRO|PARTE|SECCI[ÓO]N|CAP[ÍI]TULO|DISPOSICIONES|"
+          rf"(?:T[íi]tulo|Libro|Secci[óo]n|Cap[íi]tulo){_NR})(?!\w)")
+# Een overgangsbepaling: "TRANSITORIO", of "Transitorio" met wat een kop erachter heeft (".-", "(artículo 171)", "I").
+_TRANSITORIO = (r"(?:TRANSITORIOS?\b|Transitorios?(?=[ \t]*(?:[.:(\-–—]|(?:[IVXL]+|\d+|[ÚUúu]nico)[ \t]*[.:\-–—]?[ \t\r]*$"
+                r"|de la ley|\r?$)))")
+_GRENS = rf"(?:{_WOORD}|{_TRANSITORIO})"
+_KOP = re.compile(rf"^\s*({_WOORD})", re.M)
+_EINDE = re.compile(rf"^\s*(?:{_ARTIKELKOP}|{_GRENS}|De la vigencia)", re.M)
+_STOP = re.compile(rf"^\s*(?:Ficha Art[ií]culo\b|{_GRENS})", re.M)
+# "inciso c), de la Ley …": dat haakje sluit de annotatie niet
+_LID = r"\b(?:incisos?|aparte|punto)\s+[0-9a-zñ]{1,2}\)(?:\s*(?:,|y)\s*[0-9a-zñ]{1,2}\))*(?=\s*[,;]|\s+(?:de|del|y)\b)"
+_ANNOTATIE = re.compile(r"\(+\s*(?:As[ií]\s+(?:reformad|adicionad|modificad|derogad|corrid)|Reformad|Adicionad|Modificad|Derogad|Corrid|"
+                        rf"Anteriormente|Interpretad|Declarad)(?:{_LID}|[^()]|\([^()]*\))*\)(?:[ \t]*\.(?=[ \t\r]*$))?", re.I | re.S | re.M)
+# Een redactienoot of uitleg van het constitutioneel hof citeert soms een hele wetswijziging, met "Artículo 417- (…)" aan het begin van een regel.
+_NOTA = re.compile(rf"\(\s*(?:Nota de Sinalevi|La Sala Constitucional mediante)(?:{_LID}|(?<=[\s\"“.…:;])(?:\d{{1,2}}|[a-z])\)(?=\s)|[^()]|\([^()]*\))*\)", re.I)
 _TITEL = re.compile(r'id="h1-Size">\s*(.*?)\s*</h1>', re.S)
 
 
@@ -45,7 +65,7 @@ def _alinea(t: str) -> str:
 def _tekst(body: str) -> str:
     body = _ANNOTATIE.sub("", body)
     # een artikel eindigt waar een volgende kop of een overgangsbepaling begint
-    body = re.split(r"^\s*(?:ART[ÍI]CULO\b|DISPOSICIONES\b|TRANSITORIO|T[ÍI]TULO\b|LIBRO\b|CAP[ÍI]TULO\b|De la vigencia)", body, maxsplit=1, flags=re.M | re.I)[0]
+    body = _EINDE.split(body, maxsplit=1)[0]
     # een lid begint na een regel die op een punt eindigt en zelf met een cijfer of letter plus haakje of punt opent
     alineas: list[str] = []
     for regel in body.split("\n"):
@@ -55,7 +75,8 @@ def _tekst(body: str) -> str:
             alineas.append(regel)
         else:
             alineas[-1:] = [alineas[-1] + " " + regel] if alineas else [regel]
-    return "\n\n".join(a for a in (_alinea(x) for x in alineas) if a)
+    tekst = "\n\n".join(a for a in (_alinea(x) for x in alineas) if a)
+    return re.sub(r"(?<=\.)\s+\.$", "", tekst)  # de punt die na een weggehaalde annotatie overblijft
 
 
 def _koppen(blok: str) -> list[str]:
@@ -81,26 +102,31 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
     naam = titel or (html.unescape(kop[-1]).strip() if kop else wet_id)
     # de overgangsbepalingen van een norm volgen op het laatste artikel en zijn geen artikelen van de hoofdtekst
     t = re.split(r"^\s*DISPOSICIONES TRANSITORIAS\b", t, maxsplit=1, flags=re.M)[0]
+    t = _NOTA.sub("", t.replace("(*)", ""))
     ms = list(_ARTIKEL.finditer(t))
     pad: list[str] = []
     artikelen: list[Artikel] = []
     gezien: set[str] = set()
     voor = t[:ms[0].start()] if ms else ""
     for k in _koppen(voor):
-        pad = [k] if _KOP.match(k).group(1).upper().startswith(("T", "L", "P", "D")) else pad[:1] + [k]
+        pad = [k] if k.upper().startswith(("T", "L", "P", "D")) else pad[:1] + [k]
     for i, m in enumerate(ms):
         eind = ms[i + 1].start() if i + 1 < len(ms) else len(t)
         segment = t[m.end():eind]
         # het segment is tekst van het artikel, dan (soms) de Ficha-regel, dan de koppen van wat volgt
-        stop = re.search(r"^\s*(?:Ficha Art[ií]culo\b|(?:T[ÍI]TULO|LIBRO|PARTE|SECCI[ÓO]N|CAP[ÍI]TULO|DISPOSICIONES|TRANSITORIO)\b)", segment, re.M | re.I)
+        stop = _STOP.search(segment)
         body, rest = (segment[:stop.start()], segment[stop.start():]) if stop else (segment, "")
         nummer = re.sub(r"\s+", " ", m.group(1)).strip().lower()
         tekst = _tekst(body)
+        # vervallen: alleen de annotatie staat er nog (soms met de aanhef van een opsomming ervoor), en die zegt dat
+        if not tekst or tekst.endswith(":"):
+            vervallen = next((a for a in _ANNOTATIE.findall(body) if re.match(r"\(\s*(?:As[ií]\s+)?derogad", a, re.I)), "")
+            tekst = f"{tekst} {_alinea(vervallen)}".strip()
         if tekst and nummer not in gezien:
             gezien.add(nummer)
             artikelen.append(Artikel(nummer=nummer, tekst=tekst, pad=" › ".join(pad) or None))
         for k in _koppen(_FICHA.sub("", _ANNOTATIE.sub("", rest))):
-            woord = _KOP.match(k).group(1).upper()
+            woord = k.upper()
             pad = [k] if woord.startswith(("T", "L", "P", "D")) else pad[:1] + [k]
     versie = date.today().isoformat()
     ruw = data

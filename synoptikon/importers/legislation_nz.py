@@ -177,6 +177,9 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
 def _haal(url: str) -> bytes:
     with client(timeout=120.0) as c:
         r = c.get(url)
+    if r.headers.get("x-amzn-waf-action"):  # AWS WAF wil dat een browser bewijst geen programma te zijn: niet omzeilen
+        raise RuntimeError(f"{url}: geweigerd door de controle op automatische verzoeken van legislation.govt.nz "
+                           f"(AWS WAF, HTTP {r.status_code})")
     if r.status_code != 200 or not r.content.strip():
         raise RuntimeError(f"{url}: geen XML (HTTP {r.status_code})")
     return r.content
