@@ -160,3 +160,21 @@ def test_algerije_tussenkop_en_vertaling_van_de_eed():
     g = jo_fr.parse(b"", "dz-constitution", paginas=[regels])
     assert g.artikelen[0].tekst.startswith("Il jure :") and g.artikelen[0].tekst.endswith("« Je jure. »")
     assert "CONSEIL" not in g.artikelen[0].tekst and g.artikelen[1].tekst == "Deux."
+
+
+def test_koppelteken_aan_het_eind_van_een_regel():
+    """Een bron die niet afbreekt, houdt zijn streepjes; een bron die dat wel doet, alleen waar het woord het zegt (#380)."""
+    heel = ["ARTICLE 1", "Le procès-verbal est signé ; un procès-", "verbal vaut preuve pendant vingt-", "quatre heures, sauf non-", "lieu."]
+    assert jo_fr.artikelen(heel)[0].tekst == "Le procès-verbal est signé ; un procès-verbal vaut preuve pendant vingt-quatre heures, sauf non-lieu."
+    afgebroken = ["ARTICLE 1", "La prescription et la propriété. La prescrip-", "tion, le débi-", "teur et la pro-", "priété ; celui-ci et celui-", "ci."]
+    assert jo_fr.artikelen(afgebroken)[0].tekst == "La prescription et la propriété. La prescription, le débiteur et la propriété ; celui-ci et celui-ci."
+
+
+def test_tussenkoppen_horen_niet_bij_het_artikel():
+    km = jo_fr.artikelen(["Article 1", "Le président de la cour d’assises.", "Sous-section2 :", "DE LA DETENTION PROVISOIRE", "ARTICLE 2", "En matière."])
+    assert km[0].tekst == "Le président de la cour d’assises."
+    assert km[1].pad == "Sous-section 2 DE LA DETENTION PROVISOIRE"
+    regels = ["Art. 1. — Le droit de grâce par le Président.", "De la Haute Cour de l'Etat", "Art. 2. — La Haute Cour connaît des actes",
+              "Du Président de la République.", "Art. 3. — Fin."]
+    dz = jo_fr.artikelen(regels, kapitaalkop=True)
+    assert [a.tekst for a in dz] == ["Le droit de grâce par le Président.", "La Haute Cour connaît des actes Du Président de la République.", "Fin."]

@@ -11,6 +11,7 @@ niet voor artikelen gehouden.
 from __future__ import annotations
 
 import re
+from collections import Counter
 
 from . import Artikel, Geparseerd, pdftekst
 from .http import client
@@ -98,8 +99,39 @@ def _regels(paginas: list[list[str]], voetnoot_artikel: bool = False) -> list[st
     return uit
 
 
-def _tekst(regels: list[str]) -> str:
+_WOORD = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)*")
+_AFGEBROKEN = re.compile(r"([^\W\d_]+(?:-[^\W\d_]+)*)-$")
+
+
+class Koppeltekens:
+    """Is het streepje aan het eind van een regel een afbreking ("prescrip-/tion") of hoort het erbij ("procès-/verbal")?
+
+    De wet zegt het zelf: staat het woord elders in één stuk, dan telt de vorm die daar het vaakst staat. Voor de rest
+    telt wat de bron meestal doet, want een pdf breekt woorden af of doet dat nergens (#380).
+    """
+
+    def __init__(self, regels: list[str]) -> None:
+        self.woorden = Counter(w for r in regels for w in _WOORD.findall(r.lower()))
+        self.breekt_af = sum(self._elders(a, b) for a, b in zip(regels, regels[1:]) if a.endswith("-") and b[:1].islower()) <= 0
+
+    def _delen(self, voor: str, na: str) -> tuple[str, str]:
+        links, rechts = _AFGEBROKEN.search(voor.lower()), _WOORD.match(na.lower())
+        return (links[1] if links else "", rechts[0] if rechts else "")
+
+    def _elders(self, voor: str, na: str) -> int:
+        """1: elders met streepje, -1: elders aan elkaar, 0: niet te zeggen."""
+        links, rechts = self._delen(voor, na)
+        met, zonder = self.woorden[f"{links}-{rechts}"], self.woorden[links + rechts]
+        return (met > zonder) - (met < zonder) if links and rechts else 0
+
+    def echt(self, voor: str, na: str) -> bool:
+        elders = self._elders(voor, na)
+        return elders > 0 if elders else not self.breekt_af
+
+
+def _tekst(regels: list[str], koppeltekens: Koppeltekens | None = None) -> str:
     """Alinea's: een lege regel of een genummerd onderdeel begint een nieuwe."""
+    koppeltekens = koppeltekens or Koppeltekens(regels)
     alineas: list[str] = []
     nieuw = True
     for regel in regels:
@@ -109,7 +141,7 @@ def _tekst(regels: list[str]) -> str:
         if nieuw or re.match(r"^(?:\d{1,2}(?:[).]|\.-)|\d{1,2}\s*[-–—]|[a-z]\))\s", regel):
             alineas.append(regel)
         elif alineas[-1].endswith("-") and regel[:1].islower():
-            alineas[-1] = alineas[-1][:-1] + regel
+            alineas[-1] = (alineas[-1] if koppeltekens.echt(alineas[-1], regel) else alineas[-1][:-1]) + regel
         else:
             alineas[-1] += " " + regel
         nieuw = False
@@ -223,8 +255,9 @@ def artikelen(regels: list[str], sprong: int = 10) -> list[Artikel]:
     # Een inhoudsopgave telt net zoveel artikelen als het wetboek; de meeste tekst wint.
     beste = max(reeksen, key=lambda reeks: sum(len(r) for _, tekstregels in reeks for r in tekstregels))
     uit = []
+    koppeltekens = Koppeltekens(regels)
     for artikel, tekstregels in beste:
-        artikel.tekst = _tekst(tekstregels) or (artikel.opschrift or "")
+        artikel.tekst = _tekst(tekstregels, koppeltekens) or (artikel.opschrift or "")
         if artikel.tekst:
             uit.append(artikel)
     return uit
