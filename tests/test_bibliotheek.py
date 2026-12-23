@@ -128,12 +128,12 @@ def test_een_klein_stelsel_blijft_zichtbaar_naast_een_groot():
 
 
 def test_de_wereldbol_is_gebouwd_en_dekt_elk_stelsel():
-    """`scripts/bouw_wereldbol.py` schrijft static/kaart/bol.json; elk stelsel hoort een vorm te hebben (de EU via haar lidstaten; internationale organisaties hebben geen gebied)."""
+    """`scripts/bouw_wereldbol.py` schrijft static/kaart/bol.json; elk stelsel hoort een vorm te hebben (de EU via haar lidstaten; internationale organisaties en OHADA hebben geen gebied)."""
     b = bibliotheek.bol()
     assert b["landen"], "bol.json ontbreekt of is leeg"
     with database.session() as s:
         rijen = s.execute(select(Stelsel.code, Stelsel.familie)).all()
-    zonder = [c for c, familie in rijen if c != "EU" and familie != "internationaal" and not b["landen"].get(c)]
+    zonder = [c for c, familie in rijen if c not in ("EU", "OHADA") and familie != "internationaal" and not b["landen"].get(c)]
     assert zonder == [], f"stelsels zonder vorm op de bol: {zonder}"
     assert len(b["eu"]) == 27
 
@@ -202,3 +202,25 @@ def test_de_voorkant_toont_drie_getallen_zonder_woord_achter_de_bol(client, kast
 def test_de_wachtlijst_toont_de_naam(anoniem):
     h = anoniem.get("/wachtlijst").text
     assert re.search(r'<h1 class="merk">.*Synoptikon</h1>', h)
+
+
+def test_stand_per_land():
+    """volledig = gemeten tegen register of beste bron en minstens 90 %; anders kernwetten; zonder tekst leeg."""
+    b = bibliotheek.bepaal_stand
+    assert b(100, "register", 90, 100) == "volledig"
+    assert b(100, "beste_bron", 95, 100) == "volledig"
+    assert b(100, "register", 89, 100) == "kernwetten"
+    assert b(6, "selectie", 6, 6) == "kernwetten"
+    assert b(6, None) == "kernwetten"
+    assert b(0, "register", 100, 100) == "leeg"
+    assert b(0, None) == "leeg"
+    assert bibliotheek.VOLLEDIG_VANAF == 0.9
+
+
+def test_overzicht_telt_per_stand(kast):
+    with database.session() as s:
+        o = bibliotheek.overzicht(s, vernieuw=True)
+    assert o.volledig + o.kernwetten + o.leeg_aantal == o.stelsels_totaal
+    assert o.volledig + o.kernwetten == o.stelsels
+    assert all(l.stand == ("leeg" if l.artikelen == 0 else l.stand) for l in o.landen)
+    assert all(v["stand"] in ("volledig", "kernwetten", "leeg") for v in o.landen_json.values())

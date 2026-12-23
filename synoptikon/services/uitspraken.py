@@ -1,12 +1,14 @@
 """Uitspraken als eigen gegevens: verwijzingen herkennen en opslaan, het citatienetwerk opbouwen en opvragen.
 
-Een uitspraak verwijst naar andere uitspraken (ECLI, Britse neutrale citatie, Amerikaanse reporter-citatie, zaaknummer
-van het Hof van Justitie) en naar wetsartikelen (via `citaties.refs`). Elke verwijzing wordt een `Verwijzing`; wijst ze
-naar een uitspraak die al in de database staat, dan komt die id erbij (`koppel`), anders alleen de citatie, die later
-alsnog wordt gekoppeld als de uitspraak binnenkomt.
+Een uitspraak verwijst naar andere uitspraken (ECLI, neutrale en reporter-citaties uit de common-law-stelsels,
+zaaknummer van het Hof van Justitie) en naar wetsartikelen (via `citaties.refs`). Elke verwijzing wordt een
+`Verwijzing`, met waar mogelijk de behandeling van het precedent (followed, distinguished, overruled …); wijst ze naar
+een uitspraak die al in de database staat (ook via een parallelle citatie), dan komt die id erbij (`koppel`), anders
+alleen de citatie, die later alsnog wordt gekoppeld als de uitspraak binnenkomt.
 """
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 
@@ -17,64 +19,210 @@ from ..models import Gerecht, Uitspraak, Verwijzing
 from . import citaties
 
 ECLI = re.compile(r"\bECLI:[A-Z]{2}:[A-Z0-9]{1,7}:\d{4}:[A-Z0-9.]{1,25}", re.I)
-# [2020] UKSC 1 · [2019] EWCA Civ 123 · [2018] EWHC 456 (Ch)
-UK_NEUTRAAL = re.compile(r"\[(\d{4})\]\s+(UKSC|UKPC|UKHL|EWCA\s+(?:Civ|Crim)|EWHC)\s+(\d+)(?:\s+\((?:Ch|QB|KB|Comm|Fam|Admin|TCC|Pat|IPEC)\))?")
-# 347 U.S. 483 · 123 F.3d 456 · 12 F. Supp. 2d 34 · 141 S. Ct. 1
-US_REPORTER = re.compile(r"\b(\d{1,4})\s+(U\.S\.|S\.\s?Ct\.|F\.\s?(?:2d|3d|4th)|F\.\s?Supp\.(?:\s?[23]d)?)\s+(\d{1,5})\b")
+
+# Britse neutrale citaties: [2020] UKSC 1 · [2019] EWCA Civ 123 · [2018] EWHC 456 (Ch) · [2021] UKUT 1 (AAC) …
+_UK_NEUTRAAL_CODES = (
+    r"UKSC|UKPC|UKHL|UKUT|UKFTT|EWFC|EWCOP|UKEAT|CSIH|CSOH|NICA|NIQB|EWCA\s+(?:Civ|Crim)|EWHC"
+)
+UK_NEUTRAAL = re.compile(
+    r"\[(\d{4})\]\s+(" + _UK_NEUTRAAL_CODES + r")\s+(\d+)"
+    r"(?:\s+\((?:Ch|QB|KB|Comm|Fam|Admin|TCC|Pat|IPEC|Mercantile|Costs|SCCO|Admlty|Insolvency|Companies|AAC|IAC|TC|GRC|HESC|DECC|[A-Z])\))?"
+)
+
+# Canadese provinciale neutral citations, Australische, Nieuw-Zeelandse, Ierse, Singaporese, Hongkongse en Zuid-Afrikaanse codes.
+_CA_CODES = (
+    "SCC|FCA|FC|TCC|ONCA|ONSC|ONSCDC|ONCJ|BCCA|BCSC|ABCA|ABQB|ABKB|SKCA|SKQB|SKKB|MBCA|MBQB|MBKB|"
+    "NSCA|NSSC|NBCA|NBQB|NBKB|PECA|PEISC|NLCA|NLSC|NWTCA|NWTSC|NUCA|NUCJ|YKCA|YKSC"
+)
+_AU_CODES = (
+    "HCA|FCAFC|FCA|NSWCA|NSWSC|NSWLEC|VSCA|VSC|QCA|QSC|SASC|SASCFC|WACA|WASC|TASCA|TASSC|"
+    "NTCA|NTSC|ACTCA|ACTSC|FamCA|FamCAFC|FCCA"
+)
+_OVERIGE_NEUTRAAL_CODES = (
+    "NZSC|NZCA|NZHC|NZFC|NZDC|NZEmpC|NZEnvC|NZTT|"
+    "IESC|IECA|IEHC|"
+    "SGCA|SGHC|SGHCF|SGDC|SGIC|"
+    "HKCFA|HKCA|HKCFI|HKDC|HKFC|HKMC|"
+    "ZACC|ZASCA|ZAGPJHC|ZAWCHC|ZAGPPHC|ZAKZPHC|ZAFSHC|ZAECGHC|ZALAC|ZALCJHB|ZAECPEHC|"
+    "INSC"
+)
+# Canada schrijft de neutrale citatie ook zonder haken: 2019 SCC 65 · 2020 ONCA 123.
+NEUTRAAL = re.compile(
+    r"(?:\[(\d{4})\]\s+|\b(\d{4})\s+)(" + _CA_CODES + "|" + _AU_CODES + "|" + _OVERIGE_NEUTRAAL_CODES + r")\s+(\d+)\b"
+)
+
+# Reporter-citaties voor oudere zaken: [1932] AC 562 · [1990] 2 AC 605 · [1998] 1 WLR 896 · [1990] 1 SCR 1 ·
+# (1854) 9 Exch 341 · (1992) 175 CLR 1 · (2017) 10 SCC 1.
+REPORTER = re.compile(
+    r"(?:\[(\d{4})\]|\((\d{4})\))\s+(?:(\d+)\s+)?"
+    r"(All ER|WLR|AC|QB|KB|Ch|Fam|Exch|ER|Cr App R|BCLC|ICR|STC|SCR|SCC|CLR|FCR|Lloyd's Rep)\s+(\d+)\b"
+)
+
+# Amerikaanse reporter-citaties: 347 U.S. 483 · 123 F.3d 456 · 141 S. Ct. 1 · 12 N.E.2d 34 · 45 So. 3d 6 · 100 Cal. Rptr. 2d 1.
+US_REPORTER = re.compile(
+    r"\b(\d{1,4})\s+("
+    r"U\.S\.|S\.\s?Ct\.|F\.\s?(?:2d|3d|4th)|F\.\s?Supp\.(?:\s?[23]d)?|"
+    r"A\.(?:2d|3d)|N\.E\.(?:2d|3d)?|N\.W\.(?:2d)?|P\.(?:2d|3d)|So\.(?:\s?3d)?|"
+    r"S\.E\.(?:2d)?|S\.W\.(?:2d|3d)?|Cal\.\s?Rptr\.(?:\s?[23]d)?|N\.Y\.(?:2d)?|L\.\s?Ed\.(?:\s?2d)?"
+    r")\s+(\d{1,5})\b"
+)
+
+# India: AIR 1973 SC 1461 (de (2017) 10 SCC 1-vorm loopt via REPORTER).
+INDIA_AIR = re.compile(r"\bAIR\s+(\d{4})\s+([A-Z]{2,4})\s+(\d+)\b")
+
 # C-26/62 · T-201/04 (HvJ/Gerecht, zonder ECLI)
 HVJ_ZAAK = re.compile(r"\b(?:zaak|case|affaire|Rs\.|Rechtssache)\s+([CT])-(\d{1,4})/(\d{2})\b", re.I)
 
+# Behandeling van een eerder precedent; sterkste signaal eerst.
+BEHANDELINGEN: list[tuple[str, re.Pattern[str]]] = [
+    ("overruled", re.compile(
+        r"\b(?:overrul(?:ed|es|ing|e)?|disapprov(?:ed|es|ing)|departed\s+from|departing\s+from)\b", re.I)),
+    ("not followed", re.compile(
+        r"\b(?:not\s+(?:be(?:en)?\s+)?follow(?:ed|ing|s)?|refus(?:ed|es|ing)\s+to\s+follow)\b", re.I)),
+    ("doubted", re.compile(r"\b(?:doubt(?:ed|s|ing)?|questioned)\b", re.I)),
+    ("distinguished", re.compile(r"\bdistinguish(?:ed|es|ing)?\b", re.I)),
+    ("followed", re.compile(r"\bfollow(?:ed|s|ing)?\b", re.I)),
+    ("applied", re.compile(r"\bappl(?:ied|ies|ying|y)\b", re.I)),
+    ("approved", re.compile(r"\bapprov(?:ed|es|ing|al)?\b", re.I)),
+    ("considered", re.compile(r"\bconsider(?:ed|s|ing)?\b", re.I)),
+]
 
-def _schoon(s: str) -> str:
-    return re.sub(r"\s+", " ", s).strip()
+
+def normaliseer(citatie: str) -> str:
+    """Kanonieke vorm om citaties te vergelijken: één spatie, en S.Ct. → S. Ct. (ook voor parallelle vindplaatsen)."""
+    s = re.sub(r"\s+", " ", citatie).strip()
+    s = re.sub(r"\bS\.\s*Ct\.", "S. Ct.", s)
+    s = re.sub(r"\bCal\.\s*Rptr\.", "Cal. Rptr.", s)
+    s = re.sub(r"^(\d{4})\s+([A-Z]{2,8}(?:\s+(?:Civ|Crim))?(?:\s+\d+)?)$", r"[\1] \2", s)
+    return s
+
+
+def _kandidaten(tekst: str) -> list[tuple[int, int, str]]:
+    """Alle citaties van uitspraken met positie (start, eind, genormaliseerd)."""
+    uit: list[tuple[int, int, str]] = []
+    for m in ECLI.finditer(tekst):
+        uit.append((m.start(), m.end(), m.group(0).upper().rstrip(".")))
+    for regex in (UK_NEUTRAAL, NEUTRAAL, REPORTER, US_REPORTER, INDIA_AIR):
+        for m in regex.finditer(tekst):
+            uit.append((m.start(), m.end(), normaliseer(m.group(0))))
+    for m in HVJ_ZAAK.finditer(tekst):
+        uit.append((m.start(), m.end(), f"{m.group(1).upper()}-{m.group(2)}/{m.group(3)}"))
+    uit.sort()
+    return uit
 
 
 def uitspraak_citaties(tekst: str) -> list[str]:
     """Alle citaties van uitspraken in een tekst, genormaliseerd en zonder dubbelen, in volgorde van voorkomen."""
-    gevonden: list[tuple[int, str]] = []
-    for m in ECLI.finditer(tekst):
-        gevonden.append((m.start(), m.group(0).upper().rstrip(".")))
-    for m in UK_NEUTRAAL.finditer(tekst):
-        gevonden.append((m.start(), _schoon(m.group(0))))
-    for m in US_REPORTER.finditer(tekst):
-        gevonden.append((m.start(), _schoon(m.group(0))))
-    for m in HVJ_ZAAK.finditer(tekst):
-        gevonden.append((m.start(), f"{m.group(1).upper()}-{m.group(2)}/{m.group(3)}"))
     uit, gezien = [], set()
-    for _, c in sorted(gevonden):
+    for _, _, c in _kandidaten(tekst):
         if c not in gezien:
             gezien.add(c)
             uit.append(c)
     return uit
 
 
+def behandeling_van(tekst: str, start: int, eind: int, venster: int = 150) -> str | None:
+    """De sterkste behandelingsaanduiding in een venster rond de citatie, of None."""
+    rondom = tekst[max(0, start - venster):min(len(tekst), eind + venster)]
+    for naam, patroon in BEHANDELINGEN:
+        if patroon.search(rondom):
+            return naam
+    return None
+
+
 def verwijzingen_van(tekst: str, stelsel: str, eigen: str | None = None) -> list[Verwijzing]:
     """Verwijzingen (nog zonder van_id) uit een tekst: eerst uitspraken, dan wetsartikelen. `eigen` = de eigen
     citatie/ECLI, die wordt overgeslagen."""
-    uit = [Verwijzing(soort="uitspraak", naar_citatie=c) for c in uitspraak_citaties(tekst) if c != (eigen or "").upper()]
+    eigen_norm = normaliseer(eigen).upper() if eigen else None
+    uit: list[Verwijzing] = []
+    gezien: set[str] = set()
+    for start, eind, c in _kandidaten(tekst):
+        if c in gezien or (eigen_norm and c.upper() == eigen_norm):
+            continue
+        gezien.add(c)
+        uit.append(Verwijzing(soort="uitspraak", naar_citatie=c, behandeling=behandeling_van(tekst, start, eind)))
     for r in citaties.refs(tekst, stelsel):
         if r.nummer:
             uit.append(Verwijzing(soort="wet", naar_stelsel=r.stelsel, naar_wet=r.wet, naar_nummer=r.nummer))
     return uit
 
 
+def _parallellen(parallel: str | None) -> list[str]:
+    if not parallel:
+        return []
+    try:
+        data = json.loads(parallel)
+    except (ValueError, TypeError):
+        return []
+    if isinstance(data, str):
+        data = [data]
+    elif isinstance(data, dict):
+        data = list(data.values())
+    if not isinstance(data, list):
+        return []
+    return [normaliseer(x) for x in data if isinstance(x, str) and x.strip()]
+
+
+def parallellen(u: Uitspraak) -> list[str]:
+    """De genormaliseerde vindplaatsen uit `Uitspraak.parallel` (JSON-lijst)."""
+    return _parallellen(u.parallel)
+
+
+def _sleutels(u: Uitspraak) -> set[str]:
+    return {normaliseer(u.bron_id)} | set(parallellen(u))
+
+
 def bewaar_verwijzingen(db: Session, u: Uitspraak, verwijzingen: list[Verwijzing]) -> None:
-    """Vervangt de verwijzingen van `u` en koppelt ze aan uitspraken die er al zijn."""
+    """Vervangt de verwijzingen van `u` en koppelt ze aan uitspraken die er al zijn (ook via een parallelle citatie)."""
     db.query(Verwijzing).filter(Verwijzing.van_id == u.id).delete()
-    ids = dict(db.execute(select(Uitspraak.bron_id, Uitspraak.id).where(
-        Uitspraak.bron_id.in_([v.naar_citatie for v in verwijzingen if v.naar_citatie]))).all())
+    genormeerd = {normaliseer(v.naar_citatie).upper() for v in verwijzingen if v.naar_citatie}
+    ids: dict[str, int] = {}
+    if genormeerd:
+        # Alleen de lichte kolommen: parallelle vindplaatsen zijn JSON en bron_id kan anders gespeld zijn.
+        for xid, bron_id, parallel in db.execute(select(Uitspraak.id, Uitspraak.bron_id, Uitspraak.parallel)):
+            sleutels = {normaliseer(bron_id).upper()} | {c.upper() for c in _parallellen(parallel)}
+            if sleutels & genormeerd:
+                for g in sleutels & genormeerd:
+                    ids.setdefault(g, xid)
     for v in verwijzingen:
         v.van_id = u.id
         if v.naar_citatie:
-            v.naar_uitspraak_id = ids.get(v.naar_citatie)
+            v.naar_uitspraak_id = ids.get(normaliseer(v.naar_citatie).upper())
         db.add(v)
 
 
 def koppel(db: Session, u: Uitspraak) -> int:
-    """Bestaande verwijzingen naar de citatie van `u` krijgen alsnog zijn id (als u na de citerende uitspraak kwam)."""
-    r = db.execute(update(Verwijzing).where(Verwijzing.naar_citatie == u.bron_id, Verwijzing.naar_uitspraak_id.is_(None))
-                   .values(naar_uitspraak_id=u.id))
+    """Bestaande verwijzingen naar de citatie (of een parallelle citatie) van `u` krijgen alsnog zijn id."""
+    doelen = {s.upper() for s in _sleutels(u)}
+    if not doelen:
+        return 0
+    te_koppelen = [
+        v.id for v in db.scalars(select(Verwijzing).where(
+            Verwijzing.naar_uitspraak_id.is_(None), Verwijzing.naar_citatie.is_not(None)))
+        if normaliseer(v.naar_citatie or "").upper() in doelen
+    ]
+    if not te_koppelen:
+        return 0
+    r = db.execute(update(Verwijzing).where(Verwijzing.id.in_(te_koppelen)).values(naar_uitspraak_id=u.id))
     return r.rowcount or 0
+
+
+def status(db: Session, u: Uitspraak) -> str | None:
+    """`overruled` als een uitspraak van een gelijk of hoger gerecht hem met `overruled` citeert, anders None."""
+    if not u.gerecht_code:
+        return None
+    eigen = db.get(Gerecht, u.gerecht_code)
+    if eigen is None:
+        return None
+    q = (select(Uitspraak.gerecht_code).join(Verwijzing, Verwijzing.van_id == Uitspraak.id)
+         .where(Verwijzing.naar_uitspraak_id == u.id, Verwijzing.behandeling == "overruled"))
+    for code in db.scalars(q).unique():
+        if not code:
+            continue
+        g = db.get(Gerecht, code)
+        if code == u.gerecht_code or (g is not None and g.niveau <= eigen.niveau):
+            return "overruled"
+    return None
 
 
 @dataclass

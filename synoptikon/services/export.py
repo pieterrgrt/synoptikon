@@ -107,16 +107,25 @@ def vraag_naar_markdown(vraag: Vraag, stelsels: list[str] | None = None, vertaal
             kop = n.aangemaakt.strftime("%Y-%m-%d") + (f" · {n.stelsel_code}" if n.stelsel_code else "")
             regels += [f"**{kop}** — {vt(n.tekst).strip()}", ""]
 
+    if any(ab.bron.soort == "wet" for a in vraag.antwoorden if a.stelsel_code == "CH" and (not stelsels or "CH" in stelsels) for ab in a.bronnen):
+        from .wetboek import FEDLEX_VOORBEHOUD
+
+        regels += [f"*{_('Zwitserse wettekst (Fedlex):')} {FEDLEX_VOORBEHOUD}*", ""]
     regels += ["---", f"*Synoptikon, {_('geëxporteerd')} {date.today().isoformat()}*", ""]
     return "\n".join(regels)
 
 
 def html_naar_pdf(html: str, base_url: str) -> bytes:
+    return html_naar_document(html, base_url).write_pdf()
+
+
+def html_naar_document(html: str, base_url: str):
+    """Het opgemaakte WeasyPrint-document; `len(document.pages)` zegt hoeveel pagina's het zijn."""
     try:
         from weasyprint import HTML  # type: ignore
     except ImportError as e:  # pragma: no cover - afhankelijk van systeembibliotheken
         raise RuntimeError(_("WeasyPrint is niet geïnstalleerd; gebruik de Markdown-export of print de pagina.")) from e
-    return HTML(string=html, base_url=base_url).write_pdf()
+    return HTML(string=html, base_url=base_url).render()
 
 
 # --- Wunderkammer ---------------------------------------------------------

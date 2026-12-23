@@ -20,7 +20,7 @@
   <footer class="bron-voet">
     {% if bron.vindplaats %}<span class="vindplaats">{{ bron.vindplaats_type }} {{ bron.vindplaats }}</span>{% endif %}
     {% if bron.geldig_van or bron.geldig_tot %}<span>{{ _('geldig') }} {{ bron.geldig_van or '…' }} – {{ bron.geldig_tot or _('heden') }}</span>{% endif %}
-    {% if bron.url %}<a href="{{ bron.url }}" target="_blank" rel="noopener">{{ _('officiële bron ↗') }}</a>{% endif %}
+    {% if bron.url %}<a href="{{ bron.url }}" target="_blank" rel="noopener">{{ _('tweede bron ↗') if tweede_bron(bron.url) else _('officiële bron ↗') }}</a>{% endif %}
     {% if bron.systematiek %}<a href="/stelsels/{{ bron.stelsel_code }}">{{ bron.systematiek.pad() | map(attribute='label') | join(' › ') }}</a>{% endif %}
     {% set r = artikel_ref(bron) %}{% if r %}<a href="{{ r.url }}">⇄ {{ _('corresponderende artikelen') }}</a>{% endif %}
     {% if artikel %}<span class="stil">{{ _('tekst uit {titel}, versie {versie}', titel=wet_titel(artikel.wettekst), versie=artikel.wettekst.versie) }}</span>{% endif %}

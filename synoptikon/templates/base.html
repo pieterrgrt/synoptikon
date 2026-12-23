@@ -66,13 +66,13 @@
   </nav>
 </header>
 {% if huidige_taal() != 'nl' %}
-<form method="post" action="/taal/inhoud" class="inhoud-taal">
+<form method="post" action="/taal/inhoud" class="inhoud-taal" aria-labelledby="inhoud-taal-uitleg">
   <input type="hidden" name="terug" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}">
   {% if toont_origineel() %}
-  <span>{{ _('Eigen inhoud in het oorspronkelijke Nederlands.') }}</span>
+  <span id="inhoud-taal-uitleg">{{ _('Eigen inhoud in het oorspronkelijke Nederlands.') }}</span>
   <input type="hidden" name="origineel" value="0"><button class="knop-tekst">{{ _('Vertaling tonen') }}</button>
   {% else %}
-  <span>{{ _('Vragen, analyses en definities zijn uit het Nederlands vertaald (niet geverifieerd). Wetteksten, termen en citeertitels staan in de oorspronkelijke taal.') }}</span>
+  <span id="inhoud-taal-uitleg">{{ _('Vragen, analyses en definities zijn uit het Nederlands vertaald (niet geverifieerd). Wetteksten, termen en citeertitels staan in de oorspronkelijke taal.') }}</span>
   <input type="hidden" name="origineel" value="1"><button class="knop-tekst">{{ _('Nederlands origineel') }}</button>
   {% endif %}
 </form>
@@ -90,9 +90,11 @@
 </main>
 
 <footer class="voet">Synoptikon {{ versie }}{% if mag_bewerken %} · <a href="/invoer">{{ _('snel invoeren') }}</a>{% endif %}
-  {% include "_juridisch_links.html" %}</footer>
+  {% include "_juridisch_links.html" %}
+  <p>{{ _('Zwitserse wettekst (Fedlex):') }} <span lang="de">{{ FEDLEX_VOORBEHOUD }}</span></p></footer>
 <script src="/static/js/positie.js?v={{ sv }}"></script>
 <script src="/static/js/app.js?v={{ sv }}"></script>
+<script src="/static/js/scroll.js?v={{ sv }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

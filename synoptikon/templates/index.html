@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block titel %}{{ _('Vragen') }} · Synoptikon{% endblock %}
 {% block inhoud %}
-{% include "_bibliotheek.html" %}
+{% set kop = 'h1' %}{% include "_doorsnede.html" %}
 <div class="paginakop">
-  <h1>{{ _('Vragen') }}</h1>
+  {% if huizen %}<h2>{{ _('Vragen') }}</h2>{% else %}<h1>{{ _('Vragen') }}</h1>{% endif %}
   <a class="knop" href="/vragen/nieuw">{{ _('+ Nieuwe vraag') }}</a>
 </div>
 {% if gelezen %}
@@ -35,6 +35,7 @@
   </ul>
 </section>
 {% endfor %}
+{% include "_bibliotheek.html" %}
 {% endblock %}
 {% block scripts %}
 {% if not bib.leeg and bol %}

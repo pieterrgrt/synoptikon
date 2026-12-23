@@ -241,7 +241,52 @@ PT = [
     ("CC-PT-V", "Livro V · Direito das sucessões", "art. 2024–2334", []),
 ]
 
-# CZ, HU, RO: nog zonder importer; hoofdindeling van het burgerlijk wetboek met de hand uit de officiële indeling.
+# MT: de geconsolideerde hoofdwetten uit Legislation Malta; de koppen komen uit de pdf-import.
+MT = [
+    ("MT-GRONDWET", "Constitution", "", [
+        ("MT-CONST", "Constitution of Malta", "", [], "Const."),
+    ]),
+    ("MT-PRIVAAT", "Burgerlijk, handels- en vennootschapsrecht", "", [
+        ("MT-CC", "Civil Code (Cap. 16)", "", []),
+        ("MT-CCOM", "Commercial Code (Cap. 13)", "", [], "CCom"),
+        ("MT-CA", "Companies Act (Cap. 386)", "", [], "CA"),
+    ]),
+    ("MT-CONSUMENT", "Consumentenrecht", "", [
+        ("MT-CAA", "Consumer Affairs Act (Cap. 378)", "", [], "CAA"),
+    ]),
+    ("MT-PROCES", "Burgerlijk procesrecht", "", [
+        ("MT-COCP", "Code of Organization and Civil Procedure (Cap. 12)", "", [], "COCP"),
+    ]),
+]
+
+# LI: ABGB en de wetten eromheen; de hoofdstukken komen uit de import (`systematiek=True` in het register).
+LI = [
+    ("LI-GRONDWET", "Verfassung", "", [
+        ("LI-LV", "Verfassung des Fürstentums Liechtenstein (1921)", "", [], "LV"),
+    ]),
+    ("LI-PRIVAAT", "Burgerlijk en handelsrecht", "", [
+        ("LI-ABGB", "Allgemeines bürgerliches Gesetzbuch (ABGB, 1811)", "", []),
+        ("LI-PGR", "Personen- und Gesellschaftsrecht (PGR, 1926)", "", [], "PGR"),
+        ("LI-SR", "Sachenrecht (SR, 1923)", "", [], "SR"),
+        ("LI-EHEG", "Ehegesetz (EheG, 1974)", "", [], "EheG"),
+    ]),
+    ("LI-CONSUMENT", "Consumentenrecht en intellectueel eigendom", "", [
+        ("LI-KKG", "Konsumkreditgesetz (KKG, 2012)", "", [], "KKG"),
+        ("LI-PHG", "Gesetz über die Produktehaftpflicht (1993)", "", [], "PHG"),
+        ("LI-UWG", "Gesetz gegen den unlauteren Wettbewerb (UWG, 1992)", "", [], "UWG"),
+        ("LI-URG", "Urheberrechtsgesetz (URG, 1999)", "", [], "URG"),
+        ("LI-MSCHG", "Markenschutzgesetz (MSchG, 1997)", "", [], "MSchG"),
+        ("LI-DESG", "Designgesetz (DesG, 2002)", "", [], "DesG"),
+    ]),
+    ("LI-PROCES", "Procesrecht en internationaal privaatrecht", "", [
+        ("LI-ZPO", "Zivilprozessordnung (ZPO, 1912)", "", [], "ZPO"),
+        ("LI-EO", "Exekutionsordnung (EO, 1972)", "", [], "EO"),
+        ("LI-IPRG", "Gesetz über das internationale Privatrecht (IPRG, 1996)", "", [], "IPRG"),
+    ]),
+]
+
+# CZ: de hoofdindeling blijft als anker; de koppen worden uit de e-Sbírka-fragmenten aangevuld.
+# HU, RO: hoofdindeling van het burgerlijk wetboek met de hand uit de officiële indeling.
 # De eindnummers van de Hongaarse boeken (3:405, 4:243 …) na een eerste import controleren.
 CZ = [
     ("OZ-1", "Část první · Obecná část", "§§ 1–654", []),
@@ -279,21 +324,27 @@ STELSELS = [
     ("FI", "Finland", "fi", "Geen burgerlijk wetboek: losse vermogensrechtelijke wetten in Scandinavische samenwerking (Oikeustoimilaki 1929, Kauppalaki 1987); het Zweedse Rijkswetboek van 1734 leeft voort in de procesrechtelijke 'kaari'", True, "nordisch"),
     ("NO", "Noorwegen", "no", "Geen burgerlijk wetboek: losse vermogensrechtelijke wetten, grotendeels in Scandinavische samenwerking (Avtaleloven 1918); Christian V's Norske Lov (1687) geldt nog in enkele artikelen", True, "nordisch"),
     ("SE", "Zweden", "sv", "Geen burgerlijk wetboek: losse vermogensrechtelijke wetten in Scandinavische samenwerking (Avtalslagen 1915, Köplagen 1990); van het Rijkswetboek van 1734 leven de balkar voort", True, "nordisch"),
+    ("IS", "IJsland", "is", "Losse vermogensrechtelijke wetten in Deens-Noordse traditie, zonder algemeen burgerlijk wetboek; geen wettekst (althingi.is blokkeert geautomatiseerde toegang met een Cloudflare-challenge)", True, "nordisch"),
     ("PL", "Polen", "pl", "Kodeks cywilny (1964): pandektensysteem met een algemeen deel, voortbouwend op het Kodeks zobowiązań (1933); geconsolideerde tekst (tekst jednolity) als PDF uit de ELI-API van de Sejm", True, "germaans"),
     ("LT", "Litouwen", "lt", "Lietuvos Respublikos civilinis kodeksas (2000): burgerlijk wetboek naar het voorbeeld van het Nederlandse BW en het Duitse BGB, met een algemeen deel en boeken, artikelnummering per boek (1.1 … 6.1018); geconsolideerde tekst uit het Teisės aktų registras via data.gov.lt", True, "germaans"),
     ("LV", "Letland", "lv", "Latvijas Republikas Civillikums (1937, hersteld 1992): burgerlijk wetboek naar Duits-Zwitsers voorbeeld, in vier delen (ģimenes, mantojuma, lietu en saistību tiesības) met een inleiding; geconsolideerde tekst van likumi.lv", True, "germaans"),
     ("PT", "Portugal", "pt", "Código Civil (1966, Antunes Varela): pandektensysteem naar Duits voorbeeld binnen de Romaanse traditie, opvolger van het Código de Seabra (1867); tekst via de PGDL (geconsolideerd, geen officiële bron)", True, "romaans"),
-    ("CZ", "Tsjechië", "cs", "Občanský zákoník (zákon č. 89/2012 Sb.): hercodificatie naar het voorbeeld van het ABGB en de Duitstalige traditie, na het socialistische wetboek van 1964; nog geen wettekst (e-Sbírka nog niet aangesloten)", True, "germaans"),
+    ("CZ", "Tsjechië", "cs", "Občanský zákoník (zákon č. 89/2012 Sb.): hercodificatie naar het voorbeeld van het ABGB en de Duitstalige traditie, na het socialistische wetboek van 1964; geconsolideerde fragmenten uit de open data van e-Sbírka", True, "germaans"),
     ("HU", "Hongarije", "hu", "Polgári Törvénykönyv (2013. évi V. törvény): monistisch wetboek met het handelsrecht erin, naar Duits en Nederlands voorbeeld, nummering per boek (6:519); nog geen wettekst", True, "germaans"),
     ("RO", "Roemenië", "ro", "Noul Cod civil (Legea nr. 287/2009, 2011): monistisch wetboek naar het voorbeeld van de Code civil du Québec, opvolger van de Franse codificatie van 1864; geconsolideerde tekst van het Portal Legislativ", True, "romaans"),
+    ("CY", "Cyprus", "el", "Gemengd stelsel met een civielrechtelijke kern en Engels common law en equity; geen wettekst (cylaw.org verbiedt crawlen en kopiëren zonder schriftelijke toestemming en blokkeert bovendien met Cloudflare)", True, "gemengd"),
+    ("MT", "Malta", "en", "Civil Code (1870) in continentaal-Romaanse traditie met Britse invloed en een tweetalige wettekst; geconsolideerde Engelse ELI-pdf van Legislation Malta", True, "gemengd"),
     ("IE", "Ierland", "en", "Common law en equity; statutes vullen aan (Constitution 1937, Companies Act 2014, Consumer Rights Act 2022); geen wetboek", True, "common_law"),
     ("AT", "Oostenrijk", "de", "Allgemeines bürgerliches Gesetzbuch (1811): natuurrechtelijke codificatie, gemoderniseerd door de Teilnovellen (1914–1916) en latere hervormingen", True, "germaans"),
     ("EE", "Estland", "et", "Tsiviilseadustik: geen één wetboek maar vijf samenhangende wetten (TsÜS, AÕS, VÕS, PKS, PärS) naar Duits en Nederlands voorbeeld; geconsolideerde XML uit Riigi Teataja", True, "germaans"),
     ("LU", "Luxemburg", "fr", "Code civil (1804): grotendeels de Franse Code Napoléon, sindsdien eigen hervormingen; geconsolideerde Akoma Ntoso-XML uit Legilux", True, "romaans"),
+    ("LI", "Liechtenstein", "de", "Allgemeines bürgerliches Gesetzbuch (1811, overgenomen uit Oostenrijk) met het Personen- und Gesellschaftsrecht (PGR, 1926); geconsolideerde tekst van Lilex (gesetze.li)", True, "germaans"),
 ]
 
 SYSTEMATIEK = {
     "AT": AT,
+    "MT": MT,
+    "LI": LI,
     "DK": DK,
     "FI": FI,
     "NO": NO,

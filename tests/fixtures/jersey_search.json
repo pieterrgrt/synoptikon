@@ -1,0 +1,72 @@
+{
+  "d": {
+    "query": {
+      "PrimaryQueryResult": {
+        "RelevantResults": {
+          "TotalRows": 6,
+          "RowCount": 6,
+          "Table": {
+            "Rows": {
+              "results": [
+                {
+                  "Cells": {
+                    "results": [
+                      {"Key": "Title", "Value": "Bankruptcy (Désastre) (Jersey) Law 1990"},
+                      {"Key": "Path", "Value": "https://admin.jerseylaw.je/laws/current/Pages/L_8_1990.aspx"},
+                      {"Key": "LastModifiedTime", "Value": "2026-06-01T10:00:00.0000000Z"}
+                    ]
+                  }
+                },
+                {
+                  "Cells": {
+                    "results": [
+                      {"Key": "Title", "Value": "Access to Justice (Legal Aid Guidelines) (Jersey) Order 2021"},
+                      {"Key": "Path", "Value": "https://admin.jerseylaw.je/laws/current/Pages/RO_96_2021.aspx"},
+                      {"Key": "LastModifiedTime", "Value": "2024-12-10T21:58:56.0000000Z"}
+                    ]
+                  }
+                },
+                {
+                  "Cells": {
+                    "results": [
+                      {"Key": "Title", "Value": "Wills and Successions (Jersey) Law 1993"},
+                      {"Key": "Path", "Value": "https://admin.jerseylaw.je/laws/current/Pages/L_18_1993.aspx"},
+                      {"Key": "LastModifiedTime", "Value": "2026-06-12T08:00:00.0000000Z"}
+                    ]
+                  }
+                },
+                {
+                  "Cells": {
+                    "results": [
+                      {"Key": "Title", "Value": "States of Jersey Law 2005"},
+                      {"Key": "Path", "Value": "https://admin.jerseylaw.je/laws/current/Pages/L_8_2005.aspx"},
+                      {"Key": "LastModifiedTime", "Value": "2026-07-16T08:00:00.0000000Z"}
+                    ]
+                  }
+                },
+                {
+                  "Cells": {
+                    "results": [
+                      {"Key": "Title", "Value": "Something in Council"},
+                      {"Key": "Path", "Value": "https://admin.jerseylaw.je/laws/current/Pages/OinC_12_2020.aspx"},
+                      {"Key": "LastModifiedTime", "Value": "2025-01-01T08:00:00.0000000Z"}
+                    ]
+                  }
+                },
+                {
+                  "Cells": {
+                    "results": [
+                      {"Key": "Title", "Value": "Wills and Successions (Jersey) Law 1993"},
+                      {"Key": "Path", "Value": "https://admin.jerseylaw.je/laws/current/Pages/L_18_1993.aspx"},
+                      {"Key": "LastModifiedTime", "Value": "2026-06-12T08:00:00.0000000Z"}
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

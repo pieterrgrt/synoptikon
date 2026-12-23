@@ -1,6 +1,6 @@
 /* Ringen rond de wereldbol op de openbare voorkant (static/js/ringen.js). De laag achter de bol ligt onder het
    canvas (z-index 0), de laag ervoor erboven (2); de knoppen van de bol liggen daar weer boven (3). */
-.voorkant.met-ringen { --bol-maat: .5; margin-top: 0; }
+.voorkant.met-ringen { --bol-maat: .5; }
 @media (min-width: 720px) { .voorkant.met-ringen { --bol-maat: .5; } }
 .met-ringen .voorkant-buhne { height: clamp(20rem, 52svh, 46rem); }
 @media (min-width: 720px) { .met-ringen .voorkant-buhne { height: clamp(24rem, 62svh, 46rem); } }
@@ -17,13 +17,13 @@
 .ring-lijn.ring-nationaal, .ring-lijn.ring-europees, .ring-lijn.ring-internationaal { stroke: var(--ring); }
 
 .ring-kaart { position: absolute; left: 0; top: 0; pointer-events: auto; width: max-content; max-width: 8rem; padding: .35rem .5rem .4rem;
-  text-align: left; font: inherit; color: var(--inkt); background: var(--papier); border: 1px solid var(--inkt);
+  text-align: left; font: inherit; color: var(--inkt); background: var(--papier); border: var(--rand) solid var(--inkt);
   border-left: 3px solid var(--ring); cursor: pointer;
   display: flex; flex-direction: column; gap: .15rem; will-change: transform; }
 .ring-kaart:focus-visible { outline: 2px solid var(--inkt); outline-offset: 2px; }
 .ring-kaart.is-gekozen { border-color: var(--ring); outline: 2px solid var(--ring); }
 .ring-ref { font-family: var(--sans); font-size: .72rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ring-code { font-family: var(--mono, monospace); font-size: .66rem; color: var(--inkt-3); letter-spacing: .04em; }
+.ring-code { font-size: .75rem; color: var(--inkt-2); }
 .ring-regel { display: none; font-family: var(--serif); font-size: .8rem; line-height: 1.3; color: var(--inkt-2);
   -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 @media (min-width: 720px) {
@@ -36,13 +36,13 @@
 .ring-legenda ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 1rem; font-family: var(--sans); font-size: .82rem; }
 .ring-legenda li::before { content: ""; display: inline-block; width: 1.1rem; height: 0; border-top: 2px solid var(--ring);
   vertical-align: middle; margin-right: .35rem; }
-.ring-paneel { border: 1px solid var(--inkt); border-left: 3px solid var(--fam-supranationaal); background: var(--papier);
+.ring-paneel { border: var(--rand) solid var(--inkt); border-left: 3px solid var(--fam-supranationaal); background: var(--papier);
   padding: .8rem 1rem; }
 .ring-paneel p { margin: 0 0 .5rem; }
 .ring-paneel-tekst { font-family: var(--serif); line-height: 1.55; max-height: 18rem; overflow: auto; }
 .ring-paneel-voet { font-size: .85rem; margin: 0; }
 
-.wl-kop { padding: .6rem 1.2rem; border-bottom: 1px solid var(--inkt); }
+.wl-kop { padding: .6rem 1.2rem; border-bottom: var(--rand) solid var(--inkt); }
 .wl-kop h1 { margin: 0; font-weight: 400; }
 .wl .bibliotheek { position: relative; z-index: 1; }
 .wl .wl-main { padding-top: 1.5rem; }

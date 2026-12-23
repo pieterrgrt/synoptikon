@@ -15,6 +15,7 @@ Per stelsel één methode:
 
   - LT: de geldende Įstatymai en de Konstitucija uit de open data van data.gov.lt (zonder wijzigingswetten);
   - IE: de geldende Acts of the Oireachtas uit de Classified List of In-Force Legislation van de Law Reform Commission (36 rubrieken; de Constitution staat er niet in);
+  - JE: de geldende Jersey Laws (L_) uit de zoek-API van jerseylaw.je (Current Laws; zonder Orders en Orders in Council);
   - JP: de geldende wetten (法律) en de grondwet uit de e-Gov 法令検索 (API v2);
   - AU: de geldende principal Acts van de Commonwealth in het Federal Register of Legislation;
   - NZ: de geldende principal public Acts uit de New Zealand Legislation API (v0);
@@ -57,10 +58,20 @@ Per stelsel één methode:
 `wereld()` zet daar de hele inventaris naast, per werelddeel of per rechtsfamilie, zodat ook de stelsels zonder
 meting in het overzicht staan.
 
-`synoptikon dekking` meet en schrijft één rij per stelsel in `dekking`; de pagina /dekking toont ze."""
+`synoptikon dekking` meet en schrijft één rij per stelsel in `dekking`; de pagina /dekking toont ze.
+
+Een volledige meting duurt ongeveer twee uur, bijna alles wachten: `http.py` houdt zich aan de Crawl-delay van de
+bronnen, en alleen de feed van legislation.gov.uk (EN) is al 879 pagina's met 5 seconden ertussen, dus 73 minuten.
+`meet_alles` haalt elke lijst daarom op in een eigen proces met een tijdgrens (`tijdgrens`): een bron die echt hangt,
+wordt afgebroken en krijgt een `fout`, en de volgende komt gewoon aan de beurt."""
 from __future__ import annotations
 
+import fcntl
 import json
+import multiprocessing
+import os
+import signal
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -68,6 +79,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..config import settings
+from ..db import session_factory
+from ..importers import http
 from ..models import Dekking, DekkingRegister, EuHandeling, Stelsel, Wettekst, ZonderTekst, now
 
 _MAX_ONTBREKEND = 200
@@ -219,6 +232,14 @@ def _ie(db: Session) -> Meting:
                   irish_statute_register.geldende_acts())
 
 
+def _je(db: Session) -> Meting:
+    from ..importers import jersey_register
+
+    return Meting("register",
+                  "jerseylaw.je zoek-API (Current Laws): geldende Jersey Laws (L_), zonder Orders (RO_) en Orders in Council (OinC_)",
+                  jersey_register.geldende_wetten())
+
+
 def _eu(db: Session) -> Meting:
     lijst = {c for (c,) in db.execute(select(EuHandeling.celex))}
     leeg = _zonder_tekst(db, "EU") & lijst
@@ -261,6 +282,13 @@ def _za(db: Session) -> Meting:
     bron = ("Justice: vijf beschikbare geconsolideerde kernwetten; geen volledig Zuid-Afrikaans wettenregister "
             "(Consumer Protection, Electronic Communications and Transactions en Children's Act ontbreken op deze bron)")
     return Meting("beste_bron", bron, {_wet_id(w) for w in register.WETTEN if w.stelsel == "ZA"})
+
+
+def _mt(db: Session) -> Meting:
+    from ..importers import legislation_mt
+
+    return Meting("register", "Legislation.mt (ELI-sitemap): geconsolideerde hoofdwetten (cap) en de grondwet",
+                  legislation_mt.geldende_wetten())
 
 
 def _cz(db: Session) -> Meting:
@@ -410,12 +438,12 @@ def _hk(db: Session) -> Meting:
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "NZ": _nz, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
-    "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "EE": _ee, "LU": _lu, "LT": _lt, "IE": _ie, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
+    "MT": _mt, "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "EE": _ee, "LU": _lu, "LT": _lt, "IE": _ie, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
     "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr, "US-CA": _us_ca,
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
-    "UNIDROIT": _unidroit, "UNCITRAL": _uncitral, "HK": _hk,
+    "UNIDROIT": _unidroit, "UNCITRAL": _uncitral, "HK": _hk, "JE": _je,
 }
 
 
@@ -427,17 +455,95 @@ def _selectie(stelsel: str) -> Meting:
                   {_wet_id(w) for w in register.WETTEN if w.stelsel == stelsel})
 
 
-def meet(db: Session, stelsel: str) -> Dekking | DekkingRegister:
+def _meting(db: Session, stelsel: str) -> Meting:
+    return (REGISTERS[stelsel](db) if stelsel in REGISTERS else None) or _selectie(stelsel)
+
+
+class BronFout(Exception):
+    """Een fout uit het proces van een bron; de tekst is al compleet (niet elke uitzondering is te picklen)."""
+
+
+def _fouttekst(e: Exception) -> str:
+    return (str(e) if isinstance(e, BronFout) else f"{type(e).__name__}: {e}")[:500]
+
+
+# Minuten voor bronnen die door hun Crawl-delay langer bezig zijn dan `SYNOPTIKON_DEKKING_MINUTEN` toelaat.
+RUIME_GRENS = {"EN": 120.0}  # 73 minuten op 22-12-2026 (17.564 wetten, 20 per pagina, 5 s per pagina)
+
+
+def tijdgrens(stelsel: str) -> float:
+    """Hoeveel seconden het ophalen van de lijst van dit stelsel mag duren."""
+    return max(settings.dekking_minuten, RUIME_GRENS.get(stelsel, 0.0)) * 60
+
+
+def _kind(stelsel: str, schrijver) -> None:
+    """In het subproces: de lijst ophalen en (meting, fout, tijdvakken per host) terugsturen."""
+    try:
+        signal.signal(signal.SIGTERM, signal.SIG_DFL)  # niet de handler van de ouder (cli.cmd_dekking)
+        try:
+            with session_factory()() as db:
+                uit = (_meting(db, stelsel), None)
+        except Exception as e:
+            uit = (None, _fouttekst(e))
+        schrijver.send((*uit, http._volgende))
+    finally:
+        os._exit(0)  # geen atexit-handlers van de ouder in het kind
+
+
+def _meting_apart(stelsel: str) -> Meting:
+    """`_meting` in een eigen proces (fork) met een tijdgrens. Een proces is altijd te stoppen, ook als het vastzit in
+    DNS, in een langzaam druppelende download of in code die zelf uitzonderingen opvangt. De ouder mag tijdens de fork
+    geen databaseverbinding open hebben: SQLite verdraagt dat niet."""
+    ctx = multiprocessing.get_context("fork")
+    lezer, schrijver = ctx.Pipe(duplex=False)
+    p = ctx.Process(target=_kind, args=(stelsel, schrijver), name=f"dekking-{stelsel}", daemon=True)
+    p.start()
+    schrijver.close()
+    grens = tijdgrens(stelsel)
+    try:
+        if not lezer.poll(grens):
+            raise BronFout(f"tijdgrens: na {grens / 60:g} min nog niet klaar, afgebroken")
+        meting, fout, tijdvakken = lezer.recv()
+    except EOFError:
+        p.join()
+        raise BronFout(f"proces gestopt zonder uitkomst (exitcode {p.exitcode}), waarschijnlijk geheugen") from None
+    finally:
+        p.kill()  # ook bij SIGTERM of Ctrl-C; doet niets als het kind al klaar is
+        p.join()
+        lezer.close()
+    http._volgende.update(tijdvakken)  # de pauze per host loopt door naar de volgende bron (EN, SC en GB-NIR delen er een)
+    if fout:
+        raise BronFout(fout)
+    return meting
+
+
+def bijwerken_loopt() -> bool:
+    """Houdt een bijwerkronde (`Ronde.draai`) haar slot vast? Alleen kijken: de meting houdt zelf geen slot, zodat een
+    ronde niet twee uur op de meting hoeft te wachten."""
+    try:
+        with open(settings.data_dir / ".bijwerken.lock") as slot:
+            fcntl.flock(slot, fcntl.LOCK_SH | fcntl.LOCK_NB)
+    except FileNotFoundError:
+        return False
+    except BlockingIOError:
+        return True
+    return False
+
+
+def meet(db: Session, stelsel: str, haal: Callable[[Session, str], Meting] = _meting) -> Dekking | DekkingRegister:
     """Meet één stelsel en schrijft de rij; een fout bij het ophalen van de lijst komt in `fout`, de oude cijfers blijven."""
+    m, fout = None, None
+    try:
+        m = haal(db, stelsel)  # vóór de eerste query: tijdens de fork mag er geen verbinding open staan
+    except Exception as e:  # netwerk of bron weg: niet de hele meting laten vallen
+        fout = _fouttekst(e)
     if stelsel in EXTRA:
         rij = db.get(DekkingRegister, stelsel) or DekkingRegister(sleutel=stelsel, methode="selectie", totaal=0, aanwezig=0)
     else:
         rij = db.get(Dekking, stelsel) or Dekking(stelsel_code=stelsel, methode="selectie", totaal=0, aanwezig=0)
     db.add(rij)
-    try:
-        m = (REGISTERS[stelsel](db) if stelsel in REGISTERS else None) or _selectie(stelsel)
-    except Exception as e:  # netwerk of bron weg: niet de hele meting laten vallen
-        rij.fout, rij.gemeten = f"{type(e).__name__}: {e}"[:500], now()
+    if m is None:
+        rij.fout, rij.gemeten = fout, now()
         return rij
     if stelsel in EXTRA:
         # De extra meting hoort bij een bestaand stelsel (NL) en taalversies dragen een achtervoegsel (BWBV….en).
@@ -461,12 +567,25 @@ def meet_alles(db: Session, stelsels: list[str] | None = None, melder: Callable[
                ) -> list[Dekking | DekkingRegister]:
     codes = stelsels or [c for (c,) in db.execute(select(Stelsel.code).where(Stelsel.actief.is_(True)).order_by(Stelsel.volgorde))]
     codes = list(codes) + [k for k, st in EXTRA.items() if stelsels is None or st in codes or k in codes]
+    melder(f"dekking: start, {len(codes)} metingen")
+    begin = time.monotonic()
     uit = []
     for code in codes:
-        rij = meet(db, code)
+        melder(f"{code}: begin (grens {tijdgrens(code) / 60:g} min)")
+        start = time.monotonic()
         db.commit()
-        melder(f"{code}: {rij.aanwezig}/{rij.totaal} ({rij.methode})" + (f" — fout: {rij.fout}" if rij.fout else ""))
+        db.get_bind().dispose()  # geen open verbinding tijdens de fork en het wachten
+        try:
+            rij = meet(db, code, lambda _db, st: _meting_apart(st))
+        except BaseException as e:  # SIGTERM, Ctrl-C of een databasefout: zeggen waar de meting was
+            melder(f"dekking: afgebroken bij {code} na {time.monotonic() - start:.0f}s ({type(e).__name__})")
+            raise
+        db.commit()
+        melder(f"{code}: {rij.aanwezig}/{rij.totaal} ({rij.methode}) in {time.monotonic() - start:.0f}s"
+               + (f" — fout: {rij.fout}" if rij.fout else ""))
         uit.append(rij)
+    melder(f"dekking: klaar, {len(uit)} metingen in {(time.monotonic() - begin) / 60:.0f} min, "
+           f"{sum(1 for r in uit if r.fout)} met fout")
     return uit
 
 
@@ -494,6 +613,41 @@ class Regel:
     tekens: int = 0  # opslag: tekens wettekst in de database (Wettekst.grootte)
     reden: str | None = None
     extra: DekkingRegister | None = None  # meting naast het stelsel (NL: verdragen)
+    land: str | None = None  # stand van het land met zijn deelstaten (alleen op een land; zie `standen`)
+    doel: str | None = None  # welke regel in de lijst die stand draagt (het land zelf of een deelstaat)
+
+    @property
+    def stand(self) -> str:
+        """Eén van STANDEN, voor balken en kaart: gemeten · alleen eigen keuze · geen bron · nog niet onderzocht."""
+        m = self.meting
+        if m is not None:
+            if m.methode in GEMETEN:
+                return "gemeten"
+            return "selectie" if m.methode == "selectie" and m.totaal else "geen_bron"
+        return {"importer": "selectie", "gepland": "geen_bron", "geen_bron": "geen_bron"}.get(self.status, "open")
+
+
+STANDEN = ("gemeten", "selectie", "geen_bron", "open")
+
+
+def standen(regels: list[Regel]) -> None:
+    """Zet per land (regel zonder ouder in de lijst) de beste stand van het land en zijn deelstaten: de kaart en de
+    balken tellen een deelstaat bij zijn ouder, zodat de VS niet als 'nog niet onderzocht' gelden als alleen een
+    paar staten gemeten zijn."""
+    ouders = {r.code: r.ouder for r in regels}
+    landen = {r.code: [r] for r in regels if ouders.get(r.ouder or "", "?") == "?"}
+
+    def wortel(code: str) -> str:
+        while code not in landen:
+            code = ouders[code]
+        return code
+    for r in regels:
+        if r.code not in landen:
+            landen[wortel(r.code)].append(r)
+    for code, leden in landen.items():
+        beste = min(leden, key=lambda r: STANDEN.index(r.stand))  # bij gelijke stand het land zelf (staat vooraan)
+        land = leden[0]
+        land.land, land.doel = beste.stand, beste.code
 
 
 @dataclass
@@ -505,6 +659,19 @@ class Groep:
     @property
     def gemeten(self) -> int:
         return sum(1 for r in self.regels if r.meting is not None and r.meting.methode != "geen_bron")
+
+    @property
+    def tellingen(self) -> dict[str, int]:
+        """Landen per stand (deelstaten tellen bij hun ouder), in de volgorde van STANDEN."""
+        tel = dict.fromkeys(STANDEN, 0)
+        for r in self.regels:
+            if r.land:
+                tel[r.land] += 1
+        return tel
+
+    @property
+    def landen(self) -> int:
+        return sum(self.tellingen.values())
 
 
 def wereld(db: Session, per: str = "werelddeel") -> list[Groep]:
@@ -530,6 +697,7 @@ def wereld(db: Session, per: str = "werelddeel") -> list[Groep]:
                             iso=(st and st.iso) or (inv and inv.iso),
                             familie=st and st.familie, meting=metingen.get(code), tekens=tekens.get(code) or 0,
                             reden=inv and inv.reden, extra=extra.get(code)))
+    standen(regels)
     if per == "familie":
         namen = {k: _(v[0]) for k, v in RECHTSFAMILIES.items()} | {"": _("Nog niet ingedeeld")}
         sleutel = lambda r: r.familie if r.familie in RECHTSFAMILIES else ""  # noqa: E731

@@ -5,6 +5,8 @@
 {% block inhoud %}
 <div class="paginakop"><h1>{{ _('Dekking') }}</h1></div>
 <p class="stil">{{ _('Per stelsel: hoeveel van wat het officiële register als geldend noemt, in Synoptikon staat.') }} {{ _('Zonder officieel register: de beste openbare bron of een eigen keuze van wetten.') }}</p>
+{% include "_dekking_hulp.html" %}
+{% if not hulp %}
 <p class="klein dekking-per">{{ _('Indeling') }}:
   {% if per == 'familie' %}<a href="/dekking">{{ _('werelddeel') }}</a> · <strong>{{ _('rechtsfamilie') }}</strong>
   {% else %}<strong>{{ _('werelddeel') }}</strong> · <a href="/dekking?per=familie">{{ _('rechtsfamilie') }}</a>{% endif %}</p>
@@ -13,6 +15,28 @@
   <li><i></i>{{ _('gemeten, of alleen een eigen keuze van wetten') }}</li>
   <li><i class="dekking-geen"></i>{{ _('geen bron of gepland') }}</li>
   <li><i class="dekking-open"></i>{{ _('nog niet onderzocht') }}</li>
+</ul>
+{% set standwoord = {'gemeten': _('gemeten'), 'selectie': _('alleen eigen keuze'), 'geen_bron': _('geen bron of gepland'), 'open': _('nog niet onderzocht')} %}
+{% if kaart %}
+{# Kaart en balken (#187): per land de beste stand van het land en zijn deelstaten; een tik opent de regel in de lijst. #}
+<figure class="dekking-kaart">
+  <svg viewBox="0 0 {{ kaart_maat[0] }} {{ kaart_maat[1] }}" role="group" aria-label="{{ _('Wereldkaart van de dekking') }}">
+    {% for code, pad, r in kaart %}
+    {% set stand = r.land if r else 'open' %}
+    {% if r and stand != 'open' %}<a href="#dekking-{{ r.doel }}"><title>{{ vt(r.naam) }}: {{ standwoord[stand] }}</title><path class="kaart-{{ stand }}" d="{{ pad }}"/></a>
+    {% else %}<path class="kaart-{{ stand }}" d="{{ pad }}"><title>{{ vt(r.naam) if r else code }}: {{ standwoord[stand] }}</title></path>{% endif %}
+    {% endfor %}
+  </svg>
+</figure>
+{% endif %}
+<ul class="dekking-balken">
+  {% for g in groepen if g.landen %}{% set tel = g.tellingen %}
+  <li>
+    <span class="dekking-balk-naam">{{ g.naam }}</span>
+    <span class="dekking-balk" aria-hidden="true">{% for s in standen if tel[s] %}<i class="balk-{{ s }}" style="flex-grow: {{ tel[s] }}"></i>{% endfor %}</span>
+    <span class="klein stil">{% for s in standen if tel[s] %}{{ tel[s] }} {{ standwoord[s] }}{% if not loop.last %} · {% endif %}{% endfor %}</span>
+  </li>
+  {% endfor %}
 </ul>
 {% for g in groepen %}
 <details class="dekking-groep"{% if g.gemeten %} open{% endif %}>
@@ -39,7 +63,7 @@
     <section class="dekking-rij" id="dekking-{{ r.code }}">
       <h3>{{ vlag(r.code) }}{{ r.code }} <span class="stil">{{ vt(r.naam) }}</span></h3>
       {% if m is not none and m.methode != 'geen_bron' %}
-      <p class="klein">{% if m.totaal %}<span class="getal">{{ duizend(m.aanwezig) }} / {{ duizend(m.totaal) }}</span>{% if m.methode == 'selectie' %} · {{ _('geen officiële lijst; alleen eigen selectie') }}{% elif m.methode == 'beste_bron' %} · {{ _('geen officieel register; gemeten tegen {bron}', bron=m.bron) }}{% endif %}{% else %}{{ _('geen bron') }}{% if r.reden %} · <span class="stil">{{ r.reden }}</span>{% endif %}{% endif %}
+      <p class="klein">{% if m.totaal and m.methode == 'selectie' %}<span class="getal">{{ _('{n} kernwetten (eigen keuze)', n=duizend(m.totaal)) }}</span> · {{ _('geen officiële lijst; alleen eigen selectie') }}{% elif m.totaal %}<span class="getal">{{ duizend(m.aanwezig) }} / {{ duizend(m.totaal) }}</span>{% if m.methode == 'beste_bron' %} · {{ _('geen officieel register; gemeten tegen {bron}', bron=m.bron) }}{% endif %}{% else %}{{ _('geen bron') }}{% if r.reden %} · <span class="stil">{{ r.reden }}</span>{% endif %}{% endif %}
         {% if r.tekens %}<span class="stil">· {{ _('tekst {mb} MB', mb=(r.tekens / 1000000)|round(1)) }}</span>{% endif %}
         <span class="stil">· {{ _('Gemeten') }} {{ m.gemeten.strftime('%d-%m-%Y') }}</span>{% if m.fout %} · <span class="dekking-mist" title="{{ m.fout }}">{{ _('fout bij meten') }}</span>{% endif %}</p>
       {% if m.methode in gemeten and ontbrekend[r.code] %}
@@ -66,4 +90,5 @@
   </div>
 </details>
 {% endfor %}
+{% endif %}
 {% endblock %}

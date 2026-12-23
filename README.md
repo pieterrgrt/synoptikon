@@ -28,6 +28,12 @@ docker compose exec app synoptikon seed    # twee uitgewerkte voorbeeldvragen
 - [Autodeploy](#autodeploy)
 - [Ontwikkelen](#ontwikkelen)
 
+## Stelsels zonder bron
+
+`/dekking?hulp=<soort>` toont de stelsels zonder bron per soort van wat eraan te doen is; de indeling staat in
+`services/bronhulp.py`. De beheerder kan daar per stelsel een webadres aandragen (tabel `bron_tip`). De server haalt
+dat adres niet op. `synoptikon brontips` somt de aangedragen bronnen op voor wie een importer bouwt.
+
 ## Openbaar: demo en juridische pagina's
 
 Zonder account bereikbaar (`main._OPEN_PADEN`, `routes/openbaar.py`):
@@ -100,20 +106,27 @@ wachttijd na vijf mislukte pogingen. `SYNOPTIKON_AUTH_MODE=none` schakelt het
 uit als je de app achter nginx basic auth zet. Strikte CSP (`script-src
 'self'`), geen inline scripts, geen externe assets.
 
-**Lettertypen self-hosted.** Source Serif 4 (wetteksten) en Source Sans 3
-(interface), beide SIL OFL, als variabele WOFF2 in `synoptikon/static/fonts`.
-`scripts/fetch_fonts.sh` ververst ze.
+**Lettertypen self-hosted.** Libre Caslon Condensed (koppen en wetteksten),
+Source Serif 4 (dezelfde plekken in Grieks en Cyrillisch) en Source Sans 3
+(interface), alle SIL OFL, als variabele WOFF2 in `synoptikon/static/fonts`.
+`scripts/fetch_fonts.sh` ververst de Source-letters; Caslon staat er vast in.
 
-**Pictogram.** De Σ uit Source Serif 4 (gewicht 600, opsz 8) als omtrek in
-`static/favicon.svg`, dus onafhankelijk van geïnstalleerde lettertypen; in
-dark mode (van browser of systeem) lichtrood op donker, zoals de app zelf.
-`favicon.ico` (16/32/48) is daaruit gerenderd, in de lichte variant.
-`apple-touch-icon.png` (180) en de manifest-iconen (192/512) zijn ook uit die
-omtrek gerenderd, maar met een lichtere Σ (#c8645d) op crème: een beginschermicoon
-heeft geen aparte dark-modevariant, en in dark mode viel het donkerrood daar weg. Pas je de SVG aan,
+**Kleur en maat.** De variabelen bovenaan `static/css/app.css`: wit, zwart en
+één rood (donker: #111, wit en lichtrood). Rood is wat gekozen is of aandacht
+vraagt. De onderwerpkleuren (`.ow-*`) horen bij de doorsnede op de hoofdpagina.
+
+**Pictogram.** Twee wetboeken als stapel, met één rode laag die ze verbindt:
+`static/favicon.svg`, op een raster van 16 × 16, met een donkere variant.
+`favicon.ico` (16/32), `apple-touch-icon.png` (180) en de manifest-iconen
+(192/512) zijn daaruit gerenderd, in de lichte variant. Pas je de SVG aan,
 verhoog dan `?v=` in `templates/_iconen.html`. `/favicon.ico` en `/apple-touch-icon.png`
 zijn ook zonder login bereikbaar, zodat een startpagina, dashboard of
-telefoonbeginscherm het pictogram kan ophalen.
+telefoonbeginscherm het pictogram kan ophalen. `static/deelbeeld.png`
+(1200 × 630) is het beeld bij een gedeelde link.
+
+**Synopsisblad.** `/vragen/<slug>/synopsisblad` (en `.pdf`) zet hooguit drie
+stelsels op één liggend A4: `?stelsels=NL,DE,FR&vertaling=nl`. Lange artikelen
+worden op een zinsgrens ingekort, zichtbaar met […] (`services/synopsisblad.py`).
 
 **PDF via WeasyPrint.** Dezelfde HTML als de printweergave; de Pango-
 bibliotheken zitten in het Docker-image. Ontbreekt WeasyPrint, dan geeft de
@@ -426,6 +439,9 @@ De ronde stopt netjes bij `--max-minuten`, bij minder dan `SYNOPTIKON_MIN_VRIJ_G
 datamap, het archief of de LEGI-map, of als de container voor 85 % vol zit. Eén ronde tegelijk (slot in de datamap).
 Elke bron schrijft een regel in de tabel `bijwerking`; `/wetteksten` toont de beheerder per stelsel wetten, artikelen,
 tekst in MB, laatst gecontroleerd en gewijzigd, en de laatste fouten.
+
+`SYNOPTIKON_COMMERCIEEL=1` zet bronnen uit die alleen niet-commercieel gebruik toestaan, voor importers die
+`gegevensbronnen.mag_importeren` aanroepen met deze stand (nu ZA).
 
 Alle importers gaan via `importers/http.py`: minstens `SYNOPTIKON_HTTP_TUSSENTIJD` (1 s) tussen twee verzoeken aan
 dezelfde host, over alle threads heen; opnieuw bij 429/5xx met oplopende wachttijd en `Retry-After`

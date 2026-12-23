@@ -77,7 +77,7 @@ def zestig_stelsels():
             with database.session() as s:
                 bestaand = set(s.scalars(select(Stelsel.code)).all())
                 actief = len(s.scalars(select(Stelsel.code).where(Stelsel.actief == True)).all())  # noqa: E712
-                extra[:] = [c for c in sorted(REGIO) if len(c) == 2 and c not in bestaand][::3][: max(0, 60 - actief)]
+                extra[:] = [c for c in sorted(REGIO) if len(c) == 2 and c not in bestaand][::3][: max(10, 60 - actief)]
                 for i, c in enumerate(extra):
                     s.add(Stelsel(code=c, naam=f"Stelsel {c}", taal="en", volgorde=1000 + i, actief=True, familie="common_law"))
             self[:] = extra

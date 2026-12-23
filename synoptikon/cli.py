@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import signal
 import sys
 from pathlib import Path
 
@@ -370,6 +371,19 @@ def cmd_rebuild_fts(_args) -> int:
     return 0
 
 
+def cmd_brontips(args) -> int:
+    """Bronnen die de beheerder op /dekking aandroeg, voor wie een importer gaat bouwen."""
+    from .db import init_db, session
+    from .services import bronhulp
+
+    init_db()
+    with session() as s:
+        for code, rij in sorted(bronhulp.tips(s).items()):
+            for t in rij:
+                print("\t".join([code, t.url, t.naam or "", str(t.versie or ""), (t.voorwaarden or "").replace("\n", " ")]))
+    return 0
+
+
 def cmd_wachtlijst(args) -> int:
     """Wachtlijst tonen, of het bericht van de opening sturen en elk adres na verzending wissen.
 
@@ -430,6 +444,12 @@ def cmd_dekking(args) -> int:
     """Meten hoe compleet elk stelsel is (services/dekking.py)."""
     from .services import dekking
 
+    if dekking.bijwerken_loopt():
+        print("dekking: overgeslagen, er loopt een bijwerkronde (.bijwerken.lock)", flush=True)
+        return 0
+    # In de container is dit proces PID 1, en dan negeert Linux SIGTERM zonder handler: `docker stop` en een time-out van
+    # systemd stopten alleen de docker-client, terwijl de meting onzichtbaar doorliep.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     database.init_db()
     with database.session() as s:
         rijen = dekking.meet_alles(s, [c.upper() for c in args.stelsel] if args.stelsel else None)
@@ -466,10 +486,19 @@ def cmd_bronnen(args) -> int:
 
 
 def cmd_uitspraken(args) -> int:
-    """Uitspraken inlezen uit data.rechtspraak.nl, icj-cij.org of HUDOC (EHRM)."""
+    """Uitspraken inlezen uit data.rechtspraak.nl, icj-cij.org, HUDOC (EHRM) of Find Case Law (VK)."""
     from datetime import date
 
     database.init_db()
+    if getattr(args, "bron", "rechtspraak") == "find-case-law":
+        from .importers import find_case_law
+
+        with database.session() as s:
+            r = find_case_law.importeer(s, hof=args.hof, sinds=date.fromisoformat(args.sinds) if args.sinds else None,
+                                        limiet=args.limiet, opnieuw=args.opnieuw)
+        print(f"Find Case Law {args.hof}: {r.bekeken} bekeken, {r.nieuw} nieuw, {r.overgeslagen} al aanwezig, "
+              f"{r.fouten} fouten")
+        return 0
     if getattr(args, "bron", "rechtspraak") == "icj":
         from .importers import icj
 
@@ -477,6 +506,13 @@ def cmd_uitspraken(args) -> int:
             r = icj.importeer(s, limiet=args.limiet, opnieuw=args.opnieuw)
         print(f"icj-cij.org: {r.bekeken} bekeken, {r.nieuw} nieuw, {r.overgeslagen} al aanwezig, "
               f"{r.fouten} fouten (bron meldt {r.totaal_bron})")
+        return 0
+    if args.bron in ("insc", "zacc", "nzsc"):
+        from .plugins import importer
+
+        with database.session() as s:
+            r = importer(args.bron).importeer(s, limiet=args.limiet, opnieuw=args.opnieuw)
+        print(f"{args.bron}: {r.bekeken} bekeken, {r.nieuw} nieuw, {r.overgeslagen} al aanwezig, {r.fouten} fouten")
         return 0
     from .importers import rechtspraak_nl
 
@@ -543,13 +579,14 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("dekking", help="meten hoe compleet elk stelsel is: officieel register tegenover wat er in Synoptikon staat")
     s.add_argument("--stelsel", nargs="*", help="alleen deze stelsels, bijv. --stelsel de nl")
     s.set_defaults(fn=cmd_dekking)
-    s = sub.add_parser("uitspraken", help="uitspraken inlezen uit data.rechtspraak.nl (standaard de Hoge Raad), icj-cij.org of HUDOC (EHRM)")
-    s.add_argument("--bron", choices=["rechtspraak", "icj", "hudoc"], default="rechtspraak",
-                   help="rechtspraak (data.rechtspraak.nl, standaard), icj (Internationaal Gerechtshof) of hudoc (EHRM)")
+    s = sub.add_parser("uitspraken", help="uitspraken inlezen uit data.rechtspraak.nl (standaard de Hoge Raad), icj-cij.org, HUDOC (EHRM) of Find Case Law (VK; vergunning vereist)")
+    s.add_argument("--bron", choices=["rechtspraak", "icj", "hudoc", "find-case-law", "insc", "zacc", "nzsc"], default="rechtspraak",
+                   help="rechtspraak (data.rechtspraak.nl, standaard), icj (Internationaal Gerechtshof), hudoc (EHRM) of find-case-law (Find Case Law, VK; vergunning voor computationele analyse vereist); insc, zacc en nzsc: de hoogste rechters van India, Zuid-Afrika en Nieuw-Zeeland")
     s.add_argument("--instantie", nargs="*", default=["HR"], help="HR · PHR · RVS · CRVB · CBB (rechtspraak)")
+    s.add_argument("--hof", default="uksc", help="find-case-law: uksc · ukpc · ewca/civ · ewca/crim · ewhc of ewhc/<kamer> (standaard uksc)")
     s.add_argument("--belang", type=int, default=1, help="hudoc: importance 1–4 (1 = key cases)")
-    s.add_argument("--sinds", help="alleen gewijzigd sinds JJJJ-MM-DD")
-    s.add_argument("--limiet", type=int, help="hoogstens zoveel ECLI's per instantie (icj: zaken)")
+    s.add_argument("--sinds", help="alleen sinds JJJJ-MM-DD (rechtspraak: gewijzigd; find-case-law: uitspraakdatum)")
+    s.add_argument("--limiet", type=int, help="hoogstens zoveel ECLI's per instantie (icj: zaken; find-case-law: uitspraken)")
     s.add_argument("--opnieuw", action="store_true", help="ook wat er al staat opnieuw ophalen")
     s.set_defaults(fn=cmd_uitspraken)
     s = sub.add_parser("verdragen", help="verdragen inlezen als Wettekst onder stelsel UN: --bron mtdsg (Multilateral Treaties Deposited with the Secretary-General)")
@@ -603,7 +640,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--taalversies", action="store_true", help="EU: de belangrijke handelingen (AVG, Rome I …) ook in nl, fr, it, en, es")
     s.set_defaults(fn=cmd_import_bulk)
     s = sub.add_parser("bijwerken", help="alle wetteksten met de bron vergelijken en alleen wat veranderde opslaan (wekelijks, in delen)")
-    s.add_argument("--bron", nargs="*", choices=["register", "fr", "de", "nl", "nl-verdragen", "pl", "eu-catalogus", "eu"],
+    s.add_argument("--bron", nargs="*", choices=["register", "fr", "de", "nl", "nl-verdragen", "pl", "eu-catalogus", "eu", "find-case-law", "aanvullen"],
                    help="alleen deze bronnen")
     s.add_argument("--stelsel", nargs="*", help="alleen deze stelsels, bijv. --stelsel nl de")
     s.add_argument("--deel", help="k/n: alleen het k-de van n vaste delen van elke bron, bijv. 3/7 (elke dag een zevende)")
@@ -648,6 +685,8 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--doen", action="store_true", help="opslaan; zonder deze vlag een proef")
     s.set_defaults(fn=cmd_hertaal)
     sub.add_parser("rebuild-fts", help="zoekindex opnieuw opbouwen").set_defaults(fn=cmd_rebuild_fts)
+    s = sub.add_parser("brontips", help="bronnen die op /dekking zijn aangedragen voor stelsels zonder bron")
+    s.set_defaults(fn=cmd_brontips)
     s = sub.add_parser("wachtlijst", help="wachtlijst tonen; met --tekst het bericht van de opening (proef, met --doen versturen en wissen)")
     s.add_argument("--tekst", help="bestand: eerste regel onderwerp, daarna de tekst; per taal naast elkaar als naam.de.txt")
     s.add_argument("--doen", action="store_true", help="echt versturen en elk verstuurd adres wissen")

@@ -22,7 +22,10 @@ from __future__ import annotations
 import html
 import json
 import re
+import time
 from datetime import date
+
+import httpx
 
 from . import Artikel, Geparseerd
 from .http import client
@@ -30,6 +33,7 @@ from .http import client
 URL = "https://data.riksdagen.se/dokument/{id}.json"
 LISTA = "https://data.riksdagen.se/dokumentlista/"
 _GRONDLAGAR = {"Regeringsform", "Tryckfrihetsförordning", "Successionsordning", "Riksdagsordning"}
+_JAARPOGINGEN = 3
 WEB = "https://rkrattsbaser.gov.se/sfst?bet={bet}"  # de bron die het document zelf noemt
 
 _TOKEN = re.compile(
@@ -152,25 +156,39 @@ def geldende_wetten(per_jaar: dict[int, list[dict]] | None = None) -> set[str]:
         return uit
     with client() as c:
         for jaar in range(1700, date.today().year + 1):
-            gezien: set[str] = set()
-            p = 1
-            while True:
-                dl = _lijst(c, jaar, p).get("dokumentlista") or {}
-                traffar = int(dl.get("@traffar") or 0)
-                sidor = int(dl.get("@sidor") or 0)
-                sida = int(dl.get("@sida") or p)
-                docs = dl.get("dokument") or []
-                if isinstance(docs, dict):
-                    docs = [docs]
-                for doc in docs:
-                    gezien.add(doc["dok_id"])
-                    if is_wet(doc.get("titel") or "", doc.get("beteckning") or ""):
-                        uit.add(doc["dok_id"])
-                if sida >= sidor or not docs:
+            for poging in range(1, _JAARPOGINGEN + 1):
+                try:
+                    uit |= _jaar(c, jaar)
                     break
-                p += 1
-            if len(gezien) < traffar:
-                raise RuntimeError(f"rm={jaar}: {len(gezien)} unieke dok_id's van {traffar} treffers")
+                except (httpx.TransportError, RuntimeError, ValueError):  # verbroken, onvolledig of half antwoord
+                    if poging == _JAARPOGINGEN:
+                        raise
+                    time.sleep(5 * poging)
+    return uit
+
+
+def _jaar(c, jaar: int) -> set[str]:
+    """De dok_id's van de geldende wetten van één jaar; een onvolledige lijst is een fout."""
+    uit: set[str] = set()
+    gezien: set[str] = set()
+    p = 1
+    while True:
+        dl = _lijst(c, jaar, p).get("dokumentlista") or {}
+        traffar = int(dl.get("@traffar") or 0)
+        sidor = int(dl.get("@sidor") or 0)
+        sida = int(dl.get("@sida") or p)
+        docs = dl.get("dokument") or []
+        if isinstance(docs, dict):
+            docs = [docs]
+        for doc in docs:
+            gezien.add(doc["dok_id"])
+            if is_wet(doc.get("titel") or "", doc.get("beteckning") or ""):
+                uit.add(doc["dok_id"])
+        if sida >= sidor or not docs:
+            break
+        p += 1
+    if len(gezien) < traffar:
+        raise RuntimeError(f"rm={jaar}: {len(gezien)} unieke dok_id's van {traffar} treffers")
     return uit
 
 

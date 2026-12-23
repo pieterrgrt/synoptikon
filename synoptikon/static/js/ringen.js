@@ -1,8 +1,8 @@
 // Ringen rond de wereldbol op de openbare voorkant (wachtlijst.html): artikelen uit de database op schuine banen,
 // één ring per laag van het recht (services/voorkant.py). Kaartjes aan de voorkant liggen boven het canvas van de
 // bol, kaartjes aan de achterkant eronder, zodat de bol ze afdekt. De maat komt van bol.js ('bol:maat').
-// - tikken op een kaartje zet de ringen stil en toont het artikel; nog eens tikken of 'Sluiten' laat ze verder draaien;
-// - bij 'minder beweging' staan de ringen stil, alles blijft aan te tikken.
+// De ringen staan stil: wat op deze pagina beweegt, beweegt na een tik. Tikken op een kaartje toont het artikel; nog eens
+// tikken of 'Sluiten' haalt het weg.
 (function () {
   var fig = document.querySelector('[data-ringen]');
   var dataEl = document.getElementById('ringen-data');
@@ -10,16 +10,15 @@
   var data = JSON.parse(dataEl.textContent);
   var achter = fig.querySelector('.ringen-achter'), voor = fig.querySelector('.ringen-voor');
   var paneel = document.querySelector('[data-ring-paneel]');
-  var rustig = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var NS = 'http://www.w3.org/2000/svg';
   var KANTEL = -10 * Math.PI / 180, PLAT = 0.22;
-  // Per laag: straal (× R van de bol), snelheid (rad/s), hoeveel kaartjes op een smal en een breed scherm.
+  // Per laag: straal (× R van de bol), hoeveel kaartjes op een smal en een breed scherm.
   var LAGEN = {
-    nationaal: { straal: 1.4, vaart: 0.045, smal: 4, breed: 6 },
-    europees: { straal: 1.75, vaart: -0.03, smal: 3, breed: 5 },
-    internationaal: { straal: 2.1, vaart: 0.02, smal: 3, breed: 4 }
+    nationaal: { straal: 1.4, smal: 4, breed: 6 },
+    europees: { straal: 1.75, smal: 3, breed: 5 },
+    internationaal: { straal: 2.1, smal: 3, breed: 4 }
   };
-  var geom = { cx: 0, cy: 0, R: 0 }, banen = [], stil = false, gekozen = null;
+  var geom = { cx: 0, cy: 0, R: 0 }, banen = [], gekozen = null;
 
   function svg(laag) {
     var s = document.createElementNS(NS, 'svg'); s.setAttribute('class', 'ring-lijnen'); s.setAttribute('aria-hidden', 'true');
@@ -78,26 +77,15 @@
         // binnen het beeld houden: op een smal scherm loopt de buitenste baan anders over de rand
         var half = (k.el.offsetWidth || 0) * s / 2 + 4, x = Math.max(half, Math.min(fig.clientWidth - half, p[0]));
         k.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + p[1].toFixed(1) + 'px) translate(-50%,-50%) scale(' + s.toFixed(3) + ')';
-        k.el.style.opacity = (0.55 + 0.45 * (diep + 1) / 2).toFixed(2);
         k.el.style.zIndex = Math.round((diep + 1) * 50);
       });
     });
   }
 
-  var vorig = 0, zichtbaar = true;
-  function beeld(nu) {
-    var dt = vorig ? Math.min(0.05, (nu - vorig) / 1000) : 0; vorig = nu;
-    if (!stil && !rustig && zichtbaar && !document.hidden) {
-      banen.forEach(function (b) { b.hoek += b.L.vaart * dt; });
-      plaats();
-    }
-    requestAnimationFrame(beeld);
-  }
-
   function kies(a, el) {
     if (gekozen === el) return sluit();
     if (gekozen) gekozen.classList.remove('is-gekozen');
-    gekozen = el; el.classList.add('is-gekozen'); stil = true;
+    gekozen = el; el.classList.add('is-gekozen');
     var T = data.tekst;
     paneel.hidden = false;
     paneel.innerHTML = '<p class="ring-paneel-kop"><span class="ring-code">' + esc(a.code) + '</span> <b>' + esc(a.ref) + '</b>' +
@@ -108,7 +96,7 @@
   }
   function sluit() {
     if (gekozen) gekozen.classList.remove('is-gekozen');
-    gekozen = null; stil = false; paneel.hidden = true; paneel.innerHTML = '';
+    gekozen = null; paneel.hidden = true; paneel.innerHTML = '';
   }
   paneel.addEventListener('click', function (e) { if (e.target.closest('[data-sluit]')) sluit(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && gekozen) sluit(); });
@@ -116,6 +104,4 @@
   fig.addEventListener('bol:maat', function (e) { geom = e.detail; plaats(); });
   var breedNu = null;
   new ResizeObserver(function () { var b = fig.clientWidth >= 720; if (b !== breedNu) { breedNu = b; bouw(); } }).observe(fig);
-  if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { zichtbaar = e[0].isIntersecting; }).observe(fig);
-  requestAnimationFrame(beeld);
 })();
