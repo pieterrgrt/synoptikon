@@ -1,4 +1,6 @@
 """Uitspraken: verwijzingen herkennen, citatienetwerk en de import uit data.rechtspraak.nl."""
+import json
+from datetime import date
 from pathlib import Path
 
 import httpx
@@ -207,3 +209,89 @@ def test_status_overruled_alleen_door_gelijk_of_hoger_gerecht():
         # naar_uitspraak_id moet gezet zijn voor status; koppel wat de verwijzing nog mist.
         s.query(Verwijzing).filter(Verwijzing.naar_citatie == doel.bron_id).update({"naar_uitspraak_id": doel.id})
         assert uitspraken.status(s, doel) == "overruled"
+
+
+def test_common_law_uitspraakpagina_en_behandeling(client):
+    with session() as s:
+        gerechten.zorg(s)
+        base = Uitspraak(stelsel_code="EN", gerecht_code="EN-UKSC", bron_id="[2020] UKSC 326",
+                         citatie="Test v Regoort [2020] UKSC 326", titel="Test v Regoort",
+                         parallel=json.dumps(["[2020] 2 AC 1", "[2020] 3 WLR 2"]),
+                         datum=date(2020, 5, 6), samenvatting="Kern van de zaak.")
+        volgt = Uitspraak(stelsel_code="EN", gerecht_code="EN-EWCA", bron_id="[2021] EWCA Civ 326",
+                          citatie="Volger [2021] EWCA Civ 326", titel="Volger")
+        onderscheidt = Uitspraak(stelsel_code="EN", gerecht_code="EN-EWHC", bron_id="[2022] EWHC 326 (Ch)",
+                                 citatie="Onderscheider [2022] EWHC 326 (Ch)", titel="Onderscheider")
+        s.add_all([base, volgt, onderscheidt])
+        s.flush()
+        s.add_all([
+            Verwijzing(van_id=volgt.id, soort="uitspraak", naar_citatie=base.bron_id,
+                       naar_uitspraak_id=base.id, behandeling="followed"),
+            Verwijzing(van_id=onderscheidt.id, soort="uitspraak", naar_citatie=base.bron_id,
+                       naar_uitspraak_id=base.id, behandeling="distinguished"),
+        ])
+        s.commit()
+        base_id, volgt_id, onderscheidt_id = base.id, volgt.id, onderscheidt.id
+    html = client.get(f"/uitspraken/{base_id}").text
+    assert "<em>Test v Regoort</em>" in html
+    assert "[2020] UKSC 326" in html and "[2020] 2 AC 1" in html and "[2020] 3 WLR 2" in html
+    assert "Supreme Court of the United Kingdom" in html and "06-05-2020" in html
+    assert "Bindend voor" in html and "Overtuigend in" in html and "EWCA" in html
+    assert "followed" in html and "distinguished" in html
+    assert f"/uitspraken/{volgt_id}" in html and f"/uitspraken/{onderscheidt_id}" in html
+    assert f"/uitspraken/{base_id}?behandeling=followed" in html
+    alleen = client.get(f"/uitspraken/{base_id}?behandeling=followed").text
+    assert f"/uitspraken/{volgt_id}" in alleen and f"/uitspraken/{onderscheidt_id}" not in alleen
+
+
+def test_overruled_door_link(client):
+    with session() as s:
+        gerechten.zorg(s)
+        oud = Uitspraak(stelsel_code="EN", gerecht_code="EN-EWCA", bron_id="[2018] EWCA Civ 326",
+                        citatie="Oud [2018] EWCA Civ 326", titel="Oud", datum=date(2018, 1, 1))
+        nieuw = Uitspraak(stelsel_code="EN", gerecht_code="EN-UKSC", bron_id="[2023] UKSC 326",
+                          citatie="Nieuw [2023] UKSC 326", titel="Nieuw", datum=date(2023, 1, 1))
+        s.add_all([oud, nieuw])
+        s.flush()
+        s.add(Verwijzing(van_id=nieuw.id, soort="uitspraak", naar_citatie=oud.bron_id,
+                         naar_uitspraak_id=oud.id, behandeling="overruled"))
+        s.commit()
+        oud_id, nieuw_id = oud.id, nieuw.id
+    html = client.get(f"/uitspraken/{oud_id}").text
+    assert "Overruled door" in html
+    assert f'<a href="/uitspraken/{nieuw_id}">Nieuw [2023] UKSC 326</a>' in html
+
+
+def test_nl_uitspraak_kop_blijft(client):
+    with session() as s:
+        u = Uitspraak(stelsel_code="NL", gerecht_code="NL-HR", bron_id="ECLI:NL:HR:2020:326",
+                      citatie="HR 1 januari 2020, ECLI:NL:HR:2020:326", titel="NL-titel",
+                      datum=date(2020, 1, 1))
+        s.add(u)
+        s.commit()
+        uid = u.id
+    html = client.get(f"/uitspraken/{uid}").text
+    assert "<h1>HR 1 januari 2020, ECLI:NL:HR:2020:326</h1>" in html
+    assert "<em>NL-titel</em>" not in html
+    assert "Bindend voor" not in html and "Overtuigend in" not in html and "Overruled door" not in html
+    assert "?behandeling=" not in html
+
+
+def test_overzicht_common_law_meest_geciteerd_en_niveau(client):
+    with session() as s:
+        gerechten.zorg(s)
+        doelen = [Uitspraak(stelsel_code="US", gerecht_code="US-SCOTUS", bron_id=f"TEST-US-326-{i}",
+                            citatie=f"US case {i}", titel=f"Case {i}") for i in range(11)]
+        citeerder = Uitspraak(stelsel_code="US", gerecht_code="US-CA", bron_id="TEST-US-CITER-326",
+                              citatie="Citerende uitspraak")
+        s.add_all([*doelen, citeerder])
+        s.flush()
+        s.add_all([Verwijzing(van_id=citeerder.id, soort="uitspraak", naar_citatie=d.bron_id,
+                              naar_uitspraak_id=d.id) for d in doelen])
+        s.commit()
+        doel_ids = [d.id for d in doelen]
+    html = client.get("/uitspraken?stelsel=US").text
+    assert "Meest geciteerd" in html
+    top = html.split('<ol class="uitspraken-top">')[1].split("</ol>")[0]
+    assert all(f"/uitspraken/{i}" in top for i in doel_ids)
+    assert "Niveau 1" in html and "?gerecht=US-SCOTUS" in html
