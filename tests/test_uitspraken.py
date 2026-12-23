@@ -150,12 +150,12 @@ def test_parallelle_citatie_koppelt():
         c = Uitspraak(stelsel_code="EN", bron_id="TEST-C-321", citatie="C")
         s.add(c)
         s.flush()
-        uitspraken.bewaar_verwijzingen(s, c, uitspraken.verwijzingen_van("Zie [1998] 1 WLR 896.", "EN"))
+        uitspraken.bewaar_verwijzingen(s, c, uitspraken.verwijzingen_van("Zie [1998] 1 WLR 9896.", "EN"))
         s.flush()
-        vc = s.query(Verwijzing).filter_by(van_id=c.id, naar_citatie="[1998] 1 WLR 896").one()
+        vc = s.query(Verwijzing).filter_by(van_id=c.id, naar_citatie="[1998] 1 WLR 9896").one()
         assert vc.naar_uitspraak_id is None
-        d = Uitspraak(stelsel_code="EN", bron_id="[1998] UKHL 1", citatie="D",
-                      parallel='["[1998] 1 WLR 896"]')
+        d = Uitspraak(stelsel_code="EN", bron_id="[1998] UKHL 901", citatie="D",
+                      parallel='["[1998] 1 WLR 9896"]')
         s.add(d)
         s.flush()
         assert uitspraken.koppel(s, d) == 1
