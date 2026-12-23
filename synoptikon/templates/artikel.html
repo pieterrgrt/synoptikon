@@ -52,6 +52,18 @@
 <p class="hint">{{ _('Uitleg in het licht van de richtlijn: zie de werking op de pagina van de handeling.') if europees[0].handeling.soort == 'richtlijn' else _('Uitleg in het licht van de handeling: zie de werking op de pagina van de handeling.') }}</p>
 {% endif %}
 
+{% if europees %}
+{% for h, mede in mede_europees %}
+<h3>{{ _('Zelfde handeling in andere stelsels') }}: {{ h.roepnaam or h.citeer }}</h3>
+{% macro mede_rij(m) %}<li>{{ m.omzetting.stelsel_code }} · <a href="{{ m.omzetting.ref.url }}">{{ m.omzetting.ref.citeer }}</a>{% if m.omzetting.eu_artikel %} <span class="stil">({{ _('art.') }} {{ m.omzetting.eu_artikel }})</span>{% endif %}{% if m.artikel_onbekend %} <span class="stil">· {{ _('zelfde handeling, artikel van de richtlijn onbekend') }}</span>{% endif %}{% if not m.omzetting.geverifieerd %} <span class="rol onzeker">{{ _('niet geverifieerd') }}</span>{% endif %}{% if m.omzetting.opmerking %} <span class="stil">· {{ vt(m.omzetting.opmerking) | md_inline }}</span>{% endif %}</li>{% endmacro %}
+{% if mede | length > 5 %}
+<details><summary>{{ _('{n} artikelen in andere stelsels', n=mede | length) }}</summary><ul class="lijst">{% for m in mede %}{{ mede_rij(m) }}{% endfor %}</ul></details>
+{% else %}
+<ul class="lijst">{% for m in mede %}{{ mede_rij(m) }}{% endfor %}</ul>
+{% endif %}
+{% endfor %}
+{% endif %}
+
 {% if not bestaat_niet %}
 <h2>{{ _('Corresponderende artikelen') }}</h2>
 {% for c, eigen, kolommen in thema_s %}

@@ -170,3 +170,33 @@ def test_oude_catalogus_wacht_niet_op_deel_1(monkeypatch):
     monkeypatch.setattr(cellar, "DATUMS_SINDS", datetime(2100, 1, 1))
     ronde()
     assert gedraaid
+
+
+def test_mede_omzettingen_overlap_geen_overlap_en_onbekend():
+    from synoptikon.services.eu import _artikelbereik, mede_omzettingen
+
+    assert _artikelbereik("5") == (5, 5) and _artikelbereik("10–12") == (10, 12) and _artikelbereik("x") is None
+    celex = "39999L0001"
+    with database.session() as s:
+        s.add(EuHandeling(celex=celex, soort="richtlijn", variant="basis", titel="Proefrichtlijn"))
+        s.flush()
+        eigen = Omzetting(celex=celex, eu_artikel="5", stelsel_code="NL", nummer="1:1", soort="omzetting")
+        s.add_all([
+            eigen,
+            Omzetting(celex=celex, eu_artikel="4–6", stelsel_code="DE", nummer="1", soort="omzetting"),  # overlap
+            Omzetting(celex=celex, eu_artikel="9", stelsel_code="FR", nummer="2", soort="omzetting"),  # geen overlap
+            Omzetting(celex=celex, eu_artikel=None, stelsel_code="IT", nummer="3", soort="uitvoering"),  # onbekend
+            Omzetting(celex=celex, eu_artikel="5", stelsel_code="ES", nummer="4", soort="verwijzing"),  # andere soort
+        ])
+        s.flush()
+        uit = mede_omzettingen(s, [eigen], ["NL", "DE", "FR", "IT", "ES"])
+        assert len(uit) == 1
+        assert [(m.omzetting.stelsel_code, m.artikel_onbekend) for m in uit[0][1]] == [("DE", False), ("IT", True)]
+        assert mede_omzettingen(s, [eigen], ["NL", "DE"])[0][1][0].omzetting.stelsel_code == "DE"
+        s.rollback()
+
+
+def test_artikel_toont_zelfde_handeling_in_andere_stelsels(client):
+    r = client.get("/artikelen/NL/6:185")
+    assert r.status_code == 200
+    assert "Zelfde handeling in andere stelsels" in r.text and "ProdHaftG" in r.text and "C. civ." in r.text
