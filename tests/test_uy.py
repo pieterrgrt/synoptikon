@@ -36,9 +36,8 @@ def test_inventaris_golf_5_latijns_amerika():
     inv = bronnen_wereld.per_code()
     assert bronnen_wereld.status(inv["UY"]) == "importer"
     assert bronnen_wereld.status(inv["CR"]) == "importer"  # sinds #253
-    for c in ("BO",):
-        assert bronnen_wereld.status(inv[c]) == "gepland" and inv[c].bron
+    assert bronnen_wereld.status(inv["BO"]) == "importer"  # sinds #311
     for c in ("PY", "VE"):  # sinds #319 een tweede bron
         assert bronnen_wereld.status(inv[c]) == "importer" and "23-12-2026" in inv[c].reden
-    for c in ("UY", "BO", "CR"):  # EC sinds #315 met importer
+    for c in ("UY", "CR"):  # EC sinds #315 met importer
         assert "22-12-2026" in inv[c].reden
