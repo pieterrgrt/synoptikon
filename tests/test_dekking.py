@@ -66,6 +66,13 @@ def test_fout_bij_meten_houdt_oude_cijfers(monkeypatch):
         assert r.fout and "bron weg" in r.fout and (r.totaal, r.aanwezig) == (10, 9)
 
 
+def test_oude_cijfers_met_fout_tonen_de_reden(client):
+    with session() as s:
+        s.merge(Dekking(stelsel_code="RO", methode="register", totaal=11350, aanwezig=7, fout="403"))
+        s.commit()
+    assert "de teksten worden niet ververst" in client.get("/dekking").text
+
+
 def test_zonder_register_eigen_selectie():
     with session() as s:
         r = dekking.meet(s, "BE")

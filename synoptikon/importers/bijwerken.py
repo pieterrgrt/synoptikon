@@ -224,6 +224,8 @@ class Ronde:
                 self.meld(f"  {taak.stelsel} {g.wet_id}: {uitkomst} ({g.versie}, {len(g.artikelen)} artikelen)")
         if not uitkomsten:
             return "leeg"
+        if taak.titel_alleen and (leeg := s.get(ZonderTekst, (taak.stelsel, taak.wet_id))):
+            s.delete(leeg)  # de bron heeft de tekst alsnog
         s.commit()
         return "nieuw" if "nieuw" in uitkomsten else "gewijzigd" if "gewijzigd" in uitkomsten else "ongewijzigd"
 
@@ -231,6 +233,10 @@ class Ronde:
         if self.droog or not wet_ids:
             return
         with self.fabriek() as s:
+            if stelsel == "NL":  # de taalversies van een verdrag (BWBV….en) zijn mee gecontroleerd
+                gevraagd = set(wet_ids)
+                wet_ids = wet_ids + [w for w in s.scalars(select(Wettekst.wet_id).where(
+                    Wettekst.stelsel_code == "NL", Wettekst.wet_id.like("BWBV%.%"))) if w.split(".")[0] in gevraagd]
             for i in range(0, len(wet_ids), 500):
                 s.execute(update(Wettekst).where(Wettekst.stelsel_code == stelsel, Wettekst.wet_id.in_(wet_ids[i:i + 500]))
                           .values(gecontroleerd=now()))
@@ -632,24 +638,39 @@ def _nl_verdragen(r: Ronde) -> Iterator[Taak]:
     if not r.wil("NL"):
         return
     with r.fabriek() as s:
-        al = _nl_versies(s)
+        # Een verdrag zonder Nederlandse versie staat er alleen als BWBV….en of .fr: tellen op het id vóór de punt, en
+        # verouderd zodra één taalversie met een oudere lezer is ingelezen.
+        al: dict[str, str | None] = {}
+        for wet_id, versie in _nl_versies(s).items():
+            basis = wet_id.split(".")[0]
+            vorige = al.get(basis, versie)
+            al[basis] = None if versie is None or vorige is None else max(vorige, versie)
+        leeg = dict(s.execute(select(ZonderTekst.wet_id, ZonderTekst.gezien).where(ZonderTekst.stelsel_code == "NL")).all())
     c = http.client(timeout=120.0)
     try:
         for regeling in bwb.geldende(c, soorten=("verdrag",)):
+            # Zonder tekst in het XML: pas weer ophalen bij een nieuwere toestand of een betere lezer.
+            if (gezien := leeg.get(regeling.id)) and gezien >= bwb.LEZER_SINDS and regeling.versie <= gezien.date().isoformat():
+                continue
             def ophalen(regeling=regeling):
                 resp = c.get(regeling.url)
                 resp.raise_for_status()
                 versies = []
-                for taal, _soort, g in bwb.parse_verdrag(resp.content, regeling.id, regeling.url):
+                gelezen = bwb.parse_verdrag(resp.content, regeling.id, regeling.url)
+                for taal, _soort, g in gelezen:
                     if not g.artikelen:
                         continue
                     g.wet_id = regeling.id if taal == "nl" else f"{regeling.id}.{taal}"
                     versies.append((g, taal))
-                return versies or None
+                if versies or not gelezen:
+                    return versies or None
+                zonder = gelezen[0][2]
+                zonder.titel = f"{zonder.titel[:260]} (geen tekst in het BWB-XML)"
+                return zonder, "nl"
 
             # Zelfde sleutel als de NL-wetten, zodat een verdrag op dezelfde dag aan de beurt is in --deel.
             yield Taak(sleutel=f"NL:{regeling.id}", stelsel="NL", wet_id=regeling.id, ophalen=ophalen, kern=False,
-                       actueel=al.get(regeling.id) == regeling.versie, ontbreekt=regeling.id not in al)
+                       actueel=al.get(regeling.id) == regeling.versie, ontbreekt=regeling.id not in al, titel_alleen=True)
     finally:
         c.close()
 

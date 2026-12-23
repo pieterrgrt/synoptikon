@@ -1,15 +1,16 @@
 """MC en MO: importers op een klein stuk pagina (geen netwerk), registerregels, bronnen en citeerregels (#62)."""
 from synoptikon.importers import bronnen_wereld, legimonaco, macau, register
 from synoptikon.services import gegevensbronnen
-from synoptikon.services.artikelen import herken
+from synoptikon.services.artikelen import herken, sleutel
 
 MC = """<html><body><i data-l10n-date="2025-09-30">30 septembre 2025</i>
-<section class="section legContainer"><h2 class="section_ti "><span class="title_co"><span class="title_text">Livre I</span>
+<section class="section legContainer"><h2 class="section_ti "><span class="title_co"><span class="title_text">Livre I*[2]</span>
 <span class="title_tools"><button>Copier</button></span></span></h2><div class="section_co ">
 <section class="section art" data-title="Article 1"><h3 class="section_ti ">Article 1</h3><div class="section_co ">
 <aside class="histo"><p>Loi n° 803</p></aside><div class="text "><p>Les lois acquièrent
 force*[1].</p><p>Second alinéa.</p></div></div></section>
 <section class="section art" data-title="Article 8"><div class="section_co "><p>Abrogé par la loi n° 1.155.</p></div></section>
+<section class="section art" data-title="Article 4 bis"><div class="section_co "><div class="text "><p>Bis.</p></div></div></section>
 <section class="section art" data-title="Article 410-21°"><div class="section_co "><div class="text "><p>Texte.</p></div></div></section>
 </div></section></body></html>"""
 
@@ -23,7 +24,7 @@ MO = """<html><body><h2>CÓDIGO CIVIL</h2><h2><a name="l1">LIVRO I</a></h2><h2>P
 
 def test_monaco_artikelen_pad_en_versie():
     g = legimonaco.parse(MC.encode(), "code-civil", titel="Code civil (Monaco)")
-    assert [a.nummer for a in g.artikelen] == ["1", "410-21°"] and g.versie == "2025-09-30"
+    assert [a.nummer for a in g.artikelen] == ["1", "4bis", "410-21"] and g.versie == "2025-09-30"
     assert g.artikelen[0].tekst == "Les lois acquièrent force.\n\nSecond alinéa." and g.artikelen[0].pad == "Livre I"
 
 
@@ -34,6 +35,12 @@ def test_macau_zonder_noten_en_ingetrokken_artikelen():
     assert a.tekst == "1. São fontes imediatas do direito as leis.\n\n2. Consideram-se leis."
     assert (b.nummer, b.tekst) == ("937-A", "Texto.")
     assert g.versie == "gewijzigd t/m Lei n.º 19/2024"
+
+
+def test_monegaskische_nummers_worden_niet_afgekapt():
+    for nummer in ("77-2-1", "410-4-1", "410-21", "4bis", "22 ancien"):
+        assert [r.nummer for r in herken(f"art. {nummer} CCMC")] == [nummer], nummer
+        assert sleutel("MC", nummer) is not None, nummer
 
 
 def test_register_bron_inventaris_en_citeerregel():

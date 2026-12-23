@@ -149,8 +149,11 @@ def _nl(db: Session) -> Meting:
 def _nl_verdragen(db: Session) -> Meting:
     from ..importers import bwb
 
-    return Meting("register", "BWB: geldende verdragen (BWBV-reeks)",
-                  {r.id for r in bwb.geldende(soorten=("verdrag",))})
+    lijst = {r.id for r in bwb.geldende(soorten=("verdrag",))}
+    # Een verdrag met alleen een andere taal dan Nederlands staat er als BWBV….en: ook dat is aanwezig.
+    leeg = lijst & (_zonder_tekst(db, "NL") - {w.split(".")[0] for w in _aanwezig(db, "NL")})
+    bron = "BWB: geldende verdragen (BWBV-reeks)"
+    return Meting("register", f"{bron} ({len(leeg)} zonder tekst in het XML tellen niet mee)" if leeg else bron, lijst - leeg)
 
 
 def _es(db: Session) -> Meting:

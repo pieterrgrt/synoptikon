@@ -10,7 +10,8 @@ zelfde bereik in stukken van 10 op; een stuk dat blijft falen slaan we over.
 Onder "legi" vallen hier de documenttypen LEGE (1), CONSTITUȚIE (22) en de CODUL…-typen (`SOORTEN`). Decrete-lege,
 ordonanțe, proiecte en overige documenttypen blijven erbuiten.
 
-`robots.txt` bestaat niet op legislatie.just.ro (het verzoek verwijst naar `/Error`, 17-12-2026). De voorwaarden
+Sinds december 2026 zit het portaal achter Cloudflare en weigert het geautomatiseerde verzoeken; `robots.txt`
+geeft `Content-Signal: search=yes,ai-train=no,use=reference` (23-12-2026, #373). Geen omweg. De voorwaarden
 (`/Public/Termeni`, nagekeken 17-12-2026) zeggen dat wetsteksten geen auteursrechtelijke bescherming hebben
 (Legea nr. 8/1996) en dat hergebruik van de teksten binnen de grenzen van het portaal is toegestaan; de
 geconsolideerde versies zijn niet officieel. De webservice `FreeWebService` (`/apiws/FreeWebService.svc`) gaf op

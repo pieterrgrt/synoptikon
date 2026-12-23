@@ -49,7 +49,8 @@ class _Lezer(HTMLParser):
         if tag == "section" and "art" in klassen:
             m = re.match(r"Article\s+(.+)", a.get("data-title") or "")
             if m:
-                self._art = (diepte, " ".join(m.group(1).split()))
+                # "4 bis" → "4bis" en "410-21°" → "410-21", zoals de citeerregels het lezen
+                self._art = (diepte, re.sub(r"(?<=\d) (?=bis\b|ter\b|quater\b)", "", " ".join(m.group(1).split()).rstrip("°")))
                 self._delen = []
         elif tag == "div" and "text" in klassen and self._art and self._tekst is None:
             self._tekst = diepte
@@ -77,7 +78,7 @@ class _Lezer(HTMLParser):
             _, niveau, stukken = self._kop
             for n in [n for n in self._pad if n >= niveau]:
                 del self._pad[n]
-            titel = " ".join("".join(stukken).split())
+            titel = _VOETNOOT.sub("", " ".join("".join(stukken).split()))
             if titel:
                 self._pad[niveau] = titel
             self._kop = None
