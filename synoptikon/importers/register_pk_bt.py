@@ -1,10 +1,9 @@
-"""Registerregels voor Pakistan, Namibië en Bhutan (#312). Teksten zijn pdf's met tekstlaag.
+"""Registerregels voor Pakistan en Bhutan (#312). Teksten zijn pdf's met tekstlaag.
 
 PK: The Pakistan Code van het Ministry of Law and Justice (robots.txt sluit alleen Googlebot uit van /pdffiles/;
 disclaimer: onder herziening, alleen ter informatie). BT: Judiciary of Bhutan (robots.txt laat alles toe). De
 grondwet en de Companies Act 2016 gaven er op 23-12-2026 een 404 en de pdf van de Consumer Protection Act had alleen
-Dzongkha; ze ontbreken. NA: Legal Assistance Centre, een stichting (robots.txt laat alles toe, "All Rights Reserved");
-alleen de grondwet, de overige wetten staan er met redactionele annotaties van de stichting.
+Dzongkha; ze ontbreken. Namibië ontbreekt: zie `bronnen_wereld.py`.
 """
 from __future__ import annotations
 
@@ -18,7 +17,6 @@ WETTEN: list[Wet] = [
         ("CPC", "pk-civil-procedure", "Code of Civil Procedure, 1908"),
         ("COA", "pk-companies", "Companies Act, 2017"),
     ]],
-    Wet("NA", "CONST", "pdfwet", "na-constitution", "Constitution of the Republic of Namibia", systematiek=True),
     *[Wet("BT", afk, "pdfinline", i, t, systematiek=True) for afk, i, t in [
         ("CA", "bt-contract", "Contract Act of Bhutan 2013"),
         ("SGA", "bt-sale", "Commercial Sale of Goods Act 2001"),

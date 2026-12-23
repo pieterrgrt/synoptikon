@@ -7,6 +7,7 @@ opnieuw, dan telt de reeks met de meeste tekst.
 from __future__ import annotations
 
 import re
+from collections import Counter
 
 from . import Artikel, Geparseerd, pdftekst
 from .http import client
@@ -35,10 +36,13 @@ BRONNEN: dict[str, tuple[str, str, bool]] = {
 _AANHEF = re.compile(r"(?i)\b(?:enacted as follows|do(?:es)? hereby (?:adopt|enact)|ordain and establish|adopt, enact and give|be it enacted)")
 _PAGINA = re.compile(r"^\s*(?:Page \d+ of \d+|\d{1,4})\s*$")
 _VOET = re.compile(r"^\s*\d{1,2}\s*(?:Subs|Ins|Omitted|Added|Rep|The w|The o|Original|Now|See|For|Certain|This|Clause|Section|Article)\b|^\s*\d{1,2}Ss?\.")
-_NIVEAU = re.compile(r"^\s*(PART|CHAPTER)\s+([IVXLC]+|\d+)(?:[-\s]?[A-Z])?\s*$")
-# "1[2A. Opschrift.—Tekst": haakjes en voetnootcijfers van wijzigingen staan ervoor
-_KOP = re.compile(r"^\s*(?:\d{0,2}\[)?\s*(\d{1,3}(?:-?[A-Z]{1,2})?)\.\s+(.*)$")
-_SLOT = re.compile(r"^\s*(?:THE )?(?:FIRST |SECOND |THIRD |FOURTH |FIFTH )?(?:SCHEDULES?|ANNEX(?:URE)?)\b[^a-z]*$")
+_NIVEAU = re.compile(r"^\s*(PART|CHAPTER)\s+([IVXLC]+|\d+)(?:[-\s]?[A-Z])?\s*$", re.I)
+# "1[ 2[90. Opschrift.—Tekst": haakjes en voetnootcijfers van wijzigingen staan ervoor; "1[185, …" is een tikfout in de bron
+_KOP = re.compile(r"^\s*(?:(?:(?:\d{0,2}\[|\{)\s*)+(?=\d{1,4}(?:-?[A-Z]{1,3})?[.,])|(?=\d{1,4}(?:-?[A-Z]{1,3})?\.))"
+                  r"(\d{1,4}(?:-?[A-Z]{1,3})?)[.,]\s+(.*)$")
+# bijlagen, inhoudsopgave achterin of de ondertekening: daarna geen artikeltekst meer
+_SLOT = re.compile(r"^\s*(?:\d{0,2}\[\s*)?(?:(?:THE )?(?:FIRST |SECOND |THIRD |FOURTH |FIFTH )?(?:SCHEDULES?|ANNEX(?:URE)?)\b[^a-z]*(?:\[Article.*)?"
+                   r"|TABLE OF CONTENTS|Done at the \d+.*Session.*)$")
 # tweetalige pdf (Bhutan): Tibetaans schrift en de glyfnamen die daarvan overblijven
 _DZONGKHA = re.compile(r"[\u0f00-\u0fff]|/uni[0-9A-F]{4}|/RTSA|/BYA|/SPYA")
 _SCHEIDING = re.compile(r"\.(?:\s*[—–―]+|_{2,}|\s+(?=[\d(“\"A-Z\[]))")
@@ -55,6 +59,21 @@ def _schoon(regels: list[str]) -> list[str]:
         elif regel.strip().strip("_") and not _DZONGKHA.search(regel):
             uit.append(" ".join(regel.split()))
     return uit
+
+
+def _zonder_paginakoppen(paginas: list[list[str]]) -> list[str]:
+    """Schoon elke pagina en haal lopende kop- en voetregels weg: bovenaan of onderaan, op minstens vier pagina's."""
+    schoon = [_schoon(p) for p in paginas]
+
+    def sleutel(regel: str) -> str:
+        return " ".join(re.sub(r"\d+", " ", regel).split())
+
+    def randen(p: list[str]) -> set[int]:
+        return {i for i in (0, 1, len(p) - 2, len(p) - 1) if 0 <= i < len(p)}
+
+    tellen = Counter(k for p in schoon for k in {sleutel(p[i]) for i in randen(p)})
+    koppen = {k for k, n in tellen.items() if n >= 4 and len(k.split()) >= 3 and not k.endswith((".", ";", ":"))}
+    return [r for p in schoon for i, r in enumerate(p) if not (i in randen(p) and sleutel(r) in koppen)]
 
 
 def artikelen(regels: list[str], kop_erboven: bool = False) -> list[Artikel]:
@@ -129,7 +148,7 @@ def artikelen(regels: list[str], kop_erboven: bool = False) -> list[Artikel]:
 def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
     url, versie, kop_erboven = BRONNEN[wet_id]
     # per pagina schonen: een voetnootblok loopt tot het einde van de pagina
-    lijst = artikelen([r for pagina in pdftekst.regels(data) for r in _schoon(pagina)], kop_erboven)
+    lijst = artikelen(_zonder_paginakoppen(pdftekst.regels(data)), kop_erboven)
     if not lijst:
         raise RuntimeError(f"{wet_id}: geen artikelen gevonden")
     return Geparseerd(wet_id=wet_id, titel=titel or wet_id, versie=versie, bron_url=url,
