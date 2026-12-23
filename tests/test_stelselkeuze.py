@@ -172,3 +172,16 @@ def test_migratie_neemt_actieve_stelsels(tmp_path):
     with create_engine(f"sqlite:///{pad}").begin() as conn:
         _migreer(conn)
     assert dict(sqlite3.connect(pad).execute("SELECT id, stelsels FROM profiel").fetchall()) == {1: "NL,DE", 2: None}
+
+
+def test_kaart_in_de_kiezer(client):
+    """De wereldkaart boven de lijst (wunderkammer#45): elk land op de kaart heeft een vinkje in de lijst."""
+    import re
+
+    html = client.get("/profiel").text
+    landen = re.findall(r'data-land="([^"]+)"', html)
+    assert "NL" in landen and "EN" in landen and len(landen) == len(set(landen))
+    assert all(f'name="stelsel" value="{c}"' in html for c in landen)
+    vormen = re.findall(r'<path d="[^"]*"([^>]*)>', html[html.index("kiezer-kaart"):html.index("</svg>", html.index("kiezer-kaart"))])
+    eerste = next(i for i, v in enumerate(vormen) if "data-land" in v)
+    assert all("data-land" in v for v in vormen[eerste:]), "wat je kunt kiezen ligt boven de rest (Engeland boven het VK)"

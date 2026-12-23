@@ -1286,5 +1286,15 @@
  "Storing of niets vindbaar": "Guasto o nulla di reperibile",
  "De site was niet bereikbaar, had een ongeldig certificaat of toonde geen wetten. Later opnieuw proberen.": "Il sito non era raggiungibile, aveva un certificato non valido o non mostrava leggi. Riprovare più tardi.",
  "Geen open bron gevonden": "Nessuna fonte aperta trovata",
- "Een andere bron is hier welkom.": "Qui un’altra fonte è benvenuta."
+ "Een andere bron is hier welkom.": "Qui un’altra fonte è benvenuta.",
+ "Plak een Folie, een stuk van je aantekeningen of een samenvatting van een uitspraak. Claude zoekt de artikelen op en stelt kaarten voor.": "Incolla una slide, una parte dei tuoi appunti o il riassunto di una sentenza. Claude cerca gli articoli e propone delle schede.",
+ "Leeg: de eerste regel van de tekst. Een tekst met dezelfde titel vervangt de vorige.": "Se vuoto: la prima riga del testo. Un testo con lo stesso titolo sostituisce il precedente.",
+ "Kaarten laten voorstellen": "Proponi schede",
+ "Claude leest nog. Dit kan een paar minuten duren; de voorstellen verschijnen hier vanzelf.": "Claude sta ancora leggendo. Possono volerci alcuni minuti; le proposte appariranno qui da sole.",
+ "Deze tekst lezen is mislukt.": "La lettura di questo testo non è riuscita.",
+ "Terug naar Notities": "Torna agli appunti",
+ "gekozen": "selezionato",
+ "niet gekozen": "non selezionato",
+ "Tik op een land om het te kiezen. Kleine landen en deelstaten staan in de lijst.": "Tocca un paese per selezionarlo. I paesi piccoli e gli Stati federati sono nell’elenco.",
+ "Ververs de pagina om de stand te zien.": "Ricarica la pagina per vedere lo stato."
 }
