@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xml:lang="en-us" xmlns="http://www.w3.org/2005/Atom" xmlns:tna="https://caselaw.nationalarchives.gov.uk">
+  <title>Latest documents from Court of Appeal (Civil Division), sorted by date the document was first published by the court (newest first)</title>
+  <id>https://caselaw.nationalarchives.gov.uk/atom.xml?court=ewca%2Fciv</id>
+  <updated>2026-12-21T14:59:17+00:00</updated>
+  <link href="https://caselaw.nationalarchives.gov.uk/atom.xml?court=ewca%2Fciv&amp;page=1" rel="self"/>
+  <entry>
+    <title>Next Generation Holdings Limited &amp; Anor v Alec Finch &amp; Anor</title>
+    <link href="https://caselaw.nationalarchives.gov.uk/ewca/civ/2026/1673" rel="alternate"/>
+    <published>2026-12-21T00:00:00+00:00</published>
+    <updated>2026-12-21T10:33:22+00:00</updated>
+    <id>https://caselaw.nationalarchives.gov.uk/id/d-f76076c0-634f-4913-8e85-ff827e7debed</id>
+    <link href="https://caselaw.nationalarchives.gov.uk/ewca/civ/2026/1673/data.xml" rel="alternate" type="application/akn+xml"/>
+    <tna:identifier slug="ewca/civ/2026/1673" type="ukncn">[2026] EWCA Civ 1673</tna:identifier>
+    <tna:identifier slug="tna.c33db7w7" type="fclid">c33db7w7</tna:identifier>
+  </entry>
+</feed>
