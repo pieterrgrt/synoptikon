@@ -2,8 +2,10 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from synoptikon.db import session
-from synoptikon.importers import fedlex
+from synoptikon.importers import ImportOvergeslagen, bijwerken, fedlex
 from synoptikon.models import Wettekst
 from synoptikon.services import dekking
 
@@ -41,3 +43,14 @@ def test_zgb_telt_als_aanwezig_bij_wettekst(monkeypatch):
         r = dekking.meet(s, "CH")
         assert (r.totaal, r.aanwezig) == (1, 1)
         s.rollback()
+
+
+def test_geen_verzoek_naar_filestore(monkeypatch):
+    """robots.txt van fedlex.data.admin.ch sluit /filestore/* uit (#305): ophalen doet geen enkel verzoek."""
+    def verboden(*a, **k):
+        raise AssertionError("er gaat een verzoek naar Fedlex")
+
+    monkeypatch.setattr(fedlex, "client", verboden)
+    with pytest.raises(ImportOvergeslagen, match="#305"):
+        fedlex.haal_op("cc/24/233_245_233")
+    assert "CH" not in bijwerken.AANVULLEN_STELSELS
