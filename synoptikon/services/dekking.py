@@ -170,12 +170,15 @@ def _cl(db: Session) -> Meting:
 
 
 def _br(db: Session) -> Meting:
-    from ..importers import normasleg_register
+    from ..importers import afbakening, normasleg_register
 
+    sel = normasleg_register.afgebakend()
     return Meting("register",
                   "Normas.leg.br / SIGEN (Congresso Nacional): geldende federale leis, leis complementares en "
-                  "decretos-leis, zonder ingetrokken",
-                  normasleg_register.geldende_wetten())
+                  "decretos-leis, zonder ingetrokken wetten, krediet-, begrotings- en wijzigingswetten, regelingen voor "
+                  "één persoon, plaats of project, herdenkingen, overheidspersoneel en wetten van vóór 1946 buiten de "
+                  f"kernonderwerpen ({afbakening.getal(sel.aantal_buiten)} buiten de telling)",
+                  sel.binnen)
 
 
 def _qc(db: Session) -> Meting:
