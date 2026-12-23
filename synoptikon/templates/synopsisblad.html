@@ -25,7 +25,7 @@
 </tbody>
 </table></div>
 {% else %}<p>{{ _('Nog geen stelsel ingevuld bij deze vraag.') }}</p>{% endif %}
-<footer>{{ geexporteerd() }}{% if blad.vakken | selectattr('ingekort') | list %} {{ _('Waar […] staat, is de tekst ingekort; de volledige tekst staat in de app.') }}{% endif %}{% if blad.vakken | selectattr('vertaling') | list %} {{ _('Vertalingen zijn niet officieel.') }}{% endif %}</footer>
+<footer>{{ geexporteerd() }}{% if blad.vakken | selectattr('ingekort') | list %} {{ _('Waar […] staat, is de tekst ingekort; de volledige tekst staat in de app.') }}{% endif %}{% if blad.vakken | selectattr('vertaling') | list %} {{ _('Vertalingen zijn niet officieel.') }}{% endif %}{% if blad.antwoorden | selectattr('stelsel_code', 'equalto', 'CH') | list %} {{ _('Zwitserse wettekst (Fedlex):') }} {{ FEDLEX_VOORBEHOUD }}{% endif %}</footer>
 </main>
 </body>
 </html>
