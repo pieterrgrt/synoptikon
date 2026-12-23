@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import io
 import re
+from collections import Counter
 
 from pypdf import PdfReader
 
@@ -15,20 +16,33 @@ from . import Geparseerd, enwet
 from .http import client
 
 API = "https://apis.amategeko.gov.rw/v1/site/documents-files"
-_LINKS, _RECHTS = 0.35, 0.63  # grenzen van de middelste kolom, als deel van de paginabreedte
+# waar de middelste en de rechterkolom kunnen beginnen, en de grens als dat niet blijkt; als deel van de paginabreedte
+_LINKS, _RECHTS = (0.31, 0.42, 0.33), (0.58, 0.70, 0.63)
 
 
-def kolom(stukken: list[tuple[float, float, str]], breedte: float) -> list[str]:
+def kolom(stukken: list[tuple[float, float, str]], breedte: float, zoek: bool = False) -> list[str]:
     """``stukken`` (x, y, tekst) van één pagina → de regels van de middelste kolom, van boven naar beneden."""
+    links = _marge(stukken, breedte, *_LINKS) if zoek else _LINKS[2] * breedte
+    rechts = _marge(stukken, breedte, *_RECHTS) if zoek else _RECHTS[2] * breedte
     regels: dict[int, list[tuple[float, str]]] = {}
     for x, y, tekst in stukken:
-        if _LINKS * breedte <= x < _RECHTS * breedte:
+        if links <= x < rechts:
             regels.setdefault(round(y), []).append((x, tekst.replace("\n", "")))
     return [" ".join("".join(t for _, t in sorted(regels[y], key=lambda s: s[0])).split()) for y in sorted(regels, reverse=True)]
 
 
-def paginas(data: bytes) -> list[list[str]]:
-    uit = []
+def _marge(stukken: list[tuple[float, float, str]], breedte: float, van: float, tot: float, anders: float) -> float:
+    """Waar de kolom begint: de meest linkse x tussen ``van`` en ``tot`` waarop veel regels starten. De grens verschilt per blad
+    en per pagina; losse letters van de kolom ernaast staan telkens ergens anders."""
+    tellen = Counter(x for x, _ in {(round(x), round(y)) for x, y, _ in stukken if van * breedte <= x < tot * breedte})
+    vaak = max(5, max(tellen.values(), default=0) * 0.4)  # de meest linkse van de veelgebruikte: verderop staat de inspringing
+    marges = [x for x, aantal in tellen.items() if aantal >= vaak]
+    return min(marges) - 2 if marges else anders * breedte
+
+
+def paginas(data: bytes) -> tuple[list[list[str]], list[list[str]]]:
+    """De middelste kolom op twee manieren: met vaste grenzen en met de marges van elke pagina."""
+    uit: tuple[list[list[str]], list[list[str]]] = ([], [])
     for pagina in PdfReader(io.BytesIO(data)).pages:
         stukken: list[tuple[float, float, str]] = []
 
@@ -37,7 +51,8 @@ def paginas(data: bytes) -> list[list[str]]:
                 stukken.append((tm[4] * cm[0] + tm[5] * cm[2] + cm[4], tm[4] * cm[1] + tm[5] * cm[3] + cm[5], tekst))
 
         pagina.extract_text(visitor_text=bezoek)
-        uit.append(kolom(stukken, float(pagina.mediabox.width)))
+        for zoek in (False, True):
+            uit[zoek].append(kolom(stukken, float(pagina.mediabox.width), zoek))
     return uit
 
 
@@ -51,10 +66,12 @@ def _genummerd(bladen: list[list[str]]) -> list[list[str]]:
 
 
 def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
+    # Geen van beide grenzen past op elk blad; de lezing met de meeste artikelen met echte tekst wint.
+    lezingen = (enwet.artikelen(enwet._regels(_genummerd(bladen)), "artikelkop") for bladen in paginas(data))
     return Geparseerd(
         wet_id=wet_id, titel=titel or wet_id, versie="Engelse kolom van de Official Gazette; latere wijzigingen niet verwerkt",
-        bron_url="https://amategeko.gov.rw/", artikelen=enwet.artikelen(enwet._regels(_genummerd(paginas(data))), "artikelkop"),
-        ruw=data, ruw_extensie="pdf",
+        bron_url="https://amategeko.gov.rw/", ruw=data, ruw_extensie="pdf",
+        artikelen=max(lezingen, key=lambda artikelen: sum(len(a.tekst) > 60 for a in artikelen)),
     )
 
 

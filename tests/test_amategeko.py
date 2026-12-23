@@ -4,7 +4,7 @@ from synoptikon.services.artikelen import herken
 
 
 def test_middelste_kolom_en_artikelkoppen():
-    stukken = [(74, 500, "Ingingo ya mbere"), (317, 500, "Article One"), (366, 500, ": Purpose of this Law"), (551, 500, "Article premier"),
+    stukken = [(74, 500, "Ingingo ya mbere"), (317, 500, "Article One"), (375, 500, ": Purpose of this Law"), (551, 500, "Article premier"),
                (317, 480, "This Law governs contracts."), (317, 460, "Article 2: Definitions"), (317, 440, "Terms are defined."), (551, 440, "Termes")]
     regels = amategeko.kolom(stukken, 842)
     assert regels[0] == "Article One: Purpose of this Law" and "Termes" not in " ".join(regels)
