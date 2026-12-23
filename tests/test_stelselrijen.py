@@ -9,10 +9,11 @@ from synoptikon.seed.stelsels import STELSELS
 
 def test_start_vult_ontbrekende_stelsels_aan(tmp_path, monkeypatch):
     """Een database van vóór een nieuw stelsel: de volgende start voegt alleen dat stelsel toe."""
-    from sqlalchemy import create_engine
+    from sqlalchemy import create_engine, select
     from sqlalchemy.orm import Session
 
-    from synoptikon.models import Base, Stelsel
+    from synoptikon.models import Base, InhoudVertaling, Stelsel
+    from synoptikon.services.vertalen import sleutel
 
     eng = create_engine(f"sqlite:///{tmp_path}/oud.db")
     Base.metadata.create_all(eng)
@@ -25,6 +26,7 @@ def test_start_vult_ontbrekende_stelsels_aan(tmp_path, monkeypatch):
         nl = s.get(Stelsel, "NL")
         assert (nl.naam, nl.volgorde, nl.actief, nl.familie) == ("Eigen naam", 999, False, None)
         assert nl.toelichting == next(r[3] for r in STELSELS if r[0] == "NL")  # volgt wel de seed
+        assert s.scalar(select(InhoudVertaling.tekst).where(InhoudVertaling.hash == sleutel(nl.toelichting), InhoudVertaling.taal == "en"))
         assert ontbrekende_stelsels(s) == []
 
 
