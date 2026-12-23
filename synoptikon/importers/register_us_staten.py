@@ -7,9 +7,9 @@
 * US-PA: Pennsylvania Consolidated Statutes (palegis.us), officiële tekst van de General Assembly; robots.txt staat
   /statutes/ toe (Crawl-delay 5). Per titel één HTML-bestand: Title 13 (Commercial Code, met de UCC), Title 15 (Corporations
   and Unincorporated Associations) en Title 42 (Judiciary and Judicial Procedure, met de verjaringstermijnen in ch. 55).
-* US-WA, US-OR, US-IL, US-OH en US-MA: geen bron (zie `importers/bronnen_wereld.py` voor de reden per staat).
+* US-OR, US-IL, US-OH en US-MA: geen bron (zie `importers/bronnen_wereld.py` voor de reden per staat).
 * US-NY: nysenate.gov zit achter een Cloudflare-controle (403) en de open legislation API vraagt een sleutel: geen bron.
-* US-TX: statutes.capitol.texas.gov is een JavaScript-app zonder vaste tekst-URL's of API: geen bron.
+* US-WA en US-TX: gepland; de open bestandsdiensten achter de sites staan in `importers/bronnen_wereld.py`.
 """
 from __future__ import annotations
 
