@@ -36,23 +36,29 @@ GRONDWETTEN = {
     "Haiti/haiti1987fr": ("Constitution de la République d'Haïti (1987, sans l'amendement de 2011)", "1987-03-29"),
     "Belize/belize81": ("Belize Constitution (1981, as amended up to 1988)", "1988-12-31"),
     "Dominica/dominica78": ("Constitution of the Commonwealth of Dominica (1978)", "1984-12-31"),
+    "Colombia/vigente": ("Constitución Política de la República de Colombia (1991, reformas hasta 2009)",
+                         "2009-07-14"),
+    "Grenada/gren73eng": ("Grenada Constitution (1973)", "1974-02-07"),
 }
 
 # id → (regel waarna de grondwet begint, of None; regel waarmee de bijlagen beginnen)
 _ENGELS = {
     "Belize/belize81": (None, "SCHEDULE 1 TO THE CONSTITUTION"),
     "Dominica/dominica78": ("SCHEDULE 1 TO THE ORDER", "SCHEDULE 1 TO THE CONSTITUTION"),
+    # De eerste "SCHEDULE 2 TO THE ORDER" sluit de inhoudsopgave; de grondwet zelf komt daarna.
+    "Grenada/gren73eng": ("SCHEDULE 2 TO THE ORDER", "SCHEDULE 1 TO THE CONSTITUTION"),
 }
 
 # stelselcode, citeerafkorting, id
 STATEN = (("GT", "CPRG", "Guate/guate93"), ("PY", "CNPY", "Paraguay/para1992"), ("VE", "CRBV", "Venezuela/vigente"),
           ("SR", "GwSr", "Suriname/dutch"), ("HT", "CHt", "Haiti/haiti1987fr"),
-          ("BZ", "CoBZ", "Belize/belize81"), ("DM", "CoDM", "Dominica/dominica78"))
+          ("BZ", "CoBZ", "Belize/belize81"), ("DM", "CoDM", "Dominica/dominica78"),
+          ("CO", "CPCo", "Colombia/vigente"), ("GD", "CoGD", "Grenada/gren73eng"))
 
 # De Surinaamse pagina heeft tikfouten in enkele kopjes: Atikel, Artkel, Artike, Arrtikel.
 _ARTIKEL = re.compile(
     r"^(?:art[íi]culo|ar{0,2}ti?k(?:el|e)|article)\s+(premier|\d{1,3})(?:\s*[.\-]\s*(\d{1,2})(?!\d))?\s*"
-    r"(?:[°º]\s*)?(?:[.:\-–]+\s*(.*))?$", re.I)
+    r"(?:(?:[°º]|o(?=\.))\s*)?(?:[.:\-–]+\s*(.*))?$", re.I)
 # Een kop is het woord met een nummer of letter erachter; zo telt een zin die met "Sección" begint niet mee.
 _RANGWOORD = (r"(?:[IVXL]+|\d+|[A-Z]|[ÚU]NICO|(?:(?:D[ÉE]CIM[AO]|PRIMER[AO]?|PRIMARI[AO]|SEGUND[AO]|TERCER[AO]?|CUART[AO]|QUINT[AO]|"
               r"SEXT[AO]|S[ÉE]PTIM[AO]|OCTAV[AO]|NOVEN[AO])\s*)+)")
