@@ -17,8 +17,8 @@
 {% for r in blad.rijen %}
 <tr class="{{ 'regel' if loop.first else 'verder' }}{% if loop.index == 2 %} draad{% endif %}"><th scope="row" class="rijkop">{% set rol = vt(r.rol) %}{{ rol[:1] | upper }}{{ rol[1:] }}</th>
 {% for v in r.vakken %}<td class="vak">{% if v %}<h2>{{ v.bron.citeertitel }}{% if v.rol %} <span>{{ vt(v.rol) }}</span>{% endif %}</h2>
-<div class="tekst" dir="auto" lang="{{ v.bron.taal }}">{{ v.tekst | md }}</div>
-{% if v.vertaling %}<div class="vertaling" lang="{{ vertaal_taal }}">{{ v.vertaling | md }}</div>{% endif %}{% else %}<p class="leeg">{{ _('niet ingevuld') }}</p>{% endif %}</td><td class="lijn"></td><td class="goot"></td>{% endfor %}</tr>
+<div class="tekst" dir="auto" lang="{{ v.bron.taal }}">{{ v.tekst | md_bron(v.bron.soort) }}</div>
+{% if v.vertaling %}<div class="vertaling" lang="{{ vertaal_taal }}">{{ v.vertaling | md_bron(v.bron.soort) }}</div>{% endif %}{% else %}<p class="leeg">{{ _('niet ingevuld') }}</p>{% endif %}</td><td class="lijn"></td><td class="goot"></td>{% endfor %}</tr>
 {% endfor %}
 <tr class="grond"><td class="rijkop"></td>{% for a in blad.antwoorden %}<td></td><td class="lijn"></td><td class="goot"></td>{% endfor %}</tr>
 <tr class="antwoord"><th scope="row" class="rijkop">{{ _('Antwoord') }}</th>{% for a in blad.antwoorden %}<td>{% if a.kern %}{{ vt(a.kern) | md_inline }}{% endif %}</td><td class="lijn"></td><td class="goot"></td>{% endfor %}</tr>
