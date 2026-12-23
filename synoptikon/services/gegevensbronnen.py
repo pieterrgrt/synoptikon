@@ -352,6 +352,13 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("www.almeezan.qa", "QA", "Al Meezan (ministerie van Justitie van Qatar)", "wetgeving",
                  "officiële teksten van de staat; geen licentie gepubliceerd", "onbekend", False, "https://www.almeezan.qa/",
                  "De tekst komt uit de API achter de site (api.moj.gov.qa), zonder inloggen; almeezan.qa/robots.txt staat alles toe, api.moj.gov.qa heeft er geen (23-12-2026)."),
+    # Albanië en Libanon (#272)
+    Gegevensbron("qbz.gov.al", "AL", "Fletorja Zyrtare (Qendra e Botimeve Zyrtare)", "wetgeving",
+                 "officiële teksten van de staat; geen licentie gepubliceerd", "onbekend", False, "https://qbz.gov.al/",
+                 "De open API achter de site; geen robots.txt (het adres geeft de app zelf), 23-12-2026."),
+    Gegevensbron("legiliban.ul.edu.lb", "LB", "Legiliban (Libanese Universiteit), tweede bron", "wetgeving",
+                 "officiële teksten; geen licentie gepubliceerd", "onbekend", False, "https://legiliban.ul.edu.lb/",
+                 "Geen officiële uitgave; robots.txt staat alles toe (23-12-2026). Alleen de Arabische tekst, één pagina per wet.", tweede=True),
 ]
 
 _PER_DOMEIN = {b.domein: b for b in BRONNEN}
