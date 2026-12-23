@@ -214,12 +214,19 @@ def test_overruled_in_procestaal_telt_niet():
                  "The trial court overruled appellant's hearsay objection. 1 F.3d 1", "It overruled these objections. 1 F.3d 1",
                  "It overruled objections to the testimony. 1 F.3d 1", "Exceptions overruled. 1 F.3d 1",
                  "The exceptions to the master's report are overruled. 1 F.3d 1", "The plea was overruled. 1 F.3d 1",
-                 "We are not inclined to overrule Smith, 1 F.3d 1."):
+                 "We are not inclined to overrule Smith, 1 F.3d 1.",
+                 "A panel of this court cannot overrule 1 F.3d 1.", "We have no authority to overrule 1 F.3d 1.",
+                 "1 F.3d 1 has never been overruled.", "The court overruled that objection. 1 F.3d 1",
+                 "The court overruled his Rule 29 motion. 1 F.3d 1", "It overruled Mr. Doe's objection. 1 F.3d 1"):
         assert b(niet) != "overruled", niet
     for echt in ("Smith, 1 F.3d 1, is overruled.", "We therefore overrule Smith, 1 F.3d 1, on this point.",
                  "We do not hesitate to overrule 1 F.3d 1.", "Bowers was not correct and is overruled. 1 F.3d 1",
                  "Austin should not stand and is overruled. 1 F.3d 1", "The Roberts exception is overruled, 1 F.3d 1",
-                 "1 F.3d 1 is overruled insofar as it permits such requests."):
+                 "1 F.3d 1 is overruled insofar as it permits such requests.",
+                 "1 F.3d 1. We therefore overrule Smith. The motion is granted.",
+                 "1 F.3d 1. We now overrule Jones. Defendant's objection was well taken.",
+                 "1 F.3d 1. We overrule Smith's holding that a motion is required.",
+                 "1 F.3d 1. We overrule Smith's rule governing objections."):
         assert b(echt) == "overruled", echt
 
 

@@ -657,7 +657,7 @@ def main(argv: list[str] | None = None) -> int:
                    help="rechtspraak (data.rechtspraak.nl, standaard), icj (Internationaal Gerechtshof), hudoc (EHRM) of find-case-law (Find Case Law, VK; vergunning voor computationele analyse vereist); insc, zacc en nzsc: de hoogste rechters van India, Zuid-Afrika en Nieuw-Zeeland; courtlistener: federale rechtspraak van de VS uit de bulkbestanden (streamt ruim 60 GB)")
     s.add_argument("--instantie", nargs="*", default=["HR"], help="HR · PHR · RVS · CRVB · CBB (rechtspraak)")
     s.add_argument("--hof", default="uksc", help="find-case-law: uksc · ukpc · ewca/civ · ewca/crim · ewhc of ewhc/<kamer> (standaard uksc)")
-    s.add_argument("--hoven", nargs="*", default=["scotus"], help="courtlistener: scotus · ca1 … ca11 · cadc · cafc, of alle (standaard scotus)")
+    s.add_argument("--hoven", nargs="+", default=["scotus"], help="courtlistener: scotus · ca1 … ca11 · cadc · cafc, of alle (standaard scotus)")
     s.add_argument("--belang", type=int, default=1, help="hudoc: importance 1–4 (1 = key cases)")
     s.add_argument("--sinds", help="alleen sinds JJJJ-MM-DD (rechtspraak: gewijzigd; find-case-law: uitspraakdatum)")
     s.add_argument("--limiet", type=int, help="hoogstens zoveel ECLI's per instantie (icj: zaken; find-case-law: uitspraken)")
