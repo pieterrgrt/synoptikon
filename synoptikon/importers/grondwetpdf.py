@@ -12,8 +12,8 @@ from .http import client
 BRONNEN = {
     "ke-constitution": ("The Constitution of Kenya, 2010", "2010-08-27",
                         "https://www.parliament.go.ke/sites/default/files/2023-03/The_Constitution_of_Kenya_2010.pdf"),
-    # Engelse vertaling van het Hof; de laatste wijziging die de voetnoten noemen is van 12-12-2002.
-    "md-constitution": ("Constitution of the Republic of Moldova (English translation)", "2002-12-12",
+    # Engelse vertaling van het Hof; de laatste wijziging die de voetnoten noemen is van 2016 (uitspraak van het Hof).
+    "md-constitution": ("Constitution of the Republic of Moldova (English translation)", "2016-03-04",
                         "https://www.constcourt.md/public/files/file/Actele%20Curtii/acte_en/MDA_Constitution_EN.pdf"),
 }
 
@@ -23,12 +23,15 @@ _MD_ARTIKEL = re.compile(r"^Article\s+(\d{1,3})(?:\s*\^?\s*(\d))?\s*$")
 _MD_DEEL = re.compile(r"^((?i:title) [IVX]+|CHAPTER [IVX]+|(?:First|Second|Third|Fourth|Fifth) Section)\b\.?\s*(.*)$")
 _LID = re.compile(r"^(?:\(\w{1,3}\)|[a-z]\)|\[)")
 
+_EINDE_REGEL = re.compile(r"(?:[.;:,—–\]-]|\b(?:and|or))$")
+
 
 def _alineas(regels: list[str]) -> str:
     """Afgebroken regels weer aaneen; een lid of onderdeel begint een nieuwe alinea."""
     uit: list[str] = []
     for regel in regels:
-        if uit and not _LID.match(regel) and not uit[-1].endswith("]"):
+        # Een afgebroken regel kan met "(1)" beginnen ("Article 169 / (1) (d)"): een lid volgt op een zinseinde.
+        if uit and not (_LID.match(regel) and _EINDE_REGEL.search(uit[-1])) and not uit[-1].endswith("]"):
             uit[-1] += f" {regel}"
         else:
             uit.append(regel)
@@ -51,7 +54,7 @@ def _kenia(regels: list[str]) -> list[Artikel]:
 
     def kopblok() -> str | None:
         """De regels na het laatste zinseinde: het kopje van het volgende artikel, soms over twee regels."""
-        if not buffer or not buffer[-1].endswith("."):
+        if not buffer or re.search(r"[;:—,]$", buffer[-1]):
             return None
         if not nummer:  # vóór artikel 1 staat de preambule
             return buffer[-1].rstrip(".")
@@ -103,7 +106,7 @@ def _moldavie(regels: list[str]) -> list[Artikel]:
     def sluit() -> None:
         if nummer and buffer:
             kop, rest = buffer[0], buffer[1:]
-            while len(rest) > 1 and not _LID.match(rest[0]) and (rest[0][:1].islower() or kop.endswith((" and", " of"))):
+            while len(rest) > 1 and not _LID.match(rest[0]) and (rest[0][:1].islower() or kop.endswith((" and", " of", " Other"))):
                 kop, rest = f"{kop} {rest[0]}", rest[1:]
             artikelen.append(Artikel(nummer=nummer, opschrift=kop, tekst=_alineas(rest), pad=pad))
 

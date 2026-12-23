@@ -130,6 +130,7 @@ def _merk_vet(tekst: str) -> str:
 def _engels(data: bytes, wet_id: str) -> list[Artikel]:
     """Secties met de kantlijnkop op de regel ervoor (Dominica) en delen als `PART`/`CHAPTER`."""
     start, einde = _ENGELS[wet_id]
+    vet_kopjes = wet_id.startswith("Dominica")  # alleen daar zijn alle kopjes vet en hoort er een boven elke sectie
     regels: list[str] = []
     merk = ""
     for regel in _regels(_nummer_lijsten(_merk_vet(data.decode("cp1252", errors="replace"))).encode("cp1252", errors="replace")):
@@ -155,7 +156,7 @@ def _engels(data: bytes, wet_id: str) -> list[Artikel]:
     def kopblok() -> list[str]:
         """De kopjes onderaan de verzamelde regels: die horen bij wat volgt, niet bij de vorige sectie."""
         blok: list[str] = []
-        while len(alineas) > (huidige is not None) and _is_kop(alineas[-1], vet_vereist=bool(start)):  # de eerste regel van een sectie blijft
+        while len(alineas) > (huidige is not None) and _is_kop(alineas[-1], vet_vereist=vet_kopjes):  # de eerste regel van een sectie blijft
             blok.insert(0, alineas.pop().lstrip("\x02"))
         return blok
 
@@ -171,12 +172,12 @@ def _engels(data: bytes, wet_id: str) -> list[Artikel]:
         if (m := _SECTIE.match(regel)) and vorige < int(re.match(r"\d+", m[1])[0]) <= vorige + 3:
             blok = kopblok()
             # Dominica zet boven elke sectie een kantlijnkop; Belize heeft alleen koppen van delen.
-            opschrift = blok.pop().rstrip(".") if start and blok and not _DEEL.match(blok[-1]) else None
+            opschrift = blok.pop().rstrip(".") if vet_kopjes and blok and not _DEEL.match(blok[-1]) else None
             soort = None
             for kop in blok:
                 if _DEEL.match(kop):
                     soort = kop.split()[0].lower()
-                    if soort == "chapter" or (soort == "part" and not start):
+                    if soort == "chapter" or (soort == "part" and wet_id.startswith("Belize")):
                         delen.clear()
                     delen[soort] = kop.rstrip(".")
                 elif soort:
