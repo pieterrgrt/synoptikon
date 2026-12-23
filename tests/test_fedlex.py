@@ -1,5 +1,6 @@
 """CH: Fedlex en de dekkingsmeting tegen de geldende Bundesgesetze."""
 import json
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import httpx
@@ -75,3 +76,8 @@ def test_fedlex_voorbehoud_bij_de_wettekst():
     assert FEDLEX_VOORBEHOUD in peil(w)
     w.bron_url = "https://www.gesetze-im-internet.de/bgb/"
     assert FEDLEX_VOORBEHOUD not in peil(w)
+
+
+def test_regeleinde_in_de_titel_wordt_een_spatie():
+    el = ET.fromstring(f'<docTitle xmlns="{fedlex.A[1:-1]}">Bundesgesetz<br/>betreffend <br/>den Kauf</docTitle>')
+    assert fedlex._tekst(el) == "Bundesgesetz betreffend den Kauf"

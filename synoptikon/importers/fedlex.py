@@ -53,6 +53,8 @@ def _tekst(el: ET.Element | None) -> str:
             if e.tail:
                 delen.append(e.tail)
             return
+        if e.tag == A + "br":  # regeleinde: "Bundesgesetz<br/>betreffend" zijn twee woorden
+            delen.append(" ")
         if e.text:
             delen.append(e.text)
         for k in e:
