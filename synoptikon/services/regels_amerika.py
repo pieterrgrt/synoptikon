@@ -9,6 +9,8 @@
   `art. 3 bis LPDC` (Ley 19.496); ingevoegde artikelen met bis/ter, enkele met een streepje (`225-2`).
 * **BR** (Código Civil 2002): `art. 186 CC`, `art. 5º CF` (Constituição Federal), `art. 54-A CDC`; ingevoegde
   artikelen met een hoofdletter (`1.142-A` wordt `1142-A`, zonder duizendtalpunt).
+* **US-LA**: `La. C.C. art. 2315` en `La. C.C.P. art. 1`; ingevoegde artikelen hebben puntnummers (`74.3.1`).
+* **US-CA**: `Cal. Civ. Code § 1542`, `Cal. Com. Code § 1101` en `Cal. Civ. Proc. Code § 1`; puntnummers blijven behouden.
 """
 from __future__ import annotations
 
@@ -45,5 +47,20 @@ REGELS = {
         namen={"CC": "Código Civil brasileiro (Lei 10.406/2002)", "CF": "Constituição da República Federativa do Brasil",
                "CDC": "Código de Defesa do Consumidor", "CPC": "Código de Processo Civil", "CP": "Código Penal brasileiro",
                "LINDB": "Lei de Introdução às normas do Direito Brasileiro"},
+    ),
+    "US-LA": Regels(
+        "La. C.C.",
+        ("La. C.C.P.",),
+        stijl="us",
+        nummer=r"\d+(?:\.\d+)*",
+        namen={"La. C.C.": "Louisiana Civil Code", "La. C.C.P.": "Louisiana Code of Civil Procedure"},
+    ),
+    "US-CA": Regels(
+        "Cal. Civ. Code",
+        ("Cal. Com. Code", "Cal. Civ. Proc. Code"),
+        stijl="us",
+        nummer=r"\d+(?:\.\d+)*[A-Za-z]?",
+        namen={"Cal. Civ. Code": "California Civil Code", "Cal. Com. Code": "California Commercial Code",
+               "Cal. Civ. Proc. Code": "California Code of Civil Procedure"},
     ),
 }

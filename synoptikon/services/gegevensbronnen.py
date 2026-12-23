@@ -140,6 +140,12 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("www.journalofficiel.dj", "DJ", "Journal officiel de la République de Djibouti", "wetgeving",
                  "officieel elektronisch staatsblad; geen hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt sluit alleen /wp-admin/ uit (23-12-2026). Teksten zoals afgekondigd, via de WordPress-API."),
+    Gegevensbron("pakistancode.gov.pk", "PK", "The Pakistan Code (Ministry of Law and Justice)", "wetgeving",
+                 "officiële overheidsdatabank; geen hergebruiklicentie gevonden, alleen ter informatie", "onbekend",
+                 toelichting="robots.txt sluit alleen Googlebot uit van /pdffiles/ (23-12-2026). Pdf per wet."),
+    Gegevensbron("judiciary.gov.bt", "BT", "Judiciary of Bhutan", "wetgeving",
+                 "officiële overheidswebsite; geen hergebruiklicentie gevonden", "onbekend",
+                 toelichting="robots.txt laat alles toe (23-12-2026). Pdf per wet."),
     Gegevensbron("legiburkina.gov.bf", "BF", "LegiBurkina (Secrétariat général du Gouvernement)", "wetgeving",
                  "officieel portaal; geen hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt staat alles toe (23-12-2026). Alleen de grondwet: de geteste wetboeken zijn scans zonder tekstlaag."),
@@ -321,7 +327,10 @@ BRONNEN: list[Gegevensbron] = [
                  "CC BY-NC-ND 4.0 (condiciones de uso Ley Chile)", "nee", True,
                  "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es",
                  toelichting="Openbaar en gratis; geen commercieel hergebruik en geen afgeleide werken. "
-                             "Geen robots.txt op leychile.cl; datos.bcn.cl: Crawl-delay 10."),
+                             "Geen robots.txt op leychile.cl; datos.bcn.cl: Crawl-delay 10. "
+                             "API-voorwaarden 1.1 (bcn.cl/leychile/api/condiciones-de-uso): de wetteksten zelf zijn niet "
+                             "auteursrechtelijk beschermd, maar een vergelijkbare databank opbouwen mag niet zonder "
+                             "toestemming; 500 verzoeken per 24 uur."),
     Gegevensbron("www.retsinformation.dk", "DK", "Retsinformation", "wetgeving",
                  "gratis brugsret op Civilstyrelsens åbne data; ophavsretsloven § 9", "open", True,
                  "https://www.retsinformation.dk/api",
@@ -382,6 +391,13 @@ BRONNEN: list[Gegevensbron] = [
                  "© Government of The Bahamas; alleen niet-commercieel informatief gebruik, met vermelding van bron en auteursrecht", "nee",
                  True, "https://laws.bahamas.gov.bs/cms/?view=article&id=115:copyright&catid=14:general-articles",
                  "robots.txt: alleen systeemmappen van de site uitgesloten (23-12-2026). Herziene wetten als pdf per wet."),
+    Gegevensbron("legis.la.gov", "US-LA", "Louisiana Legislature", "wetgeving", "geen expliciete hergebruiklicentie gevonden", "onbekend",
+                 licentie_url="https://legis.la.gov/legis/Disclaimer.aspx",
+                 toelichting="Disclaimer en ontbrekende robots.txt nagekeken 18-12-2026; actuele afdruk-HTML per artikel."),
+    Gegevensbron("downloads.leginfo.legislature.ca.gov", "US-CA", "California Legislative Information (PUBINFO)", "wetgeving",
+                 "publieke bulkdata; geen expliciete hergebruiklicentie gevonden", "onbekend",
+                 licentie_url="https://downloads.leginfo.legislature.ca.gov/pubinfo_Readme.pdf",
+                 toelichting="Readme en ontbrekende robots.txt nagekeken 21-12-2026; het gewone leginfo-domein heeft Disallow: / en wordt niet gebruikt."),
     Gegevensbron("www.justice.gov.za", "ZA", "Department of Justice and Constitutional Development", "wetgeving",
                  "Website Terms and Conditions: alleen niet-commerciële informatie/referentie", "nee", True,
                  "https://www.justice.gov.za/about_web/terms_conditions.htm",
