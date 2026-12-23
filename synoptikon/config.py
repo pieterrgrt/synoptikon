@@ -46,6 +46,10 @@ class Settings:
     # SYNOPTIKON_DEMO=0 zet het uit.
     demo: bool = field(default_factory=lambda: _env("SYNOPTIKON_DEMO", "1") != "0")
 
+    # Wordt Synoptikon commercieel gebruikt? Dan slaan importers die ernaar vragen (nu ZA) bronnen over die alleen
+    # niet-commercieel hergebruik toestaan (services/gegevensbronnen.py, `mag_importeren`). Zet SYNOPTIKON_COMMERCIEEL=1 vóór zo'n stap.
+    commercieel: bool = field(default_factory=lambda: _env("SYNOPTIKON_COMMERCIEEL", "0") == "1")
+
     # Koppeling met Wunderkammer (routes/wunderkammer.py): Bearer-token, minstens 24 tekens; leeg = uit.
     wk_token: str | None = field(default_factory=lambda: _env("SYNOPTIKON_WK_TOKEN"))
     wk_url: str = field(default_factory=lambda: _env("SYNOPTIKON_WK_URL", "https://kammer.regoort.me").rstrip("/"))
@@ -126,6 +130,8 @@ class Settings:
     # Bijwerkronde (#70): geheugengrens per bron-subproces, en het plafond voor volledige registers (S-004).
     geheugen_per_bron_mb: int = field(default_factory=lambda: int(_env("SYNOPTIKON_GEHEUGEN_PER_BRON_MB", "1536")))
     plafond_gb: float = field(default_factory=lambda: float(_env("SYNOPTIKON_PLAFOND_GB", "40")))
+    # Dekkingsmeting: minuten die één bron mag duren (services/dekking.py; trage bronnen staan daar in RUIME_GRENS).
+    dekking_minuten: float = field(default_factory=lambda: float(_env("SYNOPTIKON_DEKKING_MINUTEN", "45")))
 
     @property
     def archief_dir(self) -> Path:

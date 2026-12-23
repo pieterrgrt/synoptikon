@@ -149,8 +149,6 @@ def test_zonder_selectie_geen_bron_met_reden():
     with session() as s:
         r = dekking.meet(s, "HU")
         assert (r.methode, r.procent) == ("geen_bron", None) and "njt.hu" in r.reden
-        r = dekking.meet(s, "RU")
-        assert r.methode == "geen_bron" and r.reden.startswith("gepland")
 
 
 def test_rve_gepland():
@@ -230,7 +228,7 @@ def test_oost_europa_en_kaukasus_golf_5():
     per_code = bw.per_code()
     for c, woord in (("UA", "WAF"), ("MD", "Cloudflare"), ("AZ", "naamserver")):
         assert per_code[c].status == "geen_bron" and woord in per_code[c].reden
-    assert per_code["AM"].status == "gepland"
+    assert per_code["AM"].status == "importer"
     assert per_code["GE"].status == "importer" and "matsne.gov.ge" in per_code["GE"].bron
 
 

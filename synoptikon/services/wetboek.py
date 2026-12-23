@@ -406,6 +406,12 @@ def peil(w: Wettekst | None) -> str:
     vergeleken = w.gecontroleerd or w.opgehaald
     if vergeleken:
         delen.append(_("vergeleken met de bron op {datum}", datum=toon_datum(vergeleken)))
-    if (w.bron_url or "").startswith("https://www.fedlex.admin.ch/"):
-        delen.append(FEDLEX_VOORBEHOUD)
+    if v := voorbehoud(w):
+        delen.append(v)
     return " · ".join(delen)
+
+
+def voorbehoud(w: Wettekst) -> str | None:
+    """De vermelding die bij deze tekst hoort. Zwitserse tekst zonder adres komt uit een lokaal Fedlex-bestand."""
+    fedlex = w.bron_url.startswith("https://www.fedlex.admin.ch/") if w.bron_url else w.stelsel_code == "CH"
+    return FEDLEX_VOORBEHOUD if fedlex else None

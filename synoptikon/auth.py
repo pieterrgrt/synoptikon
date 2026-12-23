@@ -130,6 +130,12 @@ def mag_bewerken(request: Request) -> bool:
     return p is None or p.mag_bewerken
 
 
+def is_beheerder(request: Request) -> bool:
+    """De beheerder, of de eigenaar zonder profielen (AUTH_MODE=none)."""
+    p = huidig_profiel(request)
+    return p is None or p.is_beheerder
+
+
 def profiel_uit_sso(request: Request) -> Profiel | None:
     """Het profiel bij een geldige domeincookie (sso.py), als dat profiel bestaat en aan staat."""
     naam = sso.lees(request.cookies.get(sso.COOKIE), settings.sso_geheim)

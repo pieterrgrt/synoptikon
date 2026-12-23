@@ -186,6 +186,7 @@ main.pagina { max-width: 64rem; width: 100%; margin: 0 auto; padding: 1.5rem 1.2
 main.pagina.smal { max-width: 40rem; }
 main.synopse-pagina, main.kaart-pagina { padding: 1.5rem 1.2rem 3rem; flex: 1; }
 .voet { color: var(--inkt-3); font-size: .82rem; padding: 1rem 1.2rem; border-top: 1px solid var(--lijn); }
+.voet p { margin: .4rem 0 0; }
 
 .paginakop { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .paginakop h1, .paginakop h2 { font-size: 2.2rem; margin: 0; }
@@ -1062,6 +1063,19 @@ p.wijziging { margin: .3rem 0 0; font-family: var(--sans); }
 .dekking-rij .mono { font-family: var(--mono); overflow-wrap: anywhere; }
 .dekking-mist { color: var(--accent); }
 .dekking-regel { margin: .2rem 0; }
+/* Stelsels zonder bron, en zelf een bron aandragen (_dekking_hulp.html) */
+.hulp { border-block: var(--rand) solid var(--inkt); padding: .9rem 0; margin: 0 0 1.6rem; scroll-margin-top: 7rem; }
+.hulp > h2 { font-family: var(--sans); font-size: 1.05rem; margin: 0 0 .6rem; }
+.hulp-keuzes { display: flex; flex-wrap: wrap; gap: .5rem; }
+.hulp-keuzes a { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: .2rem .8rem; border: var(--rand) solid var(--inkt); color: var(--inkt); font-size: .9rem; text-decoration: none; }
+.hulp-keuzes a:hover { background: var(--papier-2); }
+.hulp-keuzes a[aria-current] { background: var(--inkt); color: var(--papier); }
+.hulp-keuzes .getal { font-variant-numeric: tabular-nums; }
+.hulp-overig { margin: .5rem 0 0; }
+.hulp summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
+.hulp-tip { border-left: 4px solid var(--inkt); padding-left: .6rem; margin: .5rem 0; overflow-wrap: anywhere; }
+.hulp .dekking-rij .knop { margin-top: .4rem; }
+.hulp-toevoegen .formulier { padding: .3rem 0 .8rem; }
 /* Kaart en balken (#187): vier standen, van zwart (gemeten) naar papier (nog niet onderzocht); tekst staat er altijd bij. */
 .dekking-kaart { margin: 0 0 1.2rem; }
 .dekking-kaart svg { display: block; width: 100%; height: auto; }

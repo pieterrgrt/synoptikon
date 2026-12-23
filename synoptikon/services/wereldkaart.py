@@ -54,7 +54,8 @@ def paden() -> dict[str, str]:
         return {}
     uit = {}
     for code, ringen in sorted(landen.items()):
-        if "-" in code or code == "AQ":
+        # SC is hier Schotland (zoals GB-NIR een deel van GB), maar als ISO-code de Seychellen: niet op de landenkaart
+        if "-" in code or code in ("AQ", "SC"):
             continue
         pad = _pad(ringen)
         if pad:
