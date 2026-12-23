@@ -16,9 +16,8 @@ REGELS = {
     ),
     "TL": Regels(
         None,
-        ("CRDTL", "CCTL", "CPCTL"),
+        ("CRDTL", "CCTL"),
         nummer=_NUMMER,
-        namen={"CRDTL": "Constituição da República Democrática de Timor-Leste", "CCTL": "Código Civil de Timor-Leste",
-               "CPCTL": "Código de Processo Civil de Timor-Leste"},
+        namen={"CRDTL": "Constituição da República Democrática de Timor-Leste", "CCTL": "Código Civil de Timor-Leste"},
     ),
 }

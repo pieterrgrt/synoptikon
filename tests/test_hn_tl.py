@@ -44,7 +44,7 @@ def test_timor_inhoudsopgave_wint_niet_van_het_wetboek():
 
 
 @pytest.mark.parametrize("stelsel,afkortingen", [("HN", ["CRHN", "CFHN", "CPCHN", "CTHN", "CTRHN"]),
-                                                 ("TL", ["CRDTL", "CCTL", "CPCTL"])])
+                                                 ("TL", ["CRDTL", "CCTL"])])
 def test_register_bron_en_inventaris(stelsel, afkortingen):
     w = [w for w in register.WETTEN if w.stelsel == stelsel]
     assert [x.wet for x in w] == afkortingen

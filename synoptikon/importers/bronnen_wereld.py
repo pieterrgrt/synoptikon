@@ -484,7 +484,7 @@ _BEKEND: dict[str, dict] = {
     "TH": {"status": "gepland", "bron": "Raad van State (ocs.go.th/searchlaw)",
         "reden": "tekst nog niet gelezen: wettenregister, bereikbaar na aanvulling van het tussencertificaat, geen robots.txt; de zoekdienst is een JavaScript-app waarvan de tekst-API nog gezocht moet worden (22-12-2026)"},
     "TL": {"status": "importer", "bron": "Jornal da República (mj.gov.tl/jornal)",
-        "reden": "Constituição, Código Civil en Código de Processo Civil als pdf met tekstlaag; robots.txt laat het toe (Crawl-delay 10) (23-12-2026)"},
+        "reden": "Constituição en Código Civil als pdf met tekstlaag (procesrecht alleen tweetalig); robots.txt laat het toe (Crawl-delay 10) (23-12-2026)"},
     "TM": {"status": "gepland", "bron": "Mejlis (mejlis.gov.tm/laws) en ministerie van Justitie (minjust.gov.tm)",
         "reden": "tekst nog niet gelezen: lijst van codes van het parlement, toegestaan door robots.txt; het pad per code nog uitzoeken (22-12-2026)"},
     "AE": {"status": "geen_bron", "bron": "uaelegislation.gov.ae",

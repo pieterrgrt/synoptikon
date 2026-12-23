@@ -24,7 +24,6 @@ BRONNEN: dict[str, tuple[str, str]] = {
     "hn-trabajo": ("https://www.tsc.gob.hn/web/leyes/codigo_de_trabajo.pdf", "gepubliceerde tekst (TSC-bibliotheek)"),
     "hn-tributario": ("https://www.tsc.gob.hn/web/leyes/Decreto_No_170_2016_Codigo_Tributario.pdf", "Decreto 170-2016"),
     "tl-constituicao": ("https://www.mj.gov.tl/jornal/public/docs/ConstituicaoRDTL_Portugues.pdf", "tekst van 2002"),
-    "tl-processo-civil": ("https://www.mj.gov.tl/jornal/files/Codigo_de_Processo_Civil.pdf", "gepubliceerde tekst (Jornal da República)"),
     "tl-civil": ("https://www.mj.gov.tl/jornal/files/Codigo_Civil.pdf", "Lei n.º 10/2011"),
 }
 

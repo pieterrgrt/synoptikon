@@ -3,6 +3,7 @@
 HN: bibliotheek van het Tribunal Superior de Cuentas (tsc.gob.hn; robots.txt sluit alleen /wp-admin/ uit, 23-12-2026).
 Het Código Civil en het Código de Comercio zijn daar niet gevonden. TL: Jornal da República (mj.gov.tl/jornal;
 robots.txt: Crawl-delay 10, de pdf's zijn toegestaan, 23-12-2026).
+Het Código de Processo Civil staat er alleen tweetalig (Portugees en Tetum door elkaar) en ontbreekt daarom.
 """
 from __future__ import annotations
 
@@ -19,6 +20,5 @@ WETTEN: list[Wet] = [
     *[Wet("TL", afk, "pdfwet", i, t, systematiek=True) for afk, i, t in [
         ("CRDTL", "tl-constituicao", "Constituição da República Democrática de Timor-Leste"),
         ("CCTL", "tl-civil", "Código Civil de Timor-Leste"),
-        ("CPCTL", "tl-processo-civil", "Código de Processo Civil de Timor-Leste"),
     ]],
 ]
