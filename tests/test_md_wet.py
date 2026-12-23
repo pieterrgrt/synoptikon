@@ -53,3 +53,12 @@ def test_opzoeking_toont_lokale_wettekst_letterlijk():
     tekst = "a. x\n1. y\n- | € 1"
     assert "- | € 1" in toon.render(r=SimpleNamespace(tekst=tekst, tekst_herkomst="lokaal"))
     assert "<strong>k</strong>" in toon.render(r=SimpleNamespace(tekst="**k**", tekst_herkomst="web"))
+
+
+def test_html_in_markdown_verschijnt_als_tekst():
+    html = str(md.render('**Vet** <img src="https://x.test/a.png"> <b onclick="x()">b</b>\n\n<script>alert(1)</script>\n\n<form action="/x">'))
+    assert "<strong>Vet</strong>" in html
+    assert not any(tag in html for tag in ("<img", "<b ", "<script", "<form")) and "&lt;script&gt;" in html
+    assert "<img" not in str(md.render_inline('<img src="x">')) and "href" not in str(md.render("[x](javascript:alert(1))"))
+    assert "§ 1<sup>1</sup>" in str(md.render("§ 1<sup>1</sup>"))  # Estland: het artikelnummer op een leerkaart
+    assert md.platte_tekst("<b>AG</b> **München**") == "AG München"
