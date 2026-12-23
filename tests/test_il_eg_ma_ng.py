@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 
+import httpx
 import pytest
 
 from synoptikon import db as database
@@ -132,3 +133,20 @@ def test_citeerregels(tekst, verwacht):
 @pytest.mark.parametrize("naam", ["art. 40 Constitution", "s 5 Trade Marks Act 1994", "s 5 Interpretation Act 1978"])
 def test_algemene_wetsnaam_wordt_geen_marokkaanse_of_nigeriaanse_wet(naam):
     assert not {r.stelsel for r in herken(naam)} & {"MA", "NG"}
+
+
+def test_wikimedia_krijgt_een_user_agent_met_contactadres():
+    from synoptikon.importers import http
+
+    gezien = {}
+
+    def antwoord(request):
+        gezien[request.url.host] = request.headers["user-agent"]
+        return httpx.Response(200)
+
+    with http.client(transport=httpx.MockTransport(antwoord)) as c:
+        c.get("https://he.wikisource.org/wiki/x")
+        c.get("https://example.org/x")
+    assert gezien["he.wikisource.org"] == http.UA_WIKIMEDIA
+    assert "https://synoptikon.regoort.me" in http.UA_WIKIMEDIA
+    assert gezien["example.org"] == http.UA
