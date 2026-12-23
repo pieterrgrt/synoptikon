@@ -5,16 +5,16 @@ from .artikelen import Regels
 
 REGELS = {
     "AL": Regels(
-        "KC",
-        ("Kusht", "KPen", "KPC", "KPP", "KP", "LSHT"),
-        nummer=r"\d+(?:/\w{1,3})?",
+        "KCiv",
+        ("Kusht", "KPen", "KPrC", "KPrP", "KPun", "LSHT"),
+        nummer=r"\d+(?:/\w{1,3})*",
         namen={
-            "KC": "Kodi Civil (Burgerlijk Wetboek, wet 7850/1994)",
+            "KCiv": "Kodi Civil (Burgerlijk Wetboek, wet 7850/1994)",
             "Kusht": "Kushtetuta (Grondwet)",
             "KPen": "Kodi Penal (Strafwetboek)",
-            "KPC": "Kodi i Procedurës Civile (burgerlijk proces)",
-            "KPP": "Kodi i Procedurës Penale (strafproces)",
-            "KP": "Kodi i Punës (Arbeidswetboek)",
+            "KPrC": "Kodi i Procedurës Civile (burgerlijk proces)",
+            "KPrP": "Kodi i Procedurës Penale (strafproces)",
+            "KPun": "Kodi i Punës (Arbeidswetboek)",
             "LSHT": "Ligji për tregtarët dhe shoqëritë tregtare (vennootschapswet)",
         },
     ),

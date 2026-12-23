@@ -8,9 +8,9 @@ WETTEN: list[Wet] = [
     *[Wet("AL", afk, "fletorja", f"ligj/{pad}", titel, systematiek=True) for afk, pad, titel in (
         ("Kusht", "1998/10/21/8417", "Kushtetuta e Republikës së Shqipërisë"),
         ("KPen", "1995/01/27/7895", "Kodi Penal"),
-        ("KPC", "1996/03/29/8116", "Kodi i Procedurës Civile"),
-        ("KPP", "1995/03/21/7905", "Kodi i Procedurës Penale"),
-        ("KP", "1995/07/12/7961", "Kodi i Punës"),
+        ("KPrC", "1996/03/29/8116", "Kodi i Procedurës Civile"),
+        ("KPrP", "1995/03/21/7905", "Kodi i Procedurës Penale"),
+        ("KPun", "1995/07/12/7961", "Kodi i Punës"),
         ("LSHT", "2008/04/14/9901", "Ligji për tregtarët dhe shoqëritë tregtare"),
     )],
 ]

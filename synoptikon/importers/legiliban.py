@@ -18,7 +18,8 @@ from . import Artikel, Geparseerd
 from .http import client
 
 URL = "https://legiliban.ul.edu.lb/LawView.aspx?opt=view&LawID={}&language=ar"
-_ARTIKEL = re.compile(r"^المادة\s*(\d+)(?:\s*-\s*(\*|اصدار|مكرر\s*\d*))?\s*(.*)$", re.S)
+_ARTIKEL = re.compile(r"^المادة\s*(\d+)(?:\s*-\s*(\*|اصدار|مكرر\s*\d*|\(\d+\)))?\s*(.*)$", re.S)
+_SLOT = re.compile(r"^(?:ال[اإ]مضاء|الامضا|صدر (?:في|عن)\s|بعبدا في|بيروت في)")
 _ARABISCH = re.compile("[\u0621-\u064a]")
 _LATIJN = re.compile("[A-Za-z]")
 # Rang van een kop: een nieuw deel wist wat eronder hing.
@@ -60,8 +61,13 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
         nummer = m[1]
         if suffix.startswith("مكرر"):
             nummer = f"{nummer} مكرر {suffix[4:].strip()}".strip()
+        elif suffix.startswith("("):
+            nummer = f"{nummer}-{suffix[1:-1]}"  # "586 - (1)": ingevoegd artikel
         jaren += [int(j) for j in re.findall(r"(?:/|\s)((?:19|20)\d{2})\b", m[3])]
-        tekst = "\n\n".join(r for r in _regels(rest) if _ARABISCH.search(r) or not _LATIJN.search(r))
+        regels = [r for r in _regels(rest) if _ARABISCH.search(r) or not _LATIJN.search(r)]
+        # Na het slotartikel staat de ondertekening.
+        einde = next((i for i, r in enumerate(regels) if i and _SLOT.match(r)), len(regels))
+        tekst = "\n\n".join(regels[:einde])
         if not _ARABISCH.search(tekst) or nummer in gezien:
             continue
         gezien.add(nummer)

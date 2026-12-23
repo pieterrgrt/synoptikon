@@ -1,4 +1,6 @@
 """Albanië (qbz.gov.al) en Libanon (Legiliban), #272, zonder netwerk."""
+import io
+import zipfile
 from pathlib import Path
 
 from synoptikon import db as database
@@ -8,6 +10,15 @@ from synoptikon.services import gegevensbronnen
 from synoptikon.services.artikelen import herken
 
 FIX = Path(__file__).parent / "fixtures"
+
+
+def _docx(alineas):
+    w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    body = "".join(f"<w:p><w:r><w:t>{a}</w:t></w:r></w:p>" for a in alineas)
+    uit = io.BytesIO()
+    with zipfile.ZipFile(uit, "w") as z:
+        z.writestr("word/document.xml", f'<w:document xmlns:w="{w}"><w:body>{body}</w:body></w:document>')
+    return uit.getvalue()
 
 
 def test_albanie_artikelen_koppen_en_tikfout():
@@ -28,6 +39,28 @@ def test_libanon_artikelen_zonder_franse_vertaling():
     assert all(a.tekst and "Art." not in a.tekst and a.pad for a in g.artikelen)
     assert "عدلت" not in g.artikelen[2].tekst  # de wijzigingsnoot hoort bij de kop
     assert int(g.versie) >= 1948
+
+
+def test_albanie_dubbele_schuine_streep_opschrift_over_twee_regels_en_tussenkop(tmp_path):
+    g = fletorja.parse(_docx(["Neni 143/a/1", "Papajtueshmëria për shkak të", "pjesëmarrjes në procedim", "1. Teksti.",
+                              "FUSHA E ZBATIMIT", "Neni 144", "Teksti dy.", "ANEKS", "Neni 145", "Nuk merret."]), "x")
+    assert [a.nummer for a in g.artikelen] == ["143/a/1", "144"]
+    assert g.artikelen[0].opschrift == "Papajtueshmëria për shkak të pjesëmarrjes në procedim"
+    assert [a.tekst for a in g.artikelen] == ["1. Teksti.", "Teksti dy."]
+
+
+def test_albanie_pdf_maakt_geen_opschrift_van_de_eerste_regel(monkeypatch):
+    monkeypatch.setattr(fletorja, "_pdf_regels", lambda data: ["Neni 25", "Askujt nuk i nënshtrohet trajtimit", "poshtërues."])
+    g = fletorja.parse(b"%PDF", "x")
+    assert (g.artikelen[0].opschrift, g.artikelen[0].tekst) == (None, "Askujt nuk i nënshtrohet trajtimit poshtërues.")
+
+
+def test_libanon_ingevoegd_artikel_met_volgnummer_en_ondertekening():
+    pagina = ('<div id="divTreeDetails"><h2>المادة 586</h2><div><p>أول.</p></div><h2>المادة 586  - (1)</h2>'
+              '<div><p>مضاف.</p><p>بيروت في 1 آذار 1943</p><p>الامضاء</p></div></form>').encode()
+    g = legiliban.parse(pagina, "244611")
+    assert [(a.nummer, a.tekst) for a in g.artikelen] == [("586", "أول."), ("586-1", "مضاف.")]
+    assert [(r.stelsel, r.nummer) for r in herken("art. 586-1 CP") if r.stelsel == "LB"] in ([], [("LB", "586-1")])
 
 
 def test_register_inventaris_bron_en_verwijzing():

@@ -22,12 +22,15 @@ from .http import client
 
 BASIS = "https://qbz.gov.al"
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
-_ARTIKEL = re.compile(r"^Neni\s*([\dl]\d{0,3})(?:\s*/\s*(\w{1,3}))?\s*(?:\*+)?$")
+_ARTIKEL = re.compile(r"^Neni\s*([\dl]\d{0,3})((?:\s*/\s*\w{1,3})*)\s*(?:\*+)?$")
+# Een kop in kapitalen zonder "KREU" ervoor: "FUSHA E ZBATIMIT TË KODIT".
+_KAPITALEN = re.compile(r"^(?=(?:.*[A-ZÇË]){6})[^a-zçë0-9()]+$")
 _KOP = re.compile(r"^(PJESA|TITULLI|KREU|SEKSIONI|NËNSEKSIONI)\b")
 _RANG = {"PJESA": 0, "TITULLI": 1, "KREU": 2, "SEKSIONI": 3, "NËNSEKSIONI": 4}
 # "A. Zotësia juridike": een tussenkopje in het Burgerlijk Wetboek, geen artikeltekst.
 _TUSSENKOP = re.compile(r"^(?:[A-ZÇË]|[IVX]+)\.\s+[A-ZÇË][^.;:]{2,80}$")
-_EINDE = re.compile(r"^(?:KRYETARI\b|Shpallur me dekret)")
+# Na het slotartikel: ondertekening, afkondiging en (bij de Grondwet) de bijlage, die we niet meenemen.
+_EINDE = re.compile(r"^(?:KRYETARI\b|Shpallur me dekret|Miratuar (?:me referendum|nga Kuvendi|me ligjin nr\. 8417)|ANEKS\b)")
 
 
 def _docx_regels(data: bytes) -> list[str]:
@@ -68,8 +71,8 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             break
         if m := _ARTIKEL.match(regel):
             sluit()
-            n = m[1].replace("l", "1")  # tikfout in het Burgerlijk Wetboek: "Neni l006"
-            nummer = f"{n}/{m[2]}" if m[2] else n
+            # "Neni l006" is een tikfout in het Burgerlijk Wetboek.
+            nummer = m[1].replace("l", "1") + re.sub(r"\s", "", m[2])
             pad = " › ".join(koppen[k] for k in sorted(koppen)) or None
             open_kop = None
         elif (m := _KOP.match(regel)) and len(regel) < 100:
@@ -83,9 +86,16 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
         elif _TUSSENKOP.match(regel):
             sluit()
             open_kop = None
+        elif nummer is not None and regels and _KAPITALEN.match(regel):
+            sluit()
         elif nummer is not None:
-            if not regels and opschrift is None and len(regel) < 110 and regel[0].isupper() and regel[-1] not in ".;:,":
+            # Een pdf (de Grondwet) heeft geen opschriften: daar is de eerste regel het begin van de zin.
+            if pdf or regels:
+                regels.append(regel)
+            elif opschrift is None and len(regel) < 110 and regel[0].isupper() and regel[-1] not in ".;:,":
                 opschrift = regel
+            elif opschrift and regel[0].islower() and not re.match(r"^[a-zçë]{1,2}\)", regel) and regel[-1] not in ".;:,":
+                opschrift += f" {regel}"  # opschrift over twee alinea's
             else:
                 regels.append(regel)
     sluit()

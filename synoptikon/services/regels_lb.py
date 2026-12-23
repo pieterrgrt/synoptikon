@@ -7,7 +7,7 @@ REGELS = {
     "LB": Regels(
         "COC",
         ("CP", "CCom", "CPC", "CrPC"),
-        nummer=r"\d+(?:\s*مكرر(?:\s*\d+)?)?",
+        nummer=r"\d+(?:-\d+|\s*مكرر(?:\s*\d+)?)?",
         namen={
             "COC": "قانون الموجبات والعقود (Verbintenissen- en contractenwet, 1932)",
             "CP": "قانون العقوبات (Strafwetboek)",
