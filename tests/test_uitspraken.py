@@ -2,6 +2,7 @@
 from pathlib import Path
 
 import httpx
+from sqlalchemy import select
 
 from synoptikon.db import session
 from synoptikon.importers import rechtspraak_nl
@@ -207,3 +208,52 @@ def test_status_overruled_alleen_door_gelijk_of_hoger_gerecht():
         # naar_uitspraak_id moet gezet zijn voor status; koppel wat de verwijzing nog mist.
         s.query(Verwijzing).filter(Verwijzing.naar_citatie == doel.bron_id).update({"naar_uitspraak_id": doel.id})
         assert uitspraken.status(s, doel) == "overruled"
+
+
+def _common_law_set(s):
+    from datetime import date
+    gerechten.zorg(s)
+    bestaand = s.scalar(select(Uitspraak).where(Uitspraak.bron_id == "[1932] UKHL 100"))
+    if bestaand is not None:
+        return bestaand.id, s.scalar(select(Uitspraak.id).where(Uitspraak.bron_id == "[2020] UKSC 1"))
+    oud = Uitspraak(stelsel_code="EN", gerecht_code="EN-UKHL", bron_id="[1932] UKHL 100", citatie="[1932] UKHL 100",
+                    titel="Donoghue v Stevenson", parallel='["[1932] AC 562"]', datum=date(1932, 5, 26))
+    nieuw = Uitspraak(stelsel_code="EN", gerecht_code="EN-UKSC", bron_id="[2020] UKSC 1", citatie="[2020] UKSC 1",
+                      titel="Nieuw v Oud", datum=date(2020, 1, 1))
+    s.add_all([oud, nieuw])
+    s.flush()
+    s.add(Verwijzing(van_id=nieuw.id, soort="uitspraak", naar_citatie=oud.citatie, naar_uitspraak_id=oud.id,
+                     behandeling="overruled"))
+    s.commit()
+    return oud.id, nieuw.id
+
+
+def test_uitspraakpagina_common_law(client):
+    with session() as s:
+        oud, nieuw = _common_law_set(s)
+    h = client.get(f"/uitspraken/{oud}").text
+    assert "<em>Donoghue v Stevenson</em>" in h and "[1932] AC 562" in h
+    assert "Overruled door" in h and f'/uitspraken/{nieuw}' in h
+    assert "Bindend voor" in h
+    assert "?b=overruled" in h
+    assert f"/uitspraken/{nieuw}" in client.get(f"/uitspraken/{oud}?b=overruled").text
+    assert "Nieuw v Oud" not in client.get(f"/uitspraken/{oud}?b=followed").text
+
+
+def test_uitspraakpagina_civil_law_blijft(client):
+    with session() as s:
+        gerechten.zorg(s)
+        u = Uitspraak(stelsel_code="NL", gerecht_code="NL-HR", bron_id="ECLI:NL:HR:2030:1", citatie="HR 2030/1")
+        s.add(u)
+        s.commit()
+        uid = u.id
+    h = client.get(f"/uitspraken/{uid}").text
+    assert "HR 2030/1" in h and "Bindend voor" not in h and "<em>" not in h.split("<h1>")[1].split("</h1>")[0]
+
+
+def test_overzicht_common_law(client):
+    with session() as s:
+        _common_law_set(s)
+    h = client.get("/uitspraken?stelsel=EN").text
+    assert "Meest geciteerd" in h and "UKHL" in h and "stelsel=EN&gerecht=EN-UKHL" in h
+    assert client.get("/uitspraken?stelsel=NL").status_code == 200

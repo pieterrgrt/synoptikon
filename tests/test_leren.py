@@ -1,11 +1,15 @@
 import re
 from pathlib import Path
 
+import pytest
+
 from synoptikon import db as database
 from synoptikon.config import settings
 from synoptikon.models import Kaart, Leerlijst, Profiel, Wettekst, WettekstArtikel
 
 TOKEN = "k" * 32
+
+pytestmark = pytest.mark.usefixtures("schone_leerstof")
 
 
 def _wettekst():

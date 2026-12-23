@@ -264,6 +264,8 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("opendata.eselpoint.gov.cz", "CZ", "e-Sbírka, Ministerstvo vnitra ČR", "wetgeving", "open data (e-Sbírka)", "open",
                  toelichting="Dataset 002 voor de geldende versie, versie–fragmentstructuur en tekst via SPARQL; metadata 006 voor dekking. "
                              "Geen volledige dagdumps nodig; robots.txt: Crawl-delay 1 en download na 05:00 (21-12-2026)."),
+    Gegevensbron("e-sbirka.gov.cz", "CZ", "e-Sbírka, Ministerstvo vnitra ČR", "wetgeving", "open data (e-Sbírka)", "open",
+                 toelichting="Portaal waar de bronlink van elke Tsjechische wet naar wijst; ophalen gaat via opendata.eselpoint.gov.cz."),
     # Overige stelsels: eerste inschatting, nog na te lezen
     Gegevensbron("data.bka.gv.at", "AT", "RIS Open Government Data (Bundeskanzleramt)", "register",
                  "CC BY 4.0 (Namensnennung 4.0 International)", "open", True,

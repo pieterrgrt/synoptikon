@@ -125,7 +125,7 @@ def bouw_uit_wettekst(db: Session, w: Wettekst) -> Resultaat:
         index = {_sleutel_label(k.label): k for k in kinderen}
         for sleutel_, sub in sorted(boom.kinderen.items(), key=lambda kv: kv[1].eerste):
             knoop = index.get(sleutel_)
-            bereik = formatteer_bereik(stelsel, sub.nummers) or None
+            bereik = formatteer_bereik(stelsel, sub.nummers, wet) or None
             if knoop is None:
                 knoop = Systematiek(stelsel_code=stelsel, parent=ouder, wet=wet, code=code_voor(ouder, sub.stuk), label=_mooi_label(sub.stuk), bereik=bereik)
                 db.add(knoop)
@@ -141,7 +141,7 @@ def bouw_uit_wettekst(db: Session, w: Wettekst) -> Resultaat:
 
     verwerk(wortel, wortel_knoop)
     if wortel_knoop is not None:
-        wortel_knoop.bereik = formatteer_bereik(stelsel, [n for k in wortel.kinderen.values() for n in k.nummers]) or wortel_knoop.bereik
+        wortel_knoop.bereik = formatteer_bereik(stelsel, [n for k in wortel.kinderen.values() for n in k.nummers], wet) or wortel_knoop.bereik
     db.flush()
     return res
 

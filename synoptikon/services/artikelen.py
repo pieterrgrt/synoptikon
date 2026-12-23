@@ -491,6 +491,8 @@ def parse_bereik(stelsel: str, bereik: str | None) -> tuple[tuple, tuple] | None
     if not bereik:
         return None
     s = re.sub(r"^(art\.|artt\.|§§|§|ss?\b)\s*", "", bereik.strip(), flags=re.I)
+    if stelsel == "CZ":
+        s = re.sub(r"^čl\.\s*", "", s, flags=re.I)
     delen = [d.strip() for d in re.split(r"\s*–\s*|\s+-\s+", s)]
     if stelsel == "SK" and delen[0].lower().startswith("čl.") and not delen[-1].lower().startswith("čl."):
         delen[-1] = "Čl. " + delen[-1]
@@ -502,7 +504,7 @@ def parse_bereik(stelsel: str, bereik: str | None) -> tuple[tuple, tuple] | None
     return lo, hi
 
 
-def formatteer_bereik(stelsel: str, nummers: Iterable[str]) -> str:
+def formatteer_bereik(stelsel: str, nummers: Iterable[str], wet: str | None = None) -> str:
     gesorteerd = sorted({n for n in nummers if sleutel(stelsel, n) is not None}, key=lambda n: sleutel(stelsel, n))
     if not gesorteerd:
         return ""
@@ -512,6 +514,8 @@ def formatteer_bereik(stelsel: str, nummers: Iterable[str]) -> str:
     if stelsel == "SK" and lo.startswith("Čl. ") and hi.startswith("Čl. "):
         return f"Čl. {lo[4:]}" if lo == hi else f"Čl. {lo[4:]}{_STREEP}{hi[4:]}"
     enkel, meer = {"§": ("§", "§§"), "us": ("§", "§§"), "s": ("s", "ss"), "Art": ("Art.", "Art.")}.get(regels(stelsel).stijl, ("art.", "art."))
+    if stelsel == "CZ" and wet == "Ústava":  # zoals in `citeer`
+        enkel = meer = "čl."
     return f"{enkel} {lo}" if lo == hi else f"{meer} {lo}{_STREEP}{hi}"
 
 
