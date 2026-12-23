@@ -22,8 +22,16 @@ def test_artikelvorm_met_vervallen_reeks():
     assert [x.nummer for x in a] == ["1", "2", "144"]
 
 
+def test_artikelkop_en_eritrea_zonder_bron():
+    regels = ["Article 1.  Short Title", "This law may be cited as the Code.", "Article 2. Scope", "It applies to traders."]
+    a = enwet.artikelen(enwet._regels([regels]), "artikelkop")
+    assert [(x.nummer, x.opschrift, x.tekst) for x in a] == [("1", "Short Title", "This law may be cited as the Code."),
+                                                            ("2", "Scope", "It applies to traders.")]
+    assert bronnen_wereld.status(bronnen_wereld.per_code()["ER"]) == "geen_bron"
+
+
 def test_register_bron_en_inventaris():
-    for stelsel, aantal in (("MU", 3), ("SYC", 4)):
+    for stelsel, aantal in (("MU", 3), ("SYC", 4), ("TZ", 8), ("SL", 5), ("ET", 1)):
         wetten = [w for w in register.WETTEN if w.stelsel == stelsel]
         assert len(wetten) == aantal and all(w.id in enwet.BRONNEN for w in wetten)
         assert any(b.stelsel == stelsel for b in gegevensbronnen.BRONNEN)
@@ -31,5 +39,7 @@ def test_register_bron_en_inventaris():
 
 
 def test_citeerregels():
+    assert {(r.stelsel, r.nummer, r.wet) for r in herken("art. 106 EthComC")} == {("ET", "106", "EthComC")}
+    assert {(r.stelsel, r.nummer, r.wet) for r in herken("s. 3 TzLCA")} == {("TZ", "3", "TzLCA")}
     assert {(r.stelsel, r.nummer, r.wet) for r in herken("art. 3 MCA")} == {("MU", "3", "MCA")}
     assert {(r.stelsel, r.nummer, r.wet) for r in herken("art. 1382 SeyCC")} == {("SYC", "1382", "SeyCC")}

@@ -23,10 +23,14 @@ class Bron:
     vorm: str = "sectie"
     sprong: int = 10  # grootste gat in de nummering (vervallen bepalingen)
     hoofdstuk_boven_deel: bool = False  # sommige grondwetten: CHAPTER › PART in plaats van andersom
+    vanaf: int = 0  # eerste pagina (vanaf 0): tweetalige bladen met het Engels achterin
 
 
 _MU = "https://mauritiusassembly.govmu.org/mauritiusassembly/wp-content/uploads/2023/03"
 _SCJ = "https://www.judiciary.sc/wp-content/uploads/2026"
+_TZ = "https://oagmis.oag.go.tz/portal/acts/revised"
+_TZ_VERSIE = "herziene editie, gepubliceerd in 2025 (Office of the Attorney General)"
+_SL = "https://sierra-leone.org/Laws"
 
 BRONNEN: dict[str, Bron] = {
     # Mauritius (#313)
@@ -42,11 +46,30 @@ BRONNEN: dict[str, Bron] = {
                             "Cap. 42, bijgewerkt tot augustus 2018", hoofdstuk_boven_deel=True),
     "sc-data-protection": Bron("https://www.gazette.sc/sites/default/files/2023-12/"
                                "Act%2024%20-%202023%20-%20Data%20Protection%20Act%202023.pdf", "Act 24 of 2023, zoals aangenomen"),
+    # Tanzania (#313)
+    "tz-contract": Bron(f"{_TZ}/448/download", _TZ_VERSIE),
+    "tz-companies": Bron(f"{_TZ}/316/download", _TZ_VERSIE),
+    "tz-sale-of-goods": Bron(f"{_TZ}/318/download", _TZ_VERSIE),
+    "tz-civil-procedure": Bron(f"{_TZ}/138/download", _TZ_VERSIE),
+    "tz-employment": Bron(f"{_TZ}/570/download", _TZ_VERSIE),
+    "tz-competition": Bron(f"{_TZ}/389/download", _TZ_VERSIE),
+    "tz-evidence": Bron(f"{_TZ}/111/download", _TZ_VERSIE),
+    "tz-penal-code": Bron(f"{_TZ}/121/download", _TZ_VERSIE),
+    # Sierra Leone (#313)
+    "sl-constitution": Bron(f"{_SL}/constitution1991.pdf", "Act No. 6 of 1991, zoals aangenomen; latere wijzigingen ontbreken"),
+    "sl-companies": Bron(f"{_SL}/2009-05.pdf", "Act No. 5 of 2009, zoals aangenomen; latere wijzigingen ontbreken"),
+    "sl-consumer": Bron(f"{_SL}/2020-07.pdf", "Act No. 7 of 2020, zoals aangenomen"),
+    "sl-criminal-procedure": Bron(f"{_SL}/1965-32.pdf", "Act No. 32 of 1965, zoals aangenomen; latere wijzigingen ontbreken"),
+    "sl-bankruptcy": Bron(f"{_SL}/2009-07.pdf", "Act No. 7 of 2009, zoals aangenomen"),
+    # Ethiopië (#313)
+    "et-commercial-code": Bron("https://justice.gov.et/wp-content/uploads/2025/02/%E1%8A%A0%E1%8B%8B%E1%8C%85-%E1%89%81%E1%8C%A5%E1%88%AD-1243-2013.pdf",
+                               "Proclamation No. 1243/2021, Engelse tekst uit de Federal Negarit Gazette", "artikelkop", vanaf=790),
 }
 
 _KOPPEN = {
     "sectie": re.compile(r"^(\d{1,4}[A-Z]{0,2})\s?\.(?!\d)\s*(.*)$"),
     "artikel": re.compile(r"^Article (\d{1,4}[A-Z]{0,2})()$"),
+    "artikelkop": re.compile(r"^Article (\d{1,4}[A-Z]{0,2})\s?\.\s*(.*)$"),
 }
 _NIVEAU = re.compile(r"^(BOOK|PART|CHAPTER|TITLE|SUB[- ]PART)\s+([IVXLC]+[A-Z]?|\d+[A-Z]?|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN)\b"
                      r"\s*[-–—:]?\s*(.*)$")
@@ -125,7 +148,9 @@ def artikelen(regels: list[str], vorm: str = "sectie", sprong: int = 10,
                 volgende = regels[i + 1] if i + 1 < len(regels) else ""
                 # "12. Short title" met de tekst op de volgende regel; anders begint de tekst op de kopregel.
                 opschrift = _zijkop(lopend) if lopend else None
-                if rest and len(rest) < 90 and rest[0].isupper() and rest[-1] not in ".,;:—–-" \
+                if vorm == "artikelkop":  # "Article 106. Definition"
+                    opschrift, rest = rest or None, ""
+                elif rest and len(rest) < 90 and rest[0].isupper() and rest[-1] not in ".,;:—–-" \
                         and re.match(r"^(?:\(1\)|[A-Z][a-z]*\s)", volgende):
                     opschrift, rest = rest, ""
                 lopend = [rest] if rest else []
@@ -172,7 +197,7 @@ def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
     bron = BRONNEN[wet_id]
     return Geparseerd(
         wet_id=wet_id, titel=titel or wet_id, versie=bron.versie, bron_url=bron.url,
-        artikelen=artikelen(_regels(pdftekst.regels(data)), bron.vorm, bron.sprong,
+        artikelen=artikelen(_regels(pdftekst.regels(data)[bron.vanaf:]), bron.vorm, bron.sprong,
                            bron.hoofdstuk_boven_deel),
         ruw=data, ruw_extensie="pdf",
     )
