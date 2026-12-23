@@ -16,8 +16,10 @@ Het werkt als transport onder httpx, zodat ook doorverwijzingen en `client.strea
 from __future__ import annotations
 
 import json
+import logging
 import os
 import random
+import re
 import threading
 import time
 from contextlib import contextmanager
@@ -28,8 +30,33 @@ from pathlib import Path
 import httpx
 
 UA = "Synoptikon/0.1 (persoonlijke rechtsvergelijkingsapp; httpx)"
+# Wikimedia wil in de User-Agent een manier om de beheerder te bereiken, anders kan het zonder waarschuwing een 403
+# geven (User-Agent-beleid; "bot" in de naam volgens dezelfde pagina). Het adres van de site is genoeg.
+UA_WIKIMEDIA = "SynoptikonBot/0.1 (https://synoptikon.regoort.me) httpx"
+_WIKIMEDIA = (".wikisource.org", ".wikipedia.org", ".wikimedia.org", ".wikidata.org")
 _OPNIEUW = {429, 500, 502, 503, 504}
 _MAX_WACHT = 300.0
+
+
+# Een API-sleutel in de query (LeyChile: `secret=`) hoort niet in logs of in het validatorbestand.
+_GEHEIM = re.compile(r"(?<=[?&]secret=)[^&\s\"']+")
+
+
+def zonder_geheim(tekst: str) -> str:
+    return _GEHEIM.sub("***", tekst)
+
+
+class _Verberg(logging.Filter):
+    """httpx logt op INFO elke volledige URL."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        melding = record.getMessage()
+        if _GEHEIM.search(melding):
+            record.msg, record.args = zonder_geheim(melding), ()
+        return True
+
+
+logging.getLogger("httpx").addFilter(_Verberg())
 
 
 class Ongewijzigd(Exception):
@@ -38,10 +65,11 @@ class Ongewijzigd(Exception):
 
 # Sommige bronnen vragen in robots.txt om een langere pauze (Crawl-delay): seconds per host.
 HOST_TUSSENTIJD = {"treaties.un.org": 2.0, "data.bka.gv.at": 2.0, "ris.bka.gv.at": 2.0, "www.legislation.gov.uk": 5.0,
-                   "data.gov.lt": 5.0, "get.data.gov.lt": 5.0, "www.donneesquebec.ca": 10.0, "www.flsenate.gov": 10.0, "www.palegis.us": 5.0, "www.impo.com.uy": 10.0,
+                   "www.parliament.gov.zm": 10.0, "data.gov.lt": 5.0, "get.data.gov.lt": 5.0, "www.donneesquebec.ca": 10.0, "www.flsenate.gov": 10.0, "www.palegis.us": 5.0, "iga.in.gov": 5.0, "www.impo.com.uy": 10.0,
                    "matsne.gov.ge": 10.0, "he.wikisource.org": 5.0, "manshurat.org": 10.0, "collections.concourt.org.za": 2.0,
                    "www.argentina.gob.ar": 10.0,
                    "kremlin.ru": 10.0,  # geen Crawl-delay, maar na een paar honderd snelle verzoeken een 403 (23-12-2026)
+                   "ncz.tj": 10.0, "fsmlaw.org": 30.0,
                    "api.prod.legislation.gov.au": 10.0}  # als www.legislation.gov.au; de API-host heeft zelf geen robots.txt
 
 
@@ -164,7 +192,9 @@ class Beleefd(httpx.BaseTransport):
 
     def handle_request(self, request: httpx.Request) -> httpx.Response:
         cond = _actief.get() if request.method == "GET" else None
-        url = str(request.url)
+        url = zonder_geheim(str(request.url))
+        if request.url.host.endswith(_WIKIMEDIA):
+            request.headers["User-Agent"] = UA_WIKIMEDIA
         if cond is not None:
             bekend = _validators().get(url) or {}
             if bekend.get("etag"):

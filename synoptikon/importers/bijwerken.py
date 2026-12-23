@@ -72,7 +72,7 @@ from .ruimte import Stop
 
 Melder = Callable[[str], None]
 BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "partijen", "pl", "eu-catalogus", "eu", "find-case-law", "aanvullen")
-AANVULLEN_STELSELS = ("AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE", "JP", "AU", "CZ", "IT")  # volgorde van aanvullen; zie `_aanvullen`
+AANVULLEN_STELSELS = ("AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE", "JP", "AU", "CZ", "IT", "BR", "EN")  # volgorde van aanvullen; zie `_aanvullen`
 # ID staat er niet in (#278): in de proef van 22-12-2026 gaven 15 van 20 pdf's bruikbare tekst (75 %, grens 80 %);
 # bij vier ontbraken Pasal-nummers in de tekstlaag en één had geen Pasal 1 (er is geen OCR).
 AANVULLEN_POGINGEN = 3  # nachten dat een wet mag mislukken voor ze in ZonderTekst komt
@@ -930,6 +930,14 @@ def _aanvullen_bron(stelsel: str) -> tuple[Callable[[], Iterable[str]], Callable
         from . import normattiva, normattiva_register
 
         return lambda: sorted(normattiva_register.afgebakend().binnen), normattiva.haal_op
+    if stelsel == "BR":
+        from . import normasleg, normasleg_register
+
+        return lambda: sorted(normasleg_register.afgebakend().binnen), normasleg.haal_op
+    if stelsel == "EN":
+        from . import legislation_uk, legislation_uk_register
+
+        return lambda: sorted(legislation_uk_register.afgebakend().binnen), legislation_uk.haal_op
     raise ValueError(stelsel)
 
 

@@ -35,6 +35,13 @@ def test_bs_inhoudsopgave_tussenkoppen_en_delen(monkeypatch):
     assert drie.tekst == "When the seller is ready to deliver, the buyer is liable."
 
 
+def test_bs_kopregels_met_hoofdstukletter():
+    for regel in ("UNFAIR TERMS IN CONSUMER CONTRACTS [CH.337B – 3", "CH.337B – 2] UNFAIR TERMS IN CONSUMER CONTRACTS",
+                  "SALE OF GOODS [CH.337 – 1", "INTERPRETATION AND GENERAL CLAUSES [CH.2 – 12A",
+                  "CH.2 –12B] INTERPRETATION AND GENERAL CLAUSES", "[The next page is 12B]", "LRO 1/2008 STATUTE LAW OF THE BAHAMAS"):
+        assert legbs._KOPREGEL.match(regel)
+
+
 def test_bs_id_en_huidige_pdf():
     lijst = ('<a class="npWrap" href="/cms/images/LEGISLATION/AMENDING/1904/1904-0037/1904-0037.pdf">w</a>'
              '<a class="npWrap" href="/cms/images/LEGISLATION/PRINCIPAL/1904/1904-0037/1904-0037_2.pdf">s</a>')
@@ -46,11 +53,12 @@ def test_bs_id_en_huidige_pdf():
 
 
 def test_register_bronnen_en_inventaris():
-    assert {w.wet for w in register.WETTEN if w.stelsel == "BS"} == {"SGA", "LA", "CA"}
+    assert {w.wet for w in register.WETTEN if w.stelsel == "BS"} == {
+        "SGA", "LA", "CA", "SCA", "SOF", "UTCCA", "ECTA", "EA", "CNA", "FAA", "IGCA"}
     url = "https://laws.bahamas.gov.bs/cms/images/LEGISLATION/PRINCIPAL/1904/1904-0037/1904-0037_1.pdf"
     assert gegevensbronnen.van(url).stelsel == "BS"
     assert gegevensbronnen.mag_importeren(url) and not gegevensbronnen.mag_importeren(url, commercieel=True)
     per = bronnen_wereld.per_code()
     assert bronnen_wereld.status(per["BS"]) == "importer"
-    for code in ("AG", "GD", "GY", "KN", "TT"):
+    for code in ("AG", "GD", "GY", "JM", "KN", "TT"):
         assert per[code].status == "geen_bron" and per[code].reden

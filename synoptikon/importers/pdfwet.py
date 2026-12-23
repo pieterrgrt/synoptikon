@@ -11,6 +11,7 @@ niet voor artikelen gehouden.
 from __future__ import annotations
 
 import re
+from collections import Counter
 
 from . import Artikel, Geparseerd, pdftekst
 from .http import client
@@ -28,6 +29,11 @@ BRONNEN: dict[str, tuple[str, str]] = {
     "gq-ley-fundamental": ("https://boe.gob.gq/files/LEY%20FUNDAMENTAL.pdf", "Ley Núm. 1/2012"),
     "tl-constituicao": ("https://www.mj.gov.tl/jornal/public/docs/ConstituicaoRDTL_Portugues.pdf", "tekst van 2002"),
     "tl-civil": ("https://www.mj.gov.tl/jornal/files/Codigo_Civil.pdf", "Lei n.º 10/2011"),
+    "bf-constitution": ("https://legiburkina.gov.bf/documents/b157d74c-23a1-4025-a8d6-0061e83df0c2/visualiser",
+                        "tekst van 1991 met herzieningen tot 2015; sinds 2022 geldt daarnaast het overgangshandvest"),
+    "cv-constituicao": ("https://presidencia.cv/wp-content/uploads/2018/06/"
+                        "Constitui%C3%A7%C3%A3o-da-Rep%C3%BAblica-de-Cabo-verde-2010.pdf",
+                        "tekst met de herziening van 2010"),
 }
 
 # Kop van een artikel aan het begin van een regel. Alleen met hoofdletter: in lopende tekst
@@ -93,6 +99,64 @@ def _is_kopje(regel: str) -> bool:
             and not _KOP.match(regel) and not _NIVEAU.match(regel))
 
 
+# BF, grondwet: voetnoten onderaan de pagina, en het voetnootcijfer plakt aan woorden en aan het artikelnummer.
+_BF_VOETNOOT = re.compile(r"^\s*\d{1,2}\s*-?\s*(?:(?:La|Les)\s+(?:loi|modification)|Idem|Cette|Cet\s|Ce\s|L’article|Modification|"
+                          r"Deux\s+lois|Quatre\s|Cinq\s|Sur\s+cet|Dans\s+cet)")
+_BF_CIJFER = re.compile(r"(?<=[a-zàâçéèêîïôûü’'»])\d{1,2}(?=[\s,;.:)]|$)")
+_BF_KOP = re.compile(r"^\s*Article\s+(premier|\d+(?:\.\d+)?)\s*:?\s*$")
+
+
+def _bf_opschonen(paginas: list[list[str]]) -> list[list[str]]:
+    """Voetnoten weg en de koppen hersteld: "Article 1410 :" is artikel 14 met voetnoot 10."""
+    vorige, uit = 0, []
+    for pagina in paginas:
+        nieuw, voetnoot = [], False
+        for regel in pagina:
+            kop = _BF_KOP.match(regel)
+            if _BF_VOETNOOT.match(regel):
+                voetnoot = True
+            # Een voetnoot loopt tot de witregel; soms staat het volgende artikel er direct onder.
+            elif not regel.strip() or kop or regel.lstrip().startswith(("TITRE", "Chapitre")):
+                voetnoot = False
+            if voetnoot:
+                continue
+            if kop:
+                cijfers = "1" if kop[1] == "premier" else kop[1]
+                if cijfers.startswith(str(vorige + 1)):
+                    vorige += 1
+                    regel = f"Article {vorige}"
+                elif cijfers.startswith(f"{vorige}."):
+                    regel = f"Article {vorige}-A."  # ingevoegd artikel ("13.1"); de punt laat _KOP de letter herkennen
+            else:
+                regel = re.sub(r"^\s*Chapitre\b", "CHAPITRE", re.sub(r"^(\s*TITRE\s+[IVXL]+)\d+", r"\1", regel))
+                regel = _BF_CIJFER.sub("", regel)
+            nieuw.append(regel)
+        uit.append(nieuw)
+    return uit
+
+
+def _cv_opschonen(paginas: list[list[str]]) -> list[list[str]]:
+    """De opmaakregel van de drukker en de witregels aan de paginaranden weg (anders breekt een afgebroken woord in
+    twee alinea's), en na het laatste artikel de ondertekening en de bijlagen met het volkslied."""
+    uit: list[list[str]] = []
+    for pagina in paginas:
+        nieuw = []
+        for regel in pagina:
+            if len(uit) >= len(paginas) // 2 and re.match(r"^\s*(?:ANEXOS?\b|O Presidente da Assembleia Nacional Popular,)", regel):
+                return [*uit, nieuw]
+            if ".indd" not in regel and not re.fullmatch(r"\s*(?:\d{1,3}|.*CONSTITUIÇÃO DA REPÚBLICA DE CABO VERDE.*)\s*", regel):
+                nieuw.append(regel)
+        while nieuw and not nieuw[0].strip():
+            nieuw.pop(0)
+        while nieuw and not nieuw[-1].strip():
+            nieuw.pop()
+        uit.append(nieuw)
+    return uit
+
+
+_OPSCHONEN = {"bf-constitution": _bf_opschonen, "cv-constituicao": _cv_opschonen}
+
+
 def _regels(paginas: list[list[str]], voetnoot_artikel: bool = False) -> list[str]:
     """Alle regels achter elkaar, zonder paginanummers, terugkerende kopregels en voetnoten."""
     tellen: dict[str, int] = {}
@@ -121,18 +185,53 @@ def _regels(paginas: list[list[str]], voetnoot_artikel: bool = False) -> list[st
     return uit
 
 
-def _tekst(regels: list[str]) -> str:
+_WOORD = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)*")
+_AFGEBROKEN = re.compile(r"([^\W\d_]+(?:-[^\W\d_]+)*)-$")
+
+
+class Koppeltekens:
+    """Is het streepje aan het eind van een regel een afbreking ("prescrip-/tion") of hoort het erbij ("procès-/verbal")?
+
+    De wet zegt het zelf: staat het woord elders in één stuk, dan telt de vorm die daar het vaakst staat. Voor de rest
+    telt wat de bron meestal doet, want een pdf breekt woorden af of doet dat nergens (#380).
+    """
+
+    def __init__(self, regels: list[str]) -> None:
+        self.woorden = Counter(w for r in regels for w in _WOORD.findall(r.lower()))
+        self.breekt_af = sum(self._elders(a, b) for a, b in zip(regels, regels[1:]) if a.endswith("-") and b[:1].islower()) <= 0
+
+    def _delen(self, voor: str, na: str) -> tuple[str, str]:
+        links, rechts = _AFGEBROKEN.search(voor.lower()), _WOORD.match(na.lower())
+        return (links[1] if links else "", rechts[0] if rechts else "")
+
+    def _elders(self, voor: str, na: str) -> int:
+        """1: elders met streepje, -1: elders aan elkaar, 0: niet te zeggen."""
+        links, rechts = self._delen(voor, na)
+        met, zonder = self.woorden[f"{links}-{rechts}"], self.woorden[links + rechts]
+        return (met > zonder) - (met < zonder) if links and rechts else 0
+
+    def echt(self, voor: str, na: str) -> bool:
+        if not _AFGEBROKEN.search(voor):  # een los streepje ("la peine -") hoort bij geen woord
+            return False
+        elders = self._elders(voor, na)
+        return elders > 0 if elders else not self.breekt_af
+
+
+def _tekst(regels: list[str], koppeltekens: Koppeltekens | None = None) -> str:
     """Alinea's: een lege regel of een genummerd onderdeel begint een nieuwe."""
+    koppeltekens = koppeltekens or Koppeltekens(regels)
     alineas: list[str] = []
     nieuw = True
     for regel in regels:
         if not regel:
             nieuw = True
             continue
-        if nieuw or re.match(r"^(?:\d{1,2}(?:[).]|\.-)|\d{1,2}\s*[-–—]|[a-z]\))\s", regel):
+        # "alíneas b) e" + "c) do artigo 178º" is een verwijzing, geen nieuw onderdeel
+        verwijzing = bool(alineas) and re.search(r"(?:alíneas?|[a-z]\)\s+(?:e|ou))$", alineas[-1])
+        if nieuw or (not verwijzing and re.match(r"^(?:\d{1,2}(?:[).]|\.-)|\d{1,2}\s*[-–—]|[a-z]\))\s", regel)):
             alineas.append(regel)
         elif alineas[-1].endswith("-") and regel[:1].islower():
-            alineas[-1] = alineas[-1][:-1] + regel
+            alineas[-1] = (alineas[-1] if koppeltekens.echt(alineas[-1], regel) else alineas[-1][:-1]) + regel
         else:
             alineas[-1] += " " + regel
         nieuw = False
@@ -255,8 +354,9 @@ def artikelen(regels: list[str], sprong: int = 10, kopjes: bool = False) -> list
     # Een inhoudsopgave telt net zoveel artikelen als het wetboek; de meeste tekst wint.
     beste = max(reeksen, key=lambda reeks: sum(len(r) for _, tekstregels in reeks for r in tekstregels))
     uit = []
+    koppeltekens = Koppeltekens(regels)
     for artikel, tekstregels in beste:
-        artikel.tekst = _tekst(tekstregels) or (artikel.opschrift or "")
+        artikel.tekst = _tekst(tekstregels, koppeltekens) or (artikel.opschrift or "")
         if artikel.tekst:
             uit.append(artikel)
     return uit
@@ -264,7 +364,10 @@ def artikelen(regels: list[str], sprong: int = 10, kopjes: bool = False) -> list
 
 def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
     url, versie = BRONNEN[wet_id]
-    regels = _regels(pdftekst.regels(data), wet_id in _VOETNOTEN_PER_ARTIKEL)
+    paginas = pdftekst.regels(data, opmaak=wet_id == "cv-constituicao")  # anders verschuiven de letters a), b)
+    if wet_id in _OPSCHONEN:
+        paginas = _OPSCHONEN[wet_id](paginas)
+    regels = _regels(paginas, wet_id in _VOETNOTEN_PER_ARTIKEL)
     if wet_id in _KOPJES:
         regels = _zonder_voetcijfers(regels)
     return Geparseerd(

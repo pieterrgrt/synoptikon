@@ -18,7 +18,8 @@ Elk stelsel heeft zijn eigen nummering en citeerwijze:
 * **ES** (Código civil): `1902`, `94 bis`.
 * **EN**, **AU** (common law): geen codificatie; een `section` van een wet,
   `s 17 SGA 1979`, `s 18 ACL`, leden tussen haakjes (`s 2(1)(a)`).
-* **US**: `UCC § 2-401`, `Rest. 2d Contracts § 90`, `La. C.C. art. 2315`.
+* **US**: `UCC § 2-401`, `Rest. 2d Contracts § 90`. `La. C.C.` en `Cal. Civ. Code` horen bij US-LA en US-CA, maar
+  blijven onder `US` herkend voor verwijzingen die daar al staan.
 * **EU**: `art. 6 Rome I`, `art. 101 VWEU`, `art. 2:301 PECL`, `art. II.-3:301 DCFR`.
 
 Een `Ref` is (stelsel, wet, nummer[, tot], detail). `wet` is de afkorting
@@ -411,7 +412,7 @@ def citeer(stelsel: str, nummer: str | None, wet: str | None = None, tot: str | 
     if stelsel == "EU" and rechtstaal() not in ("nl", "fr"):
         return f"Art. {nr}{d} {w}".strip()
     if stijl == "us":
-        teken = "art." if w == "La. C.C." else ("§§" if tot else "§")
+        teken = "art." if w in ("La. C.C.", "La. C.C.P.") else ("§§" if tot else "§")
         return f"{w} {teken} {nr}{d}".strip()
     return f"art. {nr}{d} {w}".strip()
 
@@ -695,6 +696,12 @@ def _wet_treffers(t: str) -> list[str]:
             uit.append(code)
         elif r.hoofdwet and code not in ("FR", "IT") and re.search(patroon(r.hoofdwet), rest):
             uit.append(code)
+    # "La. C.C." en "Cal. Civ. Code" staan ook bij de US-regels (bestaande verwijzingen); vrije invoer is van de staat.
+    for staat in ("US-LA", "US-CA"):
+        if staat not in uit and re.search(patroon(REGELS[staat].hoofdwet), t):
+            uit.append(staat)
+    if "US-LA" in uit or "US-CA" in uit:
+        uit = [c for c in uit if c != "US"]
     if "AT" in uit and "LI" in uit:
         # "ABGB" is zowel Oostenrijks als Liechtensteins; zonder Liechtensteins signaal houden we AT.
         uit.remove("LI")
@@ -721,6 +728,9 @@ def herken(tekst: str, stelsel: str | None = None) -> list[Ref]:
         return []  # "art. 3:40 Awb" zonder Awb: niet stil art. 3:40 BW
     if "NL" in kandidaten and "BE" in kandidaten:  # "BW" in beide: de nummering beslist
         kandidaten.remove("BE" if _NL_NR.search(t) and "WVV" not in t else "NL")
+    if "US-LA" in kandidaten and "IT" in kandidaten and re.search(r"(?<![\w.])La\.\s*C\.\s*C\.", t, re.I):
+        # De volledige Louisiana-naam gaat voor de kortere Italiaanse c.c., zoals de docstring van _wet_treffers bedoelt.
+        kandidaten.remove("IT")
     if not kandidaten:
         if _NL_NR.search(t):
             kandidaten = ["NL"]
