@@ -1,4 +1,4 @@
-"""Nieuwe stelsels uit de seed krijgen bij het starten een rij, zonder bestaande rijen aan te raken."""
+"""Nieuwe stelsels uit de seed krijgen bij het starten een rij, bestaande rijen alleen de toelichting uit de seed."""
 import sqlite3
 
 from synoptikon import db as database
@@ -17,13 +17,14 @@ def test_start_vult_ontbrekende_stelsels_aan(tmp_path, monkeypatch):
     eng = create_engine(f"sqlite:///{tmp_path}/oud.db")
     Base.metadata.create_all(eng)
     with Session(eng) as s:
-        s.add(Stelsel(code="NL", naam="Eigen naam", taal="nl", volgorde=999, actief=False))
+        s.add(Stelsel(code="NL", naam="Eigen naam", taal="nl", volgorde=999, actief=False, toelichting="Verouderd"))
         s.commit()
         nieuw = ontbrekende_stelsels(s)
         s.commit()
         assert set(nieuw) == {r[0] for r in STELSELS} - {"NL"}
         nl = s.get(Stelsel, "NL")
         assert (nl.naam, nl.volgorde, nl.actief, nl.familie) == ("Eigen naam", 999, False, None)
+        assert nl.toelichting == next(r[3] for r in STELSELS if r[0] == "NL")  # volgt wel de seed
         assert ontbrekende_stelsels(s) == []
 
 
