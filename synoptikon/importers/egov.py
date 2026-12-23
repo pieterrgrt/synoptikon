@@ -107,16 +107,15 @@ def _bijlagen(el: ET.Element, uit: list[str]) -> None:
             _bijlagen(k, uit)
 
 
-def _leden(art: ET.Element, alles: bool = False) -> list[str]:
-    """`alles`: ook de tabellen, lijsten en figuren onder een lid (na de onderdelen)."""
+def _leden(art: ET.Element) -> list[str]:
+    """Elk lid met zijn onderdelen en daarna de tabellen, lijsten en figuren eronder."""
     uit: list[str] = []
     for para in art.findall("Paragraph"):
         num = _tekst(para.find("ParagraphNum"))
         zin = _zinnen(para.find("ParagraphSentence"))
         regels = [f"{num} {zin}".strip() if num else zin]
         _onderdelen(para, 1, regels)
-        if alles:
-            _bijlagen(para, regels)
+        _bijlagen(para, regels)
         uit.append("\n".join(r for r in regels if r))
     return [u for u in uit if u]
 
@@ -149,7 +148,7 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
     if hoofd is not None:
         loop(hoofd, [])
         # Korte wetten hebben geen 条, alleen leden (１ ２) of één zin: de tekst als geheel, met de law_id als nummer (#406).
-        if not artikelen and (leden := _leden(hoofd, alles=True)):
+        if not artikelen and (leden := _leden(hoofd)):
             artikelen = [Artikel(nummer=wet_id, tekst="\n\n".join(leden))]
     if titel is None:
         titel = _tekst(law.find("LawBody/LawTitle")) or wet_id

@@ -513,6 +513,41 @@ def test_aanvullen_haalt_alleen_ontbrekende_wetten_en_gaat_verder(aanvullen):
     assert len(gehaald) == 3  # alles staat erin: niets meer
 
 
+def _maak_oud(dagen: int, *ids: str) -> None:
+    from datetime import timedelta
+
+    with database.session() as s:
+        for i in ids:
+            s.execute(update(Wettekst).where(Wettekst.wet_id == i).values(gecontroleerd=bijwerken.now() - timedelta(days=dagen)))
+        s.commit()
+
+
+def test_aanvullen_ververst_na_het_ontbrekende_wat_het_langst_niet_nagekeken_is(aanvullen):
+    gehaald, stand = aanvullen
+    _maak_oud(20, "TEST-a")
+    _maak_oud(40, "TEST-b")
+    _vul()
+    assert gehaald == ["TEST-c", "TEST-d", "TEST-e", "TEST-b"]  # een dertigste van twee wetten is er één
+    _vul()
+    assert gehaald[4:] == ["TEST-a"]
+    _vul()
+    assert len(gehaald) == 5  # alles is deze week nagekeken
+
+
+def test_aanvullen_verversen_mislukt_houdt_de_oude_tekst(aanvullen):
+    gehaald, stand = aanvullen
+    _vul()
+    _maak_oud(20, "TEST-a")
+    _maak_oud(40, "TEST-b")
+    stand["stuk"].add("TEST-b")
+    _vul()
+    _vul()
+    assert gehaald[3:] == ["TEST-b", "TEST-a"]  # de stukke wet houdt de volgende niet op
+    with database.session() as s:
+        assert s.get(ZonderTekst, ("AT", "TEST-b")) is None
+        assert s.scalar(select(Wettekst).where(Wettekst.wet_id == "TEST-b")) is not None
+
+
 def test_aanvullen_droog_telt_wat_er_te_gaan_is(aanvullen):
     gehaald, _ = aanvullen
     r = _vul(droog=True)
