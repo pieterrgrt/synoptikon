@@ -107,6 +107,10 @@ def vraag_naar_markdown(vraag: Vraag, stelsels: list[str] | None = None, vertaal
             kop = n.aangemaakt.strftime("%Y-%m-%d") + (f" · {n.stelsel_code}" if n.stelsel_code else "")
             regels += [f"**{kop}** — {vt(n.tekst).strip()}", ""]
 
+    if any(ab.bron.soort == "wet" for a in vraag.antwoorden if a.stelsel_code == "CH" and (not stelsels or "CH" in stelsels) for ab in a.bronnen):
+        from .wetboek import FEDLEX_VOORBEHOUD
+
+        regels += [f"*{_('Zwitserse wettekst (Fedlex):')} {FEDLEX_VOORBEHOUD}*", ""]
     regels += ["---", f"*Synoptikon, {_('geëxporteerd')} {date.today().isoformat()}*", ""]
     return "\n".join(regels)
 

@@ -76,6 +76,14 @@ def test_fedlex_voorbehoud_bij_de_wettekst():
     assert FEDLEX_VOORBEHOUD in peil(w)
     w.bron_url = "https://www.gesetze-im-internet.de/bgb/"
     assert FEDLEX_VOORBEHOUD not in peil(w)
+    assert FEDLEX_VOORBEHOUD in peil(Wettekst(stelsel_code="CH", versie="2026-07-01")), "ingelezen uit een lokaal bestand"
+    assert FEDLEX_VOORBEHOUD not in peil(Wettekst(stelsel_code="DE", versie="2026-07-01"))
+
+
+def test_fedlex_voorbehoud_op_elke_pagina(client):
+    """In de voettekst van base.html, zodat ook zoekfragmenten, thema's en vergelijkingskolommen eronder vallen."""
+    for pad in ("/", "/opzoeken?q=ZGB", "/vragen/eigendomsoverdracht-roerende-zaken", "/artikelen", "/bronnen"):
+        assert FEDLEX_VOORBEHOUD in client.get(pad).text, pad
 
 
 def test_regeleinde_in_de_titel_wordt_een_spatie():
