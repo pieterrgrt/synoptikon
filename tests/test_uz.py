@@ -63,5 +63,5 @@ def test_oezbeekse_verwijzing():
 
 def test_inventaris_gepland():
     per = bronnen_wereld.per_code()
-    for c, woord in (("NP", "time-out"), ("KH", "pdf")):
-        assert bronnen_wereld.status(per[c]) == "gepland" and woord in per[c].reden and "22-12-2026" in per[c].reden
+    for c, status in (("NP", "geen_bron"), ("KH", "importer")):  # sinds #315
+        assert bronnen_wereld.status(per[c]) == status and "22-12-2026" in per[c].reden
