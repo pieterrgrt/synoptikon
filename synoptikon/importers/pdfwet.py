@@ -79,7 +79,7 @@ _VOETNOTEN_PER_ARTIKEL = {"hn-familia"}
 # HN, arbeidswet: kopjes in kapitalen zonder "CAPÍTULO" ervoor ("CONTRATO VERBAL"), en voetnootcijfers aan de zin vast
 # ("trabajo.2", "Derogado5").
 _KOPJES = {"hn-trabajo"}
-_VOETCIJFER = re.compile(r"(?:(?<=[a-záéíóúñ]{2}[.;:”])|(?<=Derogado))\s?(\d{1,2})\s*$")
+_VOETCIJFER = re.compile(r"(?:(?<=[a-záéíóúñ]{2}[.;:”])|(?<=Derogado)|(?<=\d{4}”)|(?<=culo \d{3}\.))\s?(\d{1,2})\s*$")
 
 
 def _zonder_voetcijfers(regels: list[str]) -> list[str]:

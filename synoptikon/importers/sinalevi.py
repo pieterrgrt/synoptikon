@@ -43,7 +43,7 @@ _LID = r"\b(?:incisos?|aparte|punto)\s+[0-9a-zñ]{1,2}\)(?:\s*(?:,|y)\s*[0-9a-z�
 _ANNOTATIE = re.compile(r"\(+\s*(?:As[ií]\s+(?:reformad|adicionad|modificad|derogad|corrid)|Reformad|Adicionad|Modificad|Derogad|Corrid|"
                         rf"Anteriormente|Interpretad|Declarad)(?:{_LID}|[^()]|\([^()]*\))*\)(?:[ \t]*\.(?=[ \t\r]*$))?", re.I | re.S | re.M)
 # Een redactienoot citeert soms een hele wetswijziging, met "Artículo 417- (…)" aan het begin van een regel.
-_NOTA = re.compile(r"\(\s*Nota de Sinalevi(?:[^()]|\([^()]*\))*\)", re.I)
+_NOTA = re.compile(rf"\(\s*Nota de Sinalevi(?:{_LID}|[^()]|\([^()]*\))*\)", re.I)
 _TITEL = re.compile(r'id="h1-Size">\s*(.*?)\s*</h1>', re.S)
 
 
