@@ -216,7 +216,7 @@ def _wet_zoeken(db: Session, naam: str, stelsel: str = "") -> dict:
 def _wetteksten_doorzoeken(db: Session, zoektermen: str, stelsel: str = "", wet: str = "") -> dict:
     treffers = zoeken.wetsartikelen(db, zoektermen, stelsel.upper(), limiet=15, wet=wet or None)
     return {"treffers": [{
-        "citeer": Ref(wa.wettekst.stelsel_code, wa.nummer, wa.wettekst.wet).citeer, "opschrift": wa.opschrift,
+        "citeer": wetboek.ref(wa.wettekst, wa.nummer).citeer, "opschrift": wa.opschrift,
         "fragment": s.replace("<mark>", "").replace("</mark>", ""),
     } for wa, s in treffers]}
 

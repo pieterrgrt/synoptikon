@@ -295,7 +295,9 @@ def buren(ih: Inhoud, d: Deel) -> tuple[Deel | None, Deel | None]:
 
 
 def ref(w: Wettekst, nummer: str) -> Ref:
-    return Ref(w.stelsel_code, nummer, w.wet)
+    """De verwijzing naar een artikel van deze wettekst, met haar citeerstijl (#378)."""
+    art = w.stijl == "Art"
+    return Ref(w.stelsel_code, nummer, w.wet, stijl="Art" if art else None, los=art and not w.wet and not w.kern)
 
 
 def naast(db: Session, wa: WettekstArtikel) -> tuple[WettekstArtikel | None, WettekstArtikel | None]:

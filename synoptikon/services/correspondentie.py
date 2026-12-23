@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..i18n import rechtstaal
 from ..models import AntwoordBron, Bron, Concordantie, Correspondentie, CorrespondentieArtikel, Systematiek, Wettekst, WettekstArtikel
+from . import wetboek
 from .artikelen import REGELS, Plaatser, Ref, herken, kale_nummers, noemt_wet, plaatser, ref_bevat, ref_uit_bron, sleutel
 
 FR_CODE_CIVIL = "LEGITEXT000006070721"
@@ -171,7 +172,7 @@ def zoek_artikel(db: Session, q: str, stelsel: str | None = None, stelsels: list
             w = wa.wettekst
             if w.stelsel_code == "FR" and not w.wet and w.wet_id != FR_CODE_CIVIL:
                 continue
-            r = Ref(w.stelsel_code, wa.nummer, w.wet)
+            r = wetboek.ref(w, wa.nummer)
             if (r.stelsel, r.wet, r.nummer) not in gezien:
                 gezien.add((r.stelsel, r.wet, r.nummer))
                 extra.append((r, wa))
