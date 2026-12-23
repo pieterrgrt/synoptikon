@@ -173,6 +173,8 @@ class _Teller(httpx.BaseTransport):
         r = self.onder.handle_request(request)
         if r.status_code == 429:  # de server telt ook verzoeken van buiten dit proces
             _tel(vol=True)
+            r.close()
+            raise ApiFout("LeyChile: HTTP 429 (limiet van de server); 24 uur geen verzoeken meer")  # niet opnieuw proberen
         return r
 
     def close(self) -> None:
