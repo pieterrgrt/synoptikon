@@ -496,7 +496,7 @@ def _register_taak(w: register.Wet, al: set[tuple[str, str]] | None = None) -> T
     legi = str(settings.legi_dir) if w.importer == "legi" else None
     wid = _wet_id(w)
     return Taak(sleutel=f"{w.stelsel}:{w.id}", stelsel=w.stelsel, wet_id=wid, ophalen=lambda: register.haal_op(w, legi),
-                wet=lambda g, b: w.wet, kern=True, historie=True, systematiek=w.systematiek,
+                wet=lambda g, b: w.wet, kern=True, historie=True, systematiek=w.systematiek, taal=w.taal,
                 ontbreekt=al is not None and (w.stelsel, wid) not in al)
 
 
@@ -602,7 +602,8 @@ def _nl_verdragen(r: Ronde) -> Iterator[Taak]:
 
 def _partijen(r: Ronde) -> Iterator[Taak]:
     """Partijen en voorbehouden bij de BWBV- en HCCH-verdragen (tabel `Partij`): geen wettekst, dus hier rechtstreeks.
-    Een verdrag is op dezelfde dag aan de beurt als bij nl-verdragen (`--deel`)."""
+    Een verdrag is op dezelfde dag aan de beurt als bij nl-verdragen (`--deel`). De verdragen van de Raad van Europa
+    (RVE) gaan met hun BWBV-verdrag mee: dezelfde pagina van de Verdragenbank."""
     from . import bwbv, hcch
 
     for stelsel, module in (("NL", bwbv), ("HCCH", hcch)):

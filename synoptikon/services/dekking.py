@@ -407,6 +407,15 @@ def _hcch(db: Session) -> Meting:
     return Meting("register", "hcch.net: verdragen en protocollen (zonder de verdragen van vóór 1951)", hcch.lijst())
 
 
+def _rve(db: Session) -> Meting:
+    from ..importers import rve
+
+    return Meting("beste_bron",
+                  "CETS-nummers volgens Wikidata; teksten via het Basiswettenbestand, dus alleen verdragen die in de "
+                  "Nederlandse Verdragenbank staan",
+                  set(rve.VERDRAGEN))
+
+
 def _un(db: Session) -> Meting:
     from ..importers import mtdsg
 
@@ -454,7 +463,7 @@ REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr, "US-CA": _us_ca,
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,
-    "HCCH": _hcch, "UN": _un, "WTO": _wto,
+    "HCCH": _hcch, "RVE": _rve, "UN": _un, "WTO": _wto,
     "UNIDROIT": _unidroit, "UNCITRAL": _uncitral, "HK": _hk, "JE": _je,
 }
 
@@ -563,7 +572,7 @@ def meet(db: Session, stelsel: str, haal: Callable[[Session, str], Meting] = _me
     else:
         al = _aanwezig(db, stelsel)
     # EU-teksten in andere talen dragen een achtervoegsel (32016R0679.fr); die tellen voor de handeling zelf.
-    if stelsel == "EU":
+    if stelsel in ("EU", "RVE"):  # RVE: cets/148.fr
         al = {w.split(".")[0] for w in al}
     if m.methode == "selectie" and not m.officieel:
         m = _geen_bron(stelsel)

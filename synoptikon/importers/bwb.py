@@ -276,6 +276,20 @@ def geldende(c=None, peildatum: date | None = None, soorten: tuple[str, ...] = S
     return sorted(gezien.values(), key=lambda x: x.id)
 
 
+def geldende_toestand(wet_id: str, c, peildatum: date | None = None) -> Regeling:
+    """De nu geldende toestand van één regeling, uit dezelfde zoekdienst als `geldende`."""
+    peil = (peildatum or date.today()).isoformat()
+    r = c.get(SRU, headers={"Accept": "application/xml"}, params={
+        "operation": "searchRetrieve", "version": "2.0", "x-connection": "BWB", "maximumRecords": 10,
+        "query": f"dcterms.identifier=={wet_id} and overheidbwb.geldigheidsdatum=={peil}"})
+    if r.status_code != 406 or b"searchRetrieveResponse" not in r.content[:2000]:  # zie `_sru_bladzijde`
+        r.raise_for_status()
+    regeling = next((x for x in parse_sru(r.content)[0] if x.id == wet_id), None)
+    if regeling is None:
+        raise RuntimeError(f"BWB-zoekdienst: geen geldende toestand van {wet_id} op {peil}")
+    return regeling
+
+
 def haal_toestand(url: str, wet_id: str, c=None) -> Geparseerd:
     eigen = c is None
     c = c or client(timeout=120.0)
