@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from synoptikon.db import session
-from synoptikon.importers import bronnen_wereld, register, za
+from synoptikon.importers import ImportOvergeslagen, bronnen_wereld, register, za
 from synoptikon.importers.bijwerken import _wet_id
 from synoptikon.services import artikelen, dekking, gegevensbronnen
 
@@ -12,37 +12,42 @@ FIX = Path(__file__).parent / "fixtures"
 
 
 @pytest.fixture(scope="module")
-def prescription():
-    return za.parse(
-        (FIX / "za_prescription.pdf").read_bytes(),
-        "1969-068",
-        titel="Prescription Act 68 of 1969",
-    )
+def lampen():
+    """Een verzonnen wet in de opmaak van justice.gov.za; gemaakt met fixtures/maak_za_pdf.py."""
+    return za.parse((FIX / "za_voorbeeld.pdf").read_bytes(), "1901-003", titel="Lighthouse Lamps Act 3 of 1901")
 
 
-def test_prescription_secties_hoofdstukken_en_metadata(prescription):
-    per = {a.nummer: a for a in prescription.artikelen}
-    assert list(per) == [str(i) for i in range(1, 24)]
-    assert per["1"].opschrift == "Acquisition of ownership by prescription"
+def test_secties_hoofdstukken_en_metadata(lampen):
+    per = {a.nummer: a for a in lampen.artikelen}
+    assert list(per) == [str(i) for i in range(1, 9)]
+    assert per["1"].opschrift == "Lighting of lamps at dusk"
     assert per["1"].tekst.startswith("Subject to the provisions of this Chapter")
-    assert per["1"].pad == "CHAPTER I · ACQUISITION OF OWNERSHIP BY PRESCRIPTION (ss 1-5)"
-    assert per["6"].pad == "CHAPTER II · ACQUISITION AND EXTINCTION OF SERVITUDES BY PRESCRIPTION (ss 6-9)"
-    assert per["17"].pad == "CHAPTER IV · GENERAL (ss 17-23)"
-    assert per["21"].opschrift is None
-    assert "repealed by s. 12 of Act 139 of 1992" in per["21"].tekst
-    assert prescription.versie == "2025-05-29"
-    assert prescription.titel == "Prescription Act 68 of 1969"
-    assert prescription.bron_url == "https://www.justice.gov.za/legislation/acts/1969-068.pdf"
-    assert prescription.ruw_extensie == "pdf" and prescription.ruw.startswith(b"%PDF")
+    assert per["1"].pad == "CHAPTER I · LIGHTING OF LAMPS (ss 1-3)"
+    assert per["4"].pad == "CHAPTER II · CARE OF LAMPS (ss 4-6)"  # de hoofdstukkop staat onderaan de vorige pagina
+    assert per["8"].pad == "CHAPTER III · GENERAL (ss 7-8)"
+    assert per["5"].opschrift is None
+    assert "repealed by s. 4 of Act 12 of 1922" in per["5"].tekst
+    assert per["6"].opschrift == "Spare lamps" and per["6"].tekst.startswith("(1) Every lighthouse")  # kop en tekst op twee pagina's
+    assert lampen.versie == "2025-05-29"
+    assert lampen.titel == "Lighthouse Lamps Act 3 of 1901"
+    assert lampen.bron_url == "https://www.justice.gov.za/legislation/acts/1901-003.pdf"
+    assert lampen.ruw_extensie == "pdf" and lampen.ruw.startswith(b"%PDF")
 
 
-def test_prescription_verwijdert_voetregels_en_schedule(prescription):
-    per = {a.nummer: a for a in prescription.artikelen}
-    assert per["23"].opschrift == "Short title and commencement"
-    assert per["23"].tekst.endswith("proclamation in the Gazette.")
-    assert "LAWS REPEALED" not in per["23"].tekst
-    assert all("Juta and Company" not in a.tekst for a in prescription.artikelen)
-    assert all("Downloaded:" not in a.tekst for a in prescription.artikelen)
+def test_verwijdert_voetregels_voetnoot_en_schedule(lampen):
+    per = {a.nummer: a for a in lampen.artikelen}
+    assert per["8"].opschrift == "Short title and commencement"
+    assert per["8"].tekst.endswith("notice at the harbour gate.")
+    alles = " ".join(a.tekst for a in lampen.artikelen)
+    for weg in ("RULES REPEALED", "Juta", "Downloaded:", "Keeper of Bells", "never published"):
+        assert weg not in alles, weg
+    assert not per["3"].tekst.rstrip().endswith("1")  # het losse paginanummer
+
+
+def test_voorbeeld_pdf_komt_uit_het_script():
+    import runpy
+
+    assert runpy.run_path(str(FIX / "maak_za_pdf.py"))["maak"]() == (FIX / "za_voorbeeld.pdf").read_bytes()
 
 
 def test_chapters_parts_en_puntnummers(monkeypatch):
@@ -111,19 +116,34 @@ def test_tekst_behoudt_engelse_afbreekstreepjes():
     assert za._tekst(["A co-", "operative body."]) == "A cooperative body."
 
 
-def test_haal_op_gebruikt_de_directe_pdf_url(monkeypatch, prescription):
+def test_haal_op_gebruikt_de_directe_pdf_url(monkeypatch, lampen):
     gezien = []
 
     def haal(url):
         gezien.append(url)
-        return (FIX / "za_prescription.pdf").read_bytes()
+        return (FIX / "za_voorbeeld.pdf").read_bytes()
 
     monkeypatch.setattr(za, "_haal", haal)
     g = za.haal_op("1969-068", titel="Prescription Act 68 of 1969")
 
     assert gezien == ["https://www.justice.gov.za/legislation/acts/1969-068.pdf"]
-    assert len(g.artikelen) == len(prescription.artikelen)
+    assert len(g.artikelen) == len(lampen.artikelen)
     assert g.titel == "Prescription Act 68 of 1969"
+
+
+def test_haal_op_vraagt_eerst_of_de_bron_mag(monkeypatch):
+    """justice.gov.za staat alleen niet-commercieel gebruik toe: commercieel gaat er geen verzoek uit (organisaties#139)."""
+    gevraagd, gehaald = [], []
+    echt = gegevensbronnen.mag_importeren
+    monkeypatch.setattr(gegevensbronnen, "mag_importeren",
+                        lambda url, commercieel=False: gevraagd.append((url, commercieel)) or echt(url, commercieel))
+    monkeypatch.setattr(za, "_haal", lambda url: gehaald.append(url) or (FIX / "za_voorbeeld.pdf").read_bytes())
+    url = "https://www.justice.gov.za/legislation/acts/1901-003.pdf"
+    za.haal_op("1901-003")
+    monkeypatch.setattr(za.settings, "commercieel", True)
+    with pytest.raises(ImportOvergeslagen):
+        za.haal_op("1901-003")
+    assert gevraagd == [(url, False), (url, True)] and gehaald == [url]
 
 
 def test_register_bevat_alleen_de_vijf_bewezen_bronnen():

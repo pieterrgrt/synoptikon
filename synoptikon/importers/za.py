@@ -10,13 +10,16 @@ robots.txt (opnieuw nagekeken 17-12-2026) verbiedt alleen onder meer /admin/,
 toegestaan. Ook gov.za is die dag gecontroleerd: /sites/default/files/ valt niet
 onder een verbod. Die tweede bron is niet nodig voor de geconsolideerde teksten.
 De Justice-voorwaarden staan alleen niet-commercieel hergebruik toe; zie
-services/gegevensbronnen.py.
+services/gegevensbronnen.py. `haal_op` vraagt daar na of het mag en doet
+anders geen verzoek (SYNOPTIKON_COMMERCIEEL=1).
 """
 from __future__ import annotations
 
 import re
 
-from . import Artikel, Geparseerd, pdftekst
+from ..config import settings
+from ..services import gegevensbronnen
+from . import Artikel, Geparseerd, ImportOvergeslagen, pdftekst
 from .http import client
 
 ACTS = "https://www.justice.gov.za/legislation/acts"
@@ -224,4 +227,6 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
 
 def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     url = f"{ACTS}/{wet_id}.pdf"
+    if not gegevensbronnen.mag_importeren(url, commercieel=settings.commercieel):
+        raise ImportOvergeslagen("justice.gov.za staat alleen niet-commercieel gebruik toe")
     return parse(_haal(url), wet_id, bron_url=url, titel=titel)

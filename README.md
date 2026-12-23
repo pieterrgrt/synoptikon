@@ -434,6 +434,9 @@ datamap, het archief of de LEGI-map, of als de container voor 85 % vol zit. Eén
 Elke bron schrijft een regel in de tabel `bijwerking`; `/wetteksten` toont de beheerder per stelsel wetten, artikelen,
 tekst in MB, laatst gecontroleerd en gewijzigd, en de laatste fouten.
 
+`SYNOPTIKON_COMMERCIEEL=1` zet bronnen uit die alleen niet-commercieel gebruik toestaan, voor importers die
+`gegevensbronnen.mag_importeren` aanroepen met deze stand (nu ZA).
+
 Alle importers gaan via `importers/http.py`: minstens `SYNOPTIKON_HTTP_TUSSENTIJD` (1 s) tussen twee verzoeken aan
 dezelfde host, over alle threads heen; opnieuw bij 429/5xx met oplopende wachttijd en `Retry-After`
 (`SYNOPTIKON_HTTP_POGINGEN`, 4); ETag en Last-Modified per URL in `data/http_validators.json`.
