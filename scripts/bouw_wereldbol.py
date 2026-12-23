@@ -5,7 +5,7 @@ De platte atlas (`bouw_wereldkaart.py`) projecteert al op de server; de bol draa
 gebeurt in de browser (`static/js/bol.js`). Dit bestand levert alleen de ruwe vormen, vereenvoudigd en afgerond op
 0,1° (ca. 11 km: op een bol van een schermbreedte minder dan een pixel).
 
-Dezelfde bronnen en dezelfde uitzonderingen als de kaart: QC, CA-NL, CA-ON, AU-QLD, AU-SA, AU-WA, AU-TAS, AU-NT, US-DE, US-FL en US-PA uit de admin-1-laag, EN, SC, GB-NIR, HK, MT en JE uit de subunits, EU als
+Dezelfde bronnen en dezelfde uitzonderingen als de kaart: QC, CA-NL, CA-ON, AU-QLD, AU-SA, AU-WA, AU-TAS, AU-NT, US-DE, US-FL, US-PA, US-TX, US-SC, US-IN, US-CT en US-CO uit de admin-1-laag, EN, SC, GB-NIR, HK, MT en JE uit de subunits, EU als
 de lidstaten samen. Per vorm ook een anker (zwaartepunt van het grootste deel) om de bol naartoe te draaien.
 
 Gebruik:  python3 -I scripts/bouw_wereldbol.py [--data /tmp/natural-earth] [--uit synoptikon/static/kaart/bol.json]
@@ -23,7 +23,8 @@ from bouw_wereldkaart import (EU_LIDSTATEN, LANDEN, PROVINCIES, SUBUNITS, _code,
 
 
 # Deelstaten met een eigen stelsel: iso_3166_2 in de admin-1-laag → code in Synoptikon.
-DEELSTATEN = {"CA-QC": "QC", "CA-NL": "CA-NL", "CA-ON": "CA-ON", "AU-QLD": "AU-QLD", "AU-SA": "AU-SA", "AU-WA": "AU-WA", "AU-TAS": "AU-TAS", "AU-NT": "AU-NT", "US-DE": "US-DE", "US-FL": "US-FL", "US-PA": "US-PA"}
+DEELSTATEN = {"CA-QC": "QC", "CA-NL": "CA-NL", "CA-ON": "CA-ON", "AU-QLD": "AU-QLD", "AU-SA": "AU-SA", "AU-WA": "AU-WA", "AU-TAS": "AU-TAS", "AU-NT": "AU-NT", "US-DE": "US-DE", "US-FL": "US-FL", "US-PA": "US-PA",
+              "US-TX": "US-TX", "US-SC": "US-SC", "US-IN": "US-IN", "US-CT": "US-CT", "US-CO": "US-CO"}
 
 
 def _opp(ring: list[tuple[float, float]]) -> float:
