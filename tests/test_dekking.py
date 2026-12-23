@@ -142,22 +142,22 @@ def test_inventaris_alle_staten_en_unieke_codes():
     assert all(s.status in bw.STATUSSEN and s.soort in bw.SOORTEN and len(s.code) <= 8 for s in bw.INVENTARIS)
     assert all(regio(s.code) != "overig" for s in bw.INVENTARIS)
     assert {"US-LA", "QC", "SC", "GB-NIR", "HK", "MO", "ES-CT", "JE"} <= set(codes)
-    assert bw.status(bw.per_code()["DE"]) == "importer" and bw.status(bw.per_code()["RU"]) == "geen_bron"
+    assert bw.status(bw.per_code()["DE"]) == "importer" and bw.status(bw.per_code()["CY"]) == "geen_bron"
 
 
 def test_zonder_selectie_geen_bron_met_reden():
     with session() as s:
-        r = dekking.meet(s, "RU")
-        assert (r.methode, r.procent) == ("geen_bron", None) and "pravo.gov.ru" in r.reden
         r = dekking.meet(s, "HU")
+        assert (r.methode, r.procent) == ("geen_bron", None) and "njt.hu" in r.reden
+        r = dekking.meet(s, "RU")
         assert r.methode == "geen_bron" and r.reden.startswith("gepland")
 
 
-def test_rve_geen_bron():
+def test_rve_gepland():
     from synoptikon.importers import bronnen_wereld as bw
 
     rve = bw.per_code()["RVE"]
-    assert rve.status == "geen_bron" and "Cloudflare" in rve.reden
+    assert rve.status == "gepland" and "Cloudflare" in rve.reden
     with session() as s:
         r = dekking.meet(s, "RVE")
         assert r.methode == "geen_bron" and "Cloudflare" in r.reden
@@ -175,7 +175,40 @@ def test_kz_cn_ae_geen_bron():
     assert per_code["ID"].status == "importer"
 
 
-def test_wereldoverzicht_per_werelddeel_en_familie(client):
+def test_cy_geen_bron():
+    from synoptikon.importers import bronnen_wereld as bw, register
+    from synoptikon.services import gegevensbronnen
+
+    per_code = bw.per_code()
+    assert per_code["CY"].status == "geen_bron"
+    with session() as s:
+        r = dekking.meet(s, "CY")
+        assert r.methode == "geen_bron" and "Cloudflare" in r.reden
+    bron = gegevensbronnen.van("https://www.cylaw.org/nomoi/")
+    assert bron.hergebruik == "nee" and bron.geverifieerd
+    assert not any(w.stelsel == "CY" for w in register.WETTEN)
+
+
+def test_is_geen_bron():
+    from synoptikon.importers import bronnen_wereld as bw, register
+    from synoptikon.services import gegevensbronnen
+
+    per_code = bw.per_code()
+    assert per_code["IS"].status == "geen_bron"
+    with session() as s:
+        r = dekking.meet(s, "IS")
+        assert r.methode == "geen_bron" and "Cloudflare" in r.reden
+    bron = gegevensbronnen.van("https://www.althingi.is/lagasafn/")
+    assert bron.stelsel == "IS" and not bron.geverifieerd
+    assert not any(w.stelsel == "IS" for w in register.WETTEN)
+
+
+def test_wereldoverzicht_per_werelddeel_en_familie(client, monkeypatch):
+    from dataclasses import replace
+
+    from synoptikon.importers import bronnen_wereld as bw
+
+    monkeypatch.setattr(bw, "INVENTARIS", [replace(x, status="onbekend", reden=None) if x.code == "BF" else x for x in bw.INVENTARIS])
     with session() as s:
         s.merge(Dekking(stelsel_code="RU", methode="geen_bron", totaal=0, aanwezig=0, reden="pravo.gov.ru weigert"))
         s.commit()
@@ -195,6 +228,29 @@ def test_oost_europa_en_kaukasus_golf_5():
     from synoptikon.importers import bronnen_wereld as bw
 
     per_code = bw.per_code()
-    for c, woord in (("UA", "WAF"), ("MD", "Cloudflare"), ("AZ", "bereikbaar"), ("AM", "JavaScript")):
+    for c, woord in (("UA", "WAF"), ("MD", "Cloudflare"), ("AZ", "naamserver")):
         assert per_code[c].status == "geen_bron" and woord in per_code[c].reden
-    assert per_code["GE"].status == "gepland" and "matsne.gov.ge" in per_code["GE"].bron
+    assert per_code["AM"].status == "gepland"
+    assert per_code["GE"].status == "importer" and "matsne.gov.ge" in per_code["GE"].bron
+
+
+def test_tellingen_per_werelddeel_en_kaart(client):
+    """#187: per werelddeel landen per stand; een deelstaat telt bij zijn ouder en de kaart linkt naar die regel."""
+    from synoptikon.services.dekking import Groep, Regel, standen
+
+    regels = [Regel("US", "Verenigde Staten", "onbekend"), Regel("US-PA", "Pennsylvania", "importer", ouder="US"),
+              Regel("CA", "Canada", "geen_bron"), Regel("MX", "Mexico", "onbekend"),
+              Regel("PL", "Polen", "importer", meting=Dekking(stelsel_code="PL", methode="selectie", totaal=0, aanwezig=0))]
+    standen(regels)
+    assert (regels[0].land, regels[0].doel) == ("selectie", "US-PA") and regels[1].land is None
+    assert regels[4].land == "geen_bron"  # eigen keuze zonder wetten: niets om te tonen
+    assert Groep("x", "x", regels).tellingen == {"gemeten": 0, "selectie": 1, "geen_bron": 2, "open": 1}
+    with session() as s:
+        s.merge(Dekking(stelsel_code="FR", methode="register", totaal=76, aanwezig=70))
+        s.commit()
+        groepen = {g.sleutel: g for g in dekking.wereld(s)}
+        tel = groepen["europa_west"].tellingen
+        assert tel["gemeten"] >= 1 and sum(tel.values()) == sum(1 for r in groepen["europa_west"].regels if r.land)
+    html = client.get("/dekking").text
+    assert '<a href="#dekking-FR"><title>' in html and 'class="kaart-gemeten"' in html
+    assert 'class="dekking-balken"' in html and "nog niet onderzocht" in html

@@ -534,6 +534,8 @@
  "Ook bij schenking (correctie via § 816 Abs. 1 S. 2).": "También en la donación (corrección por el § 816, ap. 1, frase 2).",
  "Ook voor onroerende zaken solo consensu; publicité foncière alleen voor tegenwerpelijkheid.": "También para inmuebles solo consensu; la publicité foncière solo sirve para la oponibilidad.",
  "Oorspronkelijk d.P.R. 224/1988, sinds 2005 in de Codice del consumo": "Originalmente D.P.R. 224/1988, desde 2005 en el Codice del consumo",
+ "Liechtenstein": "Liechtenstein",
+ "Allgemeines bürgerliches Gesetzbuch (1811, overgenomen uit Oostenrijk) met het Personen- und Gesellschaftsrecht (PGR, 1926); geconsolideerde tekst van Lilex (gesetze.li)": "Allgemeines bürgerliches Gesetzbuch (1811, adoptado de Austria) junto con el Personen- und Gesellschaftsrecht (PGR, 1926); texto consolidado de Lilex (gesetze.li)",
  "Oostenrijk": "Austria",
  "Opdracht en lastgeving": "Mandato",
  "Open norm 6:233, zwarte en grijze lijst 6:236–6:237.": "Norma abierta 6:233, lista negra y gris 6:236–6:237.",
@@ -1022,5 +1024,12 @@
  "Tsiviilseadustik: geen één wetboek maar vijf samenhangende wetten (TsÜS, AÕS, VÕS, PKS, PärS) naar Duits en Nederlands voorbeeld; geconsolideerde XML uit Riigi Teataja": "Tsiviilseadustik: no un código único sino cinco leyes conexas (TsÜS, AÕS, VÕS, PKS, PärS) inspiradas en el derecho alemán y neerlandés; XML consolidado de Riigi Teataja",
  "Code civil (1804): grotendeels de Franse Code Napoléon, sindsdien eigen hervormingen; geconsolideerde Akoma Ntoso-XML uit Legilux": "Code civil (1804): en gran parte el Code Napoléon francés, con reformas propias desde entonces; XML Akoma Ntoso consolidado de Legilux",
  "Ierland": "Irlanda",
- "Common law en equity; statutes vullen aan (Constitution 1937, Companies Act 2014, Consumer Rights Act 2022); geen wetboek": "Common law y equity; los statutes completan (Constitution 1937, Companies Act 2014, Consumer Rights Act 2022); sin código"
+ "Common law en equity; statutes vullen aan (Constitution 1937, Companies Act 2014, Consumer Rights Act 2022); geen wetboek": "Common law y equity; los statutes completan (Constitution 1937, Companies Act 2014, Consumer Rights Act 2022); sin código",
+ "Cyprus": "Chipre",
+ "Gemengd stelsel met een civielrechtelijke kern en Engels common law en equity; geen wettekst (cylaw.org verbiedt crawlen en kopiëren zonder schriftelijke toestemming en blokkeert bovendien met Cloudflare)": "Sistema jurídico mixto con un núcleo de derecho civil y common law y equity inglesas; sin texto legislativo (cylaw.org prohíbe el rastreo y la copia sin autorización escrita y además bloquea el acceso con Cloudflare)",
+ "IJsland": "Islandia",
+ "Losse vermogensrechtelijke wetten in Deens-Noordse traditie, zonder algemeen burgerlijk wetboek; geen wettekst (althingi.is blokkeert geautomatiseerde toegang met een Cloudflare-challenge)": "Leyes patrimoniales separadas en la tradición danesa y nórdica, sin un código civil general; sin texto legislativo (althingi.is bloquea el acceso automatizado con un control de Cloudflare)",
+ "Malta": "Malta",
+ "Civil Code (1870) in continentaal-Romaanse traditie met Britse invloed en een tweetalige wettekst; geconsolideerde Engelse ELI-pdf van Legislation Malta": "Civil Code (1870) en la tradición romano-civil continental, con influencia británica y textos legislativos bilingües; PDF ELI inglés consolidado de Legislation Malta",
+ "Občanský zákoník (zákon č. 89/2012 Sb.): hercodificatie naar het voorbeeld van het ABGB en de Duitstalige traditie, na het socialistische wetboek van 1964; geconsolideerde fragmenten uit de open data van e-Sbírka": "Občanský zákoník (Ley n.º 89/2012 Col.): recodificación siguiendo el modelo del ABGB y la tradición germanoparlante, tras el código socialista de 1964; fragmentos consolidados de los datos abiertos de e-Sbírka"
 }

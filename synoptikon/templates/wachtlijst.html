@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>{{ _('Wachtlijst') }} · Synoptikon</title>
+<meta name="description" content="{{ _('Synoptikon zet het recht van verschillende stelsels naast elkaar: per rechtsvraag de wetsartikelen, uitspraken en begrippen van elk stelsel in een eigen kolom, in de oorspronkelijke taal en vertaald.') }}">
+<meta property="og:title" content="Synoptikon">
+<meta property="og:description" content="{{ _('Synoptikon zet het recht van verschillende stelsels naast elkaar: per rechtsvraag de wetsartikelen, uitspraken en begrippen van elk stelsel in een eigen kolom, in de oorspronkelijke taal en vertaald.') }}">
 <link rel="stylesheet" href="/static/css/app.css?v={{ sv }}">
 <link rel="stylesheet" href="/static/css/wachtlijst.css?v={{ sv }}">
 <link rel="stylesheet" href="/static/css/ringen.css?v={{ sv }}">
@@ -13,22 +16,9 @@
 </head>
 <body class="wl">
 <header class="wl-kop"><h1 class="merk"><span class="merk-teken" aria-hidden="true">Σ</span> Synoptikon</h1></header>
-{% include "_bibliotheek.html" %}
 <main class="wl-main">
+  {% include "_doorsnede.html" %}
   <p class="wl-uitleg">{{ _('Synoptikon zet het recht van verschillende stelsels naast elkaar: per rechtsvraag de wetsartikelen, uitspraken en begrippen van elk stelsel in een eigen kolom, in de oorspronkelijke taal en vertaald.') }}</p>
-  {% if ringen %}
-  <div class="ring-legenda">
-    <p class="stil klein">{{ _('Rond de bol: artikelen per laag van het recht. Tik op een artikel om het te lezen.') }}</p>
-    <ul>
-      {% if ringen.nationaal %}<li class="ring-nationaal">{{ _('nationaal recht') }}</li>{% endif %}
-      {% if ringen.europees %}<li class="ring-europees">{{ _('Europees recht') }}</li>{% endif %}
-      {% if ringen.internationaal %}<li class="ring-internationaal">{{ _('internationaal recht') }}</li>{% endif %}
-    </ul>
-  </div>
-  <section class="ring-paneel" data-ring-paneel aria-live="polite" hidden></section>
-  <script type="application/json" id="ringen-data">{{ dict(ringen, tekst={'bron': _('officiële bron ↗'), 'sluiten': _('Sluiten')}) | tojson }}</script>
-  {% endif %}
-
   {% if demo_aan %}<p class="wl-demo"><a class="knop" href="/demo">{{ _('Demo bekijken') }}</a> <span class="stil klein">{{ _('Zonder account, alleen lezen.') }}</span></p>{% endif %}
 
   <section class="wl-aanmelden" id="aanmelden">
@@ -51,6 +41,20 @@
     {% endif %}
     <p class="stil klein">{% if bevestigen %}{{ _('Je adres wordt alleen voor de bevestiging en dat ene bericht gebruikt en daarna gewist.') }}{% else %}{{ _('Je adres wordt alleen voor dat ene bericht gebruikt en daarna gewist.') }}{% endif %}</p>
   </section>
+
+  {% include "_bibliotheek.html" %}
+  {% if ringen %}
+  <div class="ring-legenda">
+    <p class="stil klein">{{ _('Rond de bol: artikelen per laag van het recht. Tik op een artikel om het te lezen.') }}</p>
+    <ul>
+      {% if ringen.nationaal %}<li class="ring-nationaal">{{ _('nationaal recht') }}</li>{% endif %}
+      {% if ringen.europees %}<li class="ring-europees">{{ _('Europees recht') }}</li>{% endif %}
+      {% if ringen.internationaal %}<li class="ring-internationaal">{{ _('internationaal recht') }}</li>{% endif %}
+    </ul>
+  </div>
+  <section class="ring-paneel" data-ring-paneel aria-live="polite" hidden></section>
+  <script type="application/json" id="ringen-data">{{ dict(ringen, tekst={'bron': _('officiële bron ↗'), 'sluiten': _('Sluiten')}) | tojson }}</script>
+  {% endif %}
 
   {% if bol and not bib.leeg %}
   <section class="atlas wl-atlas">

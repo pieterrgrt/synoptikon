@@ -20,7 +20,7 @@ from ..config import settings
 from ..db import get_session
 from ..i18n import _
 from ..models import Wachtlijst
-from ..services import bibliotheek, mail, voorkant
+from ..services import bibliotheek, doorsnede, mail, voorkant
 from . import render
 
 router = APIRouter()
@@ -36,6 +36,7 @@ def _adres(email: str) -> str | None:
 def _voorkant(db: Session) -> dict:
     """De bol met de ringen (services/voorkant.py) en de cijfers van de bibliotheek."""
     return {"bib": bibliotheek.overzicht(db), "bol": bibliotheek.bol_aanwezig(), "ringen": voorkant.ringen(db),
+            "huizen": doorsnede.huizen(db),
             "openbaar": True, "demo_aan": settings.demo, "bevestigen": mail.aan()}
 
 

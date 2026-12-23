@@ -100,20 +100,23 @@ wachttijd na vijf mislukte pogingen. `SYNOPTIKON_AUTH_MODE=none` schakelt het
 uit als je de app achter nginx basic auth zet. Strikte CSP (`script-src
 'self'`), geen inline scripts, geen externe assets.
 
-**Lettertypen self-hosted.** Source Serif 4 (wetteksten) en Source Sans 3
-(interface), beide SIL OFL, als variabele WOFF2 in `synoptikon/static/fonts`.
-`scripts/fetch_fonts.sh` ververst ze.
+**Lettertypen self-hosted.** Libre Caslon Condensed (koppen en wetteksten),
+Source Serif 4 (dezelfde plekken in Grieks en Cyrillisch) en Source Sans 3
+(interface), alle SIL OFL, als variabele WOFF2 in `synoptikon/static/fonts`.
+`scripts/fetch_fonts.sh` ververst de Source-letters; Caslon staat er vast in.
 
-**Pictogram.** De Σ uit Source Serif 4 (gewicht 600, opsz 8) als omtrek in
-`static/favicon.svg`, dus onafhankelijk van geïnstalleerde lettertypen; in
-dark mode (van browser of systeem) lichtrood op donker, zoals de app zelf.
-`favicon.ico` (16/32/48) is daaruit gerenderd, in de lichte variant.
-`apple-touch-icon.png` (180) en de manifest-iconen (192/512) zijn ook uit die
-omtrek gerenderd, maar met een lichtere Σ (#c8645d) op crème: een beginschermicoon
-heeft geen aparte dark-modevariant, en in dark mode viel het donkerrood daar weg. Pas je de SVG aan,
+**Kleur en maat.** De variabelen bovenaan `static/css/app.css`: wit, zwart en
+één rood (donker: #111, wit en lichtrood). Rood is wat gekozen is of aandacht
+vraagt. De onderwerpkleuren (`.ow-*`) horen bij de doorsnede op de hoofdpagina.
+
+**Pictogram.** Twee wetboeken als stapel, met één rode laag die ze verbindt:
+`static/favicon.svg`, op een raster van 16 × 16, met een donkere variant.
+`favicon.ico` (16/32), `apple-touch-icon.png` (180) en de manifest-iconen
+(192/512) zijn daaruit gerenderd, in de lichte variant. Pas je de SVG aan,
 verhoog dan `?v=` in `templates/_iconen.html`. `/favicon.ico` en `/apple-touch-icon.png`
 zijn ook zonder login bereikbaar, zodat een startpagina, dashboard of
-telefoonbeginscherm het pictogram kan ophalen.
+telefoonbeginscherm het pictogram kan ophalen. `static/deelbeeld.png`
+(1200 × 630) is het beeld bij een gedeelde link.
 
 **PDF via WeasyPrint.** Dezelfde HTML als de printweergave; de Pango-
 bibliotheken zitten in het Docker-image. Ontbreekt WeasyPrint, dan geeft de

@@ -24,7 +24,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..i18n import _, vt
-from ..models import RECHTSFAMILIES, Stelsel, Wettekst, WettekstArtikel
+from ..models import RECHTSFAMILIES, Dekking, Stelsel, Wettekst, WettekstArtikel
 from .artikelen import wet_kort
 
 # Zoveel ruggen per schap; wat er niet op past wordt één '+ N meer'-rug.
@@ -33,6 +33,21 @@ RUGGEN = 14
 GROOTSTE = 8
 # Zoveel wetten per stelsel in het paneel dat de kaart opent.
 TOP_PER_LAND = 6
+# Vanaf deze dekking (aanwezig / totaal, gemeten tegen een register of de beste bron) geldt een stelsel als volledig.
+VOLLEDIG_VANAF = 0.9
+GEMETEN = ("register", "beste_bron")
+
+
+def bepaal_stand(artikelen: int, methode: str | None, aanwezig: int = 0, totaal: int = 0) -> str:
+    """`volledig` · `kernwetten` · `leeg`, afgeleid uit de dekkingsmeting (`models.Dekking`).
+
+    Volledig: gemeten tegen een register of de beste bron en minstens `VOLLEDIG_VANAF` aanwezig. Kernwetten: wel tekst,
+    maar een eigen selectie, minder dan die drempel of nog geen meting. Leeg: geen tekst."""
+    if artikelen <= 0:
+        return "leeg"
+    if methode in GEMETEN and totaal and aanwezig / totaal >= VOLLEDIG_VANAF:
+        return "volledig"
+    return "kernwetten"
 
 
 def _hoofdversies():
@@ -96,6 +111,11 @@ class Land:
     wetten: int
     artikelen: int
     tint: float = 0.0      # hoe vol op de kaart, 0..1
+    stand: str = "leeg"    # volledig · kernwetten · leeg (`bepaal_stand`)
+    procent: float | None = None   # dekking uit de meting, alleen bij een gemeten methode
+    methode: str | None = None
+    aanwezig: int = 0
+    totaal: int = 0
     top: list[Rug] = field(default_factory=list)   # de grootste wetten, voor het paneel op de kaart
 
     @property
@@ -109,6 +129,9 @@ class Overzicht:
     artikelen: int = 0
     stelsels: int = 0          # stelsels met tekst
     stelsels_totaal: int = 0
+    volledig: int = 0          # stelsels per stand; samen met `leeg_aantal` het totaal
+    kernwetten: int = 0
+    leeg_aantal: int = 0
     schappen: list[Schap] = field(default_factory=list)
     landen: list[Land] = field(default_factory=list)
     grootste: list[Rug] = field(default_factory=list)
@@ -125,7 +148,8 @@ class Overzicht:
         """Per stelsel wat het paneel op de kaart toont."""
         return {l.code: dict(
             naam=vt(l.naam), familie=l.familie or "overig", familie_naam=_(RECHTSFAMILIES.get(l.familie or "", ("Overig", ""))[0]),
-            wetten=l.wetten, artikelen=l.artikelen, tint=l.tint,
+            wetten=l.wetten, artikelen=l.artikelen, tint=l.tint, stand=l.stand,
+            procent=l.procent, aanwezig=l.aanwezig, totaal=l.totaal,
             top=[dict(naam=r.naam, titel=r.titel, artikelen=r.artikelen, url=r.url) for r in l.top],
         ) for l in self.landen}
 
@@ -162,6 +186,7 @@ def overzicht(db: Session, vernieuw: bool = False) -> Overzicht:
 
 def _bouw(db: Session) -> Overzicht:
     stelsels = {s.code: s for s in db.scalars(select(Stelsel)).all()}
+    metingen = {d.stelsel_code: d for d in db.scalars(select(Dekking)).all()}
 
     # Per wet: hoeveel artikelen, en welke wettekst om naar te verwijzen.
     rijen = db.execute(
@@ -186,9 +211,19 @@ def _bouw(db: Session) -> Overzicht:
     # Landen: alle stelsels, ook de lege — op de kaart zijn die een omtrek zonder vulling.
     for code, s in sorted(stelsels.items(), key=lambda kv: -sum(r.artikelen for r in per_stelsel.get(kv[0], []))):
         ruggen = per_stelsel.get(code, [])
+        artikelen = sum(r.artikelen for r in ruggen)
+        m = metingen.get(code)
+        stand = bepaal_stand(artikelen, m.methode if m else None, m.aanwezig if m else 0, m.totaal if m else 0)
         uit.landen.append(Land(code=code, naam=s.naam, familie=s.familie, familie_naam=s.familie_naam,
-                               wetten=len(ruggen), artikelen=sum(r.artikelen for r in ruggen),
+                               wetten=len(ruggen), artikelen=artikelen, stand=stand,
+                               procent=m.procent if m and m.methode in GEMETEN else None,
+                               methode=m.methode if m else None,
+                               aanwezig=m.aanwezig if m else 0, totaal=m.totaal if m else 0,
                                top=sorted(ruggen, key=lambda r: -r.artikelen)[:TOP_PER_LAND]))
+
+    uit.volledig = sum(1 for l in uit.landen if l.stand == "volledig")
+    uit.kernwetten = sum(1 for l in uit.landen if l.stand == "kernwetten")
+    uit.leeg_aantal = sum(1 for l in uit.landen if l.stand == "leeg")
 
     # Schappen in de orde van de taxonomie, niet op grootte: een boekenkast is geen ranglijst.
     for sleutel, (naam, omschrijving) in RECHTSFAMILIES.items():

@@ -25,6 +25,8 @@ from .artikelen import Ref, plaatser, wet_kort
 
 SCHEIDING = " › "
 MAX_ARTIKELEN = 120  # meer artikelen in één afdeling: eerst een onderafdeling kiezen
+# Verplichte vermelding bij hergebruik van Fedlex (art. 49 lid 1 onder c Publikationsverordnung): letterlijk, dus niet vertaald.
+FEDLEX_VOORBEHOUD = "Dies ist keine amtliche Veröffentlichung. Massgebend ist allein die Veröffentlichung durch die Bundeskanzlei."
 
 
 @dataclass
@@ -399,4 +401,6 @@ def peil(w: Wettekst | None) -> str:
     vergeleken = w.gecontroleerd or w.opgehaald
     if vergeleken:
         delen.append(_("vergeleken met de bron op {datum}", datum=toon_datum(vergeleken)))
+    if (w.bron_url or "").startswith("https://www.fedlex.admin.ch/"):
+        delen.append(FEDLEX_VOORBEHOUD)
     return " · ".join(delen)

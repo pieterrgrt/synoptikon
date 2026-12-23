@@ -446,3 +446,273 @@ def test_boven_het_plafond_geen_nieuwe_wetten_uit_volledige_registers(schoon, mo
     monkeypatch.setattr(ruimte, "data_gb", lambda: 41.0)
     t = bijwerken.Ronde(database.session_factory(), bronnen=["nl"], melder=lambda t: None).draai()[0]
     assert gehaald == ["TEST-kern"] and any("plafond" in m for m in t.meldingen)
+
+
+# --- aanvullen (#275) -----------------------------------------------------------------
+
+@pytest.fixture
+def aanvullen(schoon, monkeypatch):
+    """AT met vijf wetten in het register, twee al aanwezig; geen netwerk."""
+    from synoptikon.importers import ris, ris_register
+
+    bijwerken._aanvullen_bestand().unlink(missing_ok=True)
+    with database.session() as s:
+        s.execute(delete(Wettekst).where(Wettekst.stelsel_code == "AT"))
+        s.execute(delete(ZonderTekst).where(ZonderTekst.stelsel_code == "AT"))
+        s.commit()
+    gehaald, stand = [], {"stuk": set()}
+    monkeypatch.setattr(ris_register, "geldende_gesetze", lambda: {"TEST-a", "TEST-b", "TEST-c", "TEST-d", "TEST-e"})
+
+    def haal(nr, titel=None):
+        gehaald.append(nr)
+        if nr in stand["stuk"]:
+            raise RuntimeError("bron stuk")
+        return _g(wet_id=nr)
+
+    monkeypatch.setattr(ris, "haal_op", haal)
+    monkeypatch.setattr(ruimte, "controleer", lambda: None)
+    monkeypatch.setattr(ruimte, "data_gb", lambda: 1.0)
+    with database.session() as s:
+        for nr in ("TEST-a", "TEST-b"):
+            store.sla_op(s, "AT", _g(wet_id=nr), None, kern=False)
+        s.commit()
+    yield gehaald, stand
+    with database.session() as s:
+        s.execute(delete(Wettekst).where(Wettekst.stelsel_code == "AT"))
+        s.execute(delete(ZonderTekst).where(ZonderTekst.stelsel_code == "AT"))
+        s.commit()
+    bijwerken._aanvullen_bestand().unlink(missing_ok=True)
+
+
+def _vul(**kw):
+    r = bijwerken.Ronde(database.session_factory(), bronnen=["aanvullen"], stelsels=["AT"], melder=lambda t: None, **kw)
+    r.draai()
+    return r
+
+
+def test_aanvullen_haalt_alleen_ontbrekende_wetten_en_gaat_verder(aanvullen):
+    gehaald, _ = aanvullen
+    r = _vul(limiet=2)
+    assert gehaald == ["TEST-c", "TEST-d"] and r.rest["AT"] == 1
+    r = _vul()
+    assert gehaald == ["TEST-c", "TEST-d", "TEST-e"] and r.rest["AT"] == 0
+    assert [m for m in r.tellingen[0].meldingen if "nog te gaan" in m] == ["nog te gaan: 0"]
+    _vul()
+    assert len(gehaald) == 3  # alles staat erin: niets meer
+
+
+def test_aanvullen_droog_telt_wat_er_te_gaan_is(aanvullen):
+    gehaald, _ = aanvullen
+    r = _vul(droog=True)
+    assert gehaald == [] and r.rest["AT"] == 3 and r.tellingen[0].gecontroleerd == 3
+
+
+def test_aanvullen_stopt_een_kwartier_voor_het_einde(aanvullen):
+    gehaald, _ = aanvullen
+    r = bijwerken.Ronde(database.session_factory(), bronnen=["aanvullen"], stelsels=["AT"], melder=lambda t: None, max_minuten=10)
+    r.draai()  # 10 minuten is minder dan de marge van 15: niets
+    assert gehaald == [] and r.gestopt is None
+    r = bijwerken.Ronde(database.session_factory(), bronnen=["aanvullen"], stelsels=["AT"], melder=lambda t: None, max_minuten=240)
+    r.draai()
+    assert len(gehaald) == 3
+
+
+def test_aanvullen_drie_nachten_mislukt_wordt_zonder_tekst(aanvullen, monkeypatch):
+    gehaald, stand = aanvullen
+    stand["stuk"].add("TEST-d")
+    for dag in ("2026-12-23", "2026-12-24"):
+        monkeypatch.setattr(bijwerken, "_vandaag", lambda dag=dag: dag)
+        r = _vul()
+        assert any(t.fouten == 1 for t in r.tellingen)
+        with database.session() as s:
+            assert s.get(ZonderTekst, ("AT", "TEST-d")) is None
+    assert bijwerken._lees_pogingen()["AT:TEST-d"]["n"] == 2
+    monkeypatch.setattr(bijwerken, "_vandaag", lambda: "2026-12-25")
+    r = _vul()
+    with database.session() as s:
+        z = s.get(ZonderTekst, ("AT", "TEST-d"))
+        assert z is not None and "3 nachten" in z.titel and "bron stuk" in z.titel
+    assert "AT:TEST-d" not in bijwerken._lees_pogingen() and gehaald.count("TEST-d") == 3
+    assert [m for m in r.tellingen[0].meldingen if "nog te gaan" in m] == ["nog te gaan: 0"]
+    _vul()
+    assert gehaald.count("TEST-d") == 3  # daarna niet meer geprobeerd
+
+
+def test_aanvullen_telt_een_nacht_maar_één_keer(aanvullen, monkeypatch):
+    _, stand = aanvullen
+    stand["stuk"].add("TEST-d")
+    monkeypatch.setattr(bijwerken, "_vandaag", lambda: "2026-12-23")
+    for _ in range(4):
+        _vul()
+    assert bijwerken._lees_pogingen()["AT:TEST-d"]["n"] == 1
+
+
+def test_aanvullen_boven_het_plafond_niets(aanvullen, monkeypatch):
+    gehaald, _ = aanvullen
+    monkeypatch.setattr(ruimte, "data_gb", lambda: 41.0)
+    _vul()
+    assert gehaald == []
+
+
+def test_aanvullen_gaat_door_als_een_lijst_niet_op_te_halen_is(aanvullen, monkeypatch):
+    from synoptikon.importers import retsinformation_register, ris_register
+
+    def stuk():
+        raise RuntimeError("bron weg")
+
+    monkeypatch.setattr(ris_register, "geldende_gesetze", stuk)
+    monkeypatch.setattr(retsinformation_register, "geldende_love", lambda: set())
+    meldingen = []
+    bijwerken.Ronde(database.session_factory(), bronnen=["aanvullen"], stelsels=["AT", "DK"], melder=meldingen.append).draai()
+    assert any("AT: lijst niet op te halen" in m for m in meldingen)
+    assert any("aanvullen DK: 0 te gaan" in m for m in meldingen)
+
+
+# --- aanvullen: CH, NO, HK en QC (#276) -------------------------------------------------
+
+@pytest.mark.parametrize("stelsel,module,lijst,haal,buiten,kern", [
+    ("CH", "fedlex", "geldende_bundesgesetze", "haal_op", "eli/cc/1999/TEST-buiten", "eli/cc/24/233_245_233"),
+    ("NO", "lovdata", "geldende_ids", "haal_op", "2099-01-01-1", "1918-05-31-4"),
+    ("HK", "hkel", "geldende_ordinances", "haal_op", "cap9999", "cap26"),
+    ("QC", "quebec_register", "geldende_wetten", None, "TEST-QC-1", "C-25.01"),
+    ("SE", "riksdagen", "geldende_wetten", "haal_op", "sfs-2099-1", "sfs-1915-218"),
+    ("JP", "egov", "geldende_wetten", "haal_op", "TEST-JP-1", "129AC0000000089"),
+    ("AU", "legau_register", "geldende_acts", None, "C2099A00001", "C2004A00109"),
+])
+def test_aanvullen_nieuwe_stelsels_halen_wetten_buiten_de_kern(schoon, monkeypatch, stelsel, module, lijst, haal, buiten, kern):
+    import importlib
+
+    from synoptikon.importers import legau, quebec
+
+    bijwerken._aanvullen_bestand().unlink(missing_ok=True)
+    with database.session() as s:
+        s.execute(delete(Wettekst).where(Wettekst.stelsel_code == stelsel, Wettekst.wet_id.in_([buiten, kern])))
+        s.commit()
+    m = importlib.import_module(f"synoptikon.importers.{module}")
+    monkeypatch.setattr(m, lijst, lambda *a, **k: {buiten, kern})
+    gehaald = []
+
+    def haal_een(i, titel=None):
+        gehaald.append(i)
+        return _g(wet_id=i)
+
+    monkeypatch.setattr({"QC": quebec, "AU": legau}.get(stelsel, m), haal or "haal_op", haal_een)
+    monkeypatch.setattr(ruimte, "controleer", lambda: None)
+    monkeypatch.setattr(ruimte, "data_gb", lambda: 1.0)
+    r = bijwerken.Ronde(database.session_factory(), bronnen=["aanvullen"], stelsels=[stelsel], melder=lambda t: None)
+    r.draai()
+    assert gehaald == [buiten]  # de kernwet loopt via `register`, niet via aanvullen
+    with database.session() as s:
+        assert s.scalars(select(Wettekst).where(Wettekst.stelsel_code == stelsel, Wettekst.wet_id == buiten)).first() is not None
+        s.execute(delete(Wettekst).where(Wettekst.stelsel_code == stelsel, Wettekst.wet_id == buiten))
+        s.commit()
+    bijwerken._aanvullen_bestand().unlink(missing_ok=True)
+
+
+# --- aanvullen: ES, CA en TR (#277) -----------------------------------------------------
+
+@pytest.mark.parametrize("stelsel,module,register_module,lijst,buiten,kern", [
+    ("ES", "boe", "boe_register", "geldende_wetten", "BOE-A-2099-1", "BOE-A-1889-4763"),
+    ("CA", "justicelaws", "justicelaws_register", "geldende_acts", "Z-999", "C-46"),
+    ("TR", "mevzuat", "mevzuat_register", "geldende_wetten", "99999", "4721"),
+])
+def test_aanvullen_es_ca_tr_halen_wetten_buiten_de_kern(schoon, monkeypatch, stelsel, module, register_module, lijst, buiten, kern):
+    import importlib
+
+    bijwerken._aanvullen_bestand().unlink(missing_ok=True)
+    m = importlib.import_module(f"synoptikon.importers.{module}")
+    reg = importlib.import_module(f"synoptikon.importers.{register_module}")
+    monkeypatch.setattr(reg, lijst, lambda *a, **k: {buiten, kern})
+    gehaald = []
+
+    def haal_een(i, titel=None):
+        gehaald.append(i)
+        return _g(wet_id=i)
+
+    monkeypatch.setattr(m, "haal_op", haal_een)
+    monkeypatch.setattr(ruimte, "controleer", lambda: None)
+    monkeypatch.setattr(ruimte, "data_gb", lambda: 1.0)
+    r = bijwerken.Ronde(database.session_factory(), bronnen=["aanvullen"], stelsels=[stelsel], melder=lambda t: None)
+    r.draai()
+    assert gehaald == [buiten]  # de kernwet loopt via `register`, niet via aanvullen
+    with database.session() as s:
+        assert s.scalars(select(Wettekst).where(Wettekst.stelsel_code == stelsel, Wettekst.wet_id == buiten)).first() is not None
+        s.execute(delete(Wettekst).where(Wettekst.stelsel_code == stelsel, Wettekst.wet_id == buiten))
+        s.commit()
+    bijwerken._aanvullen_bestand().unlink(missing_ok=True)
+
+
+def test_boe_uitgeschreven_artikelnummers_alleen_zonder_cijferartikelen():
+    from synoptikon.importers import boe
+
+    def xml(*koppen):
+        blokken = "".join(f'<bloque tipo="precepto"><version fecha_vigencia="19910315"><p class="articulo">{k}</p>'
+                          f'<p class="parrafo">Texto {n}.</p></version></bloque>' for n, k in enumerate(koppen))
+        return f"<response><data><texto>{blokken}</texto></data></response>".encode()
+
+    g = boe.parse(xml("Artículo primero. Objeto.", "Artículo vigésimo primero.", "Artículo treinta y uno.", "Artículo único bis.",
+                      "Artículo adicional."), "X")
+    assert [a.nummer for a in g.artikelen] == ["1", "21", "31", "único bis"]
+    assert g.artikelen[0].opschrift == "Objeto"
+    assert [a.nummer for a in boe.parse(xml("Artículo único.", "Artículo 2. Ámbito."), "X").artikelen] == ["2"]
+
+
+def test_mevzuat_titel_over_meer_regels():
+    from synoptikon.importers import mevzuat
+
+    html = ("<body><p>PASAPORT VE</p><p>HARÇLAR KANUNU[1][2]</p><p></p><p>Kanun Numarası : 1</p>"
+            "<p>MADDE 1- Metin.</p></body>").encode()
+    assert mevzuat.parse(html, "1").titel == "PASAPORT VE HARÇLAR KANUNU"
+
+
+def test_boe_uitgeschreven_artikelnummers_boven_59():
+    from synoptikon.importers import boe
+
+    def xml(*koppen):
+        blokken = "".join(f'<bloque tipo="precepto"><version fecha_vigencia="19541217"><p class="articulo">{k}</p>'
+                          f'<p class="parrafo">Texto {n}.</p></version></bloque>' for n, k in enumerate(koppen))
+        return f"<response><data><texto>{blokken}</texto></data></response>".encode()
+
+    g = boe.parse(xml("Artículo sesenta.", "Artículo cuarenta siete.", "Artículo ciento veintiocho.",
+                      "Artículo sexagésimo primero.", "Artículo centésimo segundo.", "Artículo cien."), "X")
+    assert [a.nummer for a in g.artikelen] == ["60", "47", "128", "61", "102", "100"]
+    g = boe.parse(xml("Artículo decimoctavo.", "Artículo vigesimoctavo.", "Artículo decimotercer."), "X")
+    assert [a.nummer for a in g.artikelen] == ["18", "28", "13"]
+    for kop in ("Artículo sesenta y pico.", "Artículo vigesimonono."):
+        with pytest.raises(ValueError):
+            boe.parse(xml("Artículo primero.", kop), "X")
+
+
+def test_aanvullen_netwerkfout_is_geen_mislukte_nacht(aanvullen, monkeypatch):
+    """Geen antwoord van de bron telt niet mee, en na een reeks netwerkfouten gaat het stelsel over op morgen (#278)."""
+    from synoptikon.importers import ris
+
+    geprobeerd = []
+
+    def weg(i, titel=None):
+        geprobeerd.append(i)
+        raise httpx.ConnectError("verbinding verbroken")
+
+    monkeypatch.setattr(ris, "haal_op", weg)
+    monkeypatch.setattr(bijwerken, "AANVULLEN_NETFOUTEN", 2)
+    _vul()
+    assert len(geprobeerd) == 2
+    assert not bijwerken._lees_pogingen()
+
+
+def test_riksdagen_lijst_herhaalt_een_jaar(monkeypatch):
+    from synoptikon.importers import riksdagen
+
+    pogingen = []
+
+    def lijst(c, jaar, p):
+        pogingen.append(jaar)
+        if jaar == 1915 and pogingen.count(1915) == 1:
+            raise httpx.RemoteProtocolError("verbroken")
+        docs = [{"dok_id": "sfs-1915-218", "titel": "Lag (1915:218) om avtal", "beteckning": "1915:218"}] if jaar == 1915 else []
+        return {"dokumentlista": {"@traffar": str(len(docs)), "@sidor": "1", "dokument": docs}}
+
+    monkeypatch.setattr(riksdagen, "_lijst", lijst)
+    monkeypatch.setattr(riksdagen.time, "sleep", lambda s: None)
+    assert riksdagen.geldende_wetten() == {"sfs-1915-218"}
+    assert pogingen.count(1915) == 2

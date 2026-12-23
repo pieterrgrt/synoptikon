@@ -13,7 +13,8 @@
   `art. 148 KK`); de gangbare kleine letters (`k.c.`) zijn niet opgenomen, omdat ze als eigen wet zouden tellen.
 * **PT** (CC): `art. 405.º CC`, `artigo 483.º do Código Civil`; letters met een streepje (`1305-A`; "1305.º-A" verliest
   de letter). "CC" deelt PT met ES.
-* **CZ** (OZ): `§ 2910 OZ`, `§ 1 ZOK`; **HU** (Ptk.): `Ptk. 6:519`, nummer boek:paragraaf; **RO** (NCC): `art. 1350 NCC`
+* **MT** (CC): `art. 1031 CC`, `article 4 CA`, `art. 66A COCP`; de Constitution heeft de afkorting `Const.`.
+ * **CZ** (OZ): `§ 2910 OZ`, `§ 1 ZOK`; **HU** (Ptk.): `Ptk. 6:519`, nummer boek:paragraaf; **RO** (NCC): `art. 1350 NCC`
   ("C. civ." is al van FR).
 * **EE** (geen hoofdwet; vijf wetten van het Tsiviilseadustik): `§ 36 VÕS`, `§ 1 PS`; `TsÜS`, `AÕS`, `PKS`, `PärS`, `ÄS`,
   `TKS`, `TsMS`, `REÕS` met hun afkorting.
@@ -109,6 +110,14 @@ REGELS: dict[str, Regels] = {
                "RJCCG": "Regime jurídico das cláusulas contratuais gerais (DL 446/85)", "CT": "Código do Trabalho",
                "CIRE": "Código da Insolvência e da Recuperação de Empresas"},
     ),
+    "MT": Regels(
+        "CC",
+        ("Const.", "CCom", "CA", "CAA", "COCP"),
+        nummer=r"\d+[A-Z]?",
+        namen={"CC": "Civil Code (Cap. 16)", "Const.": "Constitution of Malta", "CCom": "Commercial Code (Cap. 13)",
+               "CA": "Companies Act (Cap. 386)", "CAA": "Consumer Affairs Act (Cap. 378)",
+               "COCP": "Code of Organization and Civil Procedure (Cap. 12)"},
+    ),
     "CZ": Regels(
         "OZ",
         ("ZOK", "OSŘ", "TZ", "ZMPS", "Ústava", "ZOS"),
@@ -127,6 +136,19 @@ REGELS: dict[str, Regels] = {
         namen={"Ptk.": "Polgári Törvénykönyv (2013. évi V. törvény)", "Pp.": "Polgári perrendtartás (2016. évi CXXX. törvény)",
                "Btk.": "Büntető Törvénykönyv (2012. évi C. törvény)", "Alaptörvény": "Magyarország Alaptörvénye (2011)",
                "Nmjtv.": "A nemzetközi magánjogról szóló 2017. évi XXVIII. törvény", "Fgytv.": "A fogyasztóvédelemről szóló 1997. évi CLV. törvény"},
+    ),
+    "LI": Regels(
+        "ABGB",
+        ("LV", "PGR", "SR", "EheG", "ZPO", "EO", "IPRG", "KKG", "PHG", "UWG", "URG", "MSchG", "DesG"),
+        stijl="§",
+        nummer=r"\d+[a-z]{0,3}",
+        namen={"ABGB": "Allgemeines bürgerliches Gesetzbuch (1811)", "LV": "Verfassung des Fürstentums Liechtenstein (1921)",
+               "PGR": "Personen- und Gesellschaftsrecht (PGR, 1926)", "SR": "Sachenrecht (SR, 1923)",
+               "EheG": "Ehegesetz (EheG, 1974)", "ZPO": "Zivilprozessordnung (ZPO)", "EO": "Exekutionsordnung (EO)",
+               "IPRG": "Gesetz über das internationale Privatrecht (IPRG, 1996)", "KKG": "Konsumkreditgesetz (KKG, 2012)",
+               "PHG": "Gesetz über die Produktehaftpflicht (1993)", "UWG": "Gesetz gegen den unlauteren Wettbewerb (UWG, 1992)",
+               "URG": "Urheberrechtsgesetz (URG, 1999)", "MSchG": "Markenschutzgesetz (MSchG, 1997)",
+               "DesG": "Designgesetz (DesG, 2002)"},
     ),
     "RO": Regels(
         "NCC",

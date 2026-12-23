@@ -7,5 +7,6 @@ After=network-online.target docker.service
 ExecStart=/bin/sh -c 'exec docker run --rm --name synoptikon-dekking -m 2g --cpus 2 --env-file /home/claude/synoptikon/.env -e SYNOPTIKON_DATA_DIR=/data -v /home/claude/synoptikon/data:/data synoptikon-app nice -n 19 synoptikon dekking'
 Type=oneshot
 Nice=19
-TimeoutStartSec=1h
+# Op 21 en 22-12-2026 duurde de meting ruim twee uur; met 1h stond de unit elke dag op mislukt.
+TimeoutStartSec=4h
 SuccessExitStatus=1

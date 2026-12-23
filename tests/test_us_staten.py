@@ -69,9 +69,10 @@ def test_register_bronnen_en_inventaris():
     assert gegevensbronnen.van("https://www.flsenate.gov/Laws/Statutes/2025/Chapter605/All").stelsel == "US-FL"
     per = bronnen_wereld.per_code()
     assert bronnen_wereld.status(per["US-DE"]) == bronnen_wereld.status(per["US-FL"]) == "importer"
-    for code in ("US-NY", "US-TX", "CA-BC"):
+    assert per["US-TX"].status == "gepland"
+    for code in ("US-NY", "CA-BC"):
         assert per[code].status == "geen_bron" and per[code].reden
-    assert per["CA-ON"].status == "gepland"
+    assert bronnen_wereld.status(per["CA-ON"]) == "importer"  # sinds #251
 
 
 def test_verwijzingen_naar_staatswetten():

@@ -31,6 +31,8 @@ _BLOK = {"p", "h1", "h2", "h3", "h4", "h5", "h6", "td", "li", "div"}
 _STRUCTUUR = re.compile(r"^(?:[A-ZÇĞİÖŞÜ]+\s+){1,2}(KİTAP|KISIM|BÖLÜM|AYIRIM|KESİM)\b\s*(.*)$")
 _NIVEAU = {"KİTAP": 1, "KISIM": 2, "BÖLÜM": 3, "AYIRIM": 4, "KESİM": 5}
 _MADDE = re.compile(r"^(GEÇİCİ\s+|Geçici\s+|EK\s+|Ek\s+)?(?:MADDE|Madde)\s+(\d+(?:/[A-Z])?)\s*[-–—]\s*(.*)$", re.S)
+_NUMMERREGEL = re.compile(r"^Kanun\s+Numarası\b", re.I)
+_VOETNOOT = re.compile(r"\s*\[\d+\]")
 _EINDE = re.compile(r"SAYILI\s+(?:KANUNA|KANUN\s+HÜKMÜNDE).*(?:EK\s+VE\s+DEĞİŞİKLİK|İŞLENEMEYEN)")
 _NOOT = re.compile(r"\((?:Değişik|Ek|Mülga|İptal|Yeniden düzenleme)[^:()]*:\s*(\d{1,2})/(\d{1,2})/(\d{4})")
 _DATUM = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b")
@@ -93,13 +95,19 @@ def _versie(blokken: list[str], einde: int) -> str | None:
     return f"{j:04d}-{m:02d}-{d:02d}"
 
 
+def _titel(blokken: list[str]) -> str:
+    """De naam van de wet staat over meer regels, boven "Kanun Numarası"; zonder die regel: de eerste regel."""
+    vol = [b for b in blokken[:20] if b]
+    n = next((i for i, b in enumerate(vol) if _NUMMERREGEL.match(b)), 1)
+    return _VOETNOOT.sub("", " ".join(vol[:n] if 0 < n <= 6 else vol[:1])).strip()
+
+
 def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None) -> Geparseerd:
     p = _Blokken()
     p.feed(data.decode("utf-8", "replace"))
     p.close()
     blokken = p.blokken
     einde = next((i for i, b in enumerate(blokken) if _EINDE.search(b)), len(blokken))
-    eerste = next((b for b in blokken if b), "")
 
     artikelen: list[Artikel] = []
     structuur: list[tuple[int, str]] = []
@@ -184,7 +192,7 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             gezien.add(a.nummer)
             uniek.append(a)
     tur, nr, tertip = _id(wet_id)
-    return Geparseerd(wet_id=wet_id, titel=titel or eerste or wet_id, versie=_versie(blokken, einde) or "onbekend",
+    return Geparseerd(wet_id=wet_id, titel=titel or _titel(blokken) or wet_id, versie=_versie(blokken, einde) or "onbekend",
                       bron_url=bron_url or WEB.format(nr=nr, tur=tur, tertip=tertip), artikelen=uniek, ruw=data, ruw_extensie="html")
 
 

@@ -11,6 +11,7 @@
     knop.addEventListener('click', function () {
       var nieuw = huidig() === 'dark' ? 'light' : 'dark';
       root.dataset.theme = nieuw;
+      kleurAdresbalk(nieuw);  // thema.js
       try { localStorage.setItem('thema', nieuw); } catch (e) {}
     });
   }
@@ -65,10 +66,11 @@
   document.querySelectorAll('details.sys-tekst[open]').forEach(laadTekst);
   // #knoop-123: het pad naar die knoop openklappen.
   function openHash() {
-    var m = /^#knoop-\d+$/.test(location.hash) && document.getElementById(location.hash.slice(1));
+    // #dekking-XX (/dekking): de groep van die regel openklappen, voor een tik op de kaart.
+    var m = /^#(knoop-\d+|dekking-[\w-]+)$/.test(location.hash) && document.getElementById(location.hash.slice(1));
     if (!m) return;
     for (var p = m; p; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true;
-    var eigen = m.querySelector(':scope > details');
+    var eigen = /^#knoop-/.test(location.hash) && m.querySelector(':scope > details');
     if (eigen) eigen.open = true;
     m.scrollIntoView({ block: 'start' });
   }
