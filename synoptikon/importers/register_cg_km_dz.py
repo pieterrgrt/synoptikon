@@ -9,8 +9,8 @@ from __future__ import annotations
 from .register import Wet
 
 WETTEN: list[Wet] = [
-    Wet("CG", "Const", "jo_fr", "cg-constitution", "Constitution de la République du Congo (2015)", systematiek=True),
+    Wet("CG", "CRC", "jo_fr", "cg-constitution", "Constitution de la République du Congo (2015)", systematiek=True),
     Wet("KM", None, "jo_fr", "km-civil", "Code civil (1974)", systematiek=True),
     Wet("KM", "CPP", "jo_fr", "km-procedure-penale", "Code de procédure pénale (2014)", systematiek=True),
-    Wet("DZ", "Const", "jo_fr", "dz-constitution", "Constitution de la République algérienne (2020)", systematiek=True),
+    Wet("DZ", "CADP", "jo_fr", "dz-constitution", "Constitution de la République algérienne (2020)", systematiek=True),
 ]
