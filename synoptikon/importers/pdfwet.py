@@ -30,18 +30,25 @@ BRONNEN: dict[str, tuple[str, str]] = {
 # Kop van een artikel aan het begin van een regel. Alleen met hoofdletter: in lopende tekst
 # staat "artículo 5" in kleine letters.
 _KOP = re.compile(
-    r"^\s*(?:ART[ÍI]CULO|Art[íi]culo|ARTIGO|Artigos?|ARTICLE|Article)\s+(\d{1,6})(?!\d)"
-    r"(\s*(?:bis|ter|quater|BIS|TER)\b|-[A-Z]\b)?\s*(.*)$"
+    r"^\s*(?:ART[ÍI]CULO|Art[íi]culo|ARTIGO|Artigos?|ARTICLE|Article|Art(?=\.))\.?\s*(\d{1,6})(?!\d)"
+    # bis/ter, of een letter ("119-A", "123 A"), eventueel met een voetnootcijfer erachter ("119-A12.")
+    r"(\s*(?:bis|ter|quater|BIS|TER)\b|(?:\s?-\s?|\s)?[A-K](?=\d{0,3}\s*[.\-–])\d{0,3})?\s*(.*)$"
 )
 # Voetnootteken dat de pdf aan het nummer plakt: "ARTICULO 51.5 Para …".
 _VOETTEKEN = re.compile(r"^\s*[.º°o]{0,2}\d{0,2}(?=\s|$)")
-_NIVEAU = re.compile(r"^\s*(PARTE|LIBRO|LIVRO|LIVRE|T[ÍI]TULO|TITRE|SUBT[ÍI]TULO|CAP[ÍI]TULO|CHAPITRE|SEC[CÇ][IÃ]?[ÓO]?N?|SECÇÃO|SECCIÓN|SECTION)"
-                     r"\s+([IVXLC\d]+|PRIMERO|SEGUNDO|TERCERO|CUARTO|QUINTO|PRELIMINAR|GERAL|[ÚU]NICO)\b\.?\s*(.*)$")
+_NIVEAU = re.compile(r"^\s*(PARTE|LIBRO|LIVRO|LIVRE|T[ÍI]TULO|TITRE|SUBT[ÍI]TULO|CAP[ÍI]TULO|CHAPITRE|SUBSEC[CÇ][ÃA]O|SUBSECCI[ÓO]N|"
+                     r"SUBDIVIS[ÃA]O|DIVIS[ÃA]O|SEC[CÇ][IÃ]?[ÓO]?N?|SECÇÃO|SECCIÓN|SECTION)"
+                     r"\s+([IVXLC\d]+|PRIMER[OA]|SEGUND[OA]|TERCER[OA]|CUART[OA]|QUINT[OA]|SEXT[OA]|S[ÉE]PTIM[OA]|OCTAV[OA]|NOVEN[OA]|D[ÉE]CIM[OA]|FINAL|PRELIMINAR|GERAL|ESPECIAL|[ÚU]NICO)\b\.?\s*(.*)$")
 _RANG = {"PARTE": -1, "LIBRO": 0, "LIVRO": 0, "LIVRE": 0, "TITULO": 1, "TÍTULO": 1, "TITRE": 1, "SUBTITULO": 2, "SUBTÍTULO": 2,
-         "CAPITULO": 3, "CAPÍTULO": 3, "CHAPITRE": 3}
+         "CAPITULO": 3, "CAPÍTULO": 3, "CHAPITRE": 3, "SUBSECÇÃO": 5, "SUBSECCIÓN": 5, "SUBSECCÃO": 5, "DIVISÃO": 6, "SUBDIVISÃO": 7}
 _PAGINA = re.compile(r"^\s*(?:-\s*)?\d{1,4}(?:\s*-)?\s*$")
-_VOETNOOT = re.compile(r"^\s*\d{1,3}(?:/\d{1,3})*\s+(?:Los?|El|Las?)\s+Art[íi]culos?\b")
-
+# Voetnoot onderaan een pagina: cijfer, spatie en dan wat er met een artikel gebeurde. Onderdelen van de wet zelf
+# zijn "1)" of "1." genummerd.
+_VOETNOOT = re.compile(
+    r"^\s*(?:_{8,}|\d{1,3}(?:/\d{1,3})*\.?\s*(?:"
+    r"(?:Los?|El|Las?)\s+Art[íi]culos?\b"
+    r"|Art[íi]culos?\s+\d+.{0,60}?(?:[Rr]eformad|[Dd]erogad|[Aa]dicionad|[Ii]nterpretad|L[ée]ase)"
+    r"|(?:Reformado|Derogado|Adicionado|Interpretado|Ratificado)\b|Reforma del art|Mediante Decreto))")
 
 def _haal(url: str) -> bytes:
     with client(timeout=180.0) as c:
@@ -51,7 +58,8 @@ def _haal(url: str) -> bytes:
 
 
 # HN, Código de Familia: voetnoten staan onderaan als los nummer plus "Artículo 39. Reformado mediante …".
-_VOETNOOT_ARTIKEL = re.compile(r"^\s*Art[íi]culo\s+\d+\.\s*(?:Reformado|Derogado|Adicionado|Interpretado)\s+(?:mediante|expresamente)")
+_VOETNOOT_ARTIKEL = re.compile(r"^\s*Art[íi]culo\s+\d+.{0,20}?\b(?:Reformado|Derogado|Adicionado|Interpretado)\b.{0,30}?"
+                              r"\b(?:mediante|expresamente|por|seg[úu]n)\b")
 _VOETNOTEN_PER_ARTIKEL = {"hn-familia"}
 
 
@@ -129,6 +137,29 @@ def _opschrift_en_rest(rest: str, volgende: list[str]) -> tuple[str | None, str,
     return None, rest, 0
 
 
+def _niveautitel(titel: str, volgende: list[str]) -> tuple[str, int]:
+    """(titel, aantal verbruikte regels) van een boek- of hoofdstukkop: hoofdletterregels, of in een
+    Portugees wetboek een paar gewone regels vlak voor de volgende kop."""
+    start = 0
+    while start < len(volgende) and not volgende[start]:
+        start += 1
+    blok: list[str] = []
+    for regel in volgende[start:]:
+        if not regel or _KOP.match(regel) or _NIVEAU.match(regel):
+            break
+        blok.append(regel)
+    hoofd = 0
+    while hoofd < len(blok) and blok[hoofd] == blok[hoofd].upper() and any(t.isalpha() for t in blok[hoofd]):
+        hoofd += 1
+    na = start + len(blok)
+    gewoon = (not titel and 0 < len(blok) <= 3 and na < len(volgende) and blok[0][0] not in "(0123456789"
+              and bool(_KOP.match(volgende[na]) or _NIVEAU.match(volgende[na])))
+    n = len(blok) if gewoon else hoofd
+    if not n:
+        return titel, 0
+    return " ".join([titel, *blok[:n]]).strip(" .-–"), start + n
+
+
 def artikelen(regels: list[str], sprong: int = 10) -> list[Artikel]:
     """De artikelen in volgorde. Staat een wetboek na een inhoudsopgave of promulgatiewet die ook
     'Artigo 1' telt, dan wint de langste reeks."""
@@ -142,37 +173,34 @@ def artikelen(regels: list[str], sprong: int = 10) -> list[Artikel]:
         kop = _KOP.match(regel)
         # Een verwijzing die toevallig vooraan de regel staat ("Artigo 1006º;", "artikel 5 de …") is geen kop.
         if kop and not re.match(r"^\s*[.º°]{0,2}\s*[;,)a-z]", kop.group(3)):
-            nummer, achter = int(kop.group(1)), (kop.group(2) or "").strip().lower().lstrip("-")
+            nummer, achter = int(kop.group(1)), (kop.group(2) or "").strip(" -").lower().rstrip("0123456789")
             if nummer == 1 and not achter and vorige and vorige[0] > 1:
                 reeksen.append([])
                 vorige = None
             if vorige and nummer > vorige[0] + sprong:  # voetnootcijfer aan het nummer: "Artículo 395" is 39
                 nummer = next((nummer // m for m in (10, 100, 1000) if vorige[0] < nummer // m <= vorige[0] + 2), nummer)
             volgt = (vorige is None and nummer == 1) or (vorige is not None and (
-                vorige[0] < nummer <= vorige[0] + sprong or (nummer == vorige[0] and achter and achter != vorige[1])))
+                vorige[0] < nummer <= vorige[0] + sprong or (nummer == vorige[0] and achter and achter > vorige[1])))
             if volgt:
                 opschrift, eerste, n = _opschrift_en_rest(kop.group(3), regels[i + 1:i + 7])
                 pad = " › ".join(niveaus[r] for r in sorted(niveaus)) or None
                 lopend = [eerste] if eerste else []
-                label = f"{nummer} {achter}".strip()
+                label = f"{nummer}-{achter.upper()}" if len(achter) == 1 else f"{nummer} {achter}".strip()
                 reeksen[-1].append((Artikel(nummer=label, opschrift=opschrift, tekst="", pad=pad), lopend))
                 vorige = (nummer, achter)
                 i += 1 + n
                 continue
         niveau = _NIVEAU.match(regel)
         if niveau:
-            rang = _RANG.get(niveau.group(1).upper(), 4)
-            naam = f"{niveau.group(1)} {niveau.group(2)}"
-            titel = niveau.group(3).strip(" .-–")
-            j = i + 1
-            while j < len(regels) and not regels[j]:
-                j += 1
-            if not titel and j < len(regels) and regels[j] == regels[j].upper() and not _KOP.match(regels[j]) \
-                    and not _NIVEAU.match(regels[j]):
-                titel, i = regels[j], j
+            woord, telwoord = niveau.group(1).upper(), niveau.group(2)
+            rang = _RANG.get(woord, 4)
+            if woord == "PARTE" and telwoord in ("GERAL", "ESPECIAL"):
+                rang = 0.5  # deel binnen een boek: het volgende boek wist het
+            titel, n = _niveautitel(niveau.group(3).strip(" .-–"), regels[i + 1:i + 7])
+            i += n
             for r in [r for r in niveaus if r >= rang]:
                 del niveaus[r]
-            niveaus[rang] = f"{naam} {titel}".strip()
+            niveaus[rang] = f"{niveau.group(1)} {telwoord} {titel}".strip()
             lopend = None
         elif lopend is not None:
             lopend.append(regel)

@@ -43,6 +43,30 @@ def test_timor_inhoudsopgave_wint_niet_van_het_wetboek():
     assert [x.nummer for x in a] == [str(n) for n in range(1, len(a) + 1)]
 
 
+def test_lettersuffix_en_punt_na_het_woord():
+    a = pdfwet.artikelen(["Artículo 1. Een.", "Artículo 1-A12. Twee.", "Artículo 1 B21.- Drie.", "Artículo. 2. Vier."])
+    assert [(x.nummer, x.tekst) for x in a] == [("1", "Een."), ("1-A", "Twee."), ("1-B", "Drie."), ("2", "Vier.")]
+
+
+def test_voetnootblok_valt_weg():
+    regels = ["ARTICULO 1. Tekst die doorloopt", "2 Interpretado. Decreto 412-2002.", "Voetnoottekst."]
+    a = pdfwet.artikelen(pdfwet._regels([regels, ["op de volgende pagina."]]))
+    assert a[0].tekst == "Tekst die doorloopt op de volgende pagina."
+
+
+def test_paden_in_een_portugees_wetboek():
+    a = pdfwet.artikelen(["LIVRO I", "PARTE GERAL", "TÍTULO I", "Das leis", "CAPÍTULO I", "Fontes", "Artigo 1º", "Um.",
+                          "SUBSECÇÃO II", "Negócios", "Artigo 2º", "Dois.", "LIVRO II", "Direito das obrigações",
+                          "Artigo 3º", "Três."])
+    assert a[0].pad == "LIVRO I › PARTE GERAL › TÍTULO I Das leis › CAPÍTULO I Fontes"
+    assert a[0].tekst == "Um." and a[1].pad.endswith("SUBSECÇÃO II Negócios")
+    assert a[2].pad == "LIVRO II Direito das obrigações"
+
+
+def test_citeerregel_met_letter():
+    assert {(r.stelsel, r.nummer, r.wet) for r in herken("art. 120-A CFHN")} == {("HN", "120-A", "CFHN")}
+
+
 @pytest.mark.parametrize("stelsel,afkortingen", [("HN", ["CRHN", "CFHN", "CPCHN", "CTHN", "CTRHN"]),
                                                  ("TL", ["CRDTL", "CCTL"])])
 def test_register_bron_en_inventaris(stelsel, afkortingen):

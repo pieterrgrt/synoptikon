@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from .artikelen import _LAT, Regels
 
-_NUMMER = rf"\d+(?:\s?(?:{_LAT}))?"
+_NUMMER = rf"\d+(?:-[A-K]\b)?(?:\s?(?:{_LAT}))?"
 
 REGELS = {
     "HN": Regels(
