@@ -24,6 +24,8 @@ dependencies = [
 [project.optional-dependencies]
 pdf = ["weasyprint>=62"]
 dev = ["pytest>=8"]
+# Alleen voor `synoptikon gelijkenis-meten`; de app zelf gebruikt dit niet. Voor `letterreeksen` is numpy genoeg.
+gelijkenis = ["numpy>=1.26", "sentence-transformers>=3"]
 
 [project.scripts]
 synoptikon = "synoptikon.cli:main"
