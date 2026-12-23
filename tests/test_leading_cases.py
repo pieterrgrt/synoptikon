@@ -1,8 +1,9 @@
 """Leading cases (#325): de seed klopt, de thema's en leerstukken verwijzen naar bestaande zaken, en de pagina's tonen ze."""
+import json
 import re
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import event, func, select
 
 from synoptikon import db as database
 from synoptikon.models import Correspondentie, CorrespondentieArtikel, Systematiek, Uitspraak
@@ -179,10 +180,40 @@ def test_ingelezen_uitspraak_blijft_van_de_importer():
 def test_bestaande_uitspraak_met_de_zaak_als_parallelle_vindplaats():
     """Staat de zaak er al onder een andere citatie, dan komt er geen tweede rij."""
     with database.session() as s:
-        u = leading_cases.vind(s, "EN", "[2018] UKSC 4")
-        u.bron_id, u.parallel = "ANDERE-ID", '["[2018]  UKSC 4"]'
+        for citatie in ("[2018] UKSC 4", "[1932] AC 562"):  # zonder en met een parallelle vindplaats in de seed
+            u = leading_cases.vind(s, "EN", citatie)
+            u.bron_id, u.parallel = "ANDERE-ID", json.dumps([citatie])
+            s.flush()
+            assert leading_cases.zorg(s) == []
+            assert leading_cases.vind(s, "EN", citatie) is u
+        s.rollback()
+
+
+def test_andere_zaak_op_dezelfde_bladzijde_maakt_plaats():
+    with database.session() as s:
+        leading_cases.zorg(s)
+        u = leading_cases.vind(s, "US", "503 U.S. 318")
+        u.titel, u.tekst, u.samenvatting, u.bron_url = "Iets v. Anders", "x", "Syllabus.", "https://www.courtlistener.com/opinion/77/iets/"
         s.flush()
-        assert leading_cases.zorg(s) == []
+        assert [n.titel for n in leading_cases.zorg(s)] == ["Nationwide Mutual Insurance Co. v. Darden"]
+        assert (u.bron_id, u.samenvatting) == ("CourtListener 77", "Syllabus.")
+        s.rollback()
+
+
+def test_start_zoekt_de_zaken_op_met_de_index():
+    """Met honderdduizenden Amerikaanse uitspraken mag een start ze niet allemaal lezen."""
+    vragen = []
+    with database.session() as s:
+        leading_cases.zorg(s)
+        luister = lambda c, cur, sql, par, ctx, many: vragen.append((sql, par))  # noqa: E731
+        event.listen(s.get_bind(), "before_cursor_execute", luister)
+        try:
+            leading_cases.zorg(s)
+        finally:
+            event.remove(s.get_bind(), "before_cursor_execute", luister)
+        plannen = [r[3] for sql, par in vragen if "FROM uitspraak" in sql
+                   for r in s.connection().exec_driver_sql("EXPLAIN QUERY PLAN " + sql, par)]
+        assert plannen and all("bron_id=?" in p for p in plannen if "uitspraak" in p), plannen
         s.rollback()
 
 

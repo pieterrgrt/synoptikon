@@ -356,13 +356,6 @@ def _parallel(g: Gelezen, bron_id: str) -> str | None:
     return json.dumps(ook) if ook else None
 
 
-def _partij(naam: str | None) -> str:
-    """Het eerste woord van de laatste partij, om dezelfde zaak te herkennen bij een andere schrijfwijze van de naam:
-    'Nationwide Mut. Ins. Co. v. Darden' · 'Nationwide Mutual Insurance Co. v. Darden' → 'darden'."""
-    laatste = re.split(r"\s+v\.?\s+", naam or "", flags=re.I)[-1]
-    return next(iter(re.findall(r"\w+", laatste.casefold())), "")
-
-
 def bewaar(db: Session, g: Gelezen, bron_id: str, bestaand: int | None = None) -> Uitspraak:
     """Koppelen gebeurt na afloop voor alles tegelijk (`uitspraken.koppel_alle`)."""
     u = (db.get(Uitspraak, bestaand) if bestaand else None) or Uitspraak(stelsel_code="US")
@@ -434,12 +427,12 @@ def _opslaan(db: Session, w: sqlite3.Connection, res: Resultaat, limiet: int | N
         if m := re.match(r"https://www\.courtlistener\.com/opinion/(\d+)/", url or ""):
             bekend[int(m.group(1))] = (uid, bron_id, cit, par)
         elif leeg:
-            zonder_tekst[(bron_id, _partij(titel))] = (uid, bron_id, cit, par)
+            zonder_tekst[(bron_id, leading_cases.partij(titel))] = (uid, bron_id, cit, par)
     for g in zaken(w):
         if limiet and res.bekeken >= limiet:
             break
         res.bekeken += 1
-        uid, oud, *rest = bekend.get(g.id) or zonder_tekst.get((g.officieel or "", _partij(g.naam)), (None, None))
+        uid, oud, *rest = bekend.get(g.id) or zonder_tekst.get((g.officieel or "", leading_cases.partij(g.naam)), (None, None))
         # Op één bladzijde van U.S. of F.3d kunnen meer zaken staan: de meest geciteerde krijgt de vindplaats als id.
         bron_id = g.officieel if g.officieel and (g.officieel == oud or g.officieel not in bezet) else f"CourtListener {g.id}"
         if g.id in bekend and bron_id == oud and rest == [citatie(g), _parallel(g, bron_id)] and not opnieuw:
