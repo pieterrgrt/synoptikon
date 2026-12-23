@@ -24,13 +24,14 @@ Lighthouse Lamps Amendment Act 8 of 1910
 Harbour Bells Act 12 of 1922
 ACT
 To regulate the lighting of lamps in lighthouses.
-    1    The powers entrusted by this Act were transferred to the Keeper of Bells
-by a notice that was never published
 
 CHAPTER I
 LIGHTING OF LAMPS (ss 1-3)
 1  Lighting of lamps at dusk
 Subject to the provisions of this Chapter, a keeper shall light every lamp at dusk and shall keep it burning
+    1    The powers entrusted by this Act were transferred to the Keeper of Bells
+by a notice that was never published
+
 without interruption until dawn.
 2  Lamps in fog
 (1) If fog hides the lamp from the harbour, the keeper shall-

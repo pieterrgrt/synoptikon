@@ -22,6 +22,7 @@ def test_secties_hoofdstukken_en_metadata(lampen):
     assert list(per) == [str(i) for i in range(1, 9)]
     assert per["1"].opschrift == "Lighting of lamps at dusk"
     assert per["1"].tekst.startswith("Subject to the provisions of this Chapter")
+    assert per["1"].tekst.endswith("shall keep it burning without interruption until dawn.")  # om de voetnoot heen
     assert per["1"].pad == "CHAPTER I · LIGHTING OF LAMPS (ss 1-3)"
     assert per["4"].pad == "CHAPTER II · CARE OF LAMPS (ss 4-6)"  # de hoofdstukkop staat onderaan de vorige pagina
     assert per["8"].pad == "CHAPTER III · GENERAL (ss 7-8)"
