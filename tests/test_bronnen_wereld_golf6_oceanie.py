@@ -2,7 +2,7 @@
 from synoptikon.importers import bronnen_wereld
 
 GEEN_BRON = ("WS", "SB", "KI", "PW", "PG")
-GEPLAND = ("VU", "FM")  # FJ en NR hebben sinds #317 een importer
+GEPLAND = ("FM",)  # FJ en NR (#317) en VU (#318) hebben een importer
 
 
 def test_geen_bron_met_gecontroleerde_reden():

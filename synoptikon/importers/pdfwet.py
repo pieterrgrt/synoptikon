@@ -28,6 +28,11 @@ BRONNEN: dict[str, tuple[str, str]] = {
     "gq-ley-fundamental": ("https://boe.gob.gq/files/LEY%20FUNDAMENTAL.pdf", "Ley Núm. 1/2012"),
     "tl-constituicao": ("https://www.mj.gov.tl/jornal/public/docs/ConstituicaoRDTL_Portugues.pdf", "tekst van 2002"),
     "tl-civil": ("https://www.mj.gov.tl/jornal/files/Codigo_Civil.pdf", "Lei n.º 10/2011"),
+    "bf-constitution": ("https://legiburkina.gov.bf/documents/b157d74c-23a1-4025-a8d6-0061e83df0c2/visualiser",
+                        "tekst van 1991 met herzieningen tot 2015; sinds 2022 geldt daarnaast het overgangshandvest"),
+    "cv-constituicao": ("https://presidencia.cv/wp-content/uploads/2018/06/"
+                        "Constitui%C3%A7%C3%A3o-da-Rep%C3%BAblica-de-Cabo-verde-2010.pdf",
+                        "tekst met de herziening van 2010"),
 }
 
 # Kop van een artikel aan het begin van een regel. Alleen met hoofdletter: in lopende tekst
@@ -68,6 +73,59 @@ def _haal(url: str) -> bytes:
 _VOETNOOT_ARTIKEL = re.compile(r"^\s*Art[íi]culo\s+\d+.{0,20}?\b(?:Reformado|Derogado|Adicionado|Interpretado)\b.{0,30}?"
                               r"\b(?:mediante|expresamente|por|seg[úu]n)\b")
 _VOETNOTEN_PER_ARTIKEL = {"hn-familia"}
+
+
+# BF, grondwet: voetnoten onderaan de pagina, en het voetnootcijfer plakt aan woorden en aan het artikelnummer.
+_BF_VOETNOOT = re.compile(r"^\s*\d{1,2}\s*-?\s*(?:(?:La|Les)\s+(?:loi|modification)|Idem|Cette|Cet\s|Ce\s|L’article|Modification|"
+                          r"Deux\s+lois|Quatre\s|Cinq\s|Sur\s+cet|Dans\s+cet)")
+_BF_CIJFER = re.compile(r"(?<=[a-zàâçéèêîïôûü’'»])\d{1,2}(?=[\s,;.:)]|$)")
+_BF_KOP = re.compile(r"^\s*Article\s+(premier|\d+(?:\.\d+)?)\s*:?\s*$")
+
+
+def _bf_opschonen(paginas: list[list[str]]) -> list[list[str]]:
+    """Voetnoten weg en de koppen hersteld: "Article 1410 :" is artikel 14 met voetnoot 10."""
+    vorige, uit = 0, []
+    for pagina in paginas:
+        nieuw, voetnoot = [], False
+        for regel in pagina:
+            kop = _BF_KOP.match(regel)
+            if _BF_VOETNOOT.match(regel):
+                voetnoot = True
+            # Een voetnoot loopt tot de witregel; soms staat het volgende artikel er direct onder.
+            elif not regel.strip() or kop or regel.lstrip().startswith(("TITRE", "Chapitre")):
+                voetnoot = False
+            if voetnoot:
+                continue
+            if kop:
+                cijfers = "1" if kop[1] == "premier" else kop[1]
+                if cijfers.startswith(str(vorige + 1)):
+                    vorige += 1
+                    regel = f"Article {vorige}"
+                elif cijfers.startswith(f"{vorige}."):
+                    regel = f"Article {vorige}-A."  # ingevoegd artikel ("13.1"); de punt laat _KOP de letter herkennen
+            else:
+                regel = re.sub(r"^\s*Chapitre\b", "CHAPITRE", re.sub(r"^(\s*TITRE\s+[IVXL]+)\d+", r"\1", regel))
+                regel = _BF_CIJFER.sub("", regel)
+            nieuw.append(regel)
+        uit.append(nieuw)
+    return uit
+
+
+def _cv_opschonen(paginas: list[list[str]]) -> list[list[str]]:
+    """De opmaakregel van de drukker weg, en de bijlage met het volkslied na het laatste artikel."""
+    uit = []
+    for pagina in paginas:
+        nieuw = []
+        for regel in pagina:
+            if re.match(r"^\s*ANEXO\b", regel) and len(uit) >= len(paginas) // 2:
+                return [*uit, nieuw]
+            if ".indd" not in regel:
+                nieuw.append(regel)
+        uit.append(nieuw)
+    return uit
+
+
+_OPSCHONEN = {"bf-constitution": _bf_opschonen, "cv-constituicao": _cv_opschonen}
 
 
 def _regels(paginas: list[list[str]], voetnoot_artikel: bool = False) -> list[str]:
@@ -232,12 +290,15 @@ def artikelen(regels: list[str], sprong: int = 10) -> list[Artikel]:
 
 def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
     url, versie = BRONNEN[wet_id]
+    paginas = pdftekst.regels(data)
+    if wet_id in _OPSCHONEN:
+        paginas = _OPSCHONEN[wet_id](paginas)
     return Geparseerd(
         wet_id=wet_id,
         titel=titel or wet_id,
         versie=versie,
         bron_url=url,
-        artikelen=artikelen(_regels(pdftekst.regels(data), wet_id in _VOETNOTEN_PER_ARTIKEL)),
+        artikelen=artikelen(_regels(paginas, wet_id in _VOETNOTEN_PER_ARTIKEL)),
         ruw=data,
         ruw_extensie="pdf",
     )
