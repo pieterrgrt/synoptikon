@@ -5,6 +5,10 @@ De open OData-API `https://api.prod.legislation.gov.au/v1/` geeft de metadata va
 meer volumes; we vragen volume 1, 2, … tot 404. robots.txt van www.legislation.gov.au vraagt `Crawl-delay: 10`,
 dus tussen twee downloads binnen één `haal_op` wachten we 10 seconden.
 
+Voor oudere compilaties geeft de API bij `format='Word'` een binair .doc (begint met `d0cf11e0`). Het bestandstype
+herkennen we aan de inhoud; bij een .doc halen we dezelfde volumes als `format='Epub'` op (#416). In de epub is de
+klasse van elke `<p>` de Word-stijl (`ActHead5`, ...), dus de verdere verwerking is gelijk.
+
 De docx lezen we zonder extra afhankelijkheid: `zipfile` plus `xml.etree.ElementTree` op `word/document.xml`.
 Elke `<w:p>` heeft een stijl (`w:pStyle/@w:val`): de tekst is de samengevoegde `w:t` van de alinea, `w:tab` wordt
 een spatie.
@@ -26,6 +30,7 @@ from __future__ import annotations
 
 import io
 import re
+from html.parser import HTMLParser
 import time
 import xml.etree.ElementTree as ET
 import zipfile
@@ -56,9 +61,81 @@ def _alinea_tekst(alinea: ET.Element) -> str:
     return re.sub(r"\s+", " ", "".join(delen)).strip()
 
 
-def _document(data: bytes) -> ET.Element:
-    with zipfile.ZipFile(io.BytesIO(data)) as z:
-        return ET.fromstring(z.read("word/document.xml"))
+OLE_KOP = bytes.fromhex("d0cf11e0a1b11ae1")
+
+
+class OnleesbaarFormaat(ValueError):
+    """Het bestand van de API is geen docx of epub (bijv. een binair Word-bestand, .doc)."""
+
+
+class _EpubAlineas(HTMLParser):
+    """Haalt uit een epub-html de alinea's als (stijl, tekst); de klasse van <p> is de Word-stijl (ActHead5, ...)."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.alineas: list[tuple[str, str]] = []
+        self._stijl: str | None = None
+        self._delen: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "p":
+            self.sluit()
+            self._stijl = dict(attrs).get("class") or ""
+            self._delen = []
+        elif tag == "br" and self._stijl is not None:
+            self._delen.append(" ")
+
+    def handle_endtag(self, tag):
+        if tag == "p":
+            self.sluit()
+
+    def handle_data(self, data):
+        if self._stijl is not None:
+            self._delen.append(data)
+
+    def sluit(self) -> None:
+        if self._stijl is not None:
+            self.alineas.append((self._stijl, re.sub(r"\s+", " ", "".join(self._delen)).strip()))
+        self._stijl = None
+
+
+def controleer_formaat(data: bytes) -> None:
+    """Herkent het bestandstype aan de inhoud; een .doc (OLE) of ander niet-zip-bestand geeft OnleesbaarFormaat."""
+    if data[:8] == OLE_KOP:
+        raise OnleesbaarFormaat("binair Word-bestand (.doc); docx en epub worden gelezen")
+    if data[:2] != b"PK":
+        raise OnleesbaarFormaat(f"geen docx of epub (begint met {data[:4].hex() or 'niets'})")
+
+
+def _is_docx(data: bytes) -> bool:
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            return "word/document.xml" in z.namelist()
+    except zipfile.BadZipFile:
+        return False
+
+
+def _alineas(data: bytes) -> list[tuple[str, str]]:
+    """(stijl, tekst) per alinea, uit docx of epub (herkend aan de inhoud, niet aan de aanduiding van de API)."""
+    controleer_formaat(data)
+    try:
+        z = zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile as e:
+        raise OnleesbaarFormaat("beschadigde zip") from e
+    with z:
+        namen = z.namelist()
+        if "word/document.xml" in namen:
+            root = ET.fromstring(z.read("word/document.xml"))
+            return [(_stijl(p), _alinea_tekst(p)) for p in root.iter(_W + "p")]
+        paginas = sorted(n for n in namen if n.lower().endswith((".html", ".xhtml")))
+        if not paginas:
+            raise OnleesbaarFormaat("zip zonder word/document.xml of html-pagina's")
+        ontleder = _EpubAlineas()
+        for n in paginas:
+            ontleder.feed(z.read(n).decode("utf-8", "replace"))
+        ontleder.close()
+        ontleder.sluit()
+        return ontleder.alineas
 
 
 def parse(data: list[bytes] | bytes, id: str, meta: dict | None = None, titel: str | None = None) -> Geparseerd:
@@ -86,13 +163,10 @@ def parse(data: list[bytes] | bytes, id: str, meta: dict | None = None, titel: s
     for inhoud in volumes:
         if gestopt:
             break
-        root = _document(inhoud)
-        for p in root.iter(_W + "p"):
-            stijl = _stijl(p)
-            tekst = _alinea_tekst(p)
+        for stijl, tekst in _alineas(inhoud):
             if stijl.startswith("TOC"):
                 continue
-            if stijl.startswith("ENotes"):
+            if stijl.startswith(("ENote", "EndNote", "NotesSection")):
                 gestopt = True
                 break
             if stijl in ("ActHead1", "ActHead2") and tekst.casefold() == "endnotes":
@@ -135,11 +209,22 @@ def parse(data: list[bytes] | bytes, id: str, meta: dict | None = None, titel: s
     if titel is None:
         titel = meta.get("name") or id
     return Geparseerd(wet_id=id, titel=titel, versie=versie, bron_url=WEB.format(id=id), artikelen=artikelen,
-                      ruw=bytes(volumes[0]) if volumes else b"", ruw_extensie="docx")
+                      ruw=bytes(volumes[0]) if volumes else b"",
+                      ruw_extensie="docx" if volumes and _is_docx(bytes(volumes[0])) else "epub")
 
 
 def haal_op(id: str, titel: str | None = None) -> Geparseerd:
-    """`id`: Federal Register-id (bijv. 'C2004A02944' voor de Insurance Contracts Act 1984)."""
+    """`id`: Federal Register-id (bijv. 'C2004A02944' voor de Insurance Contracts Act 1984).
+
+    Oudere compilaties geeft de API als binair Word-bestand (.doc); dan halen we dezelfde volumes als epub op (#416).
+    """
+    try:
+        return _haal_op(id, titel, "Word")
+    except OnleesbaarFormaat:
+        return _haal_op(id, titel, "Epub")
+
+
+def _haal_op(id: str, titel: str | None, formaat: str) -> Geparseerd:
     with client(timeout=180.0) as c:
         r = c.get(API + f"versions/Find(titleId='{id}',asAtSpecification='Latest')")
         r.raise_for_status()
@@ -149,7 +234,7 @@ def haal_op(id: str, titel: str | None = None) -> Geparseerd:
         while True:
             if nr > 1:
                 time.sleep(10)
-            r = c.get(API + f"documents/find(titleid='{id}',asatspecification='Latest',type='Primary',format='Word',"
+            r = c.get(API + f"documents/find(titleid='{id}',asatspecification='Latest',type='Primary',format='{formaat}',"
                             f"uniqueTypeNumber=0,volumeNumber={nr},rectificationVersionNumber=0)")
             if r.status_code == 404:
                 # Losse (één-volume)wetten staan in de API op volumeNumber 0; meer volumige wetten op 1..n.
@@ -158,6 +243,7 @@ def haal_op(id: str, titel: str | None = None) -> Geparseerd:
                     continue
                 break
             r.raise_for_status()
+            controleer_formaat(r.content)
             volumes.append(r.content)
             if nr == 0:
                 break

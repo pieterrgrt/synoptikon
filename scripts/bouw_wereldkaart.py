@@ -14,6 +14,8 @@ Drie stelsels zijn geen land:
   aparte laag onder de nationale tinten, want EU-recht geldt daar naast het nationale recht.
 * `QC` (Québec) is een provincie: die komt uit de admin-1-laag, want CA en QC zijn twee stelsels op één landmassa.
 * `EN` (Engeland & Wales) is een deel van het Verenigd Koninkrijk: dat komt uit de subunits-laag.
+* `ES-CT`, `ES-AR`, `ES-NC`, `ES-PV`, `ES-GA` en `ES-IB` zijn Spaanse autonome gemeenschappen: Natural Earth
+  (10m admin-1) verdeelt Spanje per provincie; het veld `region_cod` groepeert ze per gemeenschap.
 
 Hongkong is wél een land met een eigen ISO-code, maar op 1:110m te klein om een eigen vorm te krijgen; dat komt
 daarom ook uit de 50m-subunits, met de oppervlakte-ondergrens uit.
@@ -38,7 +40,12 @@ from pathlib import Path
 BRON = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/{naam}.geojson"
 LANDEN = "ne_110m_admin_0_countries"
 PROVINCIES = "ne_50m_admin_1_states_provinces"
+PROVINCIES_FIJN = "ne_10m_admin_1_states_provinces"
 SUBUNITS = "ne_50m_admin_0_map_subunits"
+# Spaanse autonome gemeenschappen: code → region_cod in de 10m admin-1-laag (Navarra en de Balearen hebben daar
+# nog de oudere ISO-codes ES.NA en ES.PM).
+SPAANSE_GEMEENSCHAPPEN = {"ES-CT": "ES.CT", "ES-AR": "ES.AR", "ES-NC": "ES.NA",
+                          "ES-PV": "ES.PV", "ES-GA": "ES.GA", "ES-IB": "ES.PM"}
 
 EU_LIDSTATEN = ("AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT",
                 "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE")
@@ -258,6 +265,13 @@ def main(argv=None) -> int:
         if (e.get("iso_3166_2") or "") == "CA-QC":
             if pad := pad_van(f.get("geometry") or {}, a.tol, a.min_opp):
                 landen["QC"] = pad
+
+    # De Spaanse autonome gemeenschappen: provincies van 10m admin-1 gegroepeerd per region_cod.
+    for f in haal(PROVINCIES_FIJN, data)["features"]:
+        e = f.get("properties") or {}
+        code = next((c for c, regio in SPAANSE_GEMEENSCHAPPEN.items() if e.get("region_cod") == regio), None)
+        if code and (pad := pad_van(f.get("geometry") or {}, a.tol / 2, a.min_opp * 0.2)):
+            landen[code] = (landen.get(code, "") + " " + pad).strip()
 
     # Uit de subunits: Engeland & Wales als één vorm ('EN'), en Hongkong, dat op 110m wegvalt.
     # Voor zulke kleine gebieden geen oppervlakte-ondergrens en een fijnere vereenvoudiging.
