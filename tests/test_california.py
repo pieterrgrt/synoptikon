@@ -1,5 +1,6 @@
 """US-CA: PUBINFO-parser met echte kleine fixtures, zonder netwerk in de tests."""
 import json
+from datetime import date
 from pathlib import Path
 
 import httpx
@@ -111,3 +112,24 @@ def test_california_dekking_tegen_codes_tabel(monkeypatch):
         assert (r.totaal, r.aanwezig) == (4, 2)
         assert json.loads(r.ontbrekend) == ["CCP", "PEN"]
         s.rollback()
+
+
+def test_california_kiest_de_geldende_van_twee_versies():
+    from synoptikon.importers import california as ca
+
+    def rij(nummer, versie_id, historie):
+        r = [""] * 18
+        r[2], r[7], r[13] = nummer, versie_id, historie
+        return r
+
+    secties = [
+        rij("2924d.", "later", "Repealed and added. Operative January 1, 2031, by its own provisions."),
+        rij("2924d.", "nu", "Effective January 1, 2027. Repealed as of January 1, 2031."),
+        rij("527.85.", "nu2", "Inoperative July 1, 2029, by its own provisions."),
+        rij("527.85.", "later2", "Operative July 1, 2029, by its own provisions."),
+        rij("1181.1.", "nu3", "Conditionally repealed as prescribed by its own provisions."),
+        rij("1181.1.", "misschien", "Conditionally operative as prescribed by its own provisions."),
+        rij("1.", "enig", "Section operative January 1, 2031."),
+    ]
+    assert ca._geldende_versies(secties, date(2026, 12, 23)) == {"nu", "nu2", "nu3", "enig"}
+    assert ca._geldende_versies(secties, date(2031, 6, 1)) == {"later", "later2", "nu3", "enig"}

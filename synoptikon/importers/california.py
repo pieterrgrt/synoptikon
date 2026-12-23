@@ -38,6 +38,9 @@ TITELS = {
 }
 TABELLEN = ("CODES_TBL.dat", "LAW_SECTION_TBL.dat", "LAW_TOC_SECTIONS_TBL.dat", "LAW_TOC_TBL.dat")
 _PUBINFO = re.compile(r'href="pubinfo_(20\d{2})\.zip"', re.I)
+# "Operative January 1, 2031" in de historie: die versie geldt nog niet. `\b` slaat "Inoperative" over.
+_LATER = re.compile(r"\b(Conditionally operative|(?:Operative|operative) (?:on )?([A-Z][a-z]+ \d{1,2}, \d{4}))")
+_MAANDEN = ("January February March April May June July August September October November December").split()
 _BEREIK = re.compile(r"\s*\[[^\][]*\]\s*$")
 
 
@@ -129,6 +132,33 @@ def _kop(tekst: str) -> str:
     return _BEREIK.sub("", tekst).strip()
 
 
+def _geldt_vanaf(historie: str) -> date:
+    """Vanaf wanneer deze versie geldt: `date.min` als de historie geen latere werking noemt."""
+    vanaf = date.min
+    for m in _LATER.finditer(historie):
+        if m.group(2) is None:  # voorwaardelijk: geldt misschien nooit
+            return date.max
+        maand, dag, jaar = m.group(2).replace(",", "").split()
+        if maand in _MAANDEN:
+            vanaf = max(vanaf, date(int(jaar), _MAANDEN.index(maand) + 1, int(dag)))
+    return vanaf
+
+
+def _geldende_versies(secties: list[list[str]], vandaag: date) -> set[str]:
+    """Per sectienummer één versie-id. De tabel houdt een geldende en een latere versie allebei op actief."""
+    per_nummer: dict[str, list[list[str]]] = {}
+    for r in secties:
+        per_nummer.setdefault(r[2], []).append(r)
+    uit = set()
+    for versies in per_nummer.values():
+        datums = [(_geldt_vanaf(r[13]), r) for r in versies]
+        geldend = [(d, r) for d, r in datums if d <= vandaag]
+        # De laatst ingegane versie; gelden ze allemaal pas later, dan de eerstkomende.
+        keuze = max(geldend, key=lambda x: x[0]) if geldend else min(datums, key=lambda x: x[0])
+        uit.add(keuze[1][7])
+    return uit
+
+
 def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None,
           versie: str | None = None) -> Geparseerd:
     """Parse een door `_filter` gemaakte bron-zip; de tests gebruiken zo'n zip zonder netwerk."""
@@ -138,7 +168,10 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
         secties = {r[7]: r for r in tabellen["LAW_SECTION_TBL.dat"]}
         koppen = {r[13]: _kop(r[6]) for r in tabellen["LAW_TOC_TBL.dat"]}
         artikelen: list[Artikel] = []
+        geldend = _geldende_versies(tabellen["LAW_SECTION_TBL.dat"], date.today())
         for toc in tabellen["LAW_TOC_SECTIONS_TBL.dat"]:
+            if toc[11] not in geldend:
+                continue
             sectie = secties[toc[11]]
             tekst = _artikeltekst(z.read(sectie[14]))
             if not tekst:
