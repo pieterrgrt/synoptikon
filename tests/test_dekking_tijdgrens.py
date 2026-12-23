@@ -11,7 +11,7 @@ import pytest
 
 from synoptikon.config import settings
 from synoptikon.db import engine, session
-from synoptikon.importers import http
+from synoptikon.importers import http, legislation_uk_register
 from synoptikon.models import Dekking
 from synoptikon.services import dekking
 from synoptikon.services.dekking import Meting
@@ -93,7 +93,7 @@ def test_geen_databaseverbinding_open_tijdens_het_ophalen(monkeypatch):
 
 
 def test_grens_laat_de_crawl_delay_van_legislation_gov_uk_toe():
-    paginas = 17564 / 20  # stand 22-12-2026
+    paginas = 17564 / legislation_uk_register.PER_PAGINA  # stand 23-12-2026
     assert dekking.tijdgrens("EN") > 1.25 * paginas * http.HOST_TUSSENTIJD["www.legislation.gov.uk"]
     assert dekking.tijdgrens("CH") == settings.dekking_minuten * 60
 

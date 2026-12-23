@@ -294,6 +294,7 @@ def _verrijk(db: Session, r: dict) -> dict:
         wa = wettekst_artikel(db, ref)
         if wa is None:
             continue
+        ref = wetboek.met_stijl(ref, wa)
         ctx = Context(db)
         r.update(stelsel=ref.stelsel, wet=ref.wet, nummer=ref.nummer, citeer=ref.citeer, opschrift=wa.opschrift,
                  tekst=wa.tekst, tekst_herkomst="lokaal", url=wetboek.lees_url(db, ref, wa),

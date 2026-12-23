@@ -2,7 +2,7 @@
 
 # code, naam, taal, toelichting, actief, rechtsfamilie (zelfde vorm als seed/stelsels.py)
 STELSELS = [
-    ("BS", "Bahama's", "en", "Common law; Sale of Goods Act, Limitation Act en Companies Act uit de herziene wetten (grondwet en consumentenrecht ontbreken)", True, "common_law"),
+    ("BS", "Bahama's", "en", "Common law; elf herziene wetten: koop, oneerlijke bedingen, vennootschap, arbeid, verjaring, onrechtmatige daad en Supreme Court Act (de grondwet en de Consumer Protection Act ontbreken)", True, "common_law"),
 ]
 
 SYSTEMATIEK = {}

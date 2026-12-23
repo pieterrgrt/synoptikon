@@ -143,5 +143,7 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
 def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     with client(timeout=120.0) as c:
         r = c.get(url(wet_id))
+        if r.status_code == 403:  # Wikimedia legt in de tekst uit waarom
+            raise ValueError(f"he.wikisource.org weigert (403): {' '.join(r.text.split())[:300]}")
         r.raise_for_status()
     return parse(r.content, wet_id, url(wet_id), titel)

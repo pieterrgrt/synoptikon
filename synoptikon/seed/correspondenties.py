@@ -1163,7 +1163,7 @@ CORRESPONDENTIES = [
             ("FR", "art. 1112-1", "hoofdregel", "Algemene informatieplicht, van openbare orde."),
             ("EN", "zaak:(1871) LR 6 QB 597", "geen plicht"),
             ("EN", "zaak:[1964] AC 465", "onjuiste inlichtingen"),
-            ("US", "zaak:15 U.S. (2 Wheat.) 178", "geen plicht"),
+            ("US", "zaak:15 U.S. 178", "geen plicht"),
             ("US", "zaak:56 Wash. 2d 449", "uitzondering"),
         ],
     },
@@ -1762,7 +1762,7 @@ CORRESPONDENTIES = [
             ("DE", "§ 80", "hoofdregel"),
             ("FR", "—", "geen regeling in de Code civil", "Fondation: loi n° 87-571 du 23 juillet 1987, art. 18."),
             ("EN", "zaak:[1891] AC 531", "charitable trust", "Het Engelse recht gebruikt de trust of een vennootschap in plaats van een stichting."),
-            ("US", "zaak:17 U.S. (4 Wheat.) 518", "charitable corporation"),
+            ("US", "zaak:17 U.S. 518", "charitable corporation"),
         ],
     },
 ]

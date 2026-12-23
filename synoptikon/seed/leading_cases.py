@@ -492,10 +492,10 @@ LEADING_CASES = [
        "Toezeggingen tijdens onderhandelingen kunnen via promissory estoppel tot aansprakelijkheid leiden, ook als "
        "het aanbod nog niet volledig was. Vergoed wordt wat nodig is om onrecht te voorkomen, niet de verwachte "
        "winst."),
-    _z("US", "15 U.S. (2 Wheat.) 178", "Laidlaw v. Organ", "US-SCOTUS", "1817-02-20",
+    _z("US", "15 U.S. 178", "Laidlaw v. Organ", "US-SCOTUS", "1817-02-20",
        _cap("us/15/0178-01"),
        "Een koper die nieuws heeft dat de prijs opdrijft, hoeft dat niet uit zichzelf aan de verkoper te vertellen "
-       "als beiden evengoed toegang tot die informatie hebben. Hij mag de verkoper alleen niet misleiden.", ("15 U.S. 178",)),
+       "als beiden evengoed toegang tot die informatie hebben. Hij mag de verkoper alleen niet misleiden.", ("2 Wheat. 178",)),
     _z("US", "56 Wash. 2d 449", "Obde v. Schlemeyer", "US-ST-WA", "1960-06-30",
        _cap("wash-2d/56/0449-01"),
        "De verkoper die een gevaarlijk en voor de koper niet zichtbaar gebrek kent, moet het melden, ook als de "
@@ -765,8 +765,8 @@ LEADING_CASES = [
        _cap("us/259/0344-01"),
        "Een vereniging zonder rechtspersoonlijkheid, hier een vakbond, kan onder eigen naam voor de federale rechter "
        "worden gedaagd.", ("42 S. Ct. 570",)),
-    _z("US", "17 U.S. (4 Wheat.) 518", "Trustees of Dartmouth College v. Woodward", "US-SCOTUS", "1819",
+    _z("US", "17 U.S. 518", "Trustees of Dartmouth College v. Woodward", "US-SCOTUS", "1819",
        _cap("us/17/0518-01"),
        "Een instelling die met particulier geld voor een liefdadig doel is opgericht, is een private corporation. "
-       "Haar oprichtingsakte is een contract dat de staat niet eenzijdig mag wijzigen.", ("17 U.S. 518",)),
+       "Haar oprichtingsakte is een contract dat de staat niet eenzijdig mag wijzigen.", ("4 Wheat. 518",)),
 ]

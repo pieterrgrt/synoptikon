@@ -5,7 +5,7 @@ geconsolideerde ("latest available revised") tekst. Een section is een
 <P1> (met <Pnumber>), meestal binnen een <P1group> met het opschrift als
 <Title>. Part en Cross-heading (<Pblock>) vormen het pad. Schedules laten we
 weg: ze hebben een eigen nummering ("Sch 2 para 1") die niet in de
-section-reeks past. <Commentary> (de redactionele voetnoten) en de
+section-reeks past. Grote wetten (Sentencing Act 2020) zetten hun Parts in een <Group>. <Commentary> (de redactionele voetnoten) en de
 verwijzingen ernaar vallen weg; ingevoegde tekst (<Addition>, <Substitution>)
 blijft staan, want dat is de geldende tekst.
 """
@@ -84,7 +84,7 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
     def loop(el: ET.Element, pad: list[str], opschrift: str | None) -> None:
         for k in el:
             naam = k.tag.removeprefix(L)
-            if naam in ("Part", "Chapter", "Pblock"):
+            if naam in ("Group", "Part", "Chapter", "Pblock"):
                 nr = k.find(L + "Number")
                 kop = " ".join(x for x in (_tekst(nr) if nr is not None else "", _tekst(k.find(L + "Title")) if k.find(L + "Title") is not None else "") if x)
                 loop(k, [*pad, kop] if kop else pad, None)

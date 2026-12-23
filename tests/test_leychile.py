@@ -1,5 +1,14 @@
 """CL: Ley Chile (kleine XML-fixture, geen netwerk) en de Chileense citeerregels."""
+import json
+import logging
+
+import httpx
+import pytest
+
+from synoptikon.importers import http, leychile
 from synoptikon.services.artikelen import herken
+
+SLEUTEL = "geheim-123"
 
 
 def _ef(soort, naam, tekst, kinderen="", titel=None, **attrs):
@@ -41,3 +50,55 @@ def test_verwijzingen_latijns_amerika():
     assert ("CL", "1545", None) in stelsels("art. 1545 CC")
     assert stelsels("art. 19 CPR") == {("CL", "19", "CPR")}
     assert {(s, w) for s, _, w in stelsels("art. 3 bis LPDC")} == {("CL", "LPDC")}
+
+
+@pytest.fixture
+def api(tmp_path, monkeypatch):
+    from synoptikon.config import settings
+
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    monkeypatch.setenv("SYNOPTIKON_HTTP_TUSSENTIJD", "0")
+    monkeypatch.setenv("SYNOPTIKON_HTTP_POGINGEN", "1")
+    return tmp_path / "leychile_quotum.json"
+
+
+def _transport(status, gezien):
+    def antwoord(request):
+        gezien.append(request)
+        return httpx.Response(status, content=b"<Norma/>")
+
+    return httpx.MockTransport(antwoord)
+
+
+def test_api_alleen_aan_met_schakelaar(monkeypatch):
+    monkeypatch.setenv("LEYCHILE_API_KEY", SLEUTEL)
+    monkeypatch.delenv("SYNOPTIKON_LEYCHILE_API", raising=False)
+    assert leychile._sleutel() is None
+    monkeypatch.setenv("SYNOPTIKON_LEYCHILE_API", "aan")
+    assert leychile._sleutel() == SLEUTEL
+
+
+def test_api_sleutel_niet_in_logs_of_fouten(api, caplog):
+    gezien = []
+    with caplog.at_level(logging.INFO, logger="httpx"):
+        assert leychile._api("1984", SLEUTEL, _transport(200, gezien)) == b"<Norma/>"
+        with pytest.raises(leychile.ApiFout) as fout:
+            leychile._api("1984", SLEUTEL, _transport(401, gezien))
+    assert gezien[0].url.params["secret"] == SLEUTEL and gezien[0].url.params["idNorma"] == "1984"
+    assert caplog.text and SLEUTEL not in caplog.text and SLEUTEL not in str(fout.value)
+    assert SLEUTEL not in http.zonder_geheim(str(gezien[0].url))
+
+
+def test_api_daglimiet(api, monkeypatch):
+    monkeypatch.setattr(leychile, "QUOTUM", 2)
+    gezien = []
+    for _ in range(2):
+        leychile._api("1", SLEUTEL, _transport(200, gezien))
+    with pytest.raises(leychile.ApiFout, match="daglimiet"):
+        leychile._api("1", SLEUTEL, _transport(200, gezien))
+    assert len(gezien) == 2
+    stand = json.loads(api.read_text())
+    api.write_text(json.dumps({**stand, "start": stand["start"] - leychile.VENSTER}))
+    with pytest.raises(leychile.ApiFout, match="429"):  # een 429 maakt het venster op
+        leychile._api("1", SLEUTEL, _transport(429, gezien))
+    assert json.loads(api.read_text())["n"] == 2

@@ -38,7 +38,7 @@ US = [
             ]),
             ('US-LEER-CONTRACTS-MISREPRESENTATION-DISCLOSURE', 'Misrepresentation and disclosure', '', [
                 ('US-Z-HALPERT-ROSENTHAL', 'Halpert v. Rosenthal', 'zaak:107 R.I. 406', []),
-                ('US-Z-LAIDLAW-ORGAN', 'Laidlaw v. Organ', 'zaak:15 U.S. (2 Wheat.) 178', []),
+                ('US-Z-LAIDLAW-ORGAN', 'Laidlaw v. Organ', 'zaak:15 U.S. 178', []),
                 ('US-Z-OBDE-SCHLEMEYER', 'Obde v. Schlemeyer', 'zaak:56 Wash. 2d 449', []),
             ]),
             ('US-LEER-CONTRACTS-DURESS-UNCONSCIONABILITY', 'Duress and unconscionability', '', [
@@ -183,7 +183,7 @@ US = [
             ]),
             ('US-LEER-PERSONS-ASSOCIATIONS-CHARITABLE', 'Associations and charitable corporations', '', [
                 ('US-Z-UNITED-MINE', 'United Mine Workers of America v. Coronado Coal Co.', 'zaak:259 U.S. 344', []),
-                ('US-Z-TRUSTEES-DARTMOUTH', 'Trustees of Dartmouth College v. Woodward', 'zaak:17 U.S. (4 Wheat.) 518', []),
+                ('US-Z-TRUSTEES-DARTMOUTH', 'Trustees of Dartmouth College v. Woodward', 'zaak:17 U.S. 518', []),
             ]),
         ]),
     ]),

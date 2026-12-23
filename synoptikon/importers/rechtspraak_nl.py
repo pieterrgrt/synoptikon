@@ -127,7 +127,7 @@ def bewaar(db: Session, g: Gelezen) -> Uitspraak:
     db.flush()
     vw = dienst.verwijzingen_van("\n".join(x for x in (g.samenvatting, g.tekst) if x), "NL", eigen=g.ecli)
     gezien = {v.naar_citatie for v in vw}
-    vw += [Verwijzing(soort="uitspraak", naar_citatie=r) for r in g.relaties if r not in gezien and r != g.ecli]
+    vw += [Verwijzing(soort="uitspraak", naar_citatie=dienst.normaliseer(r)) for r in g.relaties if r not in gezien and r != g.ecli]
     dienst.bewaar_verwijzingen(db, u, vw)
     dienst.koppel(db, u)
     return u

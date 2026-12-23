@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..i18n import BRONTAAL, geheugen, taal, vt
 from ..models import Antwoord, Begrip, Bron, Vraag, WettekstArtikel
+from . import wetboek
 from .artikelen import Ref, herken
 from .helpers import extra_titel
 
@@ -281,7 +282,7 @@ def zoek(db: Session, q: str, limiet: int = 30, stelsel: str = "", stelsels: lis
         res.wetteksten.append(
             Treffer(
                 "wettekst",
-                f"{Ref(wa.wettekst.stelsel_code, wa.nummer, wa.wettekst.wet).citeer}",
+                f"{wetboek.ref(wa.wettekst, wa.nummer).citeer}",
                 snippet,
                 Ref(wa.wettekst.stelsel_code, wa.nummer, wa.wettekst.wet).url,
                 wa.wettekst.stelsel_code,
