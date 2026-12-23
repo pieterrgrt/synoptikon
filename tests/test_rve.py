@@ -52,7 +52,7 @@ def test_register_per_taal():
     assert len(per) == 154
     assert (per["cets/005"].wet, per["cets/005"].taal) == ("ECHR", "en")
     assert (per["cets/148.fr"].wet, per["cets/148.fr"].taal) == ("CETS 148", "fr") and "cets/148" not in per  # geen Engels
-    assert {"cets/226", "cets/226.fr"} <= set(per)
+    assert (per["cets/226"].wet, per["cets/226.fr"].wet) == ("CETS 226", "CETS 226 (fr)")
     assert bijwerken._register_taak(per["cets/148.fr"]).taal == "fr"
 
 
@@ -69,6 +69,35 @@ def test_taalversie_en_controle_op_verdragnummer(monkeypatch):
     for fout in ("cets/060", "cets/999", "BWBV0001000"):  # niet in het BWB, onbekend, verkeerde vorm
         with pytest.raises(ValueError):
             rve.verdrag(fout)
+
+
+def _art(nr: str, tekst: str) -> str:
+    return f"<artikel><kop><label>Article</label><nr>{nr}</nr></kop><al>{tekst}</al></artikel>"
+
+
+HANDVEST = f"""<wetgeving verdragnummer="009053" inwerkingtreding="1980-05-22"><verdrag xml:lang="en">
+<verdragtekst><kop><titel>European Social Charter</titel></kop><wettekst>
+ <titeldeel><kop><label>PART</label><nr>I</nr></kop>{_art("1", "Beginsel.")}{_art("2", "Alleen in deel I en II.")}</titeldeel>
+ <titeldeel><kop><label>PART</label><nr>II</nr></kop><structuurtekst><al>The Parties undertake:</al></structuurtekst>
+  {_art("1", "Verplichting.")}{_art("2", "Tweede.")}</titeldeel>
+ <titeldeel><kop><label>PART</label><nr>III</nr></kop>{_art("20", "Slot.")}</titeldeel></wettekst></verdragtekst>
+<verdragtekst><kop><titel>Protocol to the Charter</titel></kop><wettekst>{_art("1", "Van het protocol.")}</wettekst></verdragtekst>
+<verdragtekst><kop><label>APPENDIX</label><nr>II</nr><titel>Tarieven</titel></kop><vrije-tekst><tekst>
+ <tussenkop>Lijst</tussenkop><table><tgroup><tbody><row><entry><al>A</al></entry><entry><al>1</al></entry></row></tbody></tgroup>
+ </table></tekst></vrije-tekst></verdragtekst>
+<verdragtekst><kop><titel>Annex 3</titel></kop><vrije-tekst><plaatje/></vrije-tekst></verdragtekst>
+<verdragtekst><kop><titel>Rapport explicatif</titel></kop><wettekst>{_art("1", "Commentaire.")}</wettekst></verdragtekst>
+</verdrag></wetgeving>""".encode()
+
+
+def test_dubbele_nummers_bijlagen_en_aanhef_van_een_deel():
+    g = rve.parse(HANDVEST, "cets/035")
+    assert [(a.nummer, a.tekst) for a in g.artikelen] == [
+        ("Part I 1", "Beginsel."), ("Part I 2", "Alleen in deel I en II."), ("Part II", "The Parties undertake:"),
+        ("1", "Verplichting."), ("2", "Tweede."), ("20", "Slot."),  # "Article 1" van het Handvest is dat uit deel II
+        ("Protocol 1", "Van het protocol."), ("Appendix II", "Lijst\n\nA | 1")]  # zonder leeg plaatje en zonder rapport
+    assert g.artikelen[-2].pad == "Protocol to the Charter" and g.artikelen[-1].opschrift == "APPENDIX II Tarieven"
+    assert len(store._rijen(g.artikelen)) == len(g.artikelen)  # `store` bewaart van een dubbel nummer alleen het eerste
 
 
 def test_haal_op_zoekt_de_geldende_toestand(monkeypatch):

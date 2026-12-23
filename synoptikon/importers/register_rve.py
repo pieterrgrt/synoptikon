@@ -11,7 +11,8 @@ def _wetten() -> list[Wet]:
     for v in VERDRAGEN.values():
         naam = "ECHR" if v.cets == "005" else f"CETS {v.cets}"
         for taal in v.talen:
-            uit.append(Wet("RVE", naam, "rve", v.id if taal == "en" else f"{v.id}.{taal}", v.titel, taal=taal))
+            erbij = "" if taal == v.talen[0] else f" ({taal})"  # "CETS 226" is de Engelse tekst, "CETS 226 (fr)" de Franse
+            uit.append(Wet("RVE", naam + erbij, "rve", v.id if taal == "en" else f"{v.id}.{taal}", v.titel + erbij, taal=taal))
     return uit
 
 

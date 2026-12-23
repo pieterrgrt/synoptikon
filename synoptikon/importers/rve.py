@@ -13,9 +13,12 @@ tellen alleen mee in de noemer van de dekking. Een nieuw verdrag voeg je met de 
 """
 from __future__ import annotations
 
+import re
+import xml.etree.ElementTree as ET
+from collections import Counter
 from dataclasses import dataclass
 
-from . import Geparseerd, bwb
+from . import Artikel, Geparseerd, bwb
 from .http import client
 
 TABEL = """
@@ -291,6 +294,92 @@ def bwbv_id(wet_id: str) -> str | None:
     return v.bwbv if v else None
 
 
+# In het Sociaal Handvest tellen deel I (de beginselen) en deel II (de verplichtingen) allebei vanaf 1. "Article 6" is dat uit
+# deel II; de andere artikelen met een dubbel nummer krijgen hun deel ervoor.
+_KAAL = {"cets/035": "PART II ", "cets/163": "PART II "}
+_DEEL = re.compile(r"(?:annexe?|appendix|addendum|protocol|part|section|title|chapter)(?: (?:[IVX]+|\d+(?:bis)?|[A-Z]))?\b", re.I)
+
+
+def _naam(kop: str) -> str:
+    """De korte naam van een onderdeel: `SECTION II Provisional …` → `Section II`."""
+    m = _DEEL.match(kop)
+    woord, _, nummer = (m[0] if m else kop[:25].strip()).partition(" ")
+    return f"{woord.capitalize() if woord.isupper() else woord} {nummer}".strip()
+
+
+def _uniek(artikelen: list[Artikel], kaal: str = "") -> list[Artikel]:
+    """Komt een nummer vaker voor (nieuwe telling per deel), dan komt de naam van het deel ervoor: `Section II 1`.
+
+    `store` bewaart van een dubbel nummer alleen het eerste artikel."""
+    aantal = Counter(a.nummer for a in artikelen)
+    gezien: set[str] = set()
+    for a in artikelen:
+        pad = a.pad or ""
+        if aantal[a.nummer] > 1 and pad and not (kaal and f"{pad} ".startswith(kaal)):
+            a.nummer = f"{_naam(pad.split(' › ')[0])} {a.nummer}"
+        basis, n = a.nummer, 2
+        while a.nummer in gezien:
+            a.nummer, n = f"{basis} ({n})", n + 1
+        gezien.add(a.nummer)
+    return artikelen
+
+
+def _doorlopend(el: ET.Element) -> list[str]:
+    """De tekst van een onderdeel zonder eigen artikelen, met tussenkoppen, in de volgorde van de bron."""
+    regels = []
+    for kind in el:
+        if kind.tag == "kop":
+            regels.append(" ".join(x for x in bwb._kop(el) if x))
+        elif stuk := bwb._stuk(kind):
+            regels.append(stuk)
+        else:
+            regels += _doorlopend(kind)
+    return [r for r in regels if r]
+
+
+def _met_losse_tekst(wettekst: ET.Element, naam: str = "") -> list[Artikel]:
+    """De genummerde artikelen, plus de tekst die ernaast staat: de aanhef of tabel van een deel ("The Parties undertake …")
+    onder de naam van dat deel, en een artikel zonder nummer onder `naam`."""
+    uit = bwb._artikelen(wettekst)
+    ongenummerd = []
+    for el in wettekst.iter():
+        kop = " ".join(x for x in bwb._kop(el) if x)
+        if el.tag == "artikel":
+            if not bwb._kop(el)[1]:
+                ongenummerd += _doorlopend(el)
+        elif tekst := "\n\n".join(r for d in el.findall("structuurtekst") for r in _doorlopend(d)):
+            plek = next((i for i, a in enumerate(uit) if (a.pad or "").split(" › ")[-1] == kop), len(uit))
+            uit.insert(plek, Artikel(nummer=_naam(kop) or naam, tekst=tekst, pad=kop or None))
+    if ongenummerd:
+        uit.append(Artikel(nummer=naam, tekst="\n\n".join(ongenummerd)))
+    return uit
+
+
+def _bijlagen(verdrag: ET.Element) -> list[Artikel]:
+    """Alles na het eerste `<verdragtekst>`: protocollen en bijlagen.
+
+    Heeft zo'n onderdeel genummerde artikelen, dan blijven dat artikelen, met de naam van het onderdeel ervoor
+    (`Protocol 1`). Anders is het één tekst onder die naam (`Appendix II`). Een toelichtend rapport hoort niet bij het
+    verdrag en valt weg."""
+    uit: list[Artikel] = []
+    for deel in verdrag.findall("verdragtekst")[1:]:
+        kop = " ".join(x for x in bwb._kop(deel) if x)
+        if re.match(r"rapport explicatif|explanatory report", kop, re.I):
+            continue
+        naam = _naam(kop) or "Annex"
+        wettekst = deel.find("wettekst")
+        genummerd = []
+        if wettekst is not None and bwb._artikelen(wettekst):
+            genummerd = _uniek(_met_losse_tekst(wettekst))
+            for a in genummerd:
+                a.nummer, a.pad = f"{naam} {a.nummer}".strip(), " › ".join(x for x in (kop, a.pad) if x)
+        else:
+            tekst = _doorlopend(deel)[bool(kop):]
+            genummerd = [Artikel(nummer=naam, tekst="\n\n".join(tekst), opschrift=kop or None)] if tekst else []
+        uit += genummerd
+    return uit
+
+
 def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None) -> Geparseerd:
     v, taal = verdrag(wet_id)
     g = next((g for t, _soort, g in bwb.parse_verdrag(data, wet_id, bron_url) if t == taal and g.artikelen), None)
@@ -298,6 +387,11 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
         raise RuntimeError(f"{wet_id}: {v.bwbv} heeft geen tekst in taal {taal!r}")
     if g.verdragnummer != v.verdragnummer:
         raise RuntimeError(f"{wet_id}: {v.bwbv} hoort bij verdrag {g.verdragnummer}, niet bij {v.verdragnummer}")
+    root = ET.fromstring(data)
+    bwb._schoon(root)
+    bron = next(x for x in root.iter("verdrag") if x.get(bwb._XML_LANG) == taal)
+    hoofd = _met_losse_tekst(bron.find(".//wettekst"), "Text")
+    g.artikelen = _uniek(_uniek(hoofd, _KAAL.get(v.id, "")) + _bijlagen(bron))
     g.titel = titel or v.titel
     return g
 
