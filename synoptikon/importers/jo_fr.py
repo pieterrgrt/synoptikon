@@ -1,9 +1,10 @@
-"""Franstalige wetboeken als pdf met tekstlaag van een secrétariat général du gouvernement (#314).
+"""Franstalige wetteksten als pdf met tekstlaag van een overheidssite (#314).
 
-Eén importer voor Guinee en Mali; de pdf-adressen staan in ``BRONNEN``. Anders dan `pdfwet` (waarvan we de
+Eén importer voor Guinee, Mali, Congo, de Comoren en Algerije; de pdf-adressen staan in ``BRONNEN``. Anders dan `pdfwet` (waarvan we de
 paginaopschoning en de koppen van boeken en hoofdstukken gebruiken) herkent hij ook "ART. 1", "Article 1er",
 "Art.1.-" en de Franse nummering "111-4", en leest hij pagina's met twee kolommen kolom voor kolom.
-robots.txt van journal-officiel.sgg.gov.gn en sgg-mali.ml laat de codes toe (23-12-2026).
+robots.txt van journal-officiel.sgg.gov.gn, sgg-mali.ml, sgg.cg en justice.gouv.km laat de pdf's toe; joradp.dz heeft
+geen robots.txt (23-12-2026).
 """
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ from .pdfwet import _regels, _tekst
 
 _GN = "https://journal-officiel.sgg.gov.gn/codes/"
 _ML = "https://sgg-mali.ml/codes/"
+_KM = "https://justice.gouv.km/wp-content/uploads/2025/03/"
 # id -> (pdf-adres, versie: jaar van de laatste herziening in de bron, twee kolommen)
 BRONNEN: dict[str, tuple[str, str, bool]] = {
     "gn-civil": (_GN + "guinee-code-2019-civil.pdf", "2019", True),
@@ -28,7 +30,13 @@ BRONNEN: dict[str, tuple[str, str, bool]] = {
     "ml-penal": (_ML + "codepenal.pdf", "2024", False),
     "ml-procedure-penale": (_ML + "codeprocedurepenale.pdf", "2024-12-13", True),
     "ml-procedure-civile": (_ML + "mali-code-1999-procedure-civile-maj-2009.pdf", "2009", False),
+    "cg-constitution": ("https://sgg.cg/JO/2015/congo-jo-2015-08-sp.pdf", "2015", False),
+    "km-civil": (_KM + "comores-code-civil-1974.pdf", "1974", False),
+    "km-procedure-penale": (_KM + "loi-du-22-decembre-2014-portant-code-de-procedure-penale.pdf", "2014-12-22", False),
+    "dz-constitution": ("https://www.joradp.dz/FTP/jo-francais/2020/F2020082.pdf", "2020-12-30", True),
 }
+# Het Comorese Code civil is een keuze uit het Franse: de nummering springt van 16 naar 102 en van 138 naar 516.
+_SPRONG = {"km-civil": 500}
 
 _KOP = re.compile(r"^\s*(?:ARTICLE|Article|ART\.?(?![A-Za-z])|Art\.?(?![a-z]))\s*"
                   r"(1\s?er\b|[Pp]remier\b|PREMIER\b|\d{1,4}(?:\s?-\s?\d{1,3})?)"
@@ -40,9 +48,13 @@ _NIVEAU = re.compile(r"^\s*(LIVRE|Livre|TITRE|Titre|SOUS-TITRE|Sous-titre|CHAPIT
                      r"\s*[:\-–.]?\s*(.*)$")
 _RANG = {"LIVRE": 0, "TITRE": 1, "SOUS-TITRE": 2, "CHAPITRE": 3, "SECTION": 4}
 # Kop- en voetregels die per pagina verschillen en daarom niet als herhaling opvallen.
-_PAGINAKOP = re.compile(r"^\s*(?:Page\s*\d+(?:\s*sur\s*\d+)?|JO\s+Spécial\b.*JOURNAL OFFICIEL.*?\d+\s*$)")
+_PAGINAKOP = re.compile(r"^\s*(?:Page\s*\d+(?:\s*sur\s*\d+)?|JO\s+Spécial\b.*JOURNAL OFFICIEL.*?\d+\s*$"
+                       r"|.*Journal officiel de la République du Congo\s*Edition spéciale.*"
+                       r"|.*JOURNAL OFFICIEL DE LA REPUBLIQUE ALGERIENNE.*"
+                       r"|.*(?:Joumada El Oula 1442|30 décembre 2020)\s*\d{0,2}\s*$)")
 # Ondertekening na het slotartikel, of de inhoudsopgave achterin.
-_SLOT = re.compile(r"^(?:Le |La )?(?:Président (?:de la|du)\b.{0,60}$|Fait à\b|(?:A |À )?(?:Bamako|Conakry|Koulouba), le\b|T?ABLE DES MATI[EÈ]RES)")
+_SLOT = re.compile(r"^(?:Le |La )?(?:Président (?:de la|du)\b.{0,60}$|Fait à\b|(?:A |À )?(?:Bamako|Conakry|Koulouba), le\b|T?ABLE DES MATI[EÈ]RES|"
+                   r"Délibérée et adoptée|Journal officiel de la République du Congo|Imprimé dans les ateliers|Imprimerie Officielle)")
 
 
 def _niveautitel(titel: str, volgende: list[str]) -> tuple[str, int]:
@@ -68,7 +80,12 @@ def _sleutel(nummer: str) -> tuple[int, int]:
 
 
 def _schoon(paginas: list[list[str]]) -> list[list[str]]:
-    return [[_PAGINAKOP.sub("", r.replace("\t", " ").replace("\u2010", "-")) for r in pagina] for pagina in paginas]
+    uit = []
+    for pagina in paginas:
+        regels = [(r, _PAGINAKOP.sub("", r.replace("\t", " ").replace("\u2010", "-"))) for r in pagina]
+        # Een weggehaalde kopregel mag geen witregel achterlaten: die zou de alinea breken.
+        uit.append([schoon for r, schoon in regels if schoon or not r.strip()])
+    return uit
 
 
 def artikelen(regels: list[str], sprong: int = 30) -> list[Artikel]:
@@ -158,7 +175,7 @@ def parse(data: bytes, wet_id: str, titel: str | None = None, paginas: list[list
     if paginas is None:
         paginas = _kolommen(data) if twee else pdftekst.regels(data)
     return Geparseerd(wet_id=wet_id, titel=titel or wet_id, versie=versie, bron_url=url,
-                      artikelen=artikelen(_regels(_schoon(paginas))), ruw=data, ruw_extensie="pdf")
+                      artikelen=artikelen(_regels(_schoon(paginas)), _SPRONG.get(wet_id, 30)), ruw=data, ruw_extensie="pdf")
 
 
 def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:

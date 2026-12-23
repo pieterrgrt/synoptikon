@@ -54,5 +54,31 @@ def test_register_inventaris_en_verwijzing():
             assert s.get(Stelsel, code) is not None
             assert bronnen_wereld.status(per[code]) == "importer"
     assert all(w.id in jo_fr.BRONNEN for w in register.WETTEN if w.importer == "jo_fr")
-    assert len([w for w in register.WETTEN if w.importer == "jo_fr"]) == len(jo_fr.BRONNEN) == 8
+    assert len([w for w in register.WETTEN if w.importer == "jo_fr"]) == len(jo_fr.BRONNEN) == 12
     assert ("ML", "111-1", "CP") in [(r.stelsel, r.nummer, r.wet) for r in herken("art. 111-1 CP")]
+
+
+def test_keuze_uit_het_franse_code_civil_springt_in_de_nummering():
+    g = _parse("km_civil", "km-civil")
+    assert [a.nummer for a in g.artikelen] == ["1", "2", "3", "4", "5", "6", "7", "8", "11", "14", "15", "16", "102", "103"]
+
+
+def test_congo_article_premier():
+    g = _parse("cg_constitution", "cg-constitution")
+    assert [a.nummer for a in g.artikelen] == ["1", "2", "3"]
+
+
+def test_paginakoppen_van_de_staatsbladen():
+    regels = ["Article 1: Un.", "4 Journal officiel de la République du Congo Edition spéciale N° 8-2015", "Suite.",
+              "5 JOURNAL OFFICIEL DE LA REPUBLIQUE ALGERIENNE N° 82", "Fin.", "Imprimé dans les ateliers", "B.P.: 2087"]
+    g = jo_fr.parse(b"", "cg-constitution", paginas=[regels])
+    assert g.artikelen[0].tekst == "Un. Suite. Fin."
+
+
+def test_register_congo_comoren_algerije_en_benin():
+    per = bronnen_wereld.per_code()
+    with database.session() as s:
+        for code in ("CG", "KM", "DZ"):
+            assert s.get(Stelsel, code) is not None
+            assert bronnen_wereld.status(per[code]) == "importer"
+    assert bronnen_wereld.status(per["BJ"]) == "geen_bron" and "23-12-2026" in per["BJ"].reden
