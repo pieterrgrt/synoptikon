@@ -294,3 +294,10 @@ def test_voetnoot_komt_achter_de_lopende_alinea(monkeypatch):
     monkeypatch.setattr(pdftekst, "regels_en_noten", lambda data: [
         (["[1] It was"], [("1", "See above, at")]), (["out of time.", "[2] Next."], [(None, "[12]."), ("2", "At [4].")])])
     assert nzsc.tekst(uitspraak_opslag._regels(b"", True)) == "[1] It was out of time.\n\nfn 1: See above, at [12].\n\n[2] Next.\n\nfn 2: At [4]."
+
+
+def test_cli_bijwerken_kent_alle_bronnen(monkeypatch):
+    gekozen = []
+    monkeypatch.setattr(bijwerken.Ronde, "draai", lambda self: gekozen.append(self.bronnen) or [])
+    cli.main(["bijwerken", "--bron", *bijwerken.BRONNEN])
+    assert gekozen == [list(bijwerken.BRONNEN)] and set(bijwerken.BRONNEN) == set(bijwerken.BRON_TAKEN)
