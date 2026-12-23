@@ -397,14 +397,15 @@ class Resultaat:
 
 
 def importeer_partijen(db: Session, limiet: int | None = None, melding: Callable[[str], None] = print,
-                       c=None) -> Resultaat:
+                       c=None, wet_ids: set[str] | None = None,
+                       bewaak: Callable[[], None] = lambda: None) -> Resultaat:
     """Schrijft de statustabel van elke HCCH-wettekst in de database idempotent naar tabel `Partij`."""
     res = Resultaat()
     wetten = list(db.scalars(select(Wettekst).where(Wettekst.stelsel_code == "HCCH").order_by(Wettekst.id)))
     per_cid: dict[str, list[Wettekst]] = {}
     for w in wetten:
         per_cid.setdefault(w.wet_id, []).append(w)
-    cids = list(per_cid)
+    cids = [c_ for c_ in per_cid if wet_ids is None or c_ in wet_ids]
     if limiet:
         cids = cids[:limiet]
     eigen = c is None
@@ -412,6 +413,7 @@ def importeer_partijen(db: Session, limiet: int | None = None, melding: Callable
         c = client(timeout=120.0)
     try:
         for cid in cids:
+            bewaak()
             res.bekeken += 1
             url = STATUS.format(cid=cid)
             try:

@@ -199,6 +199,10 @@ main.synopse-pagina, main.kaart-pagina { padding: 1.5rem 1.2rem 3rem; flex: 1; }
 .partijen-tabel td { overflow-wrap: anywhere; }
 .partijen-tabel th { letter-spacing: 0; }
 .partijen-tabel th:first-child, .partijen-tabel td:first-child { width: 44%; }
+.partijen-tabel tr.met-voorbehoud td { border-bottom: 0; }
+.partijen-tabel tr.voorbehoud-rij td { width: auto; padding-top: 0; }
+.voorbehoud-rij summary { cursor: pointer; font-size: .9em; padding: .35rem 0; }
+.voorbehoud-tekst { white-space: pre-line; overflow-wrap: anywhere; max-width: 70ch; }
 .gebied { color: var(--inkt-3); font-size: .85rem; font-family: var(--sans); font-weight: 600; border-bottom: 1px solid var(--lijn); padding-bottom: .3rem; }
 
 /* Knoppen en formulieren */
