@@ -8,8 +8,9 @@ Eén download per proces, daarna lezen we de wetten uit het geheugen.
 Structuur: <section class="section"> met een <h2>/<h3>-kop (Del, Kapittel) en daarin
 <article class="legalArticle">, met een kop (<span class="legalArticleValue">"§ 1-1"</span>,
 <span class="legalArticleTitle">) en leden (<article class="numberedLegalP">"(1) …"</article> of legalP),
-opsommingen als <li data-li-identifier="a)">. Wijzigingsnoten (changesToParent), voetnoten en
-voetnootverwijzingen vallen weg.
+opsommingen als <li data-name="a."> of <li data-li-identifier="-">, soms direct onder de paragraaf. Wijzigingen van andere
+wetten staan als <article class="document-change"> onder de paragraaf. Wijzigingsnoten (changesToParent), voetnoten,
+voetnootverwijzingen en paragrafen die nog niet gelden (futureLegalArticle) vallen weg.
 
 Nummering: de nieuwere wetten tellen per hoofdstuk met een streepje (`§ 1-1` tvisteloven, `§ 3-1` aksjeloven);
 dat is het nummer zoals het in de wet staat. Letters met een spatie: `§ 9 a`.
@@ -45,35 +46,58 @@ def _klasse(el: ET.Element) -> str:
 
 
 def _weg(el: ET.Element) -> bool:
-    return _klasse(el) in ("changesToParent", "footnotes", "footnotereference", "legalArticleHeader") or el.tag in ("footer", "sup", "h4", "h5")
+    return _klasse(el) in ("changesToParent", "footnotes", "footnotereference", "legalArticleHeader", "futureLegalArticle") or el.tag in ("footer", "h4", "h5", "h6")
 
 
-def _tekst(el: ET.Element) -> str:
-    delen: list[str] = []
-
-    def loop(e: ET.Element) -> None:
-        if e.text:
-            delen.append(e.text)
-        for k in e:
-            if not _weg(k) and k.tag not in ("ul", "ol"):
-                loop(k)
-            if k.tail:
-                delen.append(k.tail)
-
-    loop(el)
-    return re.sub(r"\s+", " ", "".join(delen)).strip()
+_ALINEA = {"article", "p", "div", "tr", "table", "caption", "br"}
 
 
 def _lid(el: ET.Element) -> str:
-    """Eén ledd: de tekst, met opsommingen elk op een eigen regel ("a) …")."""
-    regels = [_tekst(el)]
-    for lijst in el.iter():
-        if lijst.tag not in ("ul", "ol"):
-            continue
-        for li in lijst.findall("li"):
-            teken = li.get("data-li-identifier") or "-"
-            regels.append(f"{teken} {_tekst(li)}".strip())
-    return "\n".join(r for r in regels if r)
+    """Eén ledd (of een lijst direct onder de paragraaf) in de volgorde van de bron: elk onderdeel op een eigen regel met
+    zijn eigen teken ("a.", "1.", "-"), een lijst in een lijst ingesprongen, tabelcellen met " | " ertussen."""
+    regels: list[str] = []
+    voor = buf = ""  # het teken van het onderdeel waarvan de tekst nog komt; de lopende regel
+
+    def sluit() -> None:
+        nonlocal voor, buf
+        if t := re.sub(r"\s+", " ", buf).strip(" "):
+            regels.append(voor + t)
+            voor = re.match(r" *", voor).group()  # een volgende alinea van hetzelfde onderdeel staat even diep
+        buf = ""
+
+    def loop(e: ET.Element, diepte: int) -> None:
+        nonlocal voor, buf
+        buf += e.text or ""
+        for k in e:
+            if k.tag in ("ol", "ul"):
+                sluit()
+                lijst(k, diepte + 1)
+            elif not _weg(k):
+                if k.tag in _ALINEA:
+                    sluit()
+                loop(k, diepte)
+                if k.tag in ("td", "th") and k is not e[-1]:
+                    buf += " | "
+                if k.tag in _ALINEA:
+                    sluit()
+            buf += k.tail or ""
+
+    def lijst(el: ET.Element, diepte: int) -> None:
+        nonlocal voor
+        buiten = voor
+        for li in el.findall("li"):
+            teken = li.get("data-li-identifier") or li.get("data-name") or "-"
+            voor = "    " * (diepte - 1) + teken + " "
+            loop(li, diepte)
+            sluit()
+        voor = buiten
+
+    if el.tag in ("ol", "ul"):
+        lijst(el, 1)
+    else:
+        loop(el, 0)
+        sluit()
+    return "\n".join(regels)
 
 
 def _waarde(art: ET.Element) -> str:
@@ -97,6 +121,7 @@ def _romeins(art: ET.Element) -> str | None:
     return m.group(1) if m else None
 
 
+_KOPPEN = ("h2", "h3", "h4", "h5", "h6")
 _LEDEN = ("legalP", "numberedLegalP", "defaultP")
 
 
@@ -106,11 +131,11 @@ def _geheel(main: ET.Element) -> str:
 
     def loop(el: ET.Element) -> None:
         for k in el:
-            if k.tag in ("h2", "h3", "h4", "h5"):  # ook de kop van een legalArticle ("15 Art.")
+            if k.tag in _KOPPEN:  # ook de kop van een legalArticle ("15 Art.")
                 delen.append(re.sub(r"\s+", " ", "".join(k.itertext())).strip())
             elif _weg(k) or k.tag == "h1":
                 continue
-            elif k.tag == "article" and _klasse(k) in _LEDEN:
+            elif k.tag in ("ol", "ul") or k.tag == "article" and _klasse(k) in _LEDEN:
                 delen.append(_lid(k))
             else:
                 loop(k)
@@ -156,7 +181,7 @@ def parse(data: bytes, id: str, bron_url: str | None = None, titel: str | None =
                 if nr is None or nr in gezien:
                     continue
                 gezien.add(nr)
-                leden = [_lid(l) for l in k if l.tag == "article" and _klasse(l) in _LEDEN]
+                leden = [_lid(l) for l in k if not _weg(l) and l.tag not in _KOPPEN]
                 artikelen.append(Artikel(nummer=nr, tekst="\n\n".join(l for l in leden if l) or "(Opphevet)",
                                          opschrift=_opschrift(k), pad=" › ".join(pad) or None))
             elif k.tag not in ("h1", "h2", "h3", "header"):
