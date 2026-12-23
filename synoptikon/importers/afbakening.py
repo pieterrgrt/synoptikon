@@ -47,6 +47,12 @@ REGELS: dict[str, _Regels] = {
         ("organisatie en personeel overheid", r"""\b(quadros?|carreiras?|cargos?|vencimentos?|remunerac\w*|func(ao|oes) gratificada\w*|gratificac\w*|coletorias?|efetivos?|forcas? (naval|naval|terrestre|armadas|policia\w*)|oficiais|sargentos|pracas|servidores|funcionari\w*|promoc\w*|magisterio|varas?|juntas? de conciliacao|tabelas?|lotac\w*|vagas|soldos?|militares|escola|universidade|faculdade|instituto federal|tribunal regional|tribunais regionais|ministerio publico|defensoria)\b"""),
         ("gebied of tijdelijk", r"""distrito federal|territorios? (federa|d[oe] (acre|amapa|rond|rorai|guapor|ponta|igua))|municipio de|prefeit|estado d[aeo]s? (?!direito)|exercicio de \d|guerra\b"""),
     ), 1946, re.compile(r"""\bcodigo\b|consolidacao|estatuto d|lei organica|contrato|propriedade|condomini|locac|inquilinat|sociedades? (por acoes|anonima|cooperativ|limitad)|cooperativ|duplicata|cheque|cambi|falenc|recuperacao judicial|divorcio|casamento|uniao estavel|paternidade|adocao|alimentos|registros? publicos|direitos? autora|propriedade industrial|alienacao fiduciaria|cedula|hipotec|penhor|arbitragem|mandado de seguranca|acao (popular|civil publica|direta)|processo (administrativo|judicial)|introducao as normas|desapropriac|loteamento|patrimonio historico|incorporac(ao|oes) imobiliaria|parcelamento do solo|falimentar|crimes?\b|contraven""")),
+    "EN": _Regels(_r(
+        ("volgens de titel ingetrokken", r"""\(repealed|\(rep\.|repealed \d"""),
+        ("begroting en jaarlijks", r"""consolidated fund|appropriation|expiring laws|public works loans|\(annual\)|isle of man loans|supply and approp|army and air force \(ann|ways and means"""),
+        ("intrekken en wijzigen zonder eigen inhoud", r"""statute law (revision|repeals|\(rep)|\(repeals?\)|\(amendment\)|amendment act|\(commencement\)|\(continuance\)|\(temporary provisions\)|\(extension\)"""),
+        ("alleen Schotland, Ierland of overzee", r"""\(scotland\)|scottish|\(northern ireland|northern ireland \(|\(ireland\)|\bindia\b|\(isle of man\)|\bcolon(y|ies|ial)|independence act|\b(republic|kenya|ghana|malta|cyprus|nigeria|zimbabwe|rhodesia|canada|australia|new zealand|south africa|pakistan|burma|ceylon|malaysia|bermuda|falkland|hong kong|gibraltar)\b"""),
+    ), gedeeld=False),
 }
 
 # Wat de regels missen, of wat het register niet noemt: telt altijd mee. id → titel.
