@@ -528,6 +528,7 @@ class Verwijzing(Base):
     soort: Mapped[str] = mapped_column(String(12))  # uitspraak · wet
     naar_citatie: Mapped[str | None] = mapped_column(String(200), index=True)
     naar_uitspraak_id: Mapped[int | None] = mapped_column(ForeignKey("uitspraak.id", ondelete="SET NULL"), index=True)
+    behandeling: Mapped[str | None] = mapped_column(String(20))  # overruled · not followed · distinguished …
     naar_stelsel: Mapped[str | None] = mapped_column(String(8))
     naar_wet: Mapped[str | None] = mapped_column(String(60))
     naar_nummer: Mapped[str | None] = mapped_column(String(40))
