@@ -30,6 +30,8 @@ def test_palestina():
     assert [a.nummer for a in g.artikelen] == ["1", "2"]
     assert g.artikelen[0].tekst == "عنوان\n\nنص تجريبي."
     assert g.artikelen[0].pad == "الباب الاول أحكام عامة" and g.versie == "2003-01-01"
+    # de wijzigingsmelding van Maqam is geen wettekst
+    assert (g.artikelen[1].tekst, g.artikelen[1].opschrift, g.artikelen[0].opschrift) == ("نص ثان.", "معدلة", None)
 
 
 @pytest.mark.parametrize("code,ids,url", [

@@ -181,7 +181,7 @@ BRONNEN: list[Gegevensbron] = [
                  toelichting="Geen robots.txt (23-12-2026). Tekst zoals afgekondigd, zonder latere wijzigingen."),
     Gegevensbron("maqam.najah.edu", "PS", "Maqam (An-Najah-universiteit), tweede bron", "wetgeving",
                  "gebruiksvoorwaarden staan inzien en verkrijgen toe; geen licentie gepubliceerd", "onbekend",
-                 toelichting="Geen robots.txt (23-12-2026). Tekst zoals uitgevaardigd; wijzigingen staan niet verwerkt."),
+                 toelichting="Geen robots.txt (23-12-2026). Gewijzigde artikelen zijn gemarkeerd; of hun tekst al is aangepast, is niet nagegaan."),
     Gegevensbron("fsmlaw.org", "FM", "FSM Legal Information System", "wetgeving",
                  "volgens de site publiek domein", "open",
                  toelichting="robots.txt: Crawl-delay 30 (23-12-2026). Code in de uitgave van 2014."),
