@@ -34,7 +34,7 @@ synoptikon = "synoptikon.cli:main"
 include = ["synoptikon*"]
 
 [tool.setuptools.package-data]
-synoptikon = ["templates/*.html", "static/**/*", "static/*"]
+synoptikon = ["templates/*.html", "static/**/*", "static/*", "importers/certs/*.pem"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
