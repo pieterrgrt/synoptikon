@@ -55,6 +55,7 @@ from contextlib import nullcontext
 from dataclasses import dataclass, field
 from datetime import datetime
 
+import httpx
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -65,9 +66,12 @@ from .ruimte import Stop
 
 Melder = Callable[[str], None]
 BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "pl", "eu-catalogus", "eu", "aanvullen")
-AANVULLEN_STELSELS = ("AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR")  # volgorde van aanvullen; zie `_aanvullen`
+AANVULLEN_STELSELS = ("AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE", "JP", "AU")  # volgorde van aanvullen; zie `_aanvullen`
+# ID staat er niet in (#278): in de proef van 22-12-2026 gaven 15 van 20 pdf's bruikbare tekst (75 %, grens 80 %);
+# bij vier ontbraken Pasal-nummers in de tekstlaag en één had geen Pasal 1 (er is geen OCR).
 AANVULLEN_POGINGEN = 3  # nachten dat een wet mag mislukken voor ze in ZonderTekst komt
 AANVULLEN_MARGE_MIN = 15  # aanvullen stopt zoveel minuten vóór het einde van de ronde
+AANVULLEN_NETFOUTEN = 5  # zoveel netwerkfouten op rij: de bron ligt eruit, door naar het volgende stelsel
 
 
 @dataclass
@@ -772,6 +776,18 @@ def _aanvullen_bron(stelsel: str) -> tuple[Callable[[], Iterable[str]], Callable
         from . import mevzuat, mevzuat_register
 
         return lambda: sorted(mevzuat_register.geldende_wetten()), mevzuat.haal_op
+    if stelsel == "SE":  # het register telt alleen lagar, balkar en grundlagar, geen förordningar
+        from . import riksdagen
+
+        return lambda: sorted(riksdagen.geldende_wetten()), riksdagen.haal_op
+    if stelsel == "JP":
+        from . import egov
+
+        return lambda: sorted(egov.geldende_wetten()), egov.haal_op
+    if stelsel == "AU":
+        from . import legau, legau_register
+
+        return lambda: sorted(legau_register.geldende_acts()), legau.haal_op
     raise ValueError(stelsel)
 
 
@@ -788,28 +804,47 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
         if not r.wil(stelsel):
             continue
         lijst, haal = _aanvullen_bron(stelsel)
-        kern = {w.id for w in register.WETTEN if w.stelsel == stelsel}
-        if stelsel == "CH":  # het register heeft `cc/24/…`, de opgeslagen wet_id is `eli/cc/24/…`
-            kern |= {f"eli/{i}" for i in kern}
+        # ook `_wet_id`: het register heeft `cc/24/…` (CH) en `1915:218` (SE), de opgeslagen wet_id is anders
+        kern = {i for w in register.WETTEN if w.stelsel == stelsel for i in (w.id, _wet_id(w))}
         with r.fabriek() as s:
             al = set(s.scalars(select(Wettekst.wet_id).where(Wettekst.stelsel_code == stelsel)))
             zonder = set(s.scalars(select(ZonderTekst.wet_id).where(ZonderTekst.stelsel_code == stelsel)))
-        ids = [i for i in lijst() if i not in al and i not in zonder and i not in kern]
+        try:
+            geldend = lijst()
+        except Exception as e:  # het register van dit stelsel is nu niet op te halen: de andere stelsels gaan door
+            r.meld(f"aanvullen {stelsel}: lijst niet op te halen: {_kort(e)}")
+            if not r.droog:
+                with r.fabriek() as s:
+                    s.add(Bijwerking(bron="aanvullen", stelsel=stelsel, fouten=1, melding=f"lijst niet op te halen: {_kort(e)}"))
+                    s.commit()
+            continue
+        ids = [i for i in geldend if i not in al and i not in zonder and i not in kern]
         r.rest[stelsel] = len(ids)
         r.meld(f"aanvullen {stelsel}: {len(ids)} te gaan ({len(al)} aanwezig, {len(zonder)} zonder tekst)")
 
+        netfouten = 0
+
         def ophalen(i: str, stelsel=stelsel, haal=haal) -> Geparseerd | None:
+            nonlocal netfouten
             try:
                 g = haal(i)
                 if g is None or not g.artikelen:
                     raise ImportOvergeslagen("de bron geeft geen tekst")
+            except httpx.TransportError:  # geen antwoord van de bron zegt niets over de wet: geen mislukte nacht
+                netfouten += 1
+                raise
             except Exception as e:
+                netfouten = 0
                 _aanvullen_mislukt(r, stelsel, i, _kort(e), _vandaag())
                 raise
+            netfouten = 0
             r.rest[stelsel] -= 1
             return g
 
         for i in ids:
+            if netfouten >= AANVULLEN_NETFOUTEN:
+                r.meld(f"aanvullen {stelsel}: {netfouten} netwerkfouten op rij, morgen verder")
+                break
             if stop is not None and time.monotonic() > stop:
                 r.meld(f"aanvullen: tijd (nog {r.rest[stelsel]} te gaan voor {stelsel}); morgen verder")
                 return
