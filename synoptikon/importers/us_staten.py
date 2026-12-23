@@ -1,4 +1,5 @@
-"""Amerikaanse staten met HTML per titel of hoofdstuk (#280): Texas, South Carolina, Indiana, Connecticut en Colorado.
+"""Amerikaanse staten met HTML per titel of hoofdstuk (#280): Texas, South Carolina, Indiana, Connecticut, Colorado,
+Minnesota, South Dakota en Vermont.
 
 Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 
@@ -8,12 +9,15 @@ Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 * `CT:chap_742` of `CT:art_002` (Title 42a, UCC): de General Statutes worden om het jaar herzien; de sections uit het
   supplement van daarna (jaar uit de titellijst) vervangen die uit het hoofdstuk.
 * `CO:4-2`: Title 4, article 2; ook hier is het bestand de hele titel.
+* `MN:325F` of `MN:336.2`: chapter 325F, of van chapter 336 (UCC) alleen article 2; het bestand is het hele hoofdstuk.
+* `SD:57A-2`: Title 57A, chapter 2.
+* `VT:09A.002`: Title 9A, article 2 (`VT:12.023`: Title 12, chapter 23).
 
 Overgenomen wordt alleen de wettekst: per section het nummer, het opschrift en de alinea's. Vindplaatsen in het
 staatsblad, annotaties, noten van de redactie en verwijzingen naar rechtspraak vallen weg; op die toelichting kan
 auteursrecht rusten, op de wettekst zelf niet.
 
-Staan er twee versies van een section in de bron, dan telt de versie die vandaag geldt (Indiana, Colorado); zijn het twee
+Staan er twee versies van een section in de bron, dan telt de versie die vandaag geldt (Indiana, Colorado, Vermont); zijn het twee
 wetten die los van elkaar dezelfde section wijzigden, dan staan beide versies in het artikel (Texas, Indiana).
 """
 from __future__ import annotations
@@ -116,6 +120,8 @@ def _plat(tekst: str) -> str:
 
 
 def blokken(data: bytes) -> list[Blok]:
+    if data[1:2] == b"\0":  # South Dakota: UTF-16 zonder BOM
+        data = data.decode("utf-16-le", "replace").encode()
     try:
         tekst = data.decode("utf-8")
     except UnicodeDecodeError:
@@ -157,6 +163,11 @@ class _Bouw:
     def alinea(self, tekst: str) -> None:
         if self._tekst and tekst.strip():
             self._regels.append(tekst.strip())
+
+    def naschrift(self, tekst: str) -> None:
+        """Een noot na de geschiedenis die toch bij de wettekst hoort, zoals wanneer een wijziging ingaat."""
+        if self._nr:
+            self._regels.append(f"[{tekst}]")
 
     def stop(self) -> None:
         """Na de wettekst: wat nog volgt tot de volgende section is geschiedenis of annotatie."""
@@ -397,6 +408,104 @@ def colorado(bron: list[Blok], deel: str) -> list[Artikel]:
     return b.artikelen
 
 
+_MN_SEC = re.compile(r"^(\d+[A-Z]?\.[\dA-Z-]+)\s+(.*)$")
+_MN_KOP = re.compile(r"^(?:Revised )?(ARTICLE|PART|SUBPART) ([\dA-Z]+)\.?\s*(.*)$", re.I)
+_MN_LID = re.compile(r"^(Subd(?:ivision|\.) \w+\.)\s*(.*)$")
+
+
+def minnesota(bron: list[Blok], deel: str) -> list[Artikel]:
+    b, lid, begonnen = _Bouw(), "", False
+    begin = f"{deel}-" if "." in deel else f"{deel}."
+    for k in bron:
+        if k.klas == "shn" and (m := _MN_SEC.match(k.tekst)):
+            lid, begonnen = "", True
+            if m[1].startswith(begin):
+                b.begin(m[1], m[2], "")
+            else:
+                b.sluit()
+        elif k.klas == "fgh":  # een kop kan boven het volgende article staan: ook buiten `deel` bijhouden
+            for kop in re.split(r" (?=(?:Part|PART|Subpart|SUBPART) \d+\.? [A-Z])", k.tekst):  # `Article 2 SALES Part 1 SHORT TITLE` staat in één kop
+                if m := _MN_KOP.match(kop):
+                    b.kop(("ARTICLE", "PART", "SUBPART").index(m[1].upper()), f"{m[1].capitalize()} {m[2]}. {_naam(m[3])}".strip())
+                else:
+                    b.kop(0, kop)
+        elif not begonnen and k.klas != "sr":  # een regel uit de inhoudsopgave: de koppen daarboven gelden niet voor de tekst
+            b.koppen = {}
+        elif k.klas in ("sr", "see_note") or k.tekst == "§":  # vervallen nummers, de verwijzing naar een noot, de link bij een lid
+            continue
+        elif k.klas == "subd_no" and (m := _MN_LID.match(k.tekst)):
+            lid = m[1]
+            if m[2]:
+                b.alinea(f"{m[1]} {m[2]}")
+                lid = ""
+        elif k.tekst == "History:":
+            b.stop()
+        elif k.tekst.startswith("NOTE:"):  # de tekst kan een wijziging bevatten die nog niet geldt: dan hoort de noot erbij
+            if re.search(r"\b(?:effective|expire[sd]?|expiration)\b", k.tekst):
+                b.naschrift(k.tekst)
+        else:
+            b.alinea(f"{lid} {k.tekst}")
+            lid = ""
+    b.sluit()
+    return b.artikelen
+
+
+_SD_SEC = re.compile(r"^(\d+[A-Z]?-\d+[A-Z]?-\d+[A-Z]?(?:\.\d+)?)\s?\.\s+(.*)$")
+_SD_REEKS = re.compile(r"^\d+[A-Z]?-\d+[A-Z]?-[\d.A-Z]+(?:,| to | and )")
+_SD_INHOUD = re.compile(r"^(\d+[A-Z]?-\d+[A-Z]?-[\d.A-Z]+) ")
+_SD_KOP = re.compile(r"^(ARTICLE|PART|SUBPART) [\dA-Z]+\. ")
+
+
+def south_dakota(bron: list[Blok], deel: str) -> list[Artikel]:
+    """Vooraan staat de inhoudsopgave, met nummers zonder punt; alleen daar staan de koppen van de delen."""
+    b, paden, koppen, begonnen = _Bouw(), {}, {}, False
+    for k in bron:
+        if m := _SD_SEC.match(k.tekst):
+            begonnen = True
+            b.sluit()
+            b.koppen = paden.get(m[1], {})
+            b.begin(m[1], m[2], "")
+        elif not begonnen:
+            if m := _SD_KOP.match(k.tekst):
+                niveau = ("ARTICLE", "PART", "SUBPART").index(m[1])
+                koppen = {n: v for n, v in koppen.items() if n < niveau} | {niveau: _naam(k.tekst).rstrip(".")}
+            elif m := _SD_INHOUD.match(k.tekst):
+                paden[m[1]] = koppen
+        elif _SD_REEKS.match(k.tekst) and re.search(r"\. (?:Repealed|Reserved|Transferred|Superseded)\b", k.tekst):
+            b.sluit()  # `15-2-9 to 15-2-12. Repealed by …`: geen wettekst
+        elif k.tekst.startswith("Source:"):
+            b.stop()
+        else:
+            b.alinea(k.tekst)
+    b.sluit()
+    return b.artikelen
+
+
+_VT_SEC = re.compile(r"^§ ([\dA-Za-z.—-]+?)\. (.*)$")
+_VT_NA = re.compile(r"\s*\((?:Added|Amended|Repealed|Redesignated|Recodified|\d{4}, No\. |\d{4} \(Adj\. Sess\.\))(?:[^()]|\([^()]*\))*\)$")
+_VT_NOOT = re.compile(r"\s*\[((?:Repealed )?Effective[^\]]*)\]", re.I)
+
+
+def vermont(bron: list[Blok], deel: str) -> list[Artikel]:
+    b = _Bouw()
+    for k in bron:
+        if m := _VT_SEC.match(k.vet):
+            noot = _VT_NOOT.search(m[2])
+            b.begin(m[1].replace("—", "-"), _VT_NOOT.sub("", m[2]), k.tekst[len(k.vet):])
+            if noot and not _geldt(re.sub("repealed effective", "effective until", noot[1], flags=re.I), date.today()):
+                b.vergeet()
+            elif noot and not _GELDT.search(noot[1]):
+                b.alinea(noot[0].strip())
+        elif k.vet.startswith("§§") or k.klas == "header":  # een reeks vervallen nummers; `Noteworthy` onder de wettekst
+            b.sluit()
+        elif re.match(r"Subchapter \w+:", k.vet):
+            b.kop(0, k.tekst)
+        else:
+            b.alinea(_VT_NA.sub("", k.tekst))
+    b.sluit()
+    return b.artikelen
+
+
 # --- adressen ----------------------------------------------------------------------------------------------------------
 
 
@@ -421,6 +530,12 @@ STATEN: dict[str, Staat] = {
                 lambda d, j: f"https://www.cga.ct.gov/current/pub/{d}.htm"),
     "CO": Staat("Colorado", re.compile(r"\d+-\d+(?:\.\d+)?"), colorado,
                 lambda d, j: f"https://olls.info/crs/crs{j}-title-{int(d.split('-')[0]):02d}.htm", jaarlijks=True),
+    "MN": Staat("Minnesota", re.compile(r"\d+[A-Z]?(?:\.\d+[A-Z]?)?"), minnesota,
+                lambda d, j: f"https://www.revisor.mn.gov/statutes/cite/{d.split('.')[0]}/full"),
+    "SD": Staat("South Dakota", re.compile(r"\d+[A-Z]?-\d+[A-Z]?"), south_dakota,
+                lambda d, j: f"https://sdlegislature.gov/api/Statutes/{d}.html?all=true"),
+    "VT": Staat("Vermont", re.compile(r"\d{2}[A-Z]?\.\d{3}[A-Z]?"), vermont,
+                lambda d, j: "https://legislature.vermont.gov/statutes/fullchapter/" + d.replace(".", "/")),
 }
 _CT_TITELS = "https://www.cga.ct.gov/current/pub/titles.htm"
 _CT_SUPPLEMENT = "https://www.cga.ct.gov/{jaar}/sup/{deel}.htm"
@@ -430,7 +545,7 @@ def _splits(wet_id: str) -> tuple[Staat, str]:
     code, _, deel = wet_id.partition(":")
     staat = STATEN.get(code)
     if staat is None or not staat.id.fullmatch(deel):
-        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742 of CO:4-2)")
+        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2 of VT:09A.002)")
     return staat, deel
 
 

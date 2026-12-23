@@ -108,6 +108,29 @@ _VOETNOOT_ARTIKEL = re.compile(r"^\s*Art[íi]culo\s+\d+.{0,20}?\b(?:Reformado|De
 _VOETNOTEN_PER_ARTIKEL = {"hn-familia"}
 
 
+# HN, arbeidswet: kopjes in kapitalen zonder "CAPÍTULO" ervoor ("CONTRATO VERBAL"), en voetnootcijfers aan de zin vast
+# ("trabajo.2", "Derogado5").
+_KOPJES = {"hn-trabajo"}
+_VOETCIJFER = re.compile(r"(?:(?<=[a-záéíóúñ]{2}[.;:”])|(?<=Derogado)|(?<=\d{4}”)|(?<=culo \d{3}\.))\s?(\d{1,2})\s*$")
+
+
+def _zonder_voetcijfers(regels: list[str]) -> list[str]:
+    """Alleen cijfers die de doorlopende voetnootnummering voortzetten; andere cijfers aan het eind blijven staan."""
+    vorige = 0
+    uit = []
+    for regel in regels:
+        m = _VOETCIJFER.search(regel)
+        if m and vorige < int(m[1]) <= vorige + 4:
+            vorige, regel = int(m[1]), regel[:m.start()]
+        uit.append(regel)
+    return uit
+
+
+def _is_kopje(regel: str) -> bool:
+    return (regel == regel.upper() and sum(t.isalpha() for t in regel) > 3
+            and not _KOP.match(regel) and not _NIVEAU.match(regel))
+
+
 # BF, grondwet: voetnoten onderaan de pagina, en het voetnootcijfer plakt aan woorden en aan het artikelnummer.
 _BF_VOETNOOT = re.compile(r"^\s*\d{1,2}\s*-?\s*(?:(?:La|Les)\s+(?:loi|modification)|Idem|Cette|Cet\s|Ce\s|L’article|Modification|"
                           r"Deux\s+lois|Quatre\s|Cinq\s|Sur\s+cet|Dans\s+cet)")
@@ -339,7 +362,7 @@ def _niveautitel(titel: str, volgende: list[str]) -> tuple[str, int]:
     return " ".join([titel, *blok[:n]]).strip(" .-–"), start + n
 
 
-def artikelen(regels: list[str], sprong: int = 10) -> list[Artikel]:
+def artikelen(regels: list[str], sprong: int = 10, kopjes: bool = False) -> list[Artikel]:
     """De artikelen in volgorde. Staat een wetboek na een inhoudsopgave of promulgatiewet die ook
     'Artigo 1' telt, dan wint de langste reeks."""
     reeksen: list[list[tuple[Artikel, list[str]]]] = [[]]
@@ -368,6 +391,15 @@ def artikelen(regels: list[str], sprong: int = 10) -> list[Artikel]:
                 reeksen[-1].append((Artikel(nummer=label, opschrift=opschrift, tekst="", pad=pad), lopend))
                 vorige = (nummer, achter)
                 i += 1 + n
+                continue
+        if kopjes and _is_kopje(regel):
+            na = i + 1
+            while na < len(regels) and (not regels[na] or _is_kopje(regels[na])):
+                na += 1
+            if na < len(regels) and _KOP.match(regels[na]):
+                niveaus[8] = " ".join(" ".join(regels[i:na]).split())
+                lopend = None
+                i = na
                 continue
         niveau = None if re.search(r"\t\s*\d+$", regel) else _NIVEAU.match(regel)  # inhoudsopgave
         if niveau:
@@ -411,7 +443,10 @@ def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
     paginas = pdftekst.regels(data, opmaak=wet_id == "cv-constituicao")  # anders verschuiven de letters a), b)
     if wet_id in _OPSCHONEN:
         paginas = _OPSCHONEN[wet_id](paginas)
-    lijst = artikelen(_regels(paginas, wet_id in _VOETNOTEN_PER_ARTIKEL))
+    regels = _regels(paginas, wet_id in _VOETNOTEN_PER_ARTIKEL)
+    if wet_id in _KOPJES:
+        regels = _zonder_voetcijfers(regels)
+    lijst = artikelen(regels, kopjes=wet_id in _KOPJES)
     if wet_id == "kh-companies":
         lijst = _kop_als_eerste_alinea(lijst)
     return Geparseerd(

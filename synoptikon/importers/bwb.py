@@ -161,8 +161,40 @@ def parse(xml_bytes: bytes, wet_id: str, bron_url: str | None = None) -> Geparse
     return Geparseerd(wet_id=wet_id, titel=titel, versie=versie, bron_url=bron_url, artikelen=artikelen, ruw=xml_bytes, ruw_extensie="xml")
 
 
+def _eigen_woorden(el: ET.Element) -> bool:
+    """Staat hier meer dan redactionele opmerkingen en lijstnummers?"""
+    if (el.text or "").strip():
+        return True
+    return any((kind.tail or "").strip() or (kind.tag not in ("redactie", "li.nr") and _eigen_woorden(kind)) for kind in el)
+
+
+def _doorlopende_tekst(verdrag: ET.Element) -> str:
+    """De tekst van een verdrag zonder artikelnummers (nota- en briefwisselingen): tussenkoppen, alinea's, lijsten en
+    tabellen in volgorde, met de kop van elke nota. Leeg als er alleen redactionele opmerkingen staan."""
+    regels: list[str] = []
+    inhoud = False
+
+    def loop(el: ET.Element) -> None:
+        nonlocal inhoud
+        for kind in el:
+            if stuk := _stuk(kind):
+                inhoud = inhoud or _eigen_woorden(kind)
+                regels.append(stuk)
+            elif kind.tag == "kop":
+                if kop := " ".join(x for x in _kop(el) if x):
+                    regels.append(kop)
+            else:
+                loop(kind)
+
+    loop(verdrag)
+    return "\n\n".join(regels) if inhoud else ""
+
+
 def parse_verdrag(xml_bytes: bytes, wet_id: str, bron_url: str | None = None) -> list[tuple[str, str, Geparseerd]]:
-    """Verdragen hebben per taalversie een eigen `<verdrag>` met een `<verdragtekst>`: (taal, soort, Geparseerd) per versie."""
+    """Verdragen hebben per taalversie een eigen `<verdrag>` met een `<verdragtekst>`: (taal, soort, Geparseerd) per versie.
+
+    Een versie zonder artikelnummers wordt één teksteenheid met het BWB-id als nummer: de citatie is dan het verdrag zelf,
+    zonder verzonnen artikelnummer (#376)."""
     root = ET.fromstring(xml_bytes)
     _schoon(root)
     verdragen = list(root.iter("verdrag"))
@@ -176,6 +208,8 @@ def parse_verdrag(xml_bytes: bytes, wet_id: str, bron_url: str | None = None) ->
         soort = verdrag.get("tekst", "")
         wettekst = verdrag.find(".//wettekst")
         artikelen = _artikelen(wettekst if wettekst is not None else verdrag)
+        if not artikelen and (tekst := _doorlopende_tekst(verdrag)):
+            artikelen = [Artikel(nummer=wet_id, tekst=tekst)]
         g = Geparseerd(wet_id=wet_id, titel=titel, versie=versie, bron_url=bron_url, artikelen=artikelen, ruw=xml_bytes, ruw_extensie="xml",
                        verdragnummer=nummer or None)
         uit.append((taal, soort, g))
