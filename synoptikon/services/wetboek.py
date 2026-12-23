@@ -396,12 +396,15 @@ def peil(w: Wettekst | None) -> str:
     `versie` is de begindatum van de toestand (BWB, LEGI, GII); `gecontroleerd` de laatste keer dat het bijwerken de
     tekst met de bron vergeleek. Een jurist moet kunnen zeggen welke tekst hij gebruikte."""
     from ..i18n import _
+    from ..importers.esbirka import AFGEKONDIGD_NAAM
 
     if w is None:
         return ""
     # Van een tweede bron weten we niet sinds wanneer de tekst geldt, alleen tot welke herziening hij loopt.
     delen = []
-    if w.versie and gegevensbronnen.is_tweede(w.bron_url):
+    if w.versie == AFGEKONDIGD_NAAM:  # geen datum: de tekst zoals afgekondigd, in de taal van de bron
+        delen.append(w.versie)
+    elif w.versie and gegevensbronnen.is_tweede(w.bron_url):
         delen.append(_("tekst uit een tweede bron, bijgewerkt tot {datum}", datum=toon_datum(w.versie)))
     elif w.versie:
         delen.append(_("tekst geldend sinds {datum}", datum=toon_datum(w.versie)))

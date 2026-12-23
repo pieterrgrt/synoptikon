@@ -9,8 +9,9 @@ import pytest
 
 from synoptikon.importers import bronnen_wereld, esbirka, register
 from synoptikon.importers.bijwerken import _wet_id
-from synoptikon.services import gegevensbronnen
-from synoptikon.services.artikelen import citeer
+from synoptikon.models import Wettekst
+from synoptikon.services import gegevensbronnen, wetboek
+from synoptikon.services.artikelen import citeer, formatteer_bereik, parse_bereik
 
 FIX = Path(__file__).parent / "fixtures"
 
@@ -135,6 +136,14 @@ def test_bladeren_op_volgordesleutel_over_drie_paginas(monkeypatch):
     monkeypatch.setattr(esbirka, "client", lambda **k: httpx.Client(transport=httpx.MockTransport(antwoord)))
     assert esbirka._haal_fragmenten("x") == rijen
     assert len(vragen) == 3 and not any("OFFSET" in v for v in vragen)
+
+
+def test_grondwet_bereik_in_clanky_en_afgekondigde_tekst_zonder_datum():
+    assert formatteer_bereik("CZ", ["5", "1"], "Ústava") == "čl. 1–5"
+    assert parse_bereik("CZ", "čl. 1–5") == parse_bereik("CZ", "§§ 1–5")
+    assert formatteer_bereik("CZ", ["1", "5"]).startswith("§§ ")
+    regel = wetboek.peil(Wettekst(stelsel_code="CZ", versie="vyhlášené znění", bron_url="https://e-sbirka.gov.cz/sb/1933/243"))
+    assert regel.startswith("vyhlášené znění · ") and "sinds" not in regel
 
 
 def test_grondwet_citeert_in_clanky():

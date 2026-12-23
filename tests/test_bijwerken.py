@@ -719,6 +719,19 @@ def test_aanvullen_cz_haalt_ontbrekende_en_verouderde_wetten(schoon, monkeypatch
         w = s.scalars(select(Wettekst).where(Wettekst.wet_id == "sb/1900/1")).one()
         assert (w.versie, w.bron_url) == ("2026-01-01", "https://e-sbirka.gov.cz/sb/1900/1/2026-01-01")
         assert wetboek.voorbehoud(w) == wetboek.ESBIRKA_VOORBEHOUD
+    # mislukt het verversen, dan houdt de wet haar tekst en wordt ze nooit `ZonderTekst`
+    index["sb/1900/1"].append("2026-02-01")
+
+    def stuk(i, titel=None, **k):
+        raise RuntimeError("bron stuk")
+
+    monkeypatch.setattr(esbirka, "haal_op", stuk)
+    for dag in ("2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26"):
+        monkeypatch.setattr(bijwerken, "_vandaag", lambda dag=dag: dag)
+        ronde()
+    with database.session_factory()() as s:
+        assert s.get(ZonderTekst, ("CZ", "sb/1900/1")) is None
+        assert s.scalars(select(Wettekst).where(Wettekst.wet_id == "sb/1900/1")).one().versie == "2026-01-01"
         s.execute(delete(Wettekst).where(Wettekst.stelsel_code == "CZ", Wettekst.wet_id.like("sb/1900/%")))
         s.commit()
 
