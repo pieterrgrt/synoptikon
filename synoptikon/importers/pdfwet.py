@@ -29,6 +29,11 @@ BRONNEN: dict[str, tuple[str, str]] = {
     "pa-constitucion": (
         "https://ministeriopublico.gob.pa/wp-content/uploads/2016/09/constitucion-politica-con-indice-analitico.pdf",
         "Texto de 2004, edición de 2016"),
+    "pe-constitucion": (
+        "https://cdn.www.gob.pe/uploads/document/file/9139522/7498785-constitucion-politica_2025-final-dic-2025.pdf",
+        "21.ª edición oficial (MINJUS), actualizada al 5 de diciembre de 2025"),
+    "pe-civil": ("https://cdn.www.gob.pe/uploads/document/file/3621140/C%C3%93DIGO%20CIVIL.pdf.pdf",
+                 "14.ª edición oficial (MINJUS), stand augustus 2014: latere wijzigingen ontbreken"),
     "sv-constitucion": (
         "https://www.asamblea.gob.sv/sites/default/files/2026-05/1.%20CONSTITUCI%C3%93N%20DE%20LA%20REP%C3%9ABLICA.pdf",
         "Texto consolidado, reformas hasta mayo de 2026"),
@@ -185,6 +190,62 @@ def _pa_opschonen(paginas: list[list[str]]) -> list[list[str]]:
     return uit
 
 
+# Peru, edities van MINJUS: kopregels, voetnoten, "CONCORDANCIAS" en het opschrift boven het artikel
+_PE_KOPREGEL = re.compile(r"^(?:CÓDIGO CIVIL\s+DECRETO LEGISLATIVO.*|MINISTERIO DE JUSTICIA Y DERECHOS HUMANOS|"
+                          r"CONSTITUCIÓN POLÍTICA DEL PERÚ\s*\d*)$", re.I)
+_PE_VOETNOOT = re.compile(r"^\d{1,3}\s+(?=[A-ZÁÉÍÓÚ“\"(])")
+_PE_CIJFER = re.compile(r"(?<=[a-záéíóúñ”)][.,;:])\d{1,3}(?=\s|$)|(?<=[a-záéíóúñ]{3})\d{1,3}(?=[\s.,;:]|$)|(?<=DEROGADO)\d{1,3}")
+_PE_ARTIKEL = re.compile(r"^(Art[íi]culo\s+\d+(?:-[A-K])?)\s*[º°]?\s*\.?\s*-\s*(.*)$")
+_PE_GESCHRAPT = re.compile(r"^Art[íi]culos\s+(\d+)\s*[º°]?\s+al?\s+(\d+)\s*[º°]?\s*\.?\s*-?\s*DEROGADOS")
+_PE_SLOT = re.compile(r"^(?:DISPOSICIONES FINALES Y TRANSITORIAS|CUADRO DE MODIFICACIONES)$")
+
+
+def _pe_opschonen(paginas: list[list[str]]) -> list[list[str]]:
+    """Het opschrift komt tussen haakjes achter het nummer te staan, waar `artikelen` het als opschrift leest."""
+    regels: list[str] = []
+    for pagina in paginas:
+        schoon, concordantie = [], False
+        for regel in pagina:
+            if concordantie and regel[:1].isspace():
+                continue
+            concordantie = regel.strip().startswith("CONCORDANCIAS")
+            if concordantie or _PE_KOPREGEL.match(regel.strip()):
+                continue
+            if _PE_VOETNOOT.match(regel):
+                break
+            schoon.append(regel)
+        while schoon and (not schoon[0].strip() or schoon[0].strip().isdigit()):
+            schoon.pop(0)
+        if len(schoon) > 2 and re.match(r"^LIBRO [IVX]+$", schoon[0].strip()) and schoon[1].strip().isupper():
+            schoon = schoon[2:]  # marge van de bladzijde herhaalt het boek
+        for regel in (_PE_CIJFER.sub("", r) for r in schoon):
+            if _PE_SLOT.match(regel.strip()) and len(regels) > 200:
+                return [regels]
+            if weg := _PE_GESCHRAPT.match(regel.strip()):
+                # elk geschrapt nummer apart, anders is de sprong te groot om de telling te volgen
+                for nummer in range(int(weg[1]), int(weg[2]) + 1):
+                    regels += [f"Artículo {nummer}.-", "DEROGADO"]
+                continue
+            kop = _PE_ARTIKEL.match(regel.strip())
+            if not kop:
+                regels.append(regel)
+                continue
+            opschrift: list[str] = []
+            while regels and len(opschrift) < 3:
+                vorige = regels[-1].strip()
+                if not vorige or vorige[-1] in ".:;," or vorige == vorige.upper() or vorige.startswith("DEROGADO") \
+                        or (len(regels) > 1 and _NIVEAU.match(regels[-2].strip())):
+                    break
+                opschrift.insert(0, vorige)
+                regels.pop()
+            regels.append(kop[1] + ".-")
+            if opschrift:
+                regels.append(f"({' '.join(opschrift)})")
+            if kop[2]:
+                regels.append(kop[2])
+    return [regels]
+
+
 def _kh_contract_opschonen(paginas: list[list[str]]) -> list[list[str]]:
     """Decree 38 schrijft twee koppen als "Article : 114:" en "Article l 118:"."""
     return [[re.sub(r"^(\s*Article)\s*[:l]\s*(?=\d)", r"\1 ", r) for r in p] for p in paginas]
@@ -198,7 +259,7 @@ def _kh_companies_opschonen(paginas: list[list[str]]) -> list[list[str]]:
     return [[r for r in p if not _KH_TUSSENKOP.match(r)] for p in paginas]
 
 
-_OPSCHONEN = {"sv-constitucion": _sv_opschonen, "pa-constitucion": _pa_opschonen, "kh-contract": _kh_contract_opschonen, "kh-companies": _kh_companies_opschonen, "bf-constitution": _bf_opschonen, "cv-constituicao": _cv_opschonen}
+_OPSCHONEN = {"pe-constitucion": _pe_opschonen, "pe-civil": _pe_opschonen, "sv-constitucion": _sv_opschonen, "pa-constitucion": _pa_opschonen, "kh-contract": _kh_contract_opschonen, "kh-companies": _kh_companies_opschonen, "bf-constitution": _bf_opschonen, "cv-constituicao": _cv_opschonen}
 
 
 def _regels(paginas: list[list[str]], voetnoot_artikel: bool = False) -> list[str]:
