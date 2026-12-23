@@ -18,6 +18,10 @@ from sqlalchemy.orm import Session
 from ..models import Gerecht, Uitspraak, Verwijzing
 from . import citaties
 
+# Stelsels met een common-law-traditie: daar krijgen de uitspraken een aparte kop (zaaknaam, neutrale citatie,
+# parallellen) en tonen we voor welke gerechten ze binden of overtuigen.
+COMMON_LAW_STELSELS: list[str] = ["EN", "US", "CA", "AU", "NZ", "IE", "SG", "HK", "IN"]
+
 ECLI = re.compile(r"\bECLI:[A-Z]{2}:[A-Z0-9]{1,7}:\d{4}:[A-Z0-9.]{1,25}", re.I)
 
 # Britse neutrale citaties: [2020] UKSC 1 · [2019] EWCA Civ 123 · [2018] EWHC 456 (Ch) · [2021] UKUT 1 (AAC) …
@@ -206,22 +210,31 @@ def koppel(db: Session, u: Uitspraak) -> int:
     return r.rowcount or 0
 
 
-def status(db: Session, u: Uitspraak) -> str | None:
-    """`overruled` als een uitspraak van een gelijk of hoger gerecht hem met `overruled` citeert, anders None."""
+def overruled_door(db: Session, u: Uitspraak) -> list[Uitspraak]:
+    """De uitspraken van een gelijk of hoger gerecht die `u` met `overruled` citeren."""
     if not u.gerecht_code:
-        return None
+        return []
     eigen = db.get(Gerecht, u.gerecht_code)
     if eigen is None:
-        return None
-    q = (select(Uitspraak.gerecht_code).join(Verwijzing, Verwijzing.van_id == Uitspraak.id)
+        return []
+    q = (select(Uitspraak).join(Verwijzing, Verwijzing.van_id == Uitspraak.id)
          .where(Verwijzing.naar_uitspraak_id == u.id, Verwijzing.behandeling == "overruled"))
-    for code in db.scalars(q).unique():
-        if not code:
+    uit: list[Uitspraak] = []
+    for x in db.scalars(q).unique():
+        if x.gerecht_code == u.gerecht_code:
+            uit.append(x)
             continue
-        g = db.get(Gerecht, code)
-        if code == u.gerecht_code or (g is not None and g.niveau <= eigen.niveau):
-            return "overruled"
-    return None
+        if not x.gerecht_code:
+            continue
+        g = db.get(Gerecht, x.gerecht_code)
+        if g is not None and g.niveau <= eigen.niveau:
+            uit.append(x)
+    return uit
+
+
+def status(db: Session, u: Uitspraak) -> str | None:
+    """`overruled` als een uitspraak van een gelijk of hoger gerecht hem met `overruled` citeert, anders None."""
+    return "overruled" if overruled_door(db, u) else None
 
 
 @dataclass
@@ -229,6 +242,7 @@ class Netwerk:
     verwijst_naar: list[tuple[str, Uitspraak | None]]  # (citatie, uitspraak als die er is)
     geciteerd_door: list[Uitspraak]
     wetten: list[Verwijzing]
+    behandelingen: dict[int, str | None]
 
 
 def netwerk(db: Session, u: Uitspraak, maximum: int = 200) -> Netwerk:
@@ -236,10 +250,22 @@ def netwerk(db: Session, u: Uitspraak, maximum: int = 200) -> Netwerk:
     doel_ids = [v.naar_uitspraak_id for v in vw if v.naar_uitspraak_id]
     doelen = {x.id: x for x in db.scalars(select(Uitspraak).where(Uitspraak.id.in_(doel_ids)))} if doel_ids else {}
     naar = [(v.naar_citatie, doelen.get(v.naar_uitspraak_id)) for v in vw if v.soort == "uitspraak"]
-    door = list(db.scalars(select(Uitspraak).join(Verwijzing, Verwijzing.van_id == Uitspraak.id)
-                           .where(Verwijzing.naar_uitspraak_id == u.id).distinct()
-                           .order_by(Uitspraak.datum.desc()).limit(maximum)))
-    return Netwerk(naar, door, [v for v in vw if v.soort == "wet"])
+    rijen = db.execute(select(Uitspraak, Verwijzing.behandeling)
+                       .join(Verwijzing, Verwijzing.van_id == Uitspraak.id)
+                       .where(Verwijzing.naar_uitspraak_id == u.id)
+                       .order_by(Uitspraak.datum.desc(), Uitspraak.id.desc())).all()
+    door: list[Uitspraak] = []
+    behandelingen: dict[int, str | None] = {}
+    for x, b in rijen:
+        if x.id in behandelingen:
+            if b and not behandelingen[x.id]:
+                behandelingen[x.id] = b
+            continue
+        if len(door) >= maximum:
+            continue
+        door.append(x)
+        behandelingen[x.id] = b
+    return Netwerk(naar, door, [v for v in vw if v.soort == "wet"], behandelingen)
 
 
 def bij_artikel(db: Session, stelsel: str, nummer: str, wet: str | None = None, maximum: int = 20) -> list[Uitspraak]:
@@ -280,4 +306,17 @@ def gerechten_per_stelsel(db: Session) -> dict[str, list[tuple[Gerecht, int]]]:
     uit: dict[str, list[tuple[Gerecht, int]]] = {}
     for g in db.scalars(select(Gerecht).order_by(Gerecht.stelsel_code, Gerecht.niveau, Gerecht.code)):
         uit.setdefault(g.stelsel_code, []).append((g, n.get(g.code, 0)))
+    return uit
+
+
+def gerechten_per_niveau(db: Session) -> dict[str, list[tuple[int, list[tuple[Gerecht, int]]]]]:
+    """Zoals `gerechten_per_stelsel`, maar per stelsel gegroepeerd op niveau (1 = hoogste gerecht)."""
+    uit: dict[str, list[tuple[int, list[tuple[Gerecht, int]]]]] = {}
+    for st, gs in gerechten_per_stelsel(db).items():
+        niveaus: list[tuple[int, list[tuple[Gerecht, int]]]] = []
+        for g, n in gs:
+            if not niveaus or niveaus[-1][0] != g.niveau:
+                niveaus.append((g.niveau, []))
+            niveaus[-1][1].append((g, n))
+        uit[st] = niveaus
     return uit
