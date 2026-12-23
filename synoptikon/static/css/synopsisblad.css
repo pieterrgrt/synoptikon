@@ -1,0 +1,63 @@
+/* Eén vraag op een liggend A4 (WeasyPrint en browser). Dak, vakken, grondlijn, en een lijn van de regel naar het antwoord.
+   Een tabel en geen grid: die breekt netjes af als het toch twee pagina's worden, met de daken bovenaan herhaald.
+   De losse namen voor de Caslon: zie print.css. */
+@font-face { font-family: "Print Caslon"; src: url("/static/fonts/libre-caslon-condensed-latin-wght-normal.woff2") format("woff2"); font-weight: 400 700; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: "Print Caslon Ext"; src: url("/static/fonts/libre-caslon-condensed-latin-ext-wght-normal.woff2") format("woff2"); font-weight: 400 700; unicode-range: U+0100-0130, U+0132-0151, U+0154-02C5, U+1E00-1EFF; }
+@font-face { font-family: "Source Serif 4"; src: url("/static/fonts/SourceSerif4Variable-Roman.ttf.woff2") format("woff2"); font-weight: 200 900; }
+@font-face { font-family: "Source Sans 3"; src: url("/static/fonts/SourceSans3VF-Upright.ttf.woff2") format("woff2"); font-weight: 200 900; }
+
+@page { size: A4 landscape; margin: 9mm 12mm 7mm; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: #000; font: 400 9pt/1.3 "Source Sans 3", sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+h1, h2, p { margin: 0; }
+h1, .merk, thead th, .tekst, .antwoord td { font-family: "Print Caslon", "Print Caslon Ext", "Source Serif 4", serif; font-weight: 400; }
+header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4mm; }
+h1 { flex: 1; font-size: 22pt; line-height: 1.05; letter-spacing: -.02em; }
+.merk { font-size: 16pt; white-space: nowrap; margin-left: 8mm; }
+.merk span { font: 600 13pt/1 "Source Serif 4", serif; color: #c42a1c; }
+
+table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+td, th { padding: 0; vertical-align: top; text-align: left; }
+.rijkop { width: 25mm; padding-right: 4mm; font-weight: 600; font-size: 9.5pt; line-height: 1.25; }
+.lijn { width: 2.6mm; }
+.goot { width: 3.4mm; }
+.goot:last-child { width: 0; }
+thead th { background: #000; color: #fff; text-align: center; font-size: 13pt; line-height: 7mm; }
+tbody .rijkop { padding-top: 2.4mm; }
+.vak { border: .4mm solid #000; border-top-width: 0; padding: 2.2mm 2.8mm 2.6mm; }
+.vak h2 { font: 600 9pt/1.2 "Source Sans 3", sans-serif; margin-bottom: .8mm; }
+.vak h2 span { font-weight: 400; }
+.regel .vak h2 { color: #c42a1c; }
+.tekst { font-size: 10.8pt; line-height: 1.2; }
+.tekst p + p, .vertaling p + p { margin-top: 1mm; }
+.tekst ol, .tekst ul, .vertaling ol, .vertaling ul { margin: 0; padding-left: 4mm; }
+.vertaling { color: #3b4f6b; font-size: 8.5pt; line-height: 1.26; margin-top: 1.2mm; }
+.leeg { color: #636363; }
+/* De lijn: uit het vak met de regel, naar beneden langs de rest, tot op de grond. */
+.verder .lijn { border-right: .8mm solid #000; }
+.draad .lijn { border-top: .8mm solid #000; }
+.grond td:not(.rijkop) { height: 1.2mm; background: #000; }
+.antwoord td { font-size: 11.5pt; line-height: 1.16; padding: 2.2mm 0 0; }
+.krap .tekst { font-size: 9.6pt; }
+.krap .vertaling { font-size: 7.8pt; line-height: 1.2; }
+.krap .antwoord td { font-size: 10.2pt; }
+.vak, .antwoord td { break-inside: avoid; }
+footer { margin-top: 3mm; font-size: 7.5pt; color: #333; }
+
+.balk { font-size: 17px; padding: 0 12px; border-bottom: 1.5px solid #000; }
+.balk a { display: inline-flex; align-items: center; min-height: 44px; margin-right: 20px; color: #c42a1c; }
+@media screen {
+  main { width: 273mm; margin: 10mm 12mm; }
+}
+@media screen and (max-width: 1100px) {
+  /* Op de telefoon schuift de tabel; het blad zelf komt uit de PDF. */
+  main { width: auto; margin: 20px 16px; font-size: 16px; line-height: 1.4; }
+  header { display: block; }
+  h1 { font-size: 34px; }
+  .merk { font-size: 20px; margin: 0 0 8px; }
+  .merk span { font-size: 17px; }
+  .breed { overflow-x: auto; margin: 0 -16px; padding: 0 16px; }
+  table { width: 960px; }
+  footer { font-size: 14px; }
+}
+@media print { .balk { display: none; } }

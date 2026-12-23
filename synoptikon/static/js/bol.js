@@ -42,9 +42,8 @@
   var B = 0, H = 0, dpr = 1, R = 0, cx = 0, cy = 0;
   var laatsteBasis = 0, laatsteCx = 0;
   function maat() {
-    var r = doek.getBoundingClientRect();
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    B = r.width; H = r.height;
+    B = doek.clientWidth; H = doek.clientHeight;  // zonder de schaal van de scrollregie
     doek.width = Math.round(B * dpr); doek.height = Math.round(H * dpr);
     cx = B / 2; cy = H / 2;
     vraag();
@@ -272,7 +271,7 @@
 
   // --- invoer -----------------------------------------------------------------------------------------------
   var wijzers = new Map(), sleep = null, knijp = null, verschoven = 0;
-  function lokaal(e) { var r = doek.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  function lokaal(e) { var r = doek.getBoundingClientRect(); return [(e.clientX - r.left) * B / r.width, (e.clientY - r.top) * H / r.height]; }
   doek.addEventListener('pointerdown', function (e) {
     wijzers.set(e.pointerId, [e.clientX, e.clientY]);
     doel = null; vaart = [0, 0];
