@@ -14,6 +14,7 @@ BASIS = "https://lex.ao/docs"
 _KOP = re.compile(r"^(?:#{1,6}\s*)?\**\s*(?:Artigo|ARTIGO)\s+(\d{1,4})\.?\s*[º°o]?(\s*-\s*[A-Z])?\s*\.?\**\s*(?:\((.*?)\)\.?)?\**\s*$")
 # "### Artigo 176.º (Tomada de Reféns) 1. É punido…": kop en eerste lid op één regel
 _KOP_MET_TEKST = re.compile(r"^#{1,6}\s*Artigo\s+(\d{1,4})\.?\s*[º°o]?(\s*-\s*[A-Z])?\s*\((.*?)\)\s+(\S.*)$")
+_SITEKOP = re.compile(r"^#{1,6}\s+(?:LIVRO|PARTE|TÍTULO|CAPÍTULO|SECÇÃO|SUBSECÇÃO|LEI|CÓDIGO|ANEXO|Artigos com|Detalhes|Assunto|Conteúdo|Lei n|Descarregar|Download)", re.I)
 _NIVEAUS = {"LIVRO": 0, "PARTE": 0, "TÍTULO": 1, "CAPÍTULO": 2, "SECÇÃO": 3, "SUBSECÇÃO": 4}
 _NIVEAU = re.compile(r"^(?:#{1,6}\s*)?\**\s*(LIVRO|PARTE|TÍTULO|CAPÍTULO|SECÇÃO|SUBSECÇÃO)\s+[IVXLC\d]+\b[\s—–.:-]*(.*?)\**$")
 
@@ -21,7 +22,7 @@ _NIVEAU = re.compile(r"^(?:#{1,6}\s*)?\**\s*(LIVRO|PARTE|TÍTULO|CAPÍTULO|SECÇ
 def artikelen(tekst: str) -> list[Artikel]:
     """Voor een wetboek staat de goedkeuringswet, met een eigen "Artigo 1.º": de reeks met de meeste tekst telt."""
     # een lang opschrift loopt soms door op de volgende regel
-    tekst = re.sub(r"(?m)^(#{1,6}\s*Artigo[^\n]*\([^)\n]*)\n+(?=[^\n]*\))", r"\1 ", tekst)
+    tekst = re.sub(r"(?m)^(#{1,6}\s*Artigo[^\n]*\([^)\n]*)\n+(?:#{1,6}\s*)?(?=[^\n]*\))", r"\1 ", tekst)
     reeksen: list[list[tuple[Artikel, list[str]]]] = [[]]
     niveaus: dict[int, str] = {}
     lopend: list[str] | None = None
@@ -58,12 +59,21 @@ def artikelen(tekst: str) -> list[Artikel]:
             # de ondertekening sluit de wet af; wat volgt zijn bijlagen
             if kaal.startswith(("Vista e aprovada", "Visto e aprovado", "Publique-se")):
                 lopend = None
-            elif not regel.startswith("#"):
-                lopend.append(re.sub(r"^- ", "", regel.replace("**", "")))
+            elif not regel.startswith("Para descarregar o PDF") and not _SITEKOP.match(regel):
+                schoon = re.sub(r"^(?:#{1,6}\s+|- )", "", regel.replace("**", ""))
+                if regel.startswith("#") and lopend:  # een afgebroken zin die als kopje is opgemaakt
+                    lopend[-1] += " " + schoon
+                else:
+                    lopend.append(schoon)
     beste = max(reeksen, key=lambda reeks: sum(len(x) for _, t in reeks for x in t))
     for artikel, regels in beste:
         artikel.tekst = "\n\n".join(regels)
-    return [a for a, _ in beste if a.tekst]
+    # een artikel dat twee keer in de bron staat (eerst afgebroken): het volledigste telt
+    uniek: dict[str, Artikel] = {}
+    for a, _ in beste:
+        if a.tekst and len(a.tekst) > len(uniek[a.nummer].tekst if a.nummer in uniek else ""):
+            uniek[a.nummer] = a
+    return list(uniek.values())
 
 
 def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:

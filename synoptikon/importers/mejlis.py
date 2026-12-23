@@ -13,7 +13,7 @@ from . import Artikel, Geparseerd
 from .http import client
 
 BASIS = "https://mejlis.gov.tm/single-code"
-_KOP = re.compile(r"^Статья\s+(\d{1,4}(?:[-.¹²³]\d{0,2})?)\.?(?:\s+|$)(.*)$")
+_KOP = re.compile(r"^Статья\s+(\d{1,4}(?:[-¹²³]\d{0,2}|\.\d{1,2})?)(?:\.\s*|\s+|$)(.*)$")
 _NIVEAUS = (("ЧАСТЬ", 0), ("РАЗДЕЛ", 1), ("ПОДРАЗДЕЛ", 2), ("ГЛАВА", 3), ("ПАРАГРАФ", 4), ("§", 4))
 _NIVEAU = re.compile(r"^(ЧАСТЬ|РАЗДЕЛ|ПОДРАЗДЕЛ|ГЛАВА|ПАРАГРАФ|§)\s*([IVXLCІХ\d]+|[А-ЯЁ]+АЯ|[А-ЯЁ]+ИЙ|[А-ЯЁ]+ОЙ)?\.?\s*(.*)$", re.I)
 
@@ -60,6 +60,7 @@ def artikelen(regels: list[str]) -> list[Artikel]:
     reeksen: list[list[tuple[Artikel, list[str]]]] = [[]]
     niveaus: dict[int, str] = {}
     lopend: list[str] | None = None
+    vers: dict[int, str] = {}  # niveaus sinds het laatste artikel
     open_niveau: int | None = None  # niveaukop zonder titel: de volgende regel is de titel
     for regel in regels:
         kop = _KOP.match(regel)
@@ -71,6 +72,9 @@ def artikelen(regels: list[str]) -> list[Artikel]:
                 nummer = f"{vorige}-{nummer[-1]}"
             if nummer == "1" and reeksen[-1]:
                 reeksen.append([])
+                # de kopjes vlak vóór artikel 1 horen bij de nieuwe reeks, wat daarvoor stond niet
+                niveaus = dict(vers)
+            vers = {}
             lopend = []
             pad = " › ".join(niveaus[r] for r in sorted(niveaus)) or None
             reeksen[-1].append((Artikel(nummer=nummer, opschrift=kop.group(2).strip(" .") or None, tekst="", pad=pad), lopend))
@@ -78,16 +82,20 @@ def artikelen(regels: list[str]) -> list[Artikel]:
             continue
         niveau = _NIVEAU.match(regel)
         # "ГЛАВА 1 …" of "Глава 1. …"; een zin in de tekst eindigt op een punt of is lang
-        if niveau and (regel.split()[0].isupper() or regel.startswith("§")
+        if niveau and (regel.split()[0].isupper() or regel.startswith(("§", "раздел ", "глава "))
                        or (niveau.group(2) and regel[0].isupper() and len(regel) < 150 and regel[-1] not in ".;:,")):
             rang = dict(_NIVEAUS)[niveau.group(1).upper()]
             for r in [r for r in niveaus if r >= rang]:
                 del niveaus[r]
-            niveaus[rang] = regel.rstrip(" .")
-            open_niveau = None if niveau.group(3) else rang
+            niveaus[rang] = vers[rang] = regel.rstrip(" .")
+            # zonder titel, of de titel loopt door ("… ИЗМЕНЕНИЕ И"): de volgende regel in hoofdletters hoort erbij
+            open_niveau = None if niveau.group(3) and not regel.endswith((" И", ",", " В", " О", " ОБ", " ПО", " НА", " С")) else rang
             lopend = None
         elif open_niveau is not None and regel == regel.upper():
             niveaus[open_niveau] += " " + regel
+            vers[open_niveau] = niveaus[open_niveau]
+        elif regel.startswith("Приложение №"):
+            lopend = open_niveau = None  # bijlagen horen niet bij het laatste artikel
         elif lopend is not None:
             artikel = reeksen[-1][-1][0]
             if not lopend and artikel.opschrift and regel[0].islower():  # opschrift over twee alinea's

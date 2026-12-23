@@ -28,3 +28,11 @@ def test_register_bron_en_inventaris():
 def test_citeerregel():
     assert [(r.stelsel, r.wet, r.nummer) for r in herken("ст. 91-1 ГК ТМ")] == [("TM", None, "91-1")]  # None: het hoofdwetboek
     assert [(r.stelsel, r.wet, r.nummer) for r in herken("статья 12 ТК ТМ")] == [("TM", "ТК ТМ", "12")]
+
+
+def test_kop_zonder_spatie_kleine_niveaus_en_bijlage():
+    regels = ["РАЗДЕЛ VIII. ПРИМЕНЕНИЕ", "Статья 1. Утвердить кодекс.", "раздел I. ОБЩИЕ ПОЛОЖЕНИЯ", "Статья 1. Основные понятия", "Текст кодекса и ещё текст кодекса.",
+              "Статья 2.Право прокурора", "Прокурор вправе.", "Приложение № 1", "ПОЛОЖЕНИЕ О СУДЕ"]
+    a = mejlis.artikelen(regels)
+    assert [(x.nummer, x.opschrift) for x in a] == [("1", "Основные понятия"), ("2", "Право прокурора")]
+    assert a[0].pad == "раздел I. ОБЩИЕ ПОЛОЖЕНИЯ" and a[1].tekst == "Прокурор вправе."

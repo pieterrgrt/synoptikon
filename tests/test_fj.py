@@ -38,3 +38,8 @@ def test_register_bron_en_inventaris():
 def test_citeerregel():
     assert ("FJ", "SGA", "3") in {(r.stelsel, r.wet, r.nummer) for r in herken("s. 3 SGA")}
     assert {(r.stelsel, r.wet) for r in herken("s. 8 CFJ")} == {("FJ", "CFJ")}
+
+
+def test_grondwet_part_in_kleine_letters():
+    a = legfiji.grondwet(["CHAPTER 1—THE STATE", "Part A—GENERAL", "Name", "1. The State.", "Part B—OTHER", "Next", "2. More."])
+    assert a[0].tekst == "The State." and a[1].pad == "CHAPTER 1 THE STATE › PART B OTHER"

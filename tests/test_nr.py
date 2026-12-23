@@ -30,3 +30,15 @@ def test_register_bron_inventaris_en_citeerregel():
     assert any(b.stelsel == "NR" for b in gegevensbronnen.BRONNEN)
     assert bronnen_wereld.status(bronnen_wereld.per_code()["NR"]) == "importer"
     assert [(r.stelsel, r.wet, r.nummer) for r in herken("s. 8 BNRA")] == [("NR", "BNRA", "8")]
+
+
+def test_kopregels_bijlagen_en_tweeregelig_opschrift():
+    paginas = ["1 Appointment of receiver and\nmanager\nThe court may appoint.\ns 3LAWS OF THE REPUBLIC OF NAOERO\n2 Second\nText.\nSecond Schedule\n1 Citation\nWeg."]
+    a = ronlaw.artikelen(paginas)
+    assert [(x.nummer, x.opschrift) for x in a] == [("1", "Appointment of receiver and manager"), ("2", "Second")]
+    assert a[0].tekst == "The court may appoint." and a[1].tekst == "Text."
+
+
+def test_uitvoeringsregeling_achter_de_wet_telt_niet_mee():
+    paginas = ["TABLE OF AMENDMENTS\nx", "1 Short title\nThis Act may be cited as the Act.", "Declaration for Goods\n2008", "TABLE OF AMENDMENTS\nx", "2 Retail price\nWeg."]
+    assert [(x.nummer, x.tekst) for x in ronlaw.artikelen(paginas)] == [("1", "This Act may be cited as the Act.")]

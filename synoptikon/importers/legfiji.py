@@ -79,7 +79,7 @@ def secties(act: dict) -> list[tuple[str, str, str | None, str | None]]:
 
 
 _GRONDWET_KOP = re.compile(r"^\s{0,2}(\d{1,3})\.\s*(?:—)?\s*(?=\(1\)|[A-Z])(.*)$")
-_HOOFDSTUK = re.compile(r"^(CHAPTER|PART)\s+([0-9A-Z]+)\s*—\s*(.*)$")
+_HOOFDSTUK = re.compile(r"^(CHAPTER|PART|Part)\s+([0-9A-Z]+)\s*—\s*(.*)$")
 
 
 def grondwet(regels: list[str]) -> list[Artikel]:
@@ -99,7 +99,7 @@ def grondwet(regels: list[str]) -> list[Artikel]:
         if h:
             if h.group(1) == "CHAPTER":
                 niveaus.clear()
-            niveaus[h.group(1)] = f"{h.group(1)} {h.group(2)} {h.group(3)}".strip()
+            niveaus[h.group(1).upper()] = f"{h.group(1).upper()} {h.group(2)} {h.group(3)}".strip()
             continue
         kop = _GRONDWET_KOP.match(regel)
         if kop and vorige < int(kop.group(1)) <= vorige + 3:

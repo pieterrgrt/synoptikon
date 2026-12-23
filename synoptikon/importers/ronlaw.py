@@ -16,22 +16,31 @@ API = "https://ronlaw.gov.nr/api/pdf/search"
 SITE = "https://ronlaw.gov.nr/"
 
 # drukkersresten en kop- en voetregels van de losbladige uitgave
-_RUIS = re.compile(r"^(?:Service \d|Job: |Page: \d|bwpageid|bwservice|\[The next page|LAWS OF THE REPUBLIC|\s*$)"
+_RUIS = re.compile(r"^(?:Service \d|Job: |Page: \d|bwpageid|bwservice|\[The next page|LAWS OF THE REPUBLIC|\s*$)|LAWS OF THE REPUBLIC OF (?:NAOERO|NAURU)"
                    r"|^(?:(?:ss?|Article) \d+[A-Z]*(?:[-–]\d+[A-Z]*)? [A-Z ,()]+\d{4}|[A-Z][A-Z ,()]+\d{4} (?:ss?|Sch|Article) \d+[A-Z]*|\w+ Sch [A-Z ,()]+\d{4})$")
 _KOP = re.compile(r"^(?:Article )?(\d{1,4}[A-Z]{0,3}) {1,3}([A-Z‘'\"“(\[].*)$")
 _NIVEAU = re.compile(r"^(CHAPTER|PART|DIVISION|SUBDIVISION|Chapter|Part|Division|Subdivision)\s+[\dIVXLA-Z]{1,6}\b(?:\s*[—–-].*)?$")
-_SLOT = re.compile(r"^(?:(?:FIRST |SECOND |THIRD )?SCHEDULE\b|SCHEDULES?$|THE SCHEDULES?$|Schedule(?: \d+)?$|DATED this )")
+_SLOT = re.compile(r"^(?:(?:FIRST |SECOND |THIRD )?SCHEDULE\b|SCHEDULES?$|THE SCHEDULES?$|(?:(?:First|Second|Third|Fourth|Fifth|Sixth|Seventh) )?Schedule(?: \d+)?$|DATED this )")
 
 
 def artikelen(paginas: list[str], titel: str = "") -> list[Artikel]:
-    regels: list[str] = []
+    vellen: list[list[str]] = []
+    tabel: int | None = None  # waar de wijzigingstabel van de wet zelf stond
     for pagina in paginas:
+        schoon = [r for r in (" ".join(x.split()) for x in pagina.split("\n")) if not _RUIS.search(r) and r.lower() != titel.lower()]
         if ". . . ." in pagina or "TABLE OF AMENDMENTS" in pagina or "TABLE OF PROVISIONS" in pagina:
+            # na de wet zelf volgen in hetzelfde bestand de uitvoeringsregelingen, elk met een eigen tabel
+            if "TABLE OF AMENDMENTS" in pagina and tabel is not None and any(_KOP.match(r) for v in vellen[tabel:] for r in v):
+                while vellen and not vellen[-1]:
+                    vellen.pop()
+                if vellen and len(vellen[-1]) <= 3 and not any(_KOP.match(r) for r in vellen[-1]):
+                    vellen.pop()  # de titelpagina van die regeling
+                break
+            if "TABLE OF AMENDMENTS" in pagina and tabel is None:
+                tabel = len(vellen)
             continue
-        for regel in pagina.split("\n"):
-            regel = " ".join(regel.split())
-            if not _RUIS.search(regel) and regel.lower() != titel.lower():
-                regels.append(regel)
+        vellen.append(schoon)
+    regels = [r for vel in vellen for r in vel]
     uit: list[tuple[Artikel, list[str]]] = []
     niveaus: dict[str, str] = {}
     vorige = 0
@@ -62,7 +71,9 @@ def artikelen(paginas: list[str], titel: str = "") -> list[Artikel]:
             continue
         if _SLOT.match(regel) and uit:
             break
-        if uit and not uit[-1][1] and re.search(r"\b(?:of|the|to|and|for|in)$", uit[-1][0].opschrift):
+        # opschrift over twee regels: eindigt op een voorzetsel, of de tweede regel is een staartje in kleine letters
+        if uit and not uit[-1][1] and (re.search(r"\b(?:of|the|to|and|or|for|in|on|by|with|a|an|from|under)$", uit[-1][0].opschrift)
+                                       or (regel[0].islower() and len(regel) < 45 and not regel.endswith((".", ":", ";", ",", "—")))):
             uit[-1][0].opschrift += " " + regel  # opschrift over twee regels
             continue
         if uit:
