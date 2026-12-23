@@ -2,7 +2,7 @@
 from synoptikon.importers import bronnen_wereld
 
 GEEN_BRON = ("MZ", "BW", "MW", "LS", "SZ", "SD", "SS", "SO", "NA")
-GEPLAND = ("MG",)
+GEPLAND = ()  # MG (#317) heeft geen bron: robots.txt weert AI-agents
 
 
 def test_status_met_gecontroleerde_reden():
