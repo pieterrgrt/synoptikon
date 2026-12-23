@@ -33,4 +33,4 @@ def test_grenada_kopjes_die_niet_vet_zijn_blijven_uit_het_vorige_artikel():
             "<p>SCHEDULE 1 TO THE CONSTITUTION</p>").encode()
     a = pdba.parse(data, "Grenada/gren73eng").artikelen
     assert a[0].tekst == "(1) Grenada is a state."
-    assert (a[1].opschrift, a[1].pad) == (None, "CHAPTER II - PARLIAMENT")
+    assert (a[1].opschrift, a[1].pad) == (None, "CHAPTER II - PARLIAMENT Composition of Parliament")
