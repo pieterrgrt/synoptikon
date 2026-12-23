@@ -546,6 +546,17 @@ def _de(r: Ronde) -> Iterator[Taak]:
         c.close()
 
 
+def _nl_versies(s: Session) -> dict[str, str | None]:
+    """De opgeslagen versie per NL-wet of -verdrag; None als die nog met een oudere lezer is ingelezen.
+
+    De versiedatum van de bron verandert niet als onze lezer verbetert, dus zonder dit bleef de oude tekst staan. Elke wet
+    wordt zo één keer opnieuw opgehaald, op haar gewone dag (`--deel`)."""
+    from . import bwb
+
+    rijen = s.execute(select(Wettekst.wet_id, Wettekst.versie, Wettekst.gecontroleerd).where(Wettekst.stelsel_code == "NL"))
+    return {w: versie if gezien and gezien >= bwb.LEZER_SINDS else None for w, versie, gezien in rijen}
+
+
 def _nl(r: Ronde) -> Iterator[Taak]:
     from . import bwb
 
@@ -553,7 +564,7 @@ def _nl(r: Ronde) -> Iterator[Taak]:
         return
     register_ids = {w.id for w in register.WETTEN if w.stelsel == "NL"}
     with r.fabriek() as s:
-        al = dict(s.execute(select(Wettekst.wet_id, Wettekst.versie).where(Wettekst.stelsel_code == "NL")).all())
+        al = _nl_versies(s)
     c = http.client(timeout=120.0)
     try:
         for regeling in bwb.geldende(c):
@@ -578,7 +589,7 @@ def _nl_verdragen(r: Ronde) -> Iterator[Taak]:
     if not r.wil("NL"):
         return
     with r.fabriek() as s:
-        al = dict(s.execute(select(Wettekst.wet_id, Wettekst.versie).where(Wettekst.stelsel_code == "NL")).all())
+        al = _nl_versies(s)
     c = http.client(timeout=120.0)
     try:
         for regeling in bwb.geldende(c, soorten=("verdrag",)):
