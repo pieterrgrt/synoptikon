@@ -1291,5 +1291,15 @@
  "Werking van deze uitspraak": "Wirkung dieser Entscheidung",
  "Bindend voor": "Bindend für",
  "Overtuigend in": "Überzeugend in",
- "Alle": "Alle"
+ "Alle": "Alle",
+ "Plak een Folie, een stuk van je aantekeningen of een samenvatting van een uitspraak. Claude zoekt de artikelen op en stelt kaarten voor.": "Füge eine Folie, einen Teil deiner Mitschrift oder die Zusammenfassung einer Entscheidung ein. Claude schlägt die Artikel nach und schlägt Karten vor.",
+ "Leeg: de eerste regel van de tekst. Een tekst met dezelfde titel vervangt de vorige.": "Leer: die erste Zeile des Textes. Ein Text mit demselben Titel ersetzt den vorigen.",
+ "Kaarten laten voorstellen": "Karten vorschlagen lassen",
+ "Claude leest nog. Dit kan een paar minuten duren; de voorstellen verschijnen hier vanzelf.": "Claude liest noch. Das kann ein paar Minuten dauern; die Vorschläge erscheinen hier von selbst.",
+ "Deze tekst lezen is mislukt.": "Dieser Text konnte nicht gelesen werden.",
+ "Terug naar Notities": "Zurück zu Notizen",
+ "gekozen": "ausgewählt",
+ "niet gekozen": "nicht ausgewählt",
+ "Tik op een land om het te kiezen. Kleine landen en deelstaten staan in de lijst.": "Tippe auf ein Land, um es auszuwählen. Kleine Länder und Gliedstaaten stehen in der Liste.",
+ "Ververs de pagina om de stand te zien.": "Lade die Seite neu, um den Stand zu sehen."
 }

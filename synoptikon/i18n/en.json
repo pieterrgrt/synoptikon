@@ -1291,5 +1291,15 @@
  "Werking van deze uitspraak": "Effect of this decision",
  "Bindend voor": "Binding on",
  "Overtuigend in": "Persuasive in",
- "Alle": "All"
+ "Alle": "All",
+ "Plak een Folie, een stuk van je aantekeningen of een samenvatting van een uitspraak. Claude zoekt de artikelen op en stelt kaarten voor.": "Paste a slide, part of your notes or a summary of a judgment. Claude looks up the articles and suggests cards.",
+ "Leeg: de eerste regel van de tekst. Een tekst met dezelfde titel vervangt de vorige.": "If empty: the first line of the text. A text with the same title replaces the previous one.",
+ "Kaarten laten voorstellen": "Suggest cards",
+ "Claude leest nog. Dit kan een paar minuten duren; de voorstellen verschijnen hier vanzelf.": "Claude is still reading. This can take a few minutes; the suggestions will appear here automatically.",
+ "Deze tekst lezen is mislukt.": "Reading this text failed.",
+ "Terug naar Notities": "Back to Notes",
+ "gekozen": "selected",
+ "niet gekozen": "not selected",
+ "Tik op een land om het te kiezen. Kleine landen en deelstaten staan in de lijst.": "Tap a country to select it. Small countries and federal states are in the list.",
+ "Ververs de pagina om de stand te zien.": "Refresh the page to see the status."
 }
