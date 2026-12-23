@@ -1,5 +1,5 @@
-"""Amerikaanse staten met HTML per titel of hoofdstuk (#280): Texas, South Carolina, Indiana, Connecticut, Colorado,
-Minnesota, South Dakota en Vermont.
+"""Amerikaanse staten met één bestand per titel of hoofdstuk (#280): Texas, South Carolina, Indiana, Connecticut, Colorado,
+Minnesota, South Dakota, Vermont, Utah en North Dakota.
 
 Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 
@@ -12,23 +12,29 @@ Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 * `MN:325F` of `MN:336.2`: chapter 325F, of van chapter 336 (UCC) alleen article 2; het bestand is het hele hoofdstuk.
 * `SD:57A-2`: Title 57A, chapter 2.
 * `VT:09A.002`: Title 9A, article 2 (`VT:12.023`: Title 12, chapter 23).
+* `UT:70A-2`: Title 70A, chapter 2; XML, waarvan de naam op de pagina van het hoofdstuk staat.
+* `ND:41-02`: chapter 41-02; pdf met tekstlaag.
 
 Overgenomen wordt alleen de wettekst: per section het nummer, het opschrift en de alinea's. Vindplaatsen in het
 staatsblad, annotaties, noten van de redactie en verwijzingen naar rechtspraak vallen weg; op die toelichting kan
 auteursrecht rusten, op de wettekst zelf niet.
 
-Staan er twee versies van een section in de bron, dan telt de versie die vandaag geldt (Indiana, Colorado, Vermont); zijn het twee
+Staan er twee versies van een section in de bron, dan telt de versie die vandaag geldt (Indiana, Colorado, Vermont, Utah); zijn het twee
 wetten die los van elkaar dezelfde section wijzigden, dan staan beide versies in het artikel (Texas, Indiana).
 """
 from __future__ import annotations
 
+import io
 import re
+import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import date
 from html.parser import HTMLParser
+from itertools import groupby
 
 import httpx
+from pypdf import PdfReader
 
 from . import Artikel, Geparseerd
 from .http import client
@@ -506,6 +512,123 @@ def vermont(bron: list[Blok], deel: str) -> list[Artikel]:
     return b.artikelen
 
 
+_UT_WEG = {"histories", "catchline", "effdate", "enddate", "format"}  # `format`: alleen witruimte rond een formulier
+
+
+def _ut_geldt(e: ET.Element, dag: date) -> bool:
+    """`effdate`: geldt vanaf die dag; `enddate`: tot die dag. De oude en de komende versie staan achter elkaar."""
+    def d(tag: str) -> date | None:
+        m = re.search(r"(\d+)/(\d+)/(\d{4})", e.findtext(tag) or "")
+        return date(int(m[3]), int(m[1]), int(m[2])) if m else None
+    van, tot = d("effdate"), d("enddate")
+    return not (van and dag < van or tot and dag >= tot)
+
+
+def utah(data: bytes, deel: str) -> list[Artikel]:
+    b, dag = _Bouw(), date.today()
+
+    def lees(e: ET.Element) -> None:
+        """Eén alinea per lid; het teken van het lid (`(a)`) staat alleen in het attribuut `number`."""
+        stuk = [f"{m[0]} " if e.tag == "subsection" and (m := re.search(r"\([^()]+\)$", e.get("number") or "")) else "", e.text or ""]
+
+        def klaar() -> None:
+            b.alinea(_plat("".join(stuk)))
+            stuk.clear()
+        for k in e:
+            if k.tag == "subsection":
+                klaar()
+                if _ut_geldt(k, dag):
+                    lees(k)
+            elif k.tag == "eol":
+                klaar()
+            elif k.tag not in _UT_WEG:
+                stuk.append("".join(k.itertext()) or " ")
+            stuk.append(k.tail or "")
+        klaar()
+
+    def loop(e: ET.Element, niveau: int) -> None:
+        for k in e:
+            opschrift = _plat("".join(k.find("catchline").itertext())) if k.find("catchline") is not None else ""
+            if k.tag == "section":
+                b.sluit()
+                b.koppen = {n: v for n, v in b.koppen.items() if n < niveau}
+                if _ut_geldt(k, dag):
+                    b.begin(k.get("number") or "", opschrift, "")
+                    lees(k)
+                    b.sluit()
+            elif k.tag in ("part", "subpart"):
+                b.kop(niveau, f"{k.tag.capitalize()} {(k.get('number') or '').rpartition('-')[2]}. {opschrift}")
+                loop(k, niveau + 1)
+
+    loop(ET.fromstring(data), 0)
+    return b.artikelen
+
+
+_ND_SEC = re.compile(r"^(\d+(?:\.\d+)?-\d+(?:\.\d+)?-\d+(?:\.\d+)?)\.\s+(.*)$")
+_ND_LID = re.compile(r"\d{1,3}\.|[a-z]{1,4}\.|\((?:\d{1,3}|[a-z]{1,4})\)")
+
+
+@dataclass
+class _Regel:
+    """Eén regel uit een pdf: waar hij begint, of dat begin vet is, en het teken van een lid als dat er los voor staat."""
+
+    x: float
+    vet: bool
+    tekst: str
+    lid: bool
+
+
+def _nd_regels(data: bytes) -> list[_Regel]:
+    uit: list[_Regel] = []
+    for pagina in PdfReader(io.BytesIO(data)).pages:
+        stukken: list[tuple[float, float, bool, str]] = []
+
+        def bezoek(tekst, cm, tm, font, _maat) -> None:
+            if tekst.strip() or stukken and tekst and "\n" not in tekst:  # ook een losse spatie
+                stukken.append((round(cm[5] + tm[5]), cm[4] + tm[4], "Bold" in str((font or {}).get("/BaseFont", "")), tekst))
+        pagina.extract_text(visitor_text=bezoek)
+        for _, groep in groupby(stukken, key=lambda k: k[0]):
+            rij = list(groep)
+            tekst = _plat("".join(k[3] for k in rij))
+            if not re.fullmatch(r"Page No\. ?\d+", tekst):
+                uit.append(_Regel(rij[0][1], rij[0][2], tekst, len(rij) > 1 and bool(_ND_LID.fullmatch(rij[0][3].strip()))))
+    return uit
+
+
+def north_dakota(data: bytes, deel: str) -> list[Artikel]:
+    """Een vette regel is een opschrift; een lid heeft zijn teken los voor de tekst staan; een alinea zonder teken springt in
+    en loopt aan de kantlijn door."""
+    b, alinea, kop, vorige = _Bouw(), [], "", None  # `vorige`: de eerste regel van de lopende alinea
+    regels = _nd_regels(data)
+    kantlijn = min((r.x for r in regels), default=0)
+
+    def klaar() -> None:
+        nonlocal kop
+        b.alinea(" ".join(alinea))
+        alinea.clear()
+        if kop:
+            b.begin(*_ND_SEC.match(kop).groups(), "")
+            kop = ""
+
+    for r in regels:
+        if r.vet and (m := _ND_SEC.match(r.tekst)) and m[1].startswith(deel + "-"):
+            klaar()
+            kop = r.tekst
+        elif r.vet and kop:
+            kop += f" {r.tekst}"
+        elif kop or b._nr:  # daarvoor staat alleen de titel van het hoofdstuk
+            nieuw = r.lid or r.x > kantlijn + 10 and not (vorige and (
+                vorige.lid and r.x > vorige.x + 10  # de tekst van een lid
+                or not vorige.lid and vorige.x > kantlijn + 30 and abs(r.x - vorige.x) < 3))  # slottekst onder een opsomming
+            if kop or nieuw:
+                klaar()
+                vorige = r
+            alinea.append(r.tekst)
+    klaar()
+    b.sluit()
+    return b.artikelen
+
+
 # --- adressen ----------------------------------------------------------------------------------------------------------
 
 
@@ -513,10 +636,11 @@ def vermont(bron: list[Blok], deel: str) -> list[Artikel]:
 class Staat:
     naam: str
     id: re.Pattern
-    lees: Callable[[list[Blok], str], list[Artikel]]
+    lees: Callable[[list[Blok], str], list[Artikel]] | Callable[[bytes, str], list[Artikel]]
     urls: Callable[[str, int], str]
     merk: bytes = b""  # staat in elke echte pagina; Indiana geeft voor een jaar dat er nog niet is een lege app-pagina
     jaarlijks: bool = False  # het jaar staat in het adres: dit jaar proberen, anders het vorige
+    extensie: str = "html"  # bij xml en pdf krijgt `lees` het bestand zelf in plaats van de alinea's
 
 
 STATEN: dict[str, Staat] = {
@@ -536,6 +660,10 @@ STATEN: dict[str, Staat] = {
                 lambda d, j: f"https://sdlegislature.gov/api/Statutes/{d}.html?all=true"),
     "VT": Staat("Vermont", re.compile(r"\d{2}[A-Z]?\.\d{3}[A-Z]?"), vermont,
                 lambda d, j: "https://legislature.vermont.gov/statutes/fullchapter/" + d.replace(".", "/")),
+    "UT": Staat("Utah", re.compile(r"\d+[A-Z]?-\d+[a-z]?"), utah,
+                lambda d, j: "https://le.utah.gov/xcode/Title{0}/Chapter{1}/{0}-{1}.html".format(*d.split("-")), extensie="xml"),
+    "ND": Staat("North Dakota", re.compile(r"[1-9]\d?(?:\.\d+)?-\d{2}(?:\.\d+)?"), north_dakota,
+                lambda d, j: "https://ndlegis.gov/cencode/t{:0>2}c{}.pdf".format(*d.replace(".", "-").split("-", 1)), extensie="pdf"),
 }
 _CT_TITELS = "https://www.cga.ct.gov/current/pub/titles.htm"
 _CT_SUPPLEMENT = "https://www.cga.ct.gov/{jaar}/sup/{deel}.htm"
@@ -545,7 +673,7 @@ def _splits(wet_id: str) -> tuple[Staat, str]:
     code, _, deel = wet_id.partition(":")
     staat = STATEN.get(code)
     if staat is None or not staat.id.fullmatch(deel):
-        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2 of VT:09A.002)")
+        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2, VT:09A.002, UT:70A-2 of ND:41-02)")
     return staat, deel
 
 
@@ -582,7 +710,7 @@ def _samen(artikelen: list[Artikel]) -> list[Artikel]:
 def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None, versie: str | None = None,
           supplement: bytes | None = None) -> Geparseerd:
     staat, deel = _splits(wet_id)
-    artikelen = _samen(staat.lees(blokken(data), deel))
+    artikelen = _samen(staat.lees(blokken(data) if staat.extensie == "html" else data, deel))
     if supplement:
         artikelen = met_supplement(artikelen, _samen(staat.lees(blokken(supplement), deel)))
         data = data + b"\n<!-- supplement -->\n" + supplement
@@ -590,7 +718,7 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
         raise RuntimeError(f"{staat.naam} {deel}: geen sections gevonden")
     vandaag = date.today()
     return Geparseerd(wet_id=wet_id, titel=titel or f"{staat.naam} {deel}", versie=versie or vandaag.isoformat(),
-                      bron_url=bron_url or staat.urls(deel, vandaag.year), artikelen=artikelen, ruw=data, ruw_extensie="html")
+                      bron_url=bron_url or staat.urls(deel, vandaag.year), artikelen=artikelen, ruw=data, ruw_extensie=staat.extensie)
 
 
 def _haal(c: httpx.Client, urls: Iterable[str], merk: bytes = b"") -> httpx.Response:
@@ -629,6 +757,11 @@ def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
         r = _haal(c, (staat.urls(deel, j) for j in ((jaar, jaar - 1, jaar - 2) if staat.jaarlijks else (jaar,))), staat.merk)
         versie = m[1] + "-01-01" if staat.jaarlijks and (m := re.search(r"(?:/|crs)(\d{4})(?:/|-)", str(r.url))) else None
         supplement = None
+        if staat.naam == "Utah":  # de pagina van het hoofdstuk noemt het bestand met de geldende versie
+            m = re.search(rb'versionDefault\s*=\s*"(C[\w-]+)"', r.content)
+            if not m:
+                raise RuntimeError(f"{r.url} noemt geen versie")
+            r = _haal(c, [str(r.url).rpartition("/")[0] + f"/{m[1].decode()}.xml"], b"<chapter")
         if staat.naam == "Connecticut":
             bij, supplement = _supplement(c, deel)
             versie = f"{bij}-01-01" if bij else None

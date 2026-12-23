@@ -1,4 +1,4 @@
-"""US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD en US-VT: één importer voor acht staten (#280), fixtures en inventaris."""
+"""US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT en US-ND: één importer voor tien staten (#280), fixtures en inventaris."""
 from datetime import date
 from pathlib import Path
 
@@ -14,7 +14,7 @@ from synoptikon.services import gegevensbronnen
 from synoptikon.services.artikelen import herken
 
 FIX = Path(__file__).parent / "fixtures"
-STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT")
+STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND")
 
 
 def _lees(naam: str) -> bytes:
@@ -250,7 +250,68 @@ def test_vermont_geldende_versie_zonder_geschiedenis(monkeypatch, vandaag, later
         ("2-201", "Statute of frauds", "(1) Een lid (zie § 2—202).\n\n(2) Slot."), *later]
 
 
-@pytest.mark.parametrize("fout", ["US:BC.2", "TX:2", "SC:36", "IN:26", "CT:742", "CO:4-2/../x", "BC.2", "MN:336/x", "SD:57A", "VT:9A.2"])
+_UT = b"""<chapter number="70A-9a"><catchline>Secured</catchline><part number="70A-9a-1"><catchline>General Provisions</catchline>
+<section number="70A-9a-102"><enddate type="SC">5/5/2027</enddate><histories><history>Amended by Chapter 322</history></histories>
+<catchline>Oud.</catchline><tab/>In this chapter:<subsection number="70A-9a-102(1)">"Lien" (see <xref refnumber="x">Section 2</xref>) means:
+<subsection number="70A-9a-102(1)(a)">one; or</subsection><subsection number="70A-9a-102(1)(b)">two.</subsection></subsection></section>
+<section number="70A-9a-102"><effdate>5/5/2027</effdate><catchline>Nieuw.</catchline>Nieuwe tekst.<eol/>Tweede regel.</section></part>
+<section number="70A-9a-901"><effdate>5/5/2027</effdate><catchline>Coercion.</catchline>Later.</section></chapter>"""
+
+
+@pytest.mark.parametrize("vandaag, verwacht", [
+    (date(2027, 5, 4), [("70A-9a-102", "Oud", "Part 1. General Provisions",
+                         'In this chapter:\n\n(1) "Lien" (see Section 2) means:\n\n(a) one; or\n\n(b) two.')]),
+    (date(2027, 5, 5), [("70A-9a-102", "Nieuw", "Part 1. General Provisions", "Nieuwe tekst.\n\nTweede regel."),
+                        ("70A-9a-901", "Coercion", None, "Later.")])])
+def test_utah_xml_met_de_geldende_versie(monkeypatch, vandaag, verwacht):
+    _op(monkeypatch, vandaag)
+    g = us_staten.parse(_UT, "UT:70A-9a")
+    assert (g.bron_url, g.ruw_extensie) == ("https://le.utah.gov/xcode/Title70A/Chapter9a/70A-9a.html", "xml")
+    assert [(a.nummer, a.opschrift, a.pad, a.tekst) for a in g.artikelen] == verwacht
+
+
+def test_utah_haalt_de_xml_van_de_geldende_versie(monkeypatch):
+    paginas = {"/xcode/Title70A/Chapter9a/70A-9a.html": b'var versionDefault="C70A-9a_18000101";',
+               "/xcode/Title70A/Chapter9a/C70A-9a_18000101.xml": _UT}
+    monkeypatch.setattr(us_staten, "client", lambda **kw: httpx.Client(
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, content=paginas[r.url.path]))))
+    g = us_staten.haal_op("UT:70A-9a")
+    assert g.ruw == _UT and g.bron_url.endswith("C70A-9a_18000101.xml")
+
+
+def test_north_dakota_alineas_uit_de_plaats_op_de_regel(monkeypatch):
+    def r(x, tekst, vet=False, lid=False):
+        return us_staten._Regel(x, vet, tekst, lid)
+
+    monkeypatch.setattr(us_staten, "_nd_regels", lambda data: [
+        r(260, "CHAPTER 9-03", True), r(290, "CONSENT", True),
+        r(92, "9-03-01. (2-101) Requisites of consent of the", True), r(72, "parties.", True),
+        r(92, "The consent must be free, and given under section"), r(72, "9-03-02. It is not free when:"),
+        r(94, "1. Obtained through duress as meant in subsection", lid=True), r(118, "2. of the next section; or"),
+        r(118, "a. By menace; or", lid=True), r(118, "b. By fraud,", lid=True), r(142, "actual or constructive,"),
+        r(118, "unless the court"), r(118, "decides otherwise."), r(92, "Een alinea."), r(92, "Nog een alinea."),
+        r(92, "9-03-04. Repealed by S.L. 1965, ch. 296, § 32.", True)])
+    g = us_staten.parse(b"%PDF", "ND:9-03")
+    assert (g.bron_url, g.ruw_extensie) == ("https://ndlegis.gov/cencode/t09c03.pdf", "pdf")
+    a, b = g.artikelen
+    assert (a.nummer, a.opschrift) == ("9-03-01", "(2-101) Requisites of consent of the parties")
+    assert a.tekst.split("\n\n") == [
+        "The consent must be free, and given under section 9-03-02. It is not free when:",
+        "1. Obtained through duress as meant in subsection 2. of the next section; or", "a. By menace; or",
+        "b. By fraud, actual or constructive,", "unless the court decides otherwise.", "Een alinea.", "Nog een alinea."]
+    assert (b.nummer, b.tekst) == ("9-03-04", "(repealed)")
+    assert us_staten._splits("ND:10-19.1")[0].urls("10-19.1", 2026).endswith("/t10c19-1.pdf")
+
+
+def test_north_dakota_uit_de_pdf_zelf():
+    g = us_staten.parse((FIX / "us_nd_9_06.pdf").read_bytes(), "ND:9-06")
+    assert len(g.artikelen) == 11
+    a = _per(g)["9-06-04"]
+    assert a.opschrift == "Contracts invalid unless in writing - Statute of frauds"
+    assert [p[:2] for p in a.tekst.split("\n\n")][1:] == ["1.", "2.", "3.", "4.", "5."]
+
+
+@pytest.mark.parametrize("fout", ["US:BC.2", "TX:2", "SC:36", "IN:26", "CT:742", "CO:4-2/../x", "BC.2", "MN:336/x", "SD:57A", "VT:9A.2", "UT:70A", "ND:09-01"])
 def test_ongeldig_id(fout):
     with pytest.raises(ValueError):
         us_staten.parse(b"", fout)
@@ -280,7 +341,7 @@ def test_lokale_import():
 
 def test_register_bronnen_en_inventaris():
     wetten = [w for w in register.WETTEN if w.importer == "us_staten"]
-    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 59
+    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 78
     per = bronnen_wereld.per_code()
     for w in wetten:
         staat, deel = us_staten._splits(w.id)
@@ -288,6 +349,7 @@ def test_register_bronnen_en_inventaris():
         assert gegevensbronnen.van(staat.urls(deel, 2026)).stelsel == w.stelsel
         assert bronnen_wereld.status(per[w.stelsel]) == "importer"
     assert HOST_TUSSENTIJD["iga.in.gov"] == 5.0 and HOST_TUSSENTIJD["legislature.vermont.gov"] == 30.0
+    assert HOST_TUSSENTIJD["le.utah.gov"] == 10.0
 
 
 @pytest.mark.parametrize("bron, stelsel, nummer, wet", [
@@ -304,6 +366,10 @@ def test_register_bronnen_en_inventaris():
     ("§ 15-2-14.1 SD Lim.", "US-SD", "15-2-14.1", "SD Lim."),
     ("§ 2-201 VT UCC 2", "US-VT", "2-201", "VT UCC 2"),
     ("§ 9-103A VT UCC 9", "US-VT", "9-103A", "VT UCC 9"),
+    ("§ 70A-1a-201 UT UCC 1", "US-UT", "70A-1a-201", "UT UCC 1"),
+    ("§ 78B-2-307.5 UT Lim.", "US-UT", "78B-2-307.5", "UT Lim."),
+    ("§ 10-19.1-00.1 ND Corp.", "US-ND", "10-19.1-00.1", "ND Corp."),
+    ("§ 9-03-07 ND Contr. 3", "US-ND", "9-03-07", "ND Contr. 3"),
     ("§ 2451a VT Cons.", "US-VT", "2451a", "VT Cons.")])
 def test_verwijzingen(bron, stelsel, nummer, wet):
     assert [(r.stelsel, r.nummer, r.wet) for r in herken(bron)] == [(stelsel, nummer, wet)]
