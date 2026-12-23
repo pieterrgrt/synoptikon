@@ -23,6 +23,7 @@ Per stelsel één methode:
   - CA: de geconsolideerde federale Acts uit `lookup/lookup.xml` van justicecanada/laws-lois-xml (zonder de Constitution Acts);
   - EU: de catalogus van geldende handelingen uit Cellar (tabel `eu_handeling`, bijgehouden door `bijwerken`);
   - US: de titels van de US Code (laatste release point van uscode.house.gov);
+  - US-CA: de geldende codes in CODES_TBL.dat van de Californische PUBINFO-download;
   - FR: de codes uit de LEGI-dump, als die er is;
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken);
   - ES: de geldende staatswetten met rang van wet (Constitución, LO, Ley, RDL, RD-ley) en de codes uit de BOE legislación consolidada;
@@ -315,6 +316,13 @@ def _us(db: Session) -> Meting:
     return Meting("register", "US Code, titels van de laatste release point (uscode.house.gov)", uscode_titels.titels())
 
 
+def _us_ca(db: Session) -> Meting:
+    from ..importers import california_register
+
+    return Meting("register", "California Legislative Information (PUBINFO): geldende codes in CODES_TBL.dat",
+                  california_register.geldende_codes())
+
+
 def _no(db: Session) -> Meting:
     from ..importers import lovdata
 
@@ -443,7 +451,7 @@ def _hk(db: Session) -> Meting:
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "NZ": _nz, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
     "MT": _mt, "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "EE": _ee, "LU": _lu, "LT": _lt, "IE": _ie, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
-    "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr,
+    "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr, "US-CA": _us_ca,
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,
     "HCCH": _hcch, "UN": _un, "WTO": _wto,
