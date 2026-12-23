@@ -167,6 +167,15 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("lex.uz", "UZ", "Nationale database van wetgeving van Oezbekistan (lex.uz)", "wetgeving",
                  "officiële overheidswebsite; geen expliciete hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt geeft een 302 naar een 404-pagina, dus geen opgegeven beperkingen (22-12-2026). Alleen de Konstitutsiya als HTML; de overige kernwetten zijn niet uitgewerkt."),
+    Gegevensbron("ncz.tj", "TJ", "Nationaal centrum voor wetgeving van Tadzjikistan", "wetgeving",
+                 "officiële overheidswebsite; geen licentie of gebruiksvoorwaarden gepubliceerd", "onbekend",
+                 toelichting="robots.txt: Crawl-delay 10 (23-12-2026). Wetten als HTML in het Russisch; een deel van de datums volgt uit het opschrift van de wet."),
+    Gegevensbron("attorneygeneralchambers.com", "LC", "Revised Laws of Saint Lucia (Attorney General's Chambers)", "wetgeving",
+                 "officiële herziene uitgave; geen licentie of gebruiksvoorwaarden gevonden", "onbekend",
+                 toelichting="robots.txt verbiedt alleen /wp-admin/ (23-12-2026). Stand 31-12-2023."),
+    Gegevensbron("fsmlaw.org", "FM", "FSM Legal Information System", "wetgeving",
+                 "volgens de site publiek domein", "open",
+                 toelichting="robots.txt: Crawl-delay 30 (23-12-2026). Code in de uitgave van 2014."),
     # Besluit 23-12-2026 (#319): PDBA alleen zolang Synoptikon gratis is. Bij een betaalde versie eerst toestemming
     # vragen (https://pdba.georgetown.edu/copyright.html) of deze bron eruit.
     Gegevensbron("pdba.georgetown.edu", "GT", "Political Database of the Americas (Georgetown University), tweede bron", "wetgeving",
