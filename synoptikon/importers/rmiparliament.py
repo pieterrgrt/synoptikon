@@ -2,7 +2,7 @@
 
 Id = `<jaar>-<nr>` (`1970-0032`): het wetnummer in het pdf-pad; de titellijst wijst de huidige versie aan. In de pdf
 is de wettekst 12 punt (tabellen 10 punt), een section-kop 13 punt (`§405. Restraint of prohibited acts.`); de
-inhoudsopgave (11 punt), de lopende kopregel (eerste regel van de bladzijde), voetnoten en alles na `NOTE 1:` vallen
+inhoudsopgave (11 punt), de kop- en voetregel (op hoogte), voetnoten en alles na `NOTE 1:` vallen
 weg, ook de preambule. Parts, divisions en (in de grondwet) articles vormen het pad;
 in de grondwet tellen de sections per article en is het nummer `<article>.<section>`.
 
@@ -27,6 +27,9 @@ LIJST = BASIS + "/cms/legislation/acts-of-nitijela/by-title.html"
 _SECTIE = re.compile(r"^§ ?(\d+(?:\.\d+)?[A-Z]?)(?: ?\.)? *(.*)$")
 _NIVEAU = re.compile(r"^(ARTICLE|PART|DIVISION|CHAPTER|SUBCHAPTER) *([IVXL]+|\d+[A-Z]?) *(?:[-–—:] *(.*))?$")
 _VOET = re.compile(r"^(?:[lr] ?)?(?:Page ?\d+)?(?: ?[lr])?$")
+# een regel die hierop eindigt, loopt door in een "(2)" aan het begin van de volgende: een verwijzing, geen nieuw lid
+_VERWIJST = re.compile(r"(?:\b(?:[Pp]aragraphs?|[Ss]ubparagraphs?|[Ss]ubsections?|[Ss]ections?|[Cc]lauses?|than|one|two|three|four|five|six|seven|eight|nine|ten)"
+                       r"|\)(?:,| or| and| to))$")
 _EINDE = re.compile(r"^(?:SCHEDULE\b|LEGISLATIVE HISTORY\b|NOTE ?1? ?:)")
 _ROMEINS = {"I": 1, "V": 5, "X": 10, "L": 50}
 
@@ -43,14 +46,16 @@ def _getal(romeins: str) -> int:
 
 
 def _regels(data: bytes) -> list[tuple[float, str]]:
-    """Alle regels met de grootste lettergrootte die erin voorkomt, zonder de lopende kopregel."""
+    """Alle regels met de grootste lettergrootte die erin voorkomt, zonder kop- en voetregel."""
     uit: list[tuple[float, str]] = []
     for pagina in PdfReader(io.BytesIO(data)).pages:
-        begin = len(uit)
         buffer: list[str] = []
         grootte = [0.0]
 
         def stuk(tekst, cm, tm, lettertype, punt):
+            y = tm[5] * cm[3] + cm[5]
+            if tekst.strip() and not 50 < y < 715:  # kopregel staat op 730, voetregel op 37
+                tekst = "\n" * tekst.count("\n")
             for n, deel in enumerate(tekst.split("\n")):
                 if n:
                     uit.append((grootte[0], "".join(buffer)))
@@ -63,9 +68,6 @@ def _regels(data: bytes) -> list[tuple[float, str]]:
 
         pagina.extract_text(visitor_text=stuk)
         uit.append((grootte[0], "".join(buffer)))
-        eerste = next((i for i in range(begin, len(uit)) if uit[i][1].strip()), None)
-        if eerste is not None and uit[eerste][0] < 10.5:
-            del uit[eerste]
     return [(g, " ".join(r.split())) for g, r in uit if r.strip()]
 
 
@@ -111,8 +113,8 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             sluit()
         elif huidig:
             vorige = huidig["regels"]
-            opsomming = r.startswith("(") and vorige and vorige[-1].endswith((" or", " and", "]", ","))
-            if punt < 11 or huidig.get("tabel") or not vorige or opsomming or vorige[-1].endswith((".", ";", ":", "—", "–")):
+            lid = r.startswith("(") and vorige and not _VERWIJST.search(vorige[-1])
+            if punt < 11 or huidig.get("tabel") or not vorige or lid or vorige[-1].endswith((".", ";", ":", "—", "–")):
                 vorige.append(r)
             elif vorige[-1].endswith("-") and vorige[-1][-2:-1].isalpha():
                 vorige[-1] += r

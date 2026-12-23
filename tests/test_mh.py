@@ -10,8 +10,9 @@ REGELS = [
     (12.0, "ARTICLE II - BILL OF RIGHTS"),
     (13.0, "§4. Due Process and Fair"), (13.0, "Trial."),
     (12.0, "(1) No person shall be deprived of life without due"), (12.0, "process of law."),
-    (10.0, "ARTICLE II§4 Constitution of the Republic"), (18.0, "Page10 r"),
-    (12.0, "(2) Bail shall not be excessive."),
+    (18.0, "Page10 r"),
+    (12.0, "(2) Bail shall not be excessive, or “public”"),
+    (12.0, "(3) Third."),
     (14.0, "DIVISION15 - RULES AND"), (14.0, "REGULATIONS"),
     (13.0, "§129.5 Power to Prescribe New Rules."),
     (12.0, "The Registrar may prescribe rules in accordance with paragraphs"),
@@ -29,7 +30,7 @@ def test_secties_koppen_en_paden(monkeypatch):
     assert (g.titel, g.ruw_extensie) == ("Constitution", "pdf")
     een, twee = g.artikelen
     assert (een.nummer, een.opschrift, een.pad) == ("2.4", "Due Process and Fair Trial", "ARTICLE II — BILL OF RIGHTS")
-    assert een.tekst == "(1) No person shall be deprived of life without due process of law.\n\n(2) Bail shall not be excessive."
+    assert een.tekst == "(1) No person shall be deprived of life without due process of law.\n\n(2) Bail shall not be excessive, or “public”\n\n(3) Third."
     assert twee.tekst == ("The Registrar may prescribe rules in accordance with paragraphs (2) of this Section, selected as follows:"
                           "\n\nfrom Mili 1 Iroijlaplap\n\n(3) The list is final.")
     assert twee.nummer == "2.129.5" and twee.pad.endswith("DIVISION 15 — RULES AND REGULATIONS")
