@@ -179,7 +179,7 @@ def _pa_opschonen(paginas: list[list[str]]) -> list[list[str]]:
     uit: list[list[str]] = []
     for pagina in paginas:
         for i, regel in enumerate(pagina):
-            if regel.strip().startswith("Dada en la ciudad de Panam"):
+            if regel.strip().lstrip('“"').startswith("Dada en la ciudad de Panam"):
                 return [*uit, pagina[:i]]
         uit.append(pagina)
     return uit
