@@ -1,11 +1,14 @@
 """`synoptikon bijwerken`, de beleefde HTTP-client en het logboek op /wetteksten. Geen netwerk."""
+from datetime import date
+
 import httpx
 import pytest
 from sqlalchemy import delete, select
 
 from synoptikon import db as database
 from synoptikon.importers import Artikel, Geparseerd, bijwerken, bwb, http, legi, ruimte, store
-from synoptikon.models import Bijwerking, Wettekst, ZonderTekst
+from synoptikon.models import Bijwerking, Systematiek, Wettekst, ZonderTekst
+from synoptikon.services import wetboek
 
 
 def _g(wet_id="TEST-1", versie="2026-01-01", tekst="Oude tekst."):
@@ -681,6 +684,83 @@ def test_boe_uitgeschreven_artikelnummers_boven_59():
     for kop in ("Artículo sesenta y pico.", "Artículo vigesimonono."):
         with pytest.raises(ValueError):
             boe.parse(xml("Artículo primero.", kop), "X")
+
+
+def test_aanvullen_cz_haalt_ontbrekende_en_verouderde_wetten(schoon, monkeypatch):
+    """CZ: nieuwe wetten met titel; een opgeslagen wet alleen opnieuw als er een andere versie geldt (#303)."""
+    from synoptikon.importers import esbirka, esbirka_register
+
+    bijwerken._aanvullen_bestand().unlink(missing_ok=True)
+    index = {"sb/1900/1": ["0000-00-00", "2020-01-01"], "sb/1900/2": ["0000-00-00"], "sb/2026/9": ["0000-00-00"]}
+    stand = {"sb/1900/1": ("Zákon A", date(1900, 1, 1)), "sb/1900/2": ("Zákon B", date(1900, 1, 1)),
+             "sb/2026/9": ("Zákon C", date(2999, 1, 1))}  # nog niet in werking: niet in de lijst
+    gehaald = []
+
+    def haal(i, titel=None, **k):
+        gehaald.append((i, titel))
+        datum = esbirka.kies_datum(index[i], ingegaan=True)
+        return Geparseerd(wet_id=i, titel=titel, versie=esbirka.versienaam(datum), bron_url=esbirka.bron_url(i, datum),
+                          artikelen=[Artikel(nummer="1", tekst="Text.")])
+
+    monkeypatch.setattr(esbirka, "versies", lambda: index)
+    monkeypatch.setattr(esbirka, "haal_op", haal)
+    monkeypatch.setattr(esbirka_register, "geldende_wetten", lambda: stand)
+
+    def ronde():
+        gehaald.clear()
+        bijwerken.Ronde(database.session_factory(), bronnen=["aanvullen"], stelsels=["CZ"], melder=lambda t: None).draai()
+        return list(gehaald)
+
+    assert ronde() == [("sb/1900/1", "Zákon A"), ("sb/1900/2", "Zákon B")]
+    assert ronde() == []  # zelfde versie: niets ophalen
+    index["sb/1900/1"].append("2026-01-01")  # nieuwe versie, zelfde tekst
+    assert ronde() == [("sb/1900/1", "Zákon A")] and ronde() == []
+    with database.session_factory()() as s:
+        w = s.scalars(select(Wettekst).where(Wettekst.wet_id == "sb/1900/1")).one()
+        assert (w.versie, w.bron_url) == ("2026-01-01", "https://e-sbirka.gov.cz/sb/1900/1/2026-01-01")
+        assert wetboek.voorbehoud(w) == wetboek.ESBIRKA_VOORBEHOUD
+    # mislukt het verversen, dan houdt de wet haar tekst en wordt ze nooit `ZonderTekst`
+    index["sb/1900/1"].append("2026-02-01")
+
+    def stuk(i, titel=None, **k):
+        raise RuntimeError("bron stuk")
+
+    monkeypatch.setattr(esbirka, "haal_op", stuk)
+    for dag in ("2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26"):
+        monkeypatch.setattr(bijwerken, "_vandaag", lambda dag=dag: dag)
+        ronde()
+    with database.session_factory()() as s:
+        assert s.get(ZonderTekst, ("CZ", "sb/1900/1")) is None
+        assert s.scalars(select(Wettekst).where(Wettekst.wet_id == "sb/1900/1")).one().versie == "2026-01-01"
+        s.execute(delete(Wettekst).where(Wettekst.stelsel_code == "CZ", Wettekst.wet_id.like("sb/1900/%")))
+        s.commit()
+
+
+def test_cz_herbouwt_de_systematiek_ook_bij_gelijke_tekst(schoon):
+    """De Ústava die al in de database staat krijgt haar bereiken in čl. zonder dat de tekst verandert (#303)."""
+    def g(versie):
+        return Geparseerd(wet_id="sb/1900/3", titel="Ústava", versie=versie, bron_url=None, stijl="Art",
+                          artikelen=[Artikel("1", "Text.", pad="HLAVA PRVNÍ"), Artikel("2", "Text.", pad="HLAVA PRVNÍ")])
+
+    taak = bijwerken.Taak(sleutel="CZ:sb/1900/3", stelsel="CZ", wet_id="sb/1900/3", ophalen=lambda: g("2026-01-01"),
+                          wet=lambda g, b: "Ústava", historie=True, systematiek=True)
+    r = bijwerken.Ronde(database.session_factory(), melder=lambda t: None)
+    eigen = Systematiek.wet == "Ústava", Systematiek.stelsel_code == "CZ"
+    with database.session_factory()() as s:
+        voor = set(s.scalars(select(Systematiek.id).where(*eigen)))
+    assert r.verwerk(taak, bijwerken.Telling("register", "CZ")) == "nieuw"
+    with database.session_factory()() as s:
+        for knoop in s.scalars(select(Systematiek).where(*eigen)):
+            knoop.bereik = "§§ 1–2"  # zoals vóór #303
+        s.commit()
+    assert r.verwerk(taak, bijwerken.Telling("register", "CZ")) == "ongewijzigd"
+    with database.session_factory()() as s:
+        nieuw = [k for k in s.scalars(select(Systematiek).where(*eigen)) if k.id not in voor]
+        assert nieuw and {k.bereik for k in nieuw} == {"čl. 1–2"}
+        for knoop in reversed(nieuw):
+            s.delete(knoop)
+        s.execute(delete(Wettekst).where(Wettekst.wet_id == "sb/1900/3"))
+        s.commit()
 
 
 def test_aanvullen_netwerkfout_is_geen_mislukte_nacht(aanvullen, monkeypatch):

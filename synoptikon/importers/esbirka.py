@@ -1,6 +1,7 @@
 """CZ: wettekst uit de open fragmentdata van e-Sbírka.
 
-Dataset 002 bevat per wet de beschikbare versies. Voor de nieuwste versie op de
+Dataset 002 bevat per wet de beschikbare versies; die wordt hooguit één keer per ronde opgehaald en bewaard als
+`{wet_id: [versiedata]}`. Voor de nieuwste versie op de
 peildatum bevragen we dezelfde open data via het SPARQL-eindpunt, in plaats van
 de volledige dagdumps 001 (172 MB), 003 (1,2 GB) en 004 (510 MB) te downloaden.
 De vraag volgt precies de keten uit de officiële documentatie:
@@ -28,8 +29,11 @@ import json
 import logging
 import re
 from dataclasses import dataclass, field
+import time
 from datetime import date
+from pathlib import Path
 
+from ..config import settings
 from . import Artikel, Geparseerd
 from .http import client
 
@@ -37,7 +41,10 @@ ACT = "https://opendata.eselpoint.gov.cz/datove-sady-esbirka/002PravniAkt.json.g
 SPARQL = "https://opendata.eselpoint.gov.cz/sparql"
 IRI = "https://opendata.eselpoint.gov.cz/esel-esb/"
 POJEM = "https://slovník.gov.cz/datový/sbírka/pojem/"
-PORTAAL = "https://www.e-sbirka.cz/sb/"
+PORTAAL = "https://e-sbirka.gov.cz/sb/"  # www.e-sbirka.cz weigert de verbinding vanaf de server
+AFGEKONDIGD = "0000-00-00"  # de tekst zoals afgekondigd: voor wetten die nooit geconsolideerd zijn
+AFGEKONDIGD_NAAM = "vyhlášené znění"
+VERSIES_UREN = 20  # zo lang geldt de opgehaalde versielijst: een ronde, niet de volgende nacht
 PAGINA = 4000
 
 _QUERY = """
@@ -204,24 +211,66 @@ def _json(data: bytes) -> dict:
     return json.loads(data)
 
 
-def kies_versie(data: bytes, wet_id: str, peildatum: date | None = None) -> str:
-    """Volledige SPARQL-IRI van de nieuwste versie die op de peildatum geldt."""
-    peil = peildatum or date.today()
-    prefix = f"esel-esb:eli/cz/{wet_id}/"
+def _index(data: bytes) -> dict[str, list[str]]:
+    """Dataset 002 teruggebracht tot `{wet_id: [versiedata]}`."""
+    uit: dict[str, list[str]] = {}
     for item in _json(data).get("položky", []):
-        if item.get("iri") != prefix.rstrip("/"):
+        _, gevonden, wet_id = (item.get("iri") or "").partition("esel-esb:eli/cz/")
+        if not gevonden or not wet_id.startswith("sb/"):
             continue
-        kandidaten = []
-        for versie in item.get("právní-akt-znění", []):
-            iri = versie.get("iri") or ""
-            datum = iri.removeprefix(prefix)
-            if re.fullmatch(r"\d{4}-\d{2}-\d{2}", datum) and datum != "0000-00-00" \
-                    and date.fromisoformat(datum) <= peil:
-                kandidaten.append((datum, IRI + iri.removeprefix("esel-esb:")))
-        if kandidaten:
-            return max(kandidaten)[1]
-        break
-    raise ValueError(f"e-Sbírka: geen geldende versie van {wet_id} op {peil}")
+        datums = ((v.get("iri") or "").rsplit("/", 1)[-1] for v in item.get("právní-akt-znění", []))
+        uit[wet_id] = [d for d in datums if re.fullmatch(r"\d{4}-\d{2}-\d{2}", d)]
+    return uit
+
+
+_gelezen: tuple[Path, float, dict[str, list[str]]] | None = None
+
+
+def versie_bestand() -> Path:
+    return settings.data_dir / "esbirka_versies.json"
+
+
+def versies() -> dict[str, list[str]]:
+    """De versielijst per wet. Via een bestand, omdat elke bron van `bijwerken` in een eigen proces draait."""
+    global _gelezen
+    pad = versie_bestand()
+    if not pad.exists() or time.time() - pad.stat().st_mtime > VERSIES_UREN * 3600:
+        uit = _index(_haal(ACT))
+        if not uit:
+            raise ValueError("e-Sbírka: lege versielijst")
+        pad.parent.mkdir(parents=True, exist_ok=True)
+        tijdelijk = pad.with_suffix(".tmp")
+        tijdelijk.write_text(json.dumps(uit))
+        tijdelijk.replace(pad)
+    mtime = pad.stat().st_mtime
+    if _gelezen is None or _gelezen[:2] != (pad, mtime):
+        _gelezen = (pad, mtime, json.loads(pad.read_text()))
+    return _gelezen[2]
+
+
+def kies_datum(datums: list[str], peildatum: date | None = None, ingegaan: bool = False) -> str | None:
+    """De nieuwste versiedatum die op de peildatum geldt. Is er alleen de afgekondigde tekst, dan die, mits de wet
+    volgens de metadata al geldt (`ingegaan`); anders None."""
+    peil = peildatum or date.today()
+    geldig = [d for d in datums if d != AFGEKONDIGD and date.fromisoformat(d) <= peil]
+    if geldig:
+        return max(geldig)
+    return AFGEKONDIGD if ingegaan and set(datums) == {AFGEKONDIGD} else None
+
+
+def versienaam(datum: str) -> str:
+    return AFGEKONDIGD_NAAM if datum == AFGEKONDIGD else datum
+
+
+def bron_url(wet_id: str, datum: str) -> str:
+    url = PORTAAL + wet_id.removeprefix("sb/")
+    return url if datum == AFGEKONDIGD else f"{url}/{datum}"
+
+
+def is_actueel(wet_id: str, datum: str, versie: str, url: str | None) -> bool:
+    """Staat deze versie al opgeslagen? Het adres telt mee: rijen met het oude adres zijn van vóór de herstelde
+    parser (#303) en worden nog één keer opgehaald."""
+    return versie == versienaam(datum) and url == bron_url(wet_id, datum)
 
 
 def _haal(url: str) -> bytes:
@@ -249,7 +298,11 @@ def _haal_fragmenten(versie_iri: str) -> list[dict]:
     return uit
 
 
-def haal_op(wet_id: str, titel: str | None = None, *, peildatum: date | None = None) -> Geparseerd:
-    versie_iri = kies_versie(_haal(ACT), wet_id, peildatum)
-    versie = versie_iri.rsplit("/", 1)[-1]
-    return parse(_haal_fragmenten(versie_iri), wet_id, titel=titel, versie=versie)
+def haal_op(wet_id: str, titel: str | None = None, *, peildatum: date | None = None,
+            ingegaan: bool = False) -> Geparseerd:
+    peil = peildatum or date.today()
+    datum = kies_datum(versies().get(wet_id, []), peil, ingegaan)
+    if datum is None:
+        raise ValueError(f"e-Sbírka: geen geldende versie van {wet_id} op {peil}")
+    return parse(_haal_fragmenten(f"{IRI}eli/cz/{wet_id}/{datum}"), wet_id, titel=titel,
+                 versie=versienaam(datum), bron_url=bron_url(wet_id, datum))

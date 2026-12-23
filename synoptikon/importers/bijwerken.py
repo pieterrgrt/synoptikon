@@ -24,6 +24,7 @@ Loopt de bronnen af en vergelijkt per wet de bron met wat er in de database staa
   enkel verzoek.
 * `aanvullen`: als laatste, met de tijd die over is: wetten die het officiële register als geldend geeft en die nog
   ontbreken (de stelsels in `AANVULLEN_STELSELS`, in die volgorde), één voor één en per wet opgeslagen, tot 15 minuten vóór `--max-minuten`.
+  CZ haalt ook opgeslagen wetten opnieuw op zodra er een andere versie geldt (#303).
   Een wet die drie nachten mislukt komt met de reden in `ZonderTekst` (#275).
 
 Opgeslagen wordt alleen wat echt veranderd is: niet de versie alleen, maar de hash over de artikelen
@@ -56,7 +57,7 @@ import time
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import nullcontext
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 
 import httpx
 from sqlalchemy import func, select, update
@@ -69,7 +70,7 @@ from .ruimte import Stop
 
 Melder = Callable[[str], None]
 BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "pl", "eu-catalogus", "eu", "find-case-law", "aanvullen")
-AANVULLEN_STELSELS = ("AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE", "JP", "AU", "IT")  # volgorde van aanvullen; zie `_aanvullen`
+AANVULLEN_STELSELS = ("AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE", "JP", "AU", "CZ", "IT")  # volgorde van aanvullen; zie `_aanvullen`
 # ID staat er niet in (#278): in de proef van 22-12-2026 gaven 15 van 20 pdf's bruikbare tekst (75 %, grens 80 %);
 # bij vier ontbraken Pasal-nummers in de tekstlaag en één had geen Pasal 1 (er is geen OCR).
 AANVULLEN_POGINGEN = 3  # nachten dat een wet mag mislukken voor ze in ZonderTekst komt
@@ -193,7 +194,8 @@ class Ronde:
             if g.wet_id != taak.wet_id:  # de importer bepaalt het id (bijv. normalisatie van een URN)
                 bestaand = self._bestaand(s, taak.stelsel, g.wet_id)
             uitkomst, w = vergelijk(s, taak.stelsel, g, taak.wet(g, bestaand), bestaand, kern=taak.kern, historie=taak.historie, taal=taal)
-            if taak.systematiek and uitkomst != "ongewijzigd" and w is not None:
+            # CZ komt alleen bij een nieuwe versie of een oud adres terug; ook dan herbouwen (bereiken in čl.)
+            if taak.systematiek and (uitkomst != "ongewijzigd" or taak.stelsel == "CZ") and w is not None:
                 from ..services.systematiek import bouw_uit_wettekst
                 bouw_uit_wettekst(s, w)
             s.commit()
@@ -397,6 +399,8 @@ def vergelijk(s: Session, stelsel: str, g: Geparseerd, wet: str | None, bestaand
         bestaand.hash, bestaand.aantal, bestaand.grootte = store.db_hash(s, bestaand.id)
     if store.inhoud_hash(g.artikelen) == bestaand.hash:
         bestaand.gecontroleerd = now()
+        if stelsel == "CZ":  # nieuwe versiedatum met dezelfde tekst: vastleggen, anders morgen weer opgehaald
+            bestaand.versie, bestaand.bron_url = g.versie, g.bron_url
         return "ongewijzigd", bestaand
     if historie and g.versie != bestaand.versie:
         return "gewijzigd", store.sla_op(s, stelsel, g, wet, taal=taal, kern=kern)
@@ -423,6 +427,26 @@ def _laatste_versies(r: Ronde, stelsel: str) -> dict[str, str]:
     return uit
 
 
+def _cz_opgeslagen(r: Ronde) -> dict[str, tuple[str, str | None]]:
+    """wet_id → (versie, adres) van de nieuwste opgeslagen CZ-wettekst, zoals `_bestaand` die kiest."""
+    with r.fabriek() as s:
+        rijen = s.execute(select(Wettekst.wet_id, Wettekst.versie, Wettekst.bron_url).where(Wettekst.stelsel_code == "CZ")
+                          .order_by(Wettekst.opgehaald.desc(), Wettekst.id.desc())).all()
+    uit: dict[str, tuple[str, str | None]] = {}
+    for wet_id, versie, url in rijen:
+        uit.setdefault(wet_id, (versie, url))
+    return uit
+
+
+def _cz_verouderd(r: Ronde, ids: Iterable[str]) -> set[str]:
+    """Van de opgeslagen CZ-wetten in `ids` die waarvan inmiddels een andere versie geldt."""
+    from . import esbirka
+
+    opgeslagen, index = _cz_opgeslagen(r), esbirka.versies()
+    return {i for i in ids if i in opgeslagen and (datum := esbirka.kies_datum(index.get(i, []), ingegaan=True))
+            and not esbirka.is_actueel(i, datum, *opgeslagen[i])}
+
+
 def _register_us_taak(w: register.Wet, al: set[tuple[str, str]], pagina: str, opgeslagen: str | None) -> Taak:
     """Een US-taak tegen een al opgehaalde downloadpagina; geen zip als de release niet nieuwer is."""
     from . import uscode
@@ -438,6 +462,15 @@ def _register(r: Ronde) -> Iterator[Taak]:
     al = _aanwezig(r)
     us_pagina: str | None = None
     us_versies: dict[str, str] = {}
+    cz_actueel: set[str] = set()
+    if r.wil("CZ") and not r.droog and (opgeslagen := _cz_opgeslagen(r)):
+        from . import esbirka
+
+        cz = [w.id for w in register.WETTEN if w.stelsel == "CZ" and w.id in opgeslagen]
+        try:
+            cz_actueel = set(cz) - _cz_verouderd(r, cz)
+        except Exception as e:  # zonder versielijst gewoon ophalen; de andere stelsels gaan door
+            r.meld(f"register CZ: versielijst niet op te halen: {_kort(e)}")
     for w in register.WETTEN:
         if w.importer == "legi":
             continue  # met de LEGI-dump, bij fr
@@ -452,7 +485,9 @@ def _register(r: Ronde) -> Iterator[Taak]:
                 us_versies = _laatste_versies(r, "US")
             yield _register_us_taak(w, al, us_pagina, us_versies.get(w.id))
         else:
-            yield _register_taak(w, al)
+            taak = _register_taak(w, al)
+            taak.actueel = w.stelsel == "CZ" and w.id in cz_actueel
+            yield taak
 
 
 def _register_taak(w: register.Wet, al: set[tuple[str, str]] | None = None) -> Taak:
@@ -830,6 +865,20 @@ def _aanvullen_bron(stelsel: str) -> tuple[Callable[[], Iterable[str]], Callable
         from . import legau, legau_register
 
         return lambda: sorted(legau_register.geldende_acts()), legau.haal_op
+    if stelsel == "CZ":
+        from . import esbirka, esbirka_register
+
+        titels: dict[str, str] = {}
+
+        def geldend() -> list[str]:
+            index, vandaag = esbirka.versies(), date.today()
+            for wet_id, (titel, sinds) in esbirka_register.geldende_wetten().items():
+                # zonder bruikbare versie (nog niet in werking) niet in de lijst: morgen opnieuw, geen mislukte poging
+                if esbirka.kies_datum(index.get(wet_id, []), vandaag, sinds is not None and sinds <= vandaag):
+                    titels[wet_id] = titel
+            return sorted(titels)
+
+        return geldend, lambda i: esbirka.haal_op(i, titels.get(i), ingegaan=True)
     if stelsel == "IT":
         from . import normattiva, normattiva_register
 
@@ -861,6 +910,7 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
             zonder = set(s.scalars(select(ZonderTekst.wet_id).where(ZonderTekst.stelsel_code == stelsel)))
         try:
             geldend = list(lijst())
+            verouderd = _cz_verouderd(r, set(geldend) - kern) if stelsel == "CZ" else set()
         except Exception as e:  # het register van dit stelsel is nu niet op te halen: de andere stelsels gaan door
             r.meld(f"aanvullen {stelsel}: lijst niet op te halen: {_kort(e)}")
             if not r.droog:
@@ -871,13 +921,13 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
         pogingen = _lees_pogingen()
         vastgelopen = {i: net for i in geldend if (net := pogingen.get(f"{stelsel}:{i}", {}).get("net"))}
         # Eerst wat nog niet vastliep, in de volgorde van het register; dan wat het langst geleden geprobeerd is.
-        ids = sorted((i for i in geldend if i not in al and i not in zonder and i not in kern), key=lambda i: vastgelopen.get(i, ""))
+        ids = sorted((i for i in geldend if (i not in al or i in verouderd) and i not in zonder and i not in kern), key=lambda i: vastgelopen.get(i, ""))
         r.rest[stelsel] = len(ids)
         r.meld(f"aanvullen {stelsel}: {len(ids)} te gaan ({len(al)} aanwezig, {len(zonder)} zonder tekst)")
 
         netfouten = gelukt = 0
 
-        def ophalen(i: str, stelsel=stelsel, haal=haal, vastgelopen=vastgelopen) -> Geparseerd | None:
+        def ophalen(i: str, stelsel=stelsel, haal=haal, vastgelopen=vastgelopen, verouderd=verouderd) -> Geparseerd | None:
             nonlocal netfouten, gelukt
             try:
                 g = haal(i)
@@ -886,12 +936,13 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
             except httpx.TransportError as e:
                 netfouten += 1
                 _aanvullen_vastgelopen(r, stelsel, i, _vandaag())
-                if gelukt and vastgelopen.get(i, _vandaag()) < _vandaag():  # op een eerdere dag ook al
+                if i not in verouderd and gelukt and vastgelopen.get(i, _vandaag()) < _vandaag():  # op een eerdere dag ook al
                     _aanvullen_mislukt(r, stelsel, i, _kort(e), _vandaag())
                 raise
             except Exception as e:
                 netfouten = 0
-                _aanvullen_mislukt(r, stelsel, i, _kort(e), _vandaag())
+                if i not in verouderd:  # een wet die er al staat houdt haar oude tekst en wordt niet `ZonderTekst`
+                    _aanvullen_mislukt(r, stelsel, i, _kort(e), _vandaag())
                 raise
             netfouten = 0
             gelukt += 1
