@@ -52,7 +52,7 @@ def test_verdiepingen_kamers_en_lijn(wetboeken):
     boek5 = nl.verdiepingen[4]
     assert boek5.doel == 1 and boek5.links == 66.7
     assert nl.onder == 5 and de.onder == 2
-    assert nl.antwoord == "één jaar" and de.antwoord == "sechs Monaten"
+    assert nl.antwoord == "één jaar" and de.antwoord == "sechs Monate"
 
 
 def test_gewijzigde_wet_valt_weg(wetboeken):
