@@ -34,7 +34,7 @@ from __future__ import annotations
 import re
 import time
 from dataclasses import dataclass, field
-from functools import lru_cache
+from functools import cache, lru_cache
 from typing import Iterable
 from urllib.parse import quote
 
@@ -675,12 +675,15 @@ def lees(stelsel: str, tekst: str) -> Ref | None:
     return Ref(stelsel, nummers[0], wet, tot, detail)
 
 
+@cache
+def _wetpatroon(wet: str) -> re.Pattern[str]:
+    """Bewaard: het zijn er meer dan `re` zelf onthoudt, en ze worden per verwijzing allemaal gebruikt."""
+    return re.compile(r"(?<![\w.])" + re.escape(wet).replace(r"\ ", r"\s*") + r"(?!\w)")
+
+
 def _wet_treffers(t: str) -> list[str]:
     """Stelsels waarvan een wet in de tekst genoemd wordt. Een specifieke wet ("La. C.C.", "oud BW")
     gaat voor de afkorting van een hoofdcodificatie die erin past ("c.c.", "BW")."""
-    def patroon(w: str) -> str:
-        return r"(?<![\w.])" + re.escape(w).replace(r"\ ", r"\s*") + r"(?!\w)"
-
     _zorg_geladen()
     uit, rest = [], t
     if eunamen.noemt_eu(t):
@@ -692,8 +695,7 @@ def _wet_treffers(t: str) -> list[str]:
     treffers = []
     for code, r in REGELS.items():
         for w in r.andere:
-            pat = re.compile(patroon(w))
-            for m in pat.finditer(t):
+            for m in _wetpatroon(w).finditer(t):
                 treffers.append((m.start(), m.end(), code, w))
     gekozen = []
     for s, e, code, w in treffers:
@@ -702,7 +704,7 @@ def _wet_treffers(t: str) -> list[str]:
         gekozen.append((s, e, code, w))
         uit.append(code)
     for w in sorted({w for _, _, _, w in gekozen}, key=len, reverse=True):
-        rest = re.sub(patroon(w), " ", rest)
+        rest = _wetpatroon(w).sub(" ", rest)
     if "DE" not in uit and _de_wet(rest)[0]:
         uit.append("DE")
     elif "NL" not in uit and _de_wet(rest, _NL_WETTEN)[0]:
@@ -712,11 +714,11 @@ def _wet_treffers(t: str) -> list[str]:
             continue
         if (code == "FR" and _FR_HOOFD.search(rest)) or (code == "IT" and _IT_HOOFD.search(rest)):
             uit.append(code)
-        elif r.hoofdwet and code not in ("FR", "IT") and re.search(patroon(r.hoofdwet), rest):
+        elif r.hoofdwet and code not in ("FR", "IT") and _wetpatroon(r.hoofdwet).search(rest):
             uit.append(code)
     # "La. C.C." en "Cal. Civ. Code" staan ook bij de US-regels (bestaande verwijzingen); vrije invoer is van de staat.
     for staat in ("US-LA", "US-CA"):
-        if staat not in uit and re.search(patroon(REGELS[staat].hoofdwet), t):
+        if staat not in uit and _wetpatroon(REGELS[staat].hoofdwet).search(t):
             uit.append(staat)
     if "US-LA" in uit or "US-CA" in uit:
         uit = [c for c in uit if c != "US"]
