@@ -18,6 +18,8 @@ router = APIRouter()
 
 ADRES = "synoptikon@regoort.me"  # hetzelfde als in templates/juridisch/impressum.*.html
 NAAM_MAX, BERICHT_MAX = 100, 5000
+# Hebben in een mailkop een eigen betekenis: met een komma zou het antwoord ook naar een tweede adres gaan.
+_LEESTEKENS = set(',;:<>()[]"\\')
 
 
 def _formulier(request: Request, *, klaar: bool = False, fout: str | None = None, status_code: int = 200, **velden: str):
@@ -37,10 +39,11 @@ def versturen(request: Request, naam: str = Form(""), email: str = Form(""), ber
     klaar = RedirectResponse("/contact?stand=verstuurd", status_code=303)
     if website:  # verborgen veld: alleen bots vullen het in
         return klaar
-    naam, bericht = " ".join(naam.split())[:NAAM_MAX], bericht.strip()
-    velden = {"naam": naam, "email": email[:254], "bericht": bericht[:BERICHT_MAX]}
+    naam = " ".join(naam.split())[:NAAM_MAX]
+    bericht = bericht.replace("\r\n", "\n").strip()  # de browser telt een regeleinde als één teken
+    velden = {"naam": naam, "email": email[:254], "bericht": bericht}
     afzender = _adres(email)
-    if afzender is None:
+    if afzender is None or _LEESTEKENS & set(afzender):
         return _formulier(request, fout=_("Ongeldig e-mailadres."), status_code=400, **velden)
     if not bericht or len(bericht) > BERICHT_MAX:
         return _formulier(request, fout=_("Schrijf een bericht van hooguit {n} tekens.").format(n=BERICHT_MAX),

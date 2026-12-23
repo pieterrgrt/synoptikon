@@ -46,6 +46,19 @@ def test_ongeldig_of_bot_verstuurt_niets(anoniem, verstuurd):
     assert "&lt;b&gt;" in anoniem.post("/contact", data=GOED | {"email": "x", "bericht": "<b>"}).text
 
 
+@pytest.mark.parametrize("adres", ["a@[b.org", "a:;@b.org", "a,x@evil.org", "<a@b.org>", '"a"@b.org'])
+def test_adres_met_leestekens_geweigerd(anoniem, verstuurd, adres):
+    r = anoniem.post("/contact", data=GOED | {"email": adres})
+    assert r.status_code == 400 and GOED["bericht"] in r.text and verstuurd == []
+
+
+def test_regeleinden_tellen_als_een_teken(anoniem, verstuurd):
+    lang = "\r\n".join(["x" * 49] * 100)  # 4999 tekens in de browser, 5098 over de lijn
+    assert anoniem.post("/contact", data=GOED | {"bericht": lang}, follow_redirects=False).status_code == 303
+    r = anoniem.post("/contact", data=GOED | {"bericht": "x" * 5001 + "einde"})
+    assert r.status_code == 400 and "einde" in r.text
+
+
 def test_uurmaximum_en_mislukken_worden_gezegd(anoniem, verstuurd, monkeypatch):
     monkeypatch.setattr(mail, "CONTACT_PER_UUR", 1)
     anoniem.post("/contact", data=GOED)
