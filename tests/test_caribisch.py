@@ -50,5 +50,5 @@ def test_register_bronnen_en_inventaris():
     assert gegevensbronnen.mag_importeren(url) and not gegevensbronnen.mag_importeren(url, commercieel=True)
     per = bronnen_wereld.per_code()
     assert bronnen_wereld.status(per["BS"]) == "importer"
-    for code in ("AG", "GD", "KN"):
+    for code in ("AG", "GD", "GY", "JM", "KN", "TT"):
         assert per[code].status == "geen_bron" and per[code].reden
