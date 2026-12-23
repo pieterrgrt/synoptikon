@@ -4,9 +4,9 @@ LégisQuébec zelf (legisquebec.gouv.qc.ca) weigert geautomatiseerde verzoeken (
 Justitie zet dezelfde geconsolideerde teksten wekelijks als zip op Données Québec, dataset "Lois et règlements
 codifiés du Québec" (licentie CC BY-NC-ND 4.0: niet-commercieel, ongewijzigd; Synoptikon toont de tekst ongewijzigd
 en alleen voor eigen gebruik). robots.txt van donneesquebec.ca sluit `/recherche/api/` uit en vraagt Crawl-delay 10;
-daarom halen we de downloadlink voor `*_lois.zip` van de datasetpagina zelf (geen query) en lezen de zip met
-HTTP-range-verzoeken. De zip met alle wetten is ±45 MB; we halen alleen de inhoudsopgave, het statusbestand en de
-gevraagde wet op (enkele MB).
+daarom halen we de downloadlink voor `*_lois.zip` van de datasetpagina zelf (geen query). De zip met alle wetten is
+±45 MB. De eerste wetten van een proces lezen we met HTTP-range-verzoeken (enkele MB, maar zes verzoeken en dus een
+minuut per wet); vanaf `HELE_ZIP_VANAF` wetten halen we de zip één keer in zijn geheel op en lezen de rest daaruit.
 
 In de zip: `Statutes\\{id}\\FR\\{id}_FR.xml` (id: CCQ-1991, C-25.01, P-40.1, C-12) en `Statutes_FR_Status.txt`
 met per wet "À jour au 15 octobre 2026"; die datum is de `versie`. Opbouw van het XML: geneste <Group1-Part>,
@@ -163,10 +163,28 @@ def lois_zip_url(c) -> str:
     return m.group(0)
 
 
+def _lees(z: zipfile.ZipFile, wet_id: str) -> tuple[str, bytes]:
+    return z.read("Statutes_FR_Status.txt").decode("utf-8-sig", "replace"), z.read(f"Statutes\\{wet_id}\\FR\\{wet_id}_FR.xml")
+
+
+HELE_ZIP_VANAF = 5  # het register heeft er vier; een aanvulronde honderden
+_opgehaald = 0
+_zip: bytes | None = None
+
+
 def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
-    with client(timeout=180.0) as c:
-        url = lois_zip_url(c)
-        z = zipfile.ZipFile(io.BufferedReader(_OpAfstand(c, url), buffer_size=1 << 18))
-        status = z.read("Statutes_FR_Status.txt").decode("utf-8-sig", "replace")
-        data = z.read(f"Statutes\\{wet_id}\\FR\\{wet_id}_FR.xml")
+    global _opgehaald, _zip
+    _opgehaald += 1
+    if _zip is None:
+        with client(timeout=180.0) as c:
+            url = lois_zip_url(c)
+            if _opgehaald < HELE_ZIP_VANAF:
+                status, data = _lees(zipfile.ZipFile(io.BufferedReader(_OpAfstand(c, url), buffer_size=1 << 18)), wet_id)
+            else:
+                r = c.get(url)
+                r.raise_for_status()
+                zipfile.ZipFile(io.BytesIO(r.content))  # een afgebroken download niet bewaren
+                _zip = r.content
+    if _zip is not None:
+        status, data = _lees(zipfile.ZipFile(io.BytesIO(_zip)), wet_id)
     return parse(data, wet_id, WEB.format(id=wet_id), titel, versie_uit_status(status, wet_id))
