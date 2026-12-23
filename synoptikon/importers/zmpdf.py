@@ -4,7 +4,7 @@ robots.txt: Crawl-delay 10, /sites/default/files niet uitgesloten (23-12-2026). 
 niet mee; dat staat als `certs/rapidssl_g5_2022.pem` in dit pakket en de keten wordt daarna gewoon gecontroleerd.
 
 De teksten zijn zoals afgekondigd, niet geconsolideerd. De kantlijnkoppen staan in een kleinere letter dan de tekst en
-vallen bij het uitlezen weg; daarom heeft een sectie alleen een opschrift als er een kop boven staat. De grondwet ontbreekt: de site heeft de
+vallen bij het uitlezen weg; daarom hebben de secties geen opschrift. De grondwet ontbreekt: de site heeft de
 wijzigingswet van 2016 en de invoeringswet, geen geconsolideerde tekst.
 Een sectie begint met "14." vooraan de regel en telt alleen als het nummer op het vorige volgt; de reeks met de meeste
 tekst wint (inhoudsopgave en bijlagen tellen ook vanaf 1).
@@ -50,34 +50,30 @@ def regels(data: bytes, kleinste: float = 10.0) -> list[str]:
     return uit
 
 
-def _zonder_kleinkapitaal(regel: str) -> str:
-    """Kopjes in klein kapitaal komen als losse hoofdletters binnen ("PART I P P"); die vallen weg."""
-    m = re.match(r"((?:PART\s+[IVXL]+|Division\s+\d+\.\d+)?)(.*)$", regel)
-    rest = m[2].split()
-    if rest and all(len(w) == 1 for w in rest):
-        rest = []
-    return " ".join([m[1], *rest]).strip()
-
-
 def artikelen(tekst: list[str]) -> list[Artikel]:
+    """Kopjes boven een sectie zijn in de wetten niet betrouwbaar van de kantlijn te onderscheiden: ze vallen uit de
+    tekst van de vorige sectie, en een opschrift is er niet. `PART`-titels staan in klein kapitaal en vallen weg."""
     reeksen: list[list[tuple[Artikel, list[str]]]] = [[]]
     deel: str | None = None
-    titel_open = False
+    titel_open: str | None = None  # "PART" of "Division": de titel kan op de volgende regel doorlopen
     vorige = 0
-    los: str | None = None  # een kop boven de sectie ("Election of President")
+    los: str | None = None
     for regel in (" ".join(r.split()) for r in tekst):
         if not regel or _RUIS.search(regel):
             continue
         if _EINDE.match(regel):
             vorige = 10_000
             continue
-        if _DEEL.match(regel):
-            deel, titel_open, los = _zonder_kleinkapitaal(regel), True, None
+        if m := _DEEL.match(regel):
+            titel_open = "PART" if regel.startswith("PART") else "Division"
+            deel, los = m[0] if titel_open == "PART" else regel, None
             continue
-        if titel_open and regel.isupper():
-            deel = f"{deel} {_zonder_kleinkapitaal(regel)}".strip()
+        if titel_open == "PART" and regel.isupper():
             continue
-        titel_open = False
+        if titel_open == "Division" and not _SECTIE.match(regel) and len(regel) < 50 and regel[-1] not in ".;:—":
+            deel = f"{deel} {regel}"
+            continue
+        titel_open = None
         if (m := _SECTIE.match(regel)):
             n = int(re.match(r"\d+", m[1])[0])
             if n == 1 and vorige != 0:
@@ -88,21 +84,21 @@ def artikelen(tekst: list[str]) -> list[Artikel]:
                 if los and lopend and lopend[-1] == los:
                     lopend.pop()
                 vorige = n
-                reeksen[-1].append((Artikel(nummer=m[1], opschrift=los, tekst="", pad=deel), [m[2]]))
+                reeksen[-1].append((Artikel(nummer=m[1], opschrift=None, tekst="", pad=deel), [m[2]]))
                 los = None
                 continue
-        # een korte regel met hoofdletter na een volzin, zonder leesteken aan het eind, is de kop van de volgende sectie
+        # een korte regel met hoofdletter na een volzin, zonder leesteken aan het eind, is een kopje
         vorig = reeksen[-1][-1][1][-1] if reeksen[-1] and reeksen[-1][-1][1] else "."
         los = regel if len(regel) < 80 and regel[0].isupper() and regel[-1] not in ".,;:—-" and vorig.endswith(".") else None
         if reeksen[-1] and vorige < 10_000:
             alineas = reeksen[-1][-1][1]
-            if re.match(r"^\(\w{1,5}\)|^[“\"]", regel) or alineas[-1].endswith((".", ";", ":", "—")):
+            if los or re.match(r"^\(\w{1,5}\)|^[“\"]", regel) or alineas[-1].endswith((".", ";", ":", "—")):
                 alineas.append(regel)
             else:
                 alineas[-1] += " " + regel
     beste = max(reeksen, key=lambda reeks: sum(len(x) for _, t in reeks for x in t))
     for artikel, alineas in beste:
-        artikel.tekst = "\n\n".join(alineas)
+        artikel.tekst = "\n\n".join(a for a in alineas if len(a) > 1)  # losse letters uit de kantlijn
     return [a for a, _ in beste]
 
 

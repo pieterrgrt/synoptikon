@@ -82,7 +82,7 @@ def _sleutel(nummer: str) -> tuple[int, ...]:
 
 
 _SECTIE = re.compile(r"^(\d{1,3}[A-Z]?)(?:\.\s*(?:-+\s*)?|\s*-+\s*(?=\())(\(?\s*[A-Za-z0-9\"“].*)$")
-_DEEL = re.compile(r"^(?:CHAPTER|PART)\s+[IVXL0-9]+\b.{0,120}$")
+_DEEL = re.compile(r"^(?:CHAPTER|PART|Part)\s+[IVXL0-9]+(?:\s[^.;:]{0,100})?$")
 
 
 def _nummer_lijsten(tekst: str) -> str:
@@ -130,11 +130,17 @@ def _engels(data: bytes, wet_id: str) -> list[Artikel]:
     if start:
         regels = regels[regels.index(start) + 1:] if start in regels else []
     artikelen: list[Artikel] = []
-    alineas: list[str] = []
-    pad: str | None = None
+    alineas: list[str] = []  # de regels van de lopende sectie, of die vóór de eerste
+    delen: dict[str, str] = {}  # "chapter"/"part" → kop met titel
     vorige = 0
     huidige: Artikel | None = None
-    kop: str | None = None
+
+    def kopblok() -> list[str]:
+        """De kopjes onderaan de verzamelde regels: die horen bij wat volgt, niet bij de vorige sectie."""
+        blok: list[str] = []
+        while len(alineas) > (huidige is not None) and _is_kop(alineas[-1]):  # de eerste regel van een sectie blijft
+            blok.insert(0, alineas.pop())
+        return blok
 
     def sluit() -> None:
         if huidige is not None:
@@ -142,27 +148,36 @@ def _engels(data: bytes, wet_id: str) -> list[Artikel]:
             artikelen.append(huidige)
 
     for regel in regels:
-        if regel == einde:
+        if regel == einde or regel == "Section I" or regel.startswith("Sponsor the Database"):
             break
-        if regel == "Section I" or regel.startswith("Sponsor the Database"):
-            break
-        if _DEEL.match(regel):
-            # De inhoudsopgave staat vóór sectie 1; alleen de laatste kop telt.
-            pad = regel.rstrip(".")
-            continue
         if (m := _SECTIE.match(regel)) and vorige < int(re.match(r"\d+", m[1])[0]) <= vorige + 3:
-            # alleen Dominica heeft kantlijnkoppen; in Belize is een korte zin gewoon tekst
-            if start and alineas and len(alineas[-1]) < 100 and alineas[-1].endswith(".") and not alineas[-1].startswith("("):
-                kop = alineas.pop().rstrip(".")
+            blok = kopblok()
+            # Dominica zet boven elke sectie een kantlijnkop; Belize heeft alleen koppen van delen.
+            opschrift = blok.pop().rstrip(".") if start and blok and not _DEEL.match(blok[-1]) else None
+            soort = None
+            for kop in blok:
+                if _DEEL.match(kop):
+                    soort = kop.split()[0].lower()
+                    if soort == "chapter" or (soort == "part" and not start):
+                        delen.clear()
+                    delen[soort] = kop.rstrip(".")
+                elif soort:
+                    delen[soort] += f" {kop.rstrip('.')}"
             sluit()
             vorige = int(re.match(r"\d+", m[1])[0])
-            huidige, alineas, kop = Artikel(nummer=m[1], opschrift=kop, tekst="", pad=pad), [m[2]], None
-        elif huidige is not None:
+            huidige = Artikel(nummer=m[1], opschrift=opschrift, tekst="", pad=" › ".join(delen.values()) or None)
+            alineas = [m[2]]
+        else:
             alineas.append(regel)
-        elif len(regel) < 100 and regel.endswith("."):
-            kop = regel.rstrip(".")
+    kopblok()
     sluit()
     return artikelen
+
+
+def _is_kop(regel: str) -> bool:
+    """Een korte regel met hoofdletter zonder zinseinde; een kantlijnkop mag wel op een punt eindigen."""
+    return bool(_DEEL.match(regel)) or (len(regel) < 110 and regel[:1].isupper() and (regel.endswith("etc.,") or regel[-1] not in ";:,-")
+                                        and not _SECTIE.match(regel) and (not regel.endswith(".") or len(regel) < 80))
 
 
 def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None) -> Geparseerd:

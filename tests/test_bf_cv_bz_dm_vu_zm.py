@@ -15,7 +15,7 @@ def test_bf_voetnoten_en_cijfers_aan_de_artikelnummers():
 
 
 def test_cv_drukregel_en_bijlage():
-    paginas = [["Artigo 1º"], ["Artigo 2º", "Constituição 2010.indd 23 08-10-2010", "ANEXO", "Hino"]]
+    paginas = [["Artigo 1º"], ["Artigo 2º", "Constituição 2010.indd 23 08-10-2010", "ANEXOS", "Hino"]]
     assert pdfwet._cv_opschonen(paginas) == [["Artigo 1º"], ["Artigo 2º"]]
 
 

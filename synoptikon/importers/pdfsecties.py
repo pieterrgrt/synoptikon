@@ -17,7 +17,7 @@ BRONNEN: dict[str, tuple[str, str]] = {
                         "Consolidated Edition 2020 (Parliament of Vanuatu)"),
 }
 _KOP = re.compile(r"^(\d{1,3}[A-Z]?)\.? +([A-Z“‘\"].*)$")
-_BIJLAGE = re.compile(r"^(?:(?:FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH|SEVENTH|EIGHTH)\s+SCHEDULE\b.*|[A-Z ]*SCHEDULE)$")
+_BIJLAGE = re.compile(r"^(?:(?:FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH|SEVENTH|EIGHTH)\s+SCHEDULE\b.*|[A-Z ]*SCHEDULE|SCHEDULE\s+\d+\s*(?:\(.*)?)$")
 _VOETNOOTCIJFER = re.compile(r"(?<=[A-Za-z][,;])\d(?=\s|$)")
 # een opschrift dat hierop eindigt, loopt op de volgende regel door
 _DOORLOOP = re.compile(r"(?:-|\b(?:of|or|and|the|to|in|on|for|from|with|by|a|an))$")

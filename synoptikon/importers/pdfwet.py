@@ -113,15 +113,20 @@ def _bf_opschonen(paginas: list[list[str]]) -> list[list[str]]:
 
 
 def _cv_opschonen(paginas: list[list[str]]) -> list[list[str]]:
-    """De opmaakregel van de drukker weg, en de bijlage met het volkslied na het laatste artikel."""
-    uit = []
+    """De opmaakregel van de drukker en de witregels aan de paginaranden weg (anders breekt een afgebroken woord in
+    twee alinea's), en na het laatste artikel de ondertekening en de bijlagen met het volkslied."""
+    uit: list[list[str]] = []
     for pagina in paginas:
         nieuw = []
         for regel in pagina:
-            if re.match(r"^\s*ANEXO\b", regel) and len(uit) >= len(paginas) // 2:
+            if len(uit) >= len(paginas) // 2 and re.match(r"^\s*(?:ANEXOS?\b|O Presidente da Assembleia Nacional Popular,)", regel):
                 return [*uit, nieuw]
-            if ".indd" not in regel:
+            if ".indd" not in regel and not re.fullmatch(r"\s*(?:\d{1,3}|.*CONSTITUIÇÃO DA REPÚBLICA DE CABO VERDE.*)\s*", regel):
                 nieuw.append(regel)
+        while nieuw and not nieuw[0].strip():
+            nieuw.pop(0)
+        while nieuw and not nieuw[-1].strip():
+            nieuw.pop()
         uit.append(nieuw)
     return uit
 
@@ -325,7 +330,7 @@ def artikelen(regels: list[str], sprong: int = 10) -> list[Artikel]:
 
 def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
     url, versie = BRONNEN[wet_id]
-    paginas = pdftekst.regels(data)
+    paginas = pdftekst.regels(data, opmaak=wet_id == "cv-constituicao")  # anders verschuiven de letters a), b)
     if wet_id in _OPSCHONEN:
         paginas = _OPSCHONEN[wet_id](paginas)
     return Geparseerd(
