@@ -1252,5 +1252,12 @@
  "Onbekend stelsel": "Ordinamento sconosciuto",
  "Zelfde handeling in andere stelsels": "Stesso atto in altri ordinamenti",
  "zelfde handeling, artikel van de richtlijn onbekend": "stesso atto, articolo della direttiva sconosciuto",
- "{n} artikelen in andere stelsels": "{n} articoli in altri ordinamenti"
+ "{n} artikelen in andere stelsels": "{n} articoli in altri ordinamenti",
+ "Synopsisblad": "Foglio sinottico",
+ "Synopsisblad (A4, drie stelsels)": "Foglio sinottico (A4, tre sistemi)",
+ "Terug naar de vraag": "Torna alla domanda",
+ "niet ingevuld": "non compilato",
+ "Nog geen stelsel ingevuld bij deze vraag.": "Nessun sistema è ancora compilato per questa domanda.",
+ "Waar […] staat, is de tekst ingekort; de volledige tekst staat in de app.": "Dove compare […], il testo è abbreviato; il testo completo è nell’app.",
+ "Vertalingen zijn niet officieel.": "Le traduzioni non sono ufficiali."
 }

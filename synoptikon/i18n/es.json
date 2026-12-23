@@ -1252,5 +1252,12 @@
  "Onbekend stelsel": "Sistema jurídico desconocido",
  "Zelfde handeling in andere stelsels": "Mismo acto en otros ordenamientos",
  "zelfde handeling, artikel van de richtlijn onbekend": "mismo acto, artículo de la directiva desconocido",
- "{n} artikelen in andere stelsels": "{n} artículos en otros ordenamientos"
+ "{n} artikelen in andere stelsels": "{n} artículos en otros ordenamientos",
+ "Synopsisblad": "Hoja sinóptica",
+ "Synopsisblad (A4, drie stelsels)": "Hoja sinóptica (A4, tres sistemas)",
+ "Terug naar de vraag": "Volver a la pregunta",
+ "niet ingevuld": "sin rellenar",
+ "Nog geen stelsel ingevuld bij deze vraag.": "Todavía no se ha rellenado ningún sistema en esta pregunta.",
+ "Waar […] staat, is de tekst ingekort; de volledige tekst staat in de app.": "Donde aparece […], el texto está abreviado; el texto completo está en la aplicación.",
+ "Vertalingen zijn niet officieel.": "Las traducciones no son oficiales."
 }

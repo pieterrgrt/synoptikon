@@ -1252,5 +1252,12 @@
  "Onbekend stelsel": "Unbekanntes Rechtssystem",
  "Zelfde handeling in andere stelsels": "Derselbe Rechtsakt in anderen Rechtsordnungen",
  "zelfde handeling, artikel van de richtlijn onbekend": "derselbe Rechtsakt, Artikel der Richtlinie unbekannt",
- "{n} artikelen in andere stelsels": "{n} Artikel in anderen Rechtsordnungen"
+ "{n} artikelen in andere stelsels": "{n} Artikel in anderen Rechtsordnungen",
+ "Synopsisblad": "Synopsenblatt",
+ "Synopsisblad (A4, drie stelsels)": "Synopsenblatt (A4, drei Rechtssysteme)",
+ "Terug naar de vraag": "Zurück zur Frage",
+ "niet ingevuld": "nicht ausgefüllt",
+ "Nog geen stelsel ingevuld bij deze vraag.": "Bei dieser Frage ist noch kein Rechtssystem ausgefüllt.",
+ "Waar […] staat, is de tekst ingekort; de volledige tekst staat in de app.": "Wo […] steht, ist der Text gekürzt; der vollständige Text steht in der App.",
+ "Vertalingen zijn niet officieel.": "Die Übersetzungen sind nicht amtlich."
 }
