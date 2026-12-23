@@ -399,6 +399,8 @@ def citeer(stelsel: str, nummer: str | None, wet: str | None = None, tot: str | 
     stijl = regels(stelsel).stijl
     if stelsel == "DE" and wet in _DE_ART:
         stijl = "Art"
+    if stelsel == "ES-NC" and wet is None:  # de Compilación telt in leyes, niet in artikelen
+        return f"Ley {nr}{d} {w}".strip()
     if stelsel == "IE" and wet == "Constitution":
         return f"Article {nr}{d} {w}".strip()
     if stelsel == "CZ" and wet == "Ústava":  # de grondwet telt in články, niet in paragrafen
@@ -600,7 +602,8 @@ def _normaliseer(stelsel: str, nr: str) -> str:
     if not m:
         return nr
     basis, lat = m.group(1), m.group(2).lower()
-    return {"IT": f"{basis}-{lat}", "ES": f"{basis} {lat}", "AR": f"{basis} {lat}"}.get(stelsel, f"{basis}{lat}")
+    return {"IT": f"{basis}-{lat}", "AR": f"{basis} {lat}"}.get(
+        stelsel, f"{basis} {lat}" if stelsel.split("-")[0] == "ES" else f"{basis}{lat}")
 
 
 def lees(stelsel: str, tekst: str) -> Ref | None:
