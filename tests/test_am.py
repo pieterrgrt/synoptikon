@@ -67,3 +67,8 @@ def test_superscript_wordt_een_onderverdeling():
               "<p>3<sup>1</sup>. Տեքստ:</p>")
     [a] = arlis.parse(pagina.encode(), "x").artikelen
     assert (a.nummer, a.tekst) == ("204.1", "3.1. Տեքստ:")
+
+
+def test_punt_voor_het_superscript():
+    [a] = arlis.parse("<p>Հոդված 267.<sup>1</sup> Տեքստ:</p>".encode(), "x").artikelen
+    assert a.nummer == "267.1"

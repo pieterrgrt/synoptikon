@@ -21,7 +21,7 @@ from .http import client
 BASIS = "https://www.arlis.am/hy/acts/"
 GRONDWET = "102510"
 _BLOK = re.compile(r"(?is)<tr\b[^>]*>.*?</tr>|<p\b[^>]*>(?:(?!<table).)*?</p>")
-_ARTIKEL = re.compile(r"^Հոդված\s*(\d+(?:\s*\.\d+)*)\s*\.?\s*(.*)$", re.S)
+_ARTIKEL = re.compile(r"^Հոդված\s*(\d+(?:\s*\.+\d+)*)\s*\.?\s*(.*)$", re.S)
 _DEEL = re.compile(r"^\S.*ԲԱԺԻՆ$")
 _HOOFDSTUK = re.compile(r"^Գ\s?Լ\s?ՈՒ\s?Խ\s*[\d.]+")
 _PARAGRAAF = re.compile(r"^§\s*[\d.]+")
@@ -56,7 +56,7 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             titel_van, huidig = niveau, None
             continue
         if a := _ARTIKEL.match(regel):
-            nummer, rest = re.sub(r"\s", "", a.group(1)), a.group(2).strip()  # ook "267 .1"
+            nummer, rest = re.sub(r"\.+", ".", re.sub(r"\s", "", a.group(1))), a.group(2).strip()  # ook "267.¹"
             if nummer == "2" and len(blokken) > 2:
                 break  # art. 2 van de wijzigingswet, achter de Grondwet
             if nummer == "1":
