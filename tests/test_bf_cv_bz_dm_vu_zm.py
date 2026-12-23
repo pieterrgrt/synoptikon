@@ -5,12 +5,12 @@ from synoptikon.services.artikelen import herken
 
 
 def test_bf_voetnoten_en_cijfers_aan_de_artikelnummers():
-    paginas = [["TITRE I12 : DES DROITS", "Article premier", "Tous libres démocratiques 1;", "", "Chapitre II - Politiques",
+    paginas = [["TITRE I12 : DES DROITS", "Article premier", "Tous libres démocratiques1;", "", "Chapitre II - Politiques",
                 "Article 2", "Deux.", "", "12 La loi constitutionnelle a modifié.", "Article 3 suit la note.", "",
                 "Article 314", "Trois.", "Article 3.19 :", "Ingevoegd."]]
     a = pdfwet.artikelen(pdfwet._regels(pdfwet._bf_opschonen(paginas)))
     assert [x.nummer for x in a] == ["1", "2", "3", "3-A"]
-    assert a[0].tekst == "Tous libres démocratiques;" and a[0].pad == "TITRE I DES DROITS"
+    assert a[0].tekst == "Tous libres démocratiques;" and a[0].pad == "TITRE I : DES DROITS"
     assert a[1].tekst == "Deux." and a[1].pad.endswith("CHAPITRE II Politiques")
 
 

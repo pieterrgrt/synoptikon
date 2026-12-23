@@ -206,7 +206,7 @@ def test_wereldoverzicht_per_werelddeel_en_familie(client, monkeypatch):
 
     from synoptikon.importers import bronnen_wereld as bw
 
-    monkeypatch.setattr(bw, "INVENTARIS", [replace(x, status="onbekend", reden=None) if x.code == "BF" else x for x in bw.INVENTARIS])
+    monkeypatch.setattr(bw, "INVENTARIS", [replace(x, status="onbekend", reden=None) if x.code == "BI" else x for x in bw.INVENTARIS])
     with session() as s:
         s.merge(Dekking(stelsel_code="RU", methode="geen_bron", totaal=0, aanwezig=0, reden="pravo.gov.ru weigert"))
         s.commit()
@@ -216,8 +216,8 @@ def test_wereldoverzicht_per_werelddeel_en_familie(client, monkeypatch):
         assert "SYC" in {r.code for r in groepen["afrika"].regels}
     html = client.get("/dekking").text
     assert 'class="dekking-cel dekking-geen" href="#dekking-RU"' in html and "pravo.gov.ru weigert" in html
-    assert 'class="dekking-cel dekking-open" title="Burkina Faso"' in html  # nog niet onderzocht: geen link, geen regel
-    assert 'id="dekking-BF"' not in html
+    assert 'class="dekking-cel dekking-open" title="Burundi"' in html  # nog niet onderzocht: geen link, geen regel
+    assert 'id="dekking-BI"' not in html
     familie = client.get("/dekking?per=familie").text
     assert "Nog niet ingedeeld" in familie and "Post-Sovjet" in familie
 
