@@ -1,6 +1,6 @@
 """Citeerregels voor Amerikaanse staten (#214): Delaware, Florida, Pennsylvania (13, 15 en 42 Pa.C.S.),
-Texas, South Carolina, Indiana, Connecticut, Colorado, Minnesota, South Dakota, Vermont, Utah en
-North Dakota.
+Texas, South Carolina, Indiana, Connecticut, Colorado, Minnesota, South Dakota, Vermont, Utah,
+North Dakota, Iowa en Wyoming.
 
 Common law, geen codificatie met een hoofdwet: een section van een onderdeel van de staatscode. Delaware citeert
 `8 Del. C. § 102`, Florida `Fla. Stat. § 605.0102`; hier staat het onderdeel (`DGCL`, `FRLLCA`) erachter, omdat
@@ -184,5 +184,32 @@ REGELS: dict[str, Regels] = {
                "ND Corp.": "North Dakota Business Corporation Act (N.D.C.C. ch. 10-19.1)",
                "ND LLC": "North Dakota Uniform Limited Liability Company Act (N.D.C.C. ch. 10-32.1)",
                "ND Lim.": "North Dakota Time for Commencing Actions (N.D.C.C. ch. 28-01)"},
+    ),
+    "US-IA": Regels(
+        None,
+        ("IA UCC 1", "IA UCC 2", "IA UCC 9", "IA Credit", "IA Cons.", "IA Corp.", "IA LLC", "IA Lim."),
+        stijl="§",
+        nummer=r"\d+[A-Z]?\.\d+[A-Z]?",
+        namen={"IA UCC 1": "Iowa Uniform Commercial Code: General Provisions (Iowa Code ch. 554, art. 1)",
+               "IA UCC 2": "Iowa Uniform Commercial Code: Sales (Iowa Code ch. 554, art. 2)",
+               "IA UCC 9": "Iowa Uniform Commercial Code: Secured Transactions (Iowa Code ch. 554, art. 9)",
+               "IA Credit": "Iowa Consumer Credit Code (Iowa Code ch. 537)",
+               "IA Cons.": "Iowa Private Right of Action for Consumer Frauds Act (Iowa Code ch. 714H)",
+               "IA Corp.": "Iowa Business Corporation Act (Iowa Code ch. 490)",
+               "IA LLC": "Iowa Uniform Limited Liability Company Act (Iowa Code ch. 489)",
+               "IA Lim.": "Iowa Limitations of Actions (Iowa Code ch. 614)"},
+    ),
+    "US-WY": Regels(
+        None,
+        ("WY UCC 1", "WY UCC 2", "WY UCC 9", "WY Cons.", "WY Corp.", "WY LLC", "WY Lim."),
+        stijl="§",
+        nummer=r"\d+(?:\.\d+)?-\d+-\d+[A-Z]?",
+        namen={"WY UCC 1": "Wyoming Uniform Commercial Code: General Provisions (Wyo. Stat. title 34.1, art. 1)",
+               "WY UCC 2": "Wyoming Uniform Commercial Code: Sales (Wyo. Stat. title 34.1, art. 2)",
+               "WY UCC 9": "Wyoming Uniform Commercial Code: Secured Transactions (Wyo. Stat. title 34.1, art. 9)",
+               "WY Cons.": "Wyoming Consumer Protection (Wyo. Stat. title 40, ch. 12)",
+               "WY Corp.": "Wyoming Business Corporation Act (Wyo. Stat. title 17, ch. 16)",
+               "WY LLC": "Wyoming Limited Liability Company Act (Wyo. Stat. title 17, ch. 29)",
+               "WY Lim.": "Wyoming Limitations (Wyo. Stat. title 1, ch. 3)"},
     ),
 }
