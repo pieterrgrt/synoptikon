@@ -45,8 +45,8 @@ _STOP = re.compile(rf"^\s*(?:Ficha Art[ií]culo\b|{_GRENS})", re.M)
 _LID = r"\b(?:incisos?|aparte|punto)\s+[0-9a-zñ]{1,2}\)(?:\s*(?:,|y)\s*[0-9a-zñ]{1,2}\))*(?=\s*[,;]|\s+(?:de|del|y)\b)"
 _ANNOTATIE = re.compile(r"\(+\s*(?:As[ií]\s+(?:reformad|adicionad|modificad|derogad|corrid)|Reformad|Adicionad|Modificad|Derogad|Corrid|"
                         rf"Anteriormente|Interpretad|Declarad)(?:{_LID}|[^()]|\([^()]*\))*\)(?:[ \t]*\.(?=[ \t\r]*$))?", re.I | re.S | re.M)
-# Een redactienoot citeert soms een hele wetswijziging, met "Artículo 417- (…)" aan het begin van een regel.
-_NOTA = re.compile(rf"\(\s*Nota de Sinalevi(?:{_LID}|(?<=[\s\"“.…])\d{{1,2}}\)(?=\s+[A-ZÁÉÍÓÚ])|[^()]|\([^()]*\))*\)", re.I)
+# Een redactienoot of uitleg van het constitutioneel hof citeert soms een hele wetswijziging, met "Artículo 417- (…)" aan het begin van een regel.
+_NOTA = re.compile(rf"\(\s*(?:Nota de Sinalevi|La Sala Constitucional mediante)(?:{_LID}|(?<=[\s\"“.…:;])(?:\d{{1,2}}|[a-z])\)(?=\s)|[^()]|\([^()]*\))*\)", re.I)
 _TITEL = re.compile(r'id="h1-Size">\s*(.*?)\s*</h1>', re.S)
 
 
