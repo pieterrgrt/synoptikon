@@ -37,3 +37,16 @@ def test_inventaris_cr_importer():
     inv = bronnen_wereld.per_code()
     assert bronnen_wereld.status(inv["CR"]) == "importer"
     assert "22-12-2026" in inv["CR"].reden
+
+
+def test_sinalevi_hard_afgebroken_regels_zijn_geen_kop():
+    g = sinalevi.parse((FIX / "cr_afgebroken.json").read_bytes(), "15437")
+    per = {a.nummer: a.tekst for a in g.artikelen}
+    assert list(per) == ["7", "14", "81", "453", "890", "1111", "48"]
+    assert per["7"].endswith("hubieren aplicado de esa manera.")
+    assert per["14"] == "Las disposiciones de este Código se aplicarán como supletorias de las materias regidas por otras leyes."
+    assert per["81"] == "DEROGADO"
+    assert per["453"].endswith("La naturaleza del título que deba inscribirse y su fecha.")
+    assert per["890"].startswith("(Derogado por el artículo 73") and per["890"].endswith("17 de febrero de 1969)")
+    assert "falta o imprudencia grave de su parte." in per["1111"] and per["1111"].endswith("relación crediticia.")
+    assert per["48"].endswith("Sala indicada en el artículo 10.")
