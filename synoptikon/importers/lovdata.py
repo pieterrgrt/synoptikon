@@ -15,7 +15,12 @@ Nummering: de nieuwere wetten tellen per hoofdstuk met een streepje (`§ 1-1` tv
 dat is het nummer zoals het in de wet staat. Letters met een spatie: `§ 9 a`.
 
 Verdragen die als wet gelden (de Noordse conventies) tellen in artikelen: "Artikkel 1", "Art. 1", "Art 1". Alleen als
-er in de hele tekst geen § staat, lezen we die; een verdrag als bijlage bij een wet zou anders met de §§ botsen.
+er in de hele tekst geen § staat, lezen we die; een verdrag als bijlage bij een wet zou anders met de §§ botsen. Tellen
+ze Romeins ("Art IV"), dan is dat het nummer. Een wet zonder zulke nummers wordt één teksteenheid met haar id als nummer
+(#406, zelfde vorm als de verdragen in #376).
+
+Wijzigingswetten ("Lov om endringer i …") zonder eigen paragrafen tellen niet mee als geldende wet (`geldende_ids`): wat
+ze wijzigen, staat al in de gewijzigde wet. Zo is het ook voor SE, waar "om ändring i" buiten het register blijft.
 
 Versie: "endret ved lov/2025-06-20-106 fra 2026-01-01" (laatste wijziging en inwerkingtreding), of de
 datumcode van de wet zelf als ze nooit gewijzigd is.
@@ -87,6 +92,33 @@ def _artikelnummer(art: ET.Element) -> str | None:
     return re.sub(r"(\d)\s?([a-zæøå])$", r"\1 \2", m.group(1)) if m else None
 
 
+def _romeins(art: ET.Element) -> str | None:
+    m = re.match(r"art(?:ikk?el|\.)?\s*([IVXLC]+)\b", _waarde(art), re.I)
+    return m.group(1) if m else None
+
+
+_LEDEN = ("legalP", "numberedLegalP", "defaultP")
+
+
+def _geheel(main: ET.Element) -> str:
+    """De hele tekst in volgorde: koppen, nummers en leden elk op een eigen alinea."""
+    delen: list[str] = []
+
+    def loop(el: ET.Element) -> None:
+        for k in el:
+            if k.tag in ("h2", "h3", "h4", "h5"):  # ook de kop van een legalArticle ("15 Art.")
+                delen.append(re.sub(r"\s+", " ", "".join(k.itertext())).strip())
+            elif _weg(k) or k.tag == "h1":
+                continue
+            elif k.tag == "article" and _klasse(k) in _LEDEN:
+                delen.append(_lid(k))
+            else:
+                loop(k)
+
+    loop(main)
+    return "\n\n".join(d for d in delen if d)
+
+
 def _opschrift(art: ET.Element) -> str | None:
     kop = next((k for k in art if _klasse(k) == "legalArticleHeader"), None)
     titel = next((s for s in kop.iter("span") if _klasse(s) == "legalArticleTitle"), None) if kop is not None else None
@@ -108,6 +140,8 @@ def parse(data: bytes, id: str, bron_url: str | None = None, titel: str | None =
     eenheden = [e for e in main.iter("article") if _klasse(e) == "legalArticle"]
     als_verdrag = not any(_nummer(e) for e in eenheden) and any(_artikelnummer(e) for e in eenheden)
     nummer = _artikelnummer if als_verdrag else _nummer
+    if not als_verdrag and not any(_nummer(e) for e in eenheden) and any(_romeins(e) for e in eenheden):
+        als_verdrag, nummer = True, _romeins
 
     def loop(el: ET.Element, pad: list[str]) -> None:
         for k in el:
@@ -122,13 +156,15 @@ def parse(data: bytes, id: str, bron_url: str | None = None, titel: str | None =
                 if nr is None or nr in gezien:
                     continue
                 gezien.add(nr)
-                leden = [_lid(l) for l in k if l.tag == "article" and _klasse(l) in ("legalP", "numberedLegalP", "defaultP")]
+                leden = [_lid(l) for l in k if l.tag == "article" and _klasse(l) in _LEDEN]
                 artikelen.append(Artikel(nummer=nr, tekst="\n\n".join(l for l in leden if l) or "(Opphevet)",
                                          opschrift=_opschrift(k), pad=" › ".join(pad) or None))
             elif k.tag not in ("h1", "h2", "h3", "header"):
                 loop(k, pad)
 
     loop(main, [])
+    if not artikelen and any(_klasse(e) in _LEDEN for e in main.iter("article")) and (tekst := _geheel(main)):
+        artikelen = [Artikel(nummer=id, tekst=tekst)]
     gewijzigd = _meta(root, "lastChangedBy")
     versie = f"endret ved {gewijzigd}" if gewijzigd else (_meta(root, "legacyID") or id)
     if titel is None:
@@ -159,10 +195,19 @@ def _dataset() -> dict[str, bytes]:
     return _cache
 
 
+def is_wijzigingswet(data: bytes) -> bool:
+    """"Lov om endringer i …" (of "endring", "endringar") zonder eigen paragrafen of artikelen."""
+    m = re.search(rb'<dd class="title">(.*?)</dd>', data, re.S)
+    titel = m.group(1).decode("utf-8", "replace") if m else ""
+    return b'class="legalArticle"' not in data and re.search(r"\bendring(?:er|ar)?\b", titel, re.I) is not None
+
+
 def geldende_ids() -> set[str]:
-    """Alle geldende wetten in de dataset als id: 'nl/nl-19180531-004.xml' → '1918-05-31-4'."""
+    """Alle geldende wetten in de dataset als id: 'nl/nl-19180531-004.xml' → '1918-05-31-4', zonder wijzigingswetten."""
     ids = set()
-    for naam in _dataset():
+    for naam, data in _dataset().items():
+        if is_wijzigingswet(data):
+            continue
         m = re.fullmatch(r"nl/nl-(\d{4})(\d{2})(\d{2})-(\d+)\.xml", naam)
         if m:
             ids.add(f"{m.group(1)}-{m.group(2)}-{m.group(3)}-{int(m.group(4))}")

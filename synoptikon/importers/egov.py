@@ -22,6 +22,9 @@ from .http import client
 
 URL = "https://laws.e-gov.go.jp/api/2/law_data/{id}?response_format=xml"
 LIJST = "https://laws.e-gov.go.jp/api/2/laws"
+# Versie 2 geeft voor een paar grote wetten (健康保険法, 船員保険法) steeds een 500; versie 1 geeft ze wel, zonder revisie.
+URL_V1 = "https://laws.e-gov.go.jp/api/1/lawdata/{id}"
+REVISIES = "https://laws.e-gov.go.jp/api/2/law_revisions/{id}?response_format=json"
 WEB = "https://laws.e-gov.go.jp/law/{id}"
 _STRUCTUUR = {"Part", "Chapter", "Section", "Subsection", "Division"}
 
@@ -80,13 +83,40 @@ def _onderdelen(el: ET.Element, diepte: int, uit: list[str]) -> None:
             _onderdelen(k, diepte + 1, uit)
 
 
-def _leden(art: ET.Element) -> list[str]:
+def _bijwerk(el: ET.Element, uit: list[str]) -> None:
+    """Tabellen, lijsten en figuren onder een lid of onderdeel (TableStruct, List, FigStruct, Remarks): een regel per rij of
+    element, cellen met " | " ertussen. Van een figuur blijven de titel en de toelichting over."""
+    for k in el:
+        if k.tag in ("TableRow", "TableHeaderRow"):
+            uit.append(" | ".join(_zinnen(c) for c in k))
+        elif k.tag == "Item":
+            uit.append(f"{_tekst(k.find('ItemTitle'))} {_zinnen(k.find('ItemSentence'))}".strip())
+            _onderdelen(k, 1, uit)
+            _bijlagen(k, uit)
+        elif k.tag.endswith(("Sentence", "Title", "Label", "Num", "Caption")):
+            uit.append(_zinnen(k))
+        elif k.tag != "Fig":
+            _bijwerk(k, uit)
+
+
+def _bijlagen(el: ET.Element, uit: list[str]) -> None:
+    for k in el:
+        if k.tag.endswith("Struct") or k.tag in ("List", "AmendProvision"):
+            _bijwerk(k, uit)
+        elif k.tag == "Item" or re.fullmatch(r"Subitem\d+", k.tag):
+            _bijlagen(k, uit)
+
+
+def _leden(art: ET.Element, alles: bool = False) -> list[str]:
+    """`alles`: ook de tabellen, lijsten en figuren onder een lid (na de onderdelen)."""
     uit: list[str] = []
     for para in art.findall("Paragraph"):
         num = _tekst(para.find("ParagraphNum"))
         zin = _zinnen(para.find("ParagraphSentence"))
         regels = [f"{num} {zin}".strip() if num else zin]
         _onderdelen(para, 1, regels)
+        if alles:
+            _bijlagen(para, regels)
         uit.append("\n".join(r for r in regels if r))
     return [u for u in uit if u]
 
@@ -118,6 +148,9 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
     hoofd = law.find("LawBody/MainProvision")
     if hoofd is not None:
         loop(hoofd, [])
+        # Korte wetten hebben geen 条, alleen leden (１ ２) of één zin: de tekst als geheel, met de law_id als nummer (#406).
+        if not artikelen and (leden := _leden(hoofd, alles=True)):
+            artikelen = [Artikel(nummer=wet_id, tekst="\n\n".join(leden))]
     if titel is None:
         titel = _tekst(law.find("LawBody/LawTitle")) or wet_id
     return Geparseerd(wet_id=wet_id, titel=titel, versie=versie, bron_url=bron_url or WEB.format(id=wet_id),
@@ -143,9 +176,23 @@ def geldende_wetten(data: list[dict] | None = None) -> set[str]:
             if (w.get("revision_info") or {}).get("repeal_status") == "None"}
 
 
+def _haal_v1(c, id: str, titel: str | None) -> Geparseerd:
+    """Via versie 1 van de API; de versiedatum komt uit de lijst met revisies (de nu geldende)."""
+    lijst = c.get(REVISIES.format(id=id))
+    lijst.raise_for_status()
+    nu = next((r for r in lijst.json()["revisions"] if r.get("current_revision_status") == "CurrentEnforced"), None)
+    if nu is None:
+        raise ValueError(f"{id}: geen geldende revisie bij e-Gov")
+    r = c.get(URL_V1.format(id=id))
+    r.raise_for_status()
+    return parse(r.content, id, WEB.format(id=id), titel, versie=nu["amendment_enforcement_date"])
+
+
 def haal_op(id: str, titel: str | None = None) -> Geparseerd:
     """`id`: de law_id van e-Gov, bijv. '129AC0000000089' (民法)."""
     with client(timeout=180.0) as c:
         r = c.get(URL.format(id=id))
+        if r.status_code == 500:
+            return _haal_v1(c, id, titel)
         r.raise_for_status()
     return parse(r.content, id, WEB.format(id=id), titel)
