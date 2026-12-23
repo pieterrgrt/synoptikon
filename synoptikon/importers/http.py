@@ -40,6 +40,8 @@ class Ongewijzigd(Exception):
 HOST_TUSSENTIJD = {"treaties.un.org": 2.0, "data.bka.gv.at": 2.0, "ris.bka.gv.at": 2.0, "www.legislation.gov.uk": 5.0,
                    "data.gov.lt": 5.0, "get.data.gov.lt": 5.0, "www.donneesquebec.ca": 10.0, "www.flsenate.gov": 10.0, "www.palegis.us": 5.0, "www.impo.com.uy": 10.0,
                    "matsne.gov.ge": 10.0,
+                   "www.argentina.gob.ar": 10.0,
+                   "kremlin.ru": 10.0,  # geen Crawl-delay, maar na een paar honderd snelle verzoeken een 403 (23-12-2026)
                    "api.prod.legislation.gov.au": 10.0}  # als www.legislation.gov.au; de API-host heeft zelf geen robots.txt
 
 
