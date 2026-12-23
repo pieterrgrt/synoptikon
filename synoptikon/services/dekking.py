@@ -29,6 +29,8 @@ Per stelsel één methode:
   - ES: de geldende staatswetten met rang van wet (Constitución, LO, Ley, RDL, RD-ley) en de codes uit de BOE legislación consolidada;
   - IT: de geldende leggi, decreti legislativi en Codici uit de Normattiva Open Data (dati.normattiva.it), afgebakend
     op titel (`importers/afbakening.py`);
+  - IT: de geldende leggi, decreti legislativi en Codici uit de Normattiva Open Data (dati.normattiva.it);
+  - ES-CT, ES-AR, ES-NC, ES-PV, ES-GA, ES-IB: de geldende wetten van de deelstaat met rang van wet (Ley, Ley Foral, Decreto Legislativo, Decreto-ley) uit de BOE legislación consolidada;
   - NO: alle geldende wetten in de Lovdata-dataset "Gjeldende lover";
   - HK: de geldende principal Ordinances uit de open data van Hong Kong e-Legislation (DoJ), zonder de ingetrokken.
   - SE: de geldende lagar, balkar en grundlagar in de SFST van Riksdagens öppna data;
@@ -146,6 +148,13 @@ def _es(db: Session) -> Meting:
 
     return Meting("register", "BOE legislación consolidada: geldende staatswetten met rang van wet (Constitución, LO, Ley, RDL, RD-ley) en de codes",
                   boe_register.geldende_wetten())
+
+
+def _es_deelstaat(stelsel: str, naam: str) -> Meting:
+    from ..importers import boe_register
+
+    return Meting("register", f"BOE legislación consolidada: geldende wetten van {naam} met rang van wet",
+                  boe_register.geldende_regionale_wetten(stelsel))
 
 
 def _ch(db: Session) -> Meting:
@@ -464,6 +473,12 @@ REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,
     "HCCH": _hcch, "RVE": _rve, "UN": _un, "WTO": _wto,
+    "ES-CT": lambda db: _es_deelstaat("ES-CT", "Catalonië"),
+    "ES-AR": lambda db: _es_deelstaat("ES-AR", "Aragón"),
+    "ES-NC": lambda db: _es_deelstaat("ES-NC", "Navarra"),
+    "ES-PV": lambda db: _es_deelstaat("ES-PV", "Baskenland"),
+    "ES-GA": lambda db: _es_deelstaat("ES-GA", "Galicië"),
+    "ES-IB": lambda db: _es_deelstaat("ES-IB", "Balearen"),
     "UNIDROIT": _unidroit, "UNCITRAL": _uncitral, "HK": _hk, "JE": _je,
 }
 
