@@ -1260,5 +1260,7 @@
  "niet ingevuld": "sin rellenar",
  "Nog geen stelsel ingevuld bij deze vraag.": "Todavía no se ha rellenado ningún sistema en esta pregunta.",
  "Waar […] staat, is de tekst ingekort; de volledige tekst staat in de app.": "Donde aparece […], el texto está abreviado; el texto completo está en la aplicación.",
- "Vertalingen zijn niet officieel.": "Las traducciones no son oficiales."
+ "Vertalingen zijn niet officieel.": "Las traducciones no son oficiales.",
+ "tweede bron ↗": "fuente secundaria ↗",
+ "tekst uit een tweede bron, bijgewerkt tot {datum}": "texto de una fuente secundaria, actualizado hasta {datum}"
 }
