@@ -320,6 +320,7 @@ def importeer_partijen(db: Session, limiet: int | None = None, melding: Callable
             if nr:
                 for w in groep:
                     w.verdragnummer = nr
+                db.commit()  # per verdrag: een ronde die hier stopt, houdt wat al is opgezocht
         db.commit()
 
         per_nummer: dict[str, list[Wettekst]] = {}
@@ -342,6 +343,8 @@ def importeer_partijen(db: Session, limiet: int | None = None, melding: Callable
                         melding(f"  {nr}: onbekende staat {regel.staat!r}")
                         continue
                     gezien.setdefault(regel.stelsel_code, regel)
+                if not gezien and b'id="verdrag-tekst"' in r.content and b'id="partijtabel"' not in r.content:
+                    continue  # een gewone verdragspagina zonder partijentabel (veel bilaterale verdragen): geen fout
                 if not gezien:
                     # Geen leesbare tabel (andere opmaak, foutpagina): bestaande partijen niet weggooien.
                     res.fouten += 1

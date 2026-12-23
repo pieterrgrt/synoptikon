@@ -288,3 +288,28 @@ def test_partijen_met_voorbehoud_op_de_verdragspagina(client):
         with database.session() as s:
             s.delete(s.get(Wettekst, wid))
             s.commit()
+
+
+def test_bwbv_verdragspagina_zonder_partijentabel_is_geen_fout(monkeypatch):
+    from synoptikon.importers import bwbv
+    from synoptikon.models import Partij
+
+    pagina = b'<html><body><div id="verdrag-tekst"><table id="koninkrijktabel"></table></div></body></html>'
+    c = httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(200, request=req, content=pagina)))
+    with database.session() as s:
+        w = Wettekst(stelsel_code="NL", wet_id="BWBV0009005", titel="Bilateraal verdrag", versie="2021-08-01",
+                     verdragnummer="009005", taal="nl", kern=False)
+        w.partijen = [Partij(stelsel_code="ZZ")]
+        s.add(w)
+        s.commit()
+    try:
+        with database.session() as s:
+            r = bwbv.importeer_partijen(s, c=c, wet_ids={"BWBV0009005"}, melding=lambda _: None)
+        assert (r.bekeken, r.nieuw, r.verwijderd, r.fouten) == (1, 0, 0, 0)
+        with database.session() as s:
+            w = s.scalar(select(Wettekst).where(Wettekst.wet_id == "BWBV0009005"))
+            assert [p.stelsel_code for p in w.partijen] == ["ZZ"]
+    finally:
+        with database.session() as s:
+            s.execute(delete(Wettekst).where(Wettekst.wet_id == "BWBV0009005"))
+            s.commit()
