@@ -169,6 +169,7 @@ def test_connecticut_jaar_van_het_supplement_uit_de_titellijst():
 
 
 _MN_UCC = """<div class="sr" id="stat.336.1-102">336.1-102 [Repealed, 2004 c 162 art 1 s 26]</div>
+<h1 class="fgh">Article 1<br/>GENERAL PROVISIONS</h1><div class="sr">336.1-101 MS 2002 [Repealed, 2004 c 162 art 1 s 26]</div>
 <div class="section" id="stat.336.1-101"><h1 class="shn">336.1-101 SHORT TITLES.</h1><p>Eerste artikel.</p></div>
 <div class="history"><h2>History: </h2><p class="first">1965 c 811 s 336.1-101</p></div>
 <h1 class="fgh">Article 2<br/>SALES<br/>Part 1<br/>SHORT TITLE AND SUBJECT MATTER</h1>
@@ -184,6 +185,7 @@ _MN_UCC = """<div class="sr" id="stat.336.1-102">336.1-102 [Repealed, 2004 c 162
 def test_minnesota_alleen_het_article_met_de_koppen():
     g = us_staten.parse(_MN_UCC, "MN:336.2")
     assert g.bron_url == "https://www.revisor.mn.gov/statutes/cite/336/full"
+    assert us_staten.parse(_MN_UCC, "MN:336.1").artikelen[0].pad == "Article 1. General Provisions"
     assert [(a.nummer, a.opschrift, a.pad, a.tekst) for a in g.artikelen] == [
         ("336.2-101", "SHORT TITLE", "Article 2. Sales › Part 1. Short Title and Subject Matter", "This article is cited as Sales."),
         ("336.2-201", "STATUTE OF FRAUDS", "Article 2. Sales › Part 2. Form of Contract", "(1) Een lid.\n\n(2) Nog een lid.")]

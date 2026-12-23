@@ -429,7 +429,7 @@ def minnesota(bron: list[Blok], deel: str) -> list[Artikel]:
                     b.kop(("ARTICLE", "PART", "SUBPART").index(m[1].upper()), f"{m[1].capitalize()} {m[2]}. {_naam(m[3])}".strip())
                 else:
                     b.kop(0, kop)
-        elif not begonnen:  # een regel uit de inhoudsopgave: de koppen daarboven gelden niet voor de tekst
+        elif not begonnen and k.klas != "sr":  # een regel uit de inhoudsopgave: de koppen daarboven gelden niet voor de tekst
             b.koppen = {}
         elif k.klas in ("sr", "see_note") or k.tekst == "§":  # vervallen nummers, de verwijzing naar een noot, de link bij een lid
             continue
