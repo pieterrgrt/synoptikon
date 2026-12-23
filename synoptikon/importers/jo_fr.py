@@ -46,7 +46,7 @@ _KOP = re.compile(r"^\s*(?:ARTICLE|ARTTICLE|ARTILE|Articles?(?!\s+\d+[\d -]*\s+(
 # Wat na het nummer een verwijzing is en geen kop: "Article 5 de la loi", "Art. 12, alinéa 2".
 _VERWIJZING = re.compile(r"^\s*(?:[;,)]|(?:de|du|des|à|et|ou|ci|est|sont)\b)")
 _NIVEAU = re.compile(r"^\s*(LIVRE|Livre|TITRE|Titre|SOUS-TITRE|Sous-titre|CHAPITRE|Chapitre|SECTION|Section|"
-                     r"SOUS[- ]SECTION|Sous[- ]section|SOUS TITRE|PARAGRAPHE|Paragraphe|SOUS[- ]PARAGRAPHE|Sous[- ]paragraphe|§)\s+(?::\s*)?"
+                     r"SOUS[- ]SECTION(?=\s*\d)|Sous[- ]section(?=\s*\d)|SOUS[- ]SECTION|Sous[- ]section|SOUS TITRE|PARAGRAPHE|Paragraphe|SOUS[- ]PARAGRAPHE|Sous[- ]paragraphe|§(?=\s*\d))\s*(?<![A-Za-z])(?::\s*)?"
                      r"(PREMIER|PREMIERE|PREMIÈRE|Premier|Première|premier|première|PRELIMINAIRE|Préliminaire|[IVXL]+|\d+)(?:ER|er)?\b"
                      r"\s*[:\-–.]?\s*(.*)$")
 _RANG = {"LIVRE": 0, "TITRE": 1, "SOUS-TITRE": 2, "CHAPITRE": 3, "SECTION": 4, "SOUS-SECTION": 5, "PARAGRAPHE": 6, "SOUS-PARAGRAPHE": 7, "§": 8}
@@ -64,6 +64,10 @@ _SLOT = re.compile(r"^(?:Le |La )?(?:Fait à\b|(?:A |À )?(?:Bamako|Conakry|Koul
 # afgebroken regel heel vaak met "Président de la République".
 _ONDERTEKENAAR = re.compile(r"^(?:Le )?Président (?:de la (?:République|Transition)|du (?:Comité|Conseil))"
                             r"(?:, Chef de l['’]Etat)?\s*,?$")
+# Achterin de Algerijnse grondwet: de Franse vertaling van de twee eden die in de artikelen in het Arabisch staan.
+_EEDVERTALING = re.compile(r"^Traduction des termes du serment prévu à l['’]article (\d+)")
+# Een kop zonder "Chapitre" ervoor, helemaal in kapitalen ("LE HAUT CONSEIL DE SECURITE"); alleen in de Algerijnse.
+_TUSSENKOP = re.compile(r"^[A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-ÞŒ '’,\-]{5,}$")
 _ZIN_AF = re.compile(r"[.!»”:;—]$")
 # De Algerijnse grondwet citeert de eed en de basmala in het Arabisch; pypdf maakt daar glyfnamen van.
 _ARABISCH = re.compile(r"[\u0600-\u06ff]|u0[0-9a-f]{3}\.")
@@ -127,7 +131,7 @@ def _volgend_nummer(regels: list[str], vanaf: int) -> int | None:
     return None
 
 
-def artikelen(regels: list[str], sprong: int = 30) -> list[Artikel]:
+def artikelen(regels: list[str], sprong: int = 30, kapitaalkop: bool = False) -> list[Artikel]:
     """De artikelen in volgorde; een promulgatiewet die opnieuw bij 1 begint, telt als aparte reeks."""
     reeksen: list[list[tuple[Artikel, list[str]]]] = [[]]
     niveaus: dict[float, str] = {}
@@ -137,6 +141,12 @@ def artikelen(regels: list[str], sprong: int = 30) -> list[Artikel]:
     while i < len(regels):
         regel = regels[i]
         kop = _KOP.match(regel)
+        if eed := _EEDVERTALING.match(regel):
+            lopend = next((t for a, t in reeksen[-1] if a.nummer == eed[1]), None)
+            if lopend is not None:
+                lopend += ["", regel]
+            i += 1
+            continue
         if kop and not _VERWIJZING.match(kop[3]):
             nummer = "1" if not kop[1][-1].isdigit() else re.sub(r"\s", "", kop[1])
             achter = (kop[2] or "").strip().lower()
@@ -169,6 +179,9 @@ def artikelen(regels: list[str], sprong: int = 30) -> list[Artikel]:
                 i += 1
                 continue
         niveau = None if re.search(r"\t\s*\d+$|\.{5,}", regel) else _NIVEAU.match(regel)  # inhoudsopgave
+        # "… du Titre II du / Livre 1 …": een afgebroken verwijzing, geen kop.
+        if niveau and lopend and _LOOPT_DOOR.search(next((r for r in reversed(lopend) if r), "")):
+            niveau = None
         if niveau:
             woord, telwoord = niveau[1].upper(), niveau[2]
             rang = _RANG.get(woord.replace(" ", "-"), 4)
@@ -183,7 +196,7 @@ def artikelen(regels: list[str], sprong: int = 30) -> list[Artikel]:
             lopend = None
         elif lopend is not None:
             vorige_regel = next((r for r in reversed(lopend) if r), "")
-            if _SLOT.match(regel) or (_ONDERTEKENAAR.match(regel) and (not vorige_regel or _ZIN_AF.search(vorige_regel))):
+            if (kapitaalkop and _TUSSENKOP.match(regel)) or _SLOT.match(regel) or (_ONDERTEKENAAR.match(regel) and (not vorige_regel or _ZIN_AF.search(vorige_regel))):
                 lopend = None
             else:
                 lopend.append(regel)
@@ -229,7 +242,8 @@ def parse(data: bytes, wet_id: str, titel: str | None = None, paginas: list[list
     if paginas is None:
         paginas = _kolommen(data) if twee else pdftekst.regels(data)
     return Geparseerd(wet_id=wet_id, titel=titel or wet_id, versie=versie, bron_url=url,
-                      artikelen=artikelen(_regels(_schoon(paginas)), _SPRONG.get(wet_id, 30)), ruw=data, ruw_extensie="pdf")
+                      artikelen=artikelen(_regels(_schoon(paginas)), _SPRONG.get(wet_id, 30),
+                                          wet_id == "dz-constitution"), ruw=data, ruw_extensie="pdf")
 
 
 def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:

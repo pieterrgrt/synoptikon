@@ -144,3 +144,19 @@ def test_arabische_glyfnamen_worden_een_melding():
     regels = ["Art. 1. — Il jure :", "/لعلاللهاب مسقu064f.damma/", "u064a.initial.yeh", "Art. 2. — Deux."]
     g = jo_fr.parse(b"", "dz-constitution", paginas=[regels])
     assert g.artikelen[0].tekst == "Il jure : [Arabische tekst niet overgenomen; zie de bron]"
+
+
+def test_afgebroken_verwijzing_naar_een_boek_is_geen_kop():
+    regels = ["Article 1: Par dérogation au Titre II du", "Livre 1 du présent Code :", "a) un.", "§2 : Des peines", "Article 2: Deux."]
+    g = jo_fr.parse(b"", "ml-penal", paginas=[regels])
+    assert "Livre 1 du présent Code" in g.artikelen[0].tekst and "a) un." in g.artikelen[0].tekst
+    assert "§2" not in g.artikelen[0].tekst and g.artikelen[1].pad.endswith("§ 2 Des peines")
+
+
+def test_algerije_tussenkop_en_vertaling_van_de_eed():
+    regels = ["Art. 1. — Il jure :", "LE HAUT CONSEIL DE SECURITE", "Art. 2. — Deux.", "Fait à Alger.",
+              "Traduction des termes du serment prévu à l'article 1 de la Constitution :", "« Je jure. »",
+              "Imprimerie Officielle", "BP 376"]
+    g = jo_fr.parse(b"", "dz-constitution", paginas=[regels])
+    assert g.artikelen[0].tekst.startswith("Il jure :") and g.artikelen[0].tekst.endswith("« Je jure. »")
+    assert "CONSEIL" not in g.artikelen[0].tekst and g.artikelen[1].tekst == "Deux."
