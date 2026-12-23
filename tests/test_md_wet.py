@@ -40,3 +40,16 @@ def test_markering_over_onderdelen_heen():
     m = Markering(id=1, quote="bevelen;\n1. informatie;", voor="", na="", soort="kern")
     html = md.render_wet("De rechter kan:\na. bevelen;\n1. informatie;")
     assert markeringen.verweesd(html, [m]) == set() and str(markeringen.markeer_html(html, [m])).count("<mark") == 2
+
+
+def test_opzoeking_toont_lokale_wettekst_letterlijk():
+    from types import SimpleNamespace
+
+    from synoptikon.main import templates
+
+    bron = templates.env.loader.get_source(templates.env, "_opzoeking.html")[0]
+    regel = next(r for r in bron.splitlines() if "r.tekst | md" in r).split("{% if groot and r.tekst %}")[1]
+    toon = templates.env.from_string(regel)
+    tekst = "a. x\n1. y\n- | € 1"
+    assert "- | € 1" in toon.render(r=SimpleNamespace(tekst=tekst, tekst_herkomst="lokaal"))
+    assert "<strong>k</strong>" in toon.render(r=SimpleNamespace(tekst="**k**", tekst_herkomst="web"))
