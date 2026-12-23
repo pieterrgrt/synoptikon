@@ -799,7 +799,7 @@ body { overflow-x: clip; }
   hyphens: auto; overflow-wrap: anywhere; }
 .voorkant-getallen dd { margin: 0; font-family: var(--serif); font-size: clamp(1.5rem, 6.4vw, 2.3rem); font-weight: 500; line-height: 1.1; letter-spacing: -.01em;
   white-space: nowrap; }
-.voorkant-getallen small { font-size: .65em; font-weight: 400; color: var(--inkt-2); }
+.voorkant-getallen small { font-size: .65em; font-weight: 400; color: var(--inkt-2); white-space: normal; }
 .voorkant-balk { max-width: 64rem; margin: 0 auto; padding: .7rem 1.2rem .8rem; display: flex; justify-content: space-between;
   align-items: center; gap: .4rem 1rem; }
 .voorkant-balk p { margin: 0; }
@@ -1184,6 +1184,7 @@ h1 > .knop-tekst, h1 > .leesset-link { font-family: var(--sans); letter-spacing:
 
 /* Scrollregie (static/js/scroll.js): --p loopt van 0 naar 1 terwijl een onderdeel in beeld schuift. */
 @media (prefers-reduced-motion: no-preference) {
+  .vraaglijst { overflow-x: clip; }  /* anders wordt de pagina op de telefoon breder dan het scherm */
   .vraaglijst > li > * { transform: translateX(calc((1 - var(--p, 1)) * 2.5rem)); }
   .ruggen { overflow-y: hidden; }
   .rug { translate: 0 calc((1 - var(--p, 1)) * 100%); }
