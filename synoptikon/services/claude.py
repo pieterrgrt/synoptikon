@@ -195,6 +195,7 @@ def _artikel_lezen(db: Session, verwijzing: str, stelsel: str = "") -> dict:
         if wa is None:
             uit.append({"citeer": r.citeer, "gevonden": False})
             continue
+        r = wetboek.met_stijl(r, wa)
         pad = wa.pad or " › ".join(k.label for k in ctx.pad(r))
         uit.append({
             "citeer": r.citeer, "gevonden": True, "stelsel": r.stelsel, "wet": wetboek.toon_titel(wa.wettekst),
@@ -216,7 +217,7 @@ def _wet_zoeken(db: Session, naam: str, stelsel: str = "") -> dict:
 def _wetteksten_doorzoeken(db: Session, zoektermen: str, stelsel: str = "", wet: str = "") -> dict:
     treffers = zoeken.wetsartikelen(db, zoektermen, stelsel.upper(), limiet=15, wet=wet or None)
     return {"treffers": [{
-        "citeer": Ref(wa.wettekst.stelsel_code, wa.nummer, wa.wettekst.wet).citeer, "opschrift": wa.opschrift,
+        "citeer": wetboek.ref(wa.wettekst, wa.nummer).citeer, "opschrift": wa.opschrift,
         "fragment": s.replace("<mark>", "").replace("</mark>", ""),
     } for wa, s in treffers]}
 

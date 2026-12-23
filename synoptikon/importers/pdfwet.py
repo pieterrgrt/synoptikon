@@ -11,13 +11,27 @@ niet voor artikelen gehouden.
 from __future__ import annotations
 
 import re
+import ssl
 from collections import Counter
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import httpx
 
 from . import Artikel, Geparseerd, pdftekst
 from .http import client
 
 # id -> (pdf-adres, versie zoals de bron of de tekst die noemt)
 BRONNEN: dict[str, tuple[str, str]] = {
+    "do-constitucion": (
+        "https://consultoria.gov.do/uploads/1786127298458-819263307.pdf",
+        "Constitución 2024"),
+    "pa-constitucion": (
+        "https://ministeriopublico.gob.pa/wp-content/uploads/2016/09/constitucion-politica-con-indice-analitico.pdf",
+        "Texto de 2004, edición de 2016"),
+    "sv-constitucion": (
+        "https://www.asamblea.gob.sv/sites/default/files/2026-05/1.%20CONSTITUCI%C3%93N%20DE%20LA%20REP%C3%9ABLICA.pdf",
+        "Texto consolidado, reformas hasta mayo de 2026"),
     "hn-constitucion": ("https://www.tsc.gob.hn/web/leyes/Constitucion_de_la_republica.pdf",
                         "tekst van 1982 met hervormingen tot 2004"),
     "hn-familia": ("https://www.tsc.gob.hn/web/leyes/codigo_de_familia.pdf", "gepubliceerde tekst (TSC-bibliotheek)"),
@@ -28,6 +42,10 @@ BRONNEN: dict[str, tuple[str, str]] = {
                         "tekst met de enmiendas van 2015"),
     "gq-ley-fundamental": ("https://boe.gob.gq/files/LEY%20FUNDAMENTAL.pdf", "Ley Núm. 1/2012"),
     "tl-constituicao": ("https://www.mj.gov.tl/jornal/public/docs/ConstituicaoRDTL_Portugues.pdf", "tekst van 2002"),
+    "kh-companies": ("https://cdc.gov.kh/wp-content/uploads/2022/04/Law-on-Commercial-Enterprises_English_050517.pdf",
+                     "Engelse vertaling van de wet van 2005 (CDC)"),
+    "kh-contract": ("https://cdc.gov.kh/wp-content/uploads/2022/04/DECREE-38-REFERRING-TO-CONTRACT-AND-OTHER-LIABILITIES_881028.pdf",
+                    "Engelse vertaling van Decree 38 van 1988 (CDC)"),
     "tl-civil": ("https://www.mj.gov.tl/jornal/files/Codigo_Civil.pdf", "Lei n.º 10/2011"),
     "bf-constitution": ("https://legiburkina.gov.bf/documents/b157d74c-23a1-4025-a8d6-0061e83df0c2/visualiser",
                         "tekst van 1991 met herzieningen tot 2015; sinds 2022 geldt daarnaast het overgangshandvest"),
@@ -45,11 +63,11 @@ _KOP = re.compile(
 )
 # Voetnootteken dat de pdf aan het nummer plakt: "ARTICULO 51.5 Para …".
 _VOETTEKEN = re.compile(r"^\s*[.º°o]{0,2}\d{0,2}(?=\s|$)")
-_NIVEAU = re.compile(r"^\s*(PARTE|LIBRO|LIVRO|LIVRE|T[ÍI]TULO|TITRE|SUBT[ÍI]TULO|CAP[ÍI]TULO|CHAPITRE|SUBSEC[CÇ][ÃA]O|SUBSECCI[ÓO]N|"
+_NIVEAU = re.compile(r"^\s*(CHAPTER|Chapter|PARTE|LIBRO|LIVRO|LIVRE|T[ÍI]TULO|TITRE|SUBT[ÍI]TULO|CAP[ÍI]TULO|CHAPITRE|SUBSEC[CÇ][ÃA]O|SUBSECCI[ÓO]N|"
                      r"T[íi]tulo(?=\s+[IVX]+\s*$)|SUBDIVIS[ÃA]O|DIVIS[ÃA]O|SEC[CÇ][IÃ]?[ÓO]?N?|SECÇÃO|SECCIÓN|SECTION)"
                      r"\s+([IVXLC\d]+|PRIMER[OA]|SEGUND[OA]|TERCER[OA]|CUART[OA]|QUINT[OA]|SEXT[OA]|S[ÉE]PTIM[OA]|OCTAV[OA]|NOVEN[OA]|D[ÉE]CIM[OA]|UND[ÉE]CIM[OA]|DUOD[ÉE]CIM[OA]|DECIMO[A-ZÉ]+|FINAL|PRELIMINAR|GERAL|ESPECIAL|[ÚU]NICO)\b\.?\s*(.*)$")
 _RANG = {"PARTE": -1, "LIBRO": 0, "LIVRO": 0, "LIVRE": 0, "TITULO": 1, "TÍTULO": 1, "TITRE": 1, "SUBTITULO": 2, "SUBTÍTULO": 2,
-         "CAPITULO": 3, "CAPÍTULO": 3, "CHAPITRE": 3, "SUBSECÇÃO": 5, "SUBSECCIÓN": 5, "SUBSECCÃO": 5, "DIVISÃO": 6, "SUBDIVISÃO": 7}
+         "CAPITULO": 3, "CAPÍTULO": 3, "CHAPITRE": 3, "CHAPTER": 3, "SUBSECÇÃO": 5, "SUBSECCIÓN": 5, "SUBSECCÃO": 5, "DIVISÃO": 6, "SUBDIVISÃO": 7}
 _PAGINA = re.compile(r"^\s*(?:-\s*)?(?:1\s+)?\d{1,4}(?:\s*-|\s+1)?\s*$")  # "125 1": paginanummer in de EC-grondwet
 # Slotbepalingen na het laatste artikel, niet bij dat artikel.
 _SLOTKOP = re.compile(r"^(?:DISPOSICI[ÓO]N(?:ES)?\s+(?:TRANSITORIAS?|DEROGATORIAS?|FINAL(?:ES)?)\s*:?|R[ÉE]GIMEN DE TRANSICI[ÓO]N)$")
@@ -63,8 +81,22 @@ _VOETNOOT = re.compile(
     r"|^\s*(?:=\s*)?\d{0,2}\s*(?:[ÚU]ltimo\s+)?(?:[Nn]umeral|Art[íi]culo|[Ii]nciso|Literal)\s+"
     r"(?:sustituido|agregado|incorporado|suprimido|reformado|eliminado|derogado)\b")
 
+# asamblea.gob.sv stuurt zijn tussencertificaat niet mee; dat is openbaar (crt.sectigo.com, geldig tot 2036).
+# De controle blijft volledig aan: alleen de ontbrekende schakel komt uit de repo.
+_TUSSENCERTIFICATEN = {"www.asamblea.gob.sv": "sectigo-ov-r36.pem"}
+
+
+def _transport(url: str) -> dict:
+    naam = _TUSSENCERTIFICATEN.get(urlsplit(url).hostname or "")
+    if not naam:
+        return {}
+    context = ssl.create_default_context()
+    context.load_verify_locations(Path(__file__).parent / "certs" / naam)
+    return {"transport": httpx.HTTPTransport(verify=context)}
+
+
 def _haal(url: str) -> bytes:
-    with client(timeout=180.0) as c:
+    with client(timeout=180.0, **_transport(url)) as c:
         r = c.get(url)
         r.raise_for_status()
         return r.content
@@ -154,7 +186,42 @@ def _cv_opschonen(paginas: list[list[str]]) -> list[list[str]]:
     return uit
 
 
-_OPSCHONEN = {"bf-constitution": _bf_opschonen, "cv-constituicao": _cv_opschonen}
+def _sv_opschonen(paginas: list[list[str]]) -> list[list[str]]:
+    """Na het slotartikel volgen de ondertekening en de lijst van hervormingsdecreten: die horen niet bij art. 274."""
+    uit: list[list[str]] = []
+    for pagina in paginas:
+        for i, regel in enumerate(pagina):
+            if regel.strip().startswith("DADO EN EL SAL"):
+                return [*uit, pagina[:i]]
+        uit.append(pagina)
+    return uit
+
+
+def _pa_opschonen(paginas: list[list[str]]) -> list[list[str]]:
+    """Na artikel 328 volgt de slotformule met de ondertekening."""
+    uit: list[list[str]] = []
+    for pagina in paginas:
+        for i, regel in enumerate(pagina):
+            if regel.strip().lstrip('“"').startswith("Dada en la ciudad de Panam"):
+                return [*uit, pagina[:i]]
+        uit.append(pagina)
+    return uit
+
+
+def _kh_contract_opschonen(paginas: list[list[str]]) -> list[list[str]]:
+    """Decree 38 schrijft twee koppen als "Article : 114:" en "Article l 118:"."""
+    return [[re.sub(r"^(\s*Article)\s*[:l]\s*(?=\d)", r"\1 ", r) for r in p] for p in paginas]
+
+
+# "Part 2. Limited Partnerships" en "B. Relations of Partners to One Another": tussenkoppen zonder eigen artikel
+_KH_TUSSENKOP = re.compile(r"^\s*(?:Part\s+\d+\b.*|[A-M]\.\s+[A-Z][^.;:]*)$")
+
+
+def _kh_companies_opschonen(paginas: list[list[str]]) -> list[list[str]]:
+    return [[r for r in p if not _KH_TUSSENKOP.match(r)] for p in paginas]
+
+
+_OPSCHONEN = {"sv-constitucion": _sv_opschonen, "pa-constitucion": _pa_opschonen, "kh-contract": _kh_contract_opschonen, "kh-companies": _kh_companies_opschonen, "bf-constitution": _bf_opschonen, "cv-constituicao": _cv_opschonen}
 
 
 def _regels(paginas: list[list[str]], voetnoot_artikel: bool = False) -> list[str]:
@@ -362,6 +429,15 @@ def artikelen(regels: list[str], sprong: int = 10, kopjes: bool = False) -> list
     return uit
 
 
+def _kop_als_eerste_alinea(lijst: list[Artikel]) -> list[Artikel]:
+    """KH: "Article 5: Use of Khmer name", met de tekst na een witregel."""
+    for a in lijst:
+        kop, sep, rest = a.tekst.partition("\n\n")
+        if sep and len(kop) < 120 and kop[-1] not in ".;:":
+            a.opschrift, a.tekst = kop, rest
+    return lijst
+
+
 def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
     url, versie = BRONNEN[wet_id]
     paginas = pdftekst.regels(data, opmaak=wet_id == "cv-constituicao")  # anders verschuiven de letters a), b)
@@ -370,12 +446,15 @@ def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
     regels = _regels(paginas, wet_id in _VOETNOTEN_PER_ARTIKEL)
     if wet_id in _KOPJES:
         regels = _zonder_voetcijfers(regels)
+    lijst = artikelen(regels, kopjes=wet_id in _KOPJES)
+    if wet_id == "kh-companies":
+        lijst = _kop_als_eerste_alinea(lijst)
     return Geparseerd(
         wet_id=wet_id,
         titel=titel or wet_id,
         versie=versie,
         bron_url=url,
-        artikelen=artikelen(regels, kopjes=wet_id in _KOPJES),
+        artikelen=lijst,
         ruw=data,
         ruw_extensie="pdf",
     )

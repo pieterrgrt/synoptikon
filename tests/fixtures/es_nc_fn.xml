@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?><response><data><texto><bloque id="lpreliminar" tipo="encabezado" titulo="LIBRO PRELIMINAR">
+        <version id_norma="BOE-A-1973-330" fecha_publicacion="19730307" fecha_vigencia="19730403">
+          <p class="libro">LIBRO PRELIMINAR</p>
+        </version>
+      </bloque><bloque id="tprimero" tipo="encabezado" titulo="TÍTULO I">
+        <version id_norma="BOE-A-1973-330" fecha_publicacion="19730307" fecha_vigencia="19730403">
+          <p class="titulo_num">TÍTULO I</p>
+          <p class="titulo_tit">De las fuentes del derecho navarro</p>
+        </version>
+      </bloque><bloque id="ley1" tipo="precepto" titulo="Ley 1">
+        <version id_norma="BOE-A-1973-330" fecha_publicacion="19730307" fecha_vigencia="19730403">
+          <p class="articulo">Ley 1. Compilación</p>
+          <p class="parrafo_2">Esta Compilación del Derecho Privado Foral, o Fuero Nuevo de Navarra, recoge el vigente Derecho Civil del antiguo Reino, conforme a la tradición y a la observancia práctica de sus costumbres, fueros y Leyes.</p>
+          <p class="capitulo">Tradición jurídica navarra</p>
+          <p class="parrafo">Como expresión del sentido histórico y de la continuidad del Derecho Privado Foral de Navarra, conservan rango preferente para la interpretación e integración de las Leyes de la Compilación, y por este orden: las leyes de Cortes posteriores a la Novísima Recopilación; la Novísima Recopilación; los Amejoramientos del Fuero; el Fuero General de Navarra; los demás textos legales, como los fueros locales y el Fuero Reducido; y el Derecho Romano para las instituciones o preceptos que la costumbre o la presente Compilación hayan recibido del mismo.</p>
+        </version>
+        <version id_norma="BOE-A-2019-8512" fecha_publicacion="20190416" fecha_vigencia="20191016">
+          <p class="articulo">Ley 1.</p>
+          <p class="parrafo">Compilación. Esta Compilación del Derecho privado foral, o Fuero Nuevo de Navarra, recoge el Derecho civil del antiguo Reino vigente a la fecha de su aprobación, conforme a la tradición y a la observancia práctica de sus costumbres, fueros y leyes, y ha sido actualizada de conformidad a la realidad social navarra y armonizada con el resto de las normas civiles emanadas del Parlamento de Navarra en el ejercicio de su competencia histórica.</p>
+          <p class="parrafo">Tradición jurídica navarra. En cuanto expresión del sentido histórico y de la continuidad del Derecho privado foral de Navarra, conservan rango preferente para la interpretación e integración de las leyes de la Compilación para aquellas instituciones que tenga su origen en el mismo, y por este orden: las leyes de Cortes posteriores a la Novísima Recopilación; la Novísima Recopilación; los Amejoramientos del Fuero; el Fuero General de Navarra y el Derecho romano en lo que haya sido recibido.</p>
+          <blockquote>
+            <p class="nota_pie">Se modifica por el art. 2 de la Ley Foral 21/2019, de 4 de abril. <a class="refPost"> Ref. BOE-A-2019-8512</a></p>
+            <p class="nota_pie_2">Esta modificación entra en vigor el 16 de octubre de 2019, según establece la disposición final 4 de la citada Ley Foral.</p>
+          </blockquote>
+        </version>
+      </bloque><bloque id="ley2" tipo="precepto" titulo="Ley 2">
+        <version id_norma="BOE-A-1973-330" fecha_publicacion="19730307" fecha_vigencia="19730403">
+          <p class="articulo">Ley 2. Prelación de Fuentes</p>
+          <p class="parrafo_2">En Navarra la prelación de fuentes de Derecho es la siguiente:</p>
+          <p class="parrafo_2">Uno. La costumbre.</p>
+          <p class="parrafo">Dos. Las Leyes de la presente Compilación.</p>
+          <p class="parrafo">Tres. Los principios generales del Derecho navarro.</p>
+          <p class="parrafo">Cuatro. El Derecho supletorio.</p>
+        </version>
+        <version id_norma="BOE-A-2019-8512" fecha_publicacion="20190416" fecha_vigencia="20191016">
+          <p class="articulo">Ley 2.</p>
+          <p class="parrafo">Prelación de fuentes. En Navarra la prelación de fuentes de Derecho es la siguiente:</p>
+          <p class="parrafo">1. La costumbre establecida por la realidad social navarra.</p>
+          <p class="parrafo">2. Las leyes de la presente Compilación y las Leyes civiles navarras.</p>
+          <p class="parrafo">3. Los principios generales del Derecho navarro.</p>
+          <blockquote>
+            <p class="nota_pie">Se modifica por el art. 2 de la Ley Foral 21/2019, de 4 de abril. <a class="refPost"> Ref. BOE-A-2019-8512</a></p>
+            <p class="nota_pie_2">Esta modificación entra en vigor el 16 de octubre de 2019, según establece la disposición final 4 de la citada Ley Foral.</p>
+          </blockquote>
+        </version>
+      </bloque></texto></data></response>

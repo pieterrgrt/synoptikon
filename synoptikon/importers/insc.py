@@ -25,6 +25,8 @@ from . import uitspraak_opslag as opslag
 BASIS = "https://indian-supreme-court-judgments.s3.amazonaws.com"
 META = BASIS + "/metadata/tar/year={jaar}/metadata.tar"
 PDF = BASIS + "/data/pdf/year={jaar}/english/{pad}_EN.pdf"
+# Alles: 43.610 uitspraken, naar schatting 1,4 GB tekst en 190.000 verwijzingen (steekproef van 60, 23-12-2026). Vanaf 2000
+# zou 0,9 GB zijn; die besparing weegt niet op tegen het missen van de zaken waar het hof nu nog op steunt.
 EERSTE_JAAR = 1950
 _BEGIN = re.compile(r"^(?:\d{1,3}\.\s+\S|Issue for Consideration|Headnotes|Case Law Cited|List of Acts|Held:|Judgment\b)")
 _RUIS = re.compile(r"^(?:\d+\s+)?\[\d{4}\] \d+ S\.C\.R\.(?:\s+\d+)?$|^(?:Digital )?Supreme Court Reports$|^\* ?Author$")
@@ -66,8 +68,12 @@ def lees_tar(data: bytes, jaar: int) -> list[opslag.Gelezen]:
     return sorted(uit, key=lambda g: (g.datum or date.min, g.bron_id), reverse=True)
 
 
-def lijst(c, tot: int | None = None) -> Iterator[opslag.Gelezen]:
-    for jaar in range(tot or date.today().year, EERSTE_JAAR - 1, -1):
+def jaren(tot: int | None = None) -> list[int]:
+    return list(range(tot or date.today().year, EERSTE_JAAR - 1, -1))
+
+
+def lijst(c, welke: list[int] | None = None) -> Iterator[opslag.Gelezen]:
+    for jaar in welke or jaren():
         r = c.get(META.format(jaar=jaar))
         if r.status_code == 404:  # het lopende jaar kan nog ontbreken
             continue
@@ -90,5 +96,6 @@ def verwijzingen(t: str, eigen: str) -> list[Verwijzing]:
 
 
 def importeer(db: Session, limiet: int | None = None, opnieuw: bool = False,
-              melding: Callable[[str], None] = print, c=None) -> opslag.Resultaat:
-    return opslag.importeer(db, "IN", "IN-INSC", lijst, tekst, limiet, opnieuw, melding, c, verwijzingen)
+              melding: Callable[[str], None] = print, c=None,
+              welke: list[int] | None = None, **nacht) -> opslag.Resultaat:
+    return opslag.importeer(db, "IN", "IN-INSC", lambda c: lijst(c, welke), tekst, limiet, opnieuw, melding, c, verwijzingen, **nacht)

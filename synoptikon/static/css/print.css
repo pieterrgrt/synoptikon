@@ -25,6 +25,10 @@ body.print { background: #fff; color: #000; font-family: "Source Sans 3", sans-s
 .print .rol { font-size: 8pt; color: #595959; border: .5pt solid #bbb; padding: 0 .3em; margin-left: .3em; }
 .print .origineel { font-family: "Print Caslon", "Print Caslon Ext", "Source Serif 4", serif; font-size: 12pt; line-height: 1.35; }
 .print .origineel p { margin: .25em 0; }
+.trap { display: block; padding-left: 1.2em; }
+.trap-2 { padding-left: 2.4em; }
+.trap-3 { padding-left: 3.6em; }
+.trap-4 { padding-left: 4.8em; }
 .print .vertaling { font-family: "Print Caslon", "Print Caslon Ext", "Source Serif 4", serif; color: #3b4f6b; border-left: 2pt solid #3b4f6b; padding: .2em .6em; margin: .4em 0; font-size: 11.5pt; background: #f3f5f9; }
 .print .annotatie { color: #5a4a1a; border-left: 2pt solid #b89a3a; background: #faf4e2; padding: .2em .6em; margin: .4em 0; font-size: 9.5pt; }
 .print .label { display: block; font-size: 8pt; font-weight: 600; opacity: .8; }

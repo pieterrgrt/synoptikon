@@ -14,7 +14,7 @@ def materiaal():
     """Een stukje BGB met tekst en een uitspraak; na afloop alles weg wat de test maakte."""
     weg: dict[str, list[int]] = {"wettekst": [], "bron": []}
     with database.session() as f:
-        w = Wettekst(stelsel_code="DE", wet_id="test-leesset-bgb", titel="BGB", versie="2026-01-01", kern=False)
+        w = Wettekst(stelsel_code="DE", wet_id="test-leesset-bgb", titel="BGB", versie="2026-01-01")
         f.add(w)
         f.flush()
         weg["wettekst"].append(w.id)

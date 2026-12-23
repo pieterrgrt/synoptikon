@@ -27,7 +27,7 @@ from datetime import date
 from functools import cache
 from html.parser import HTMLParser
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from ..models import Partij, Wettekst, now
@@ -284,13 +284,18 @@ class Resultaat:
 def importeer_partijen(db: Session, limiet: int | None = None, melding: Callable[[str], None] = print,
                        c=None, wet_ids: set[str] | None = None,
                        bewaak: Callable[[], None] = lambda: None) -> Resultaat:
-    """Schrijft de partijen bij elke BWBV-wettekst in de database idempotent naar tabel `Partij`."""
+    """Schrijft de partijen bij elke BWBV-wettekst in de database idempotent naar tabel `Partij`, en bij hetzelfde verdrag
+    onder stelsel RVE (Raad van Europa). `wet_ids` zijn BWBV-id's."""
+    from . import rve
+
     res = Resultaat()
-    wetten = list(db.scalars(select(Wettekst).where(Wettekst.stelsel_code == "NL", Wettekst.wet_id.like("BWBV%"))
-                             .order_by(Wettekst.id)))
+    wetten = list(db.scalars(select(Wettekst).where(or_(and_(Wettekst.stelsel_code == "NL", Wettekst.wet_id.like("BWBV%")),
+                                                        Wettekst.stelsel_code == "RVE")).order_by(Wettekst.id)))
     per_basis: dict[str, list[Wettekst]] = {}
     for w in wetten:
-        per_basis.setdefault(w.wet_id.split(".", 1)[0], []).append(w)
+        basis = rve.bwbv_id(w.wet_id) if w.stelsel_code == "RVE" else w.wet_id.split(".", 1)[0]
+        if basis:
+            per_basis.setdefault(basis, []).append(w)
     basisgroepen = [(b, g) for b, g in per_basis.items() if wet_ids is None or b in wet_ids]
     if limiet:
         basisgroepen = basisgroepen[:limiet]

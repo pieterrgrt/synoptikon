@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..i18n import rechtstaal
 from ..models import AntwoordBron, Bron, Concordantie, Correspondentie, CorrespondentieArtikel, Systematiek, Wettekst, WettekstArtikel
+from . import wetboek
 from .artikelen import REGELS, Plaatser, Ref, herken, kale_nummers, noemt_wet, plaatser, ref_bevat, ref_uit_bron, sleutel
 
 FR_CODE_CIVIL = "LEGITEXT000006070721"
@@ -129,7 +130,9 @@ def wettekst_artikel(db: Session, ref: Ref) -> WettekstArtikel | None:
         t = rechtstaal()
         return db.scalars(q.order_by((Wettekst.taal == t).desc(), (Wettekst.taal == "de").desc(), Wettekst.opgehaald.desc(),
                                      Wettekst.id.desc())).first()
-    return db.scalars(q.order_by(Wettekst.opgehaald.desc(), Wettekst.id.desc())).first()
+    # Zonder afkorting: de hoofdcodificatie (`kern`) vóór een later opgehaalde bulkwet met hetzelfde nummer.
+    eerst = () if ref.wet else (Wettekst.kern.desc(),)
+    return db.scalars(q.order_by(*eerst, Wettekst.opgehaald.desc(), Wettekst.id.desc())).first()
 
 
 def taalversies(db: Session, ref: Ref) -> list[WettekstArtikel]:
@@ -171,7 +174,7 @@ def zoek_artikel(db: Session, q: str, stelsel: str | None = None, stelsels: list
             w = wa.wettekst
             if w.stelsel_code == "FR" and not w.wet and w.wet_id != FR_CODE_CIVIL:
                 continue
-            r = Ref(w.stelsel_code, wa.nummer, w.wet)
+            r = wetboek.ref(w, wa.nummer)
             if (r.stelsel, r.wet, r.nummer) not in gezien:
                 gezien.add((r.stelsel, r.wet, r.nummer))
                 extra.append((r, wa))
@@ -184,7 +187,7 @@ def zoek_artikel(db: Session, q: str, stelsel: str | None = None, stelsels: list
             return db.scalar(select(Wettekst.id).where(Wettekst.stelsel_code == r.stelsel, wet).limit(1)) is not None
 
         uit = [(r, wa) for r, wa in uit if wa or not met_tekst(r)]
-    return uit
+    return [(wetboek.met_stijl(r, wa) if wa else r, wa) for r, wa in uit]
 
 
 def alle_correspondenties(db: Session) -> list[Correspondentie]:

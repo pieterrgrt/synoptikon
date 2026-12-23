@@ -9,6 +9,8 @@ STELSELS = [
     ("HT", "Haïti", "fr", "Grondwet (1987, zonder de herziening van 2011) uit een tweede bron, de Political Database of the Americas; de codes ontbreken", True, "romaans"),
     ("BZ", "Belize", "en", "Grondwet (1981, met wijzigingen tot 1988; latere ontbreken) uit een tweede bron, de Political Database of the Americas; de wetten ontbreken", True, "common-law"),
     ("DM", "Dominica", "en", "Grondwet (1978, met wijzigingen tot 1984) uit een tweede bron, de Political Database of the Americas; de wetten ontbreken", True, "common-law"),
+    ("CO", "Colombia", "es", "Grondwet (1991, met hervormingen tot 2009; latere ontbreken) uit een tweede bron, de Political Database of the Americas; de codes ontbreken", True, "romaans"),
+    ("GD", "Grenada", "en", "Grondwet (tekst van 1973; latere wijzigingen ontbreken) uit een tweede bron, de Political Database of the Americas; kopjes en wetten ontbreken", True, "common-law"),
 ]
 
 SYSTEMATIEK = {}
