@@ -4,7 +4,11 @@ De geconsolideerde tekst van de Roemeense kernwetten staat op
 `https://legislatie.just.ro/Public/DetaliiDocument/{id}` (id: 109884 Codul civil, 47355
 Constituția, 140271 CPC, 109855 CP, 120611 CPP, 798 LSC, 41627 CM). Zonder sessiecookie
 antwoordt het document met HTTP 500: eerst `GET /`, dan het document met dezelfde client
-(één `httpx.Client` bewaart de cookie binnen het `with`-blok). Er is geen robots.txt.
+(één `httpx.Client` bewaart de cookie binnen het `with`-blok).
+
+Toegang (23-12-2026): het portaal zit achter Cloudflare en weigert Synoptikon (HTTP 403 of 429). `robots.txt`
+geeft `Content-Signal: search=yes,ai-train=no,use=reference` als voorbehoud (art. 4 richtlijn 2019/790). We
+sturen de gewone User-Agent van `http.py` en omzeilen niets: bij een weigering faalt de import (#373).
 
 Opbouw: geneste `<span>`s met klassen. Koppen zijn `S_CRT` (Cartea), `S_TTL` (Titlul),
 `S_CAP` (Capitolul) en `S_SEC` (Secțiunea), elk met `…_TTL` ("Capitolul I") en `…_DEN`
@@ -35,9 +39,6 @@ from .http import client
 
 WEB = "https://legislatie.just.ro/Public/DetaliiDocument/{id}"
 START = "https://legislatie.just.ro/"
-UA_BROWSER = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
-              "Chrome/131.0.0.0 Safari/537.36")
-
 _KOPPEN = {"S_CRT": 0, "S_TTL": 1, "S_CAP": 2, "S_SEC": 3}
 _BLOKKEN = {"S_PAR", "S_ALN", "S_LIT", "S_PCT"}
 _VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param",
@@ -335,7 +336,7 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
 
 def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     url = WEB.format(id=wet_id)
-    with client(timeout=180.0, headers={"User-Agent": UA_BROWSER}) as c:
+    with client(timeout=180.0) as c:
         c.get(START).raise_for_status()
         r = c.get(url)
         r.raise_for_status()
