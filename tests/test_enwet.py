@@ -60,4 +60,4 @@ def test_kantlijn_in_kleiner_korps_valt_weg():
             for tekst, y, corps in (("20. (1) No person ", 500, 10), ("Protection from \n", 502, 7.5), ("(2) Nothing.", 480, 10)):
                 visitor_text(tekst, identiteit, [1, 0, 0, 1, 0, y], None, corps)
 
-    assert pdftekst._zonder_klein(Pagina(), 9).split("\n") == ["20. (1) No person ", "", "(2) Nothing."]
+    assert pdftekst._zonder_klein(Pagina(), 9).split("\n") == ["20. (1) No person ", "(2) Nothing."]
