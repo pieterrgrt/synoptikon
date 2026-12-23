@@ -2,8 +2,9 @@
 
 Id = `<letter>-<jaar>-<nr>` (`S-1904-0037`): de beginletter van de titel en het wetnummer in het pdf-pad. De
 alfabetische lijst (een openbaar formulier, POST per letter) wijst de huidige pdf aan. De inhoudsopgave
-(`ARRANGEMENT OF SECTIONS`) geeft per section het nummer en de kop; in de tekst zelf staan de koppen als
-kantlijnnoten onder aan elke bladzijde, die hier wegvallen. Parts vormen het pad.
+(`ARRANGEMENT OF SECTIONS`) geeft per section het nummer en de kop. In de tekst zelf staan de koppen als
+kantlijnnoten in een kleinere letter (8 punt, de wettekst 12): wat kleiner is dan 9,5 punt valt weg. Gecentreerde
+tussenkopjes vlak voor een section of Part vallen ook weg. Parts vormen het pad.
 
 robots.txt sluit alleen systeemmappen van de site uit. De auteursrechtpagina staat alleen niet-commercieel
 informatief gebruik toe, juist weergegeven en met vermelding van bron en auteursrecht (nagelezen 23-12-2026).
@@ -11,10 +12,13 @@ informatief gebruik toe, juist weergegeven en met vermelding van bron en auteurs
 from __future__ import annotations
 
 import html
+import io
 import re
 import time
 
 from . import Artikel, Geparseerd
+from pypdf import PdfReader
+
 from .http import client
 from .pdftekst import regels as pdf_regels
 
@@ -23,7 +27,6 @@ LIJST = BASIS + "/cms/legislation/acts_only/by-alphabetical-order.html"
 _SECTIE = re.compile(r"^(\d+[A-Z]?)\. *(\S.*)$")
 _PART = re.compile(r"^PART ([IVXL]+[A-Z]?|\d+[A-Z]?)$")
 _KOPREGEL = re.compile(r"^(?:–{5,}.*|.*STATUTE LAW OF THE BAHAMAS.*|.*\[CH\. ?\d+ – \d+|CH\. ?\d+ – \d+\].*)$")
-_VERWIJZING = re.compile(r"^(?:\d+ of \d{4}.*|(?:Ch|S\.I|G\.N|E\.L\.A\.O)\. .*|\d+\.)$")
 _EINDE = re.compile(r"^(?:(?:FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH) )?SCHEDULES?\b")
 
 
@@ -35,13 +38,13 @@ def _id(wet_id: str) -> tuple[str, str]:
 
 
 def _kaal(tekst: str) -> str:
-    return "".join(tekst.split()).rstrip(".").lower()
+    return "".join(tekst.split()).replace("-", "").rstrip(".").lower()
 
 
-def _inhoud(regels: list[str]) -> tuple[list[tuple[str, str]], set[str]]:
+def _inhoud(regels: list[str]) -> tuple[list[tuple[str, str]], list[str]]:
     """Secties (nummer, kop) en de tussenkopjes uit de inhoudsopgave."""
     secties: list[tuple[str, str]] = []
-    kopjes: set[str] = set()
+    kopjes: list[str] = []
     open_sectie = False
     begonnen = False
     for regel in regels:
@@ -59,19 +62,38 @@ def _inhoud(regels: list[str]) -> tuple[list[tuple[str, str]], set[str]]:
             open_sectie = not s.endswith(".")
         else:
             open_sectie = False
-            kopjes.add(s)
+            kopjes.append(s)
     return [(n, k.rstrip(".")) for n, k in secties], kopjes
 
 
-def _zonder_kantlijn(pagina: list[str], koppen: str) -> list[str]:
-    """Bladzijde zonder lopende kopregels en zonder de kantlijnnoten die pypdf achteraan zet."""
-    uit = [r for r in pagina if r.strip() and not _KOPREGEL.match(r.strip())]
-    while uit:
-        s = uit[-1].strip()
-        if not (_VERWIJZING.match(s) or (len(s) < 40 and _kaal(s) in koppen)):
-            break
-        uit.pop()
+def _bladzijden(data: bytes) -> list[list[tuple[str, float]]]:
+    """Per bladzijde de regels van de wettekst met hun beginpositie, zonder de kleine letter van de kantlijn."""
+    uit = []
+    for pagina in PdfReader(io.BytesIO(data)).pages:
+        regels: list[tuple[str, float]] = []
+        buffer: list[str] = []
+        begin: list[float] = []
+
+        def stuk(tekst, cm, tm, lettertype, grootte):
+            klein = tekst.strip() and grootte * abs(tm[0] or 1) < 9.5
+            for n, deel in enumerate(tekst.split("\n")):
+                if n:
+                    regels.append(("".join(buffer), begin[0] if begin else 0.0))
+                    buffer.clear()
+                    begin.clear()
+                if deel and not klein:
+                    buffer.append(deel)
+                    if deel.strip() and not begin:
+                        begin.append(tm[4])
+
+        pagina.extract_text(visitor_text=stuk)
+        regels.append(("".join(buffer), begin[0] if begin else 0.0))
+        uit.append([(r.strip(), x) for r, x in regels if r.strip() and not _KOPREGEL.match(r.strip())])
     return uit
+
+
+def _is_tussenkop(regel: str, inspringing: float) -> bool:
+    return inspringing > 20 and regel[:1].isupper() and not regel.endswith((".", ";", ":", ",", "—", "–"))
 
 
 def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None) -> Geparseerd:
@@ -83,10 +105,14 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
     secties, kopjes = _inhoud(alles[:begin])
     if not secties:
         raise RuntimeError(f"Bahamaanse wet {wet_id}: geen inhoudsopgave gevonden")
-    alle_koppen = {_kaal(k) for _, k in secties}
-    koppen = "|".join(alle_koppen)
-    regels = [r for p in paginas for r in _zonder_kantlijn(p, koppen)]
-    regels = regels[next(i for i, r in enumerate(regels) if r.strip().startswith(("[Commencement", "[Assent"))) + 1:]
+    regels: list[tuple[str, float]] = []  # (regel, inspringing ten opzichte van de linkermarge van de bladzijde)
+    for bladzijde in _bladzijden(data):
+        marge = min((x for _, x in bladzijde), default=0.0)
+        regels += [(r, x - marge) for r, x in bladzijde]
+    start = next((i for i, (r, _) in enumerate(regels) if r.startswith(("[Commencement", "[Assent"))), None)
+    if start is None:
+        raise RuntimeError(f"Bahamaanse wet {wet_id}: begin van de wettekst niet gevonden")
+    regels = regels[start + 1:]
     jaren = [j for p in paginas for r in p for j in re.findall(r"(?:LRO \d+/|Original Service )(\d{4})", r)]
 
     artikelen: list[Artikel] = []
@@ -94,38 +120,13 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
     huidig: dict | None = None
     volgende, i = 0, 0
 
-    def sluit() -> None:
-        nonlocal huidig
-        if huidig:
-            # Kantlijnnoten die midden op een bladzijde staan, worden een eigen alinea (kop of wetsverwijzing).
-            alineas = huidig["regels"][:1] + [a for a in huidig["regels"][1:]
-                                               if not (_VERWIJZING.match(a) or (_kaal(a) in alle_koppen and a.endswith(".")))]
-            artikelen.append(Artikel(nummer=huidig["nr"], tekst="\n\n".join(alineas) or "(repealed)",
-                                     opschrift=huidig["kop"], pad=huidig["pad"]))
-        huidig = None
+    kopteksten = {_kaal(k) for k in kopjes}
+    alle_kopjes = "".join(_kaal(k) for k in kopjes)
+    open_koppen: list[str] = []  # mogelijke tussenkopjes: pas weg als er een section of Part op volgt
 
-    while i < len(regels):
-        s = regels[i].strip()
-        i += 1
-        if _PART.match(s):
-            sluit()
-            naam = []
-            while i < len(regels) and regels[i].strip().isupper() and not _PART.match(regels[i].strip()):
-                naam.append(regels[i].strip())
-                i += 1
-            pad = f"{s} — {' '.join(naam)}" if naam else s
-            continue
-        if m := _SECTIE.match(s):
-            n = next((n for n in range(volgende, min(volgende + 4, len(secties))) if secties[n][0] == m.group(1)), None)
-            if n is not None:
-                sluit()
-                huidig = {"nr": secties[n][0], "kop": secties[n][1], "regels": [m.group(2)], "pad": pad}
-                volgende = n + 1
-                continue
-        if volgende == len(secties) and _EINDE.match(s):
-            break
-        if s in kopjes or huidig is None:
-            continue
+    def voeg_toe(s: str) -> None:
+        if huidig is None:
+            return
         vorige = huidig["regels"]
         if vorige[-1].endswith("-") and vorige[-1][-2:-1].isalpha() and s[0].islower():
             vorige[-1] = vorige[-1][:-1] + s
@@ -133,6 +134,45 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             vorige.append(s)
         else:
             vorige[-1] += " " + s
+
+    def sluit() -> None:
+        nonlocal huidig
+        if huidig:
+            artikelen.append(Artikel(nummer=huidig["nr"], tekst="\n\n".join(huidig["regels"]) or "(repealed)",
+                                     opschrift=huidig["kop"], pad=huidig["pad"]))
+        huidig = None
+
+    while i < len(regels):
+        s, inspringing = regels[i]
+        i += 1
+        if _PART.match(s):
+            open_koppen.clear()
+            sluit()
+            naam = []
+            while i < len(regels) and regels[i][0].isupper() and not _PART.match(regels[i][0]):
+                naam.append(regels[i][0])
+                i += 1
+            pad = f"{s} — {' '.join(naam)}" if naam else s
+            continue
+        if m := _SECTIE.match(s):
+            n = next((n for n in range(volgende, min(volgende + 4, len(secties))) if secties[n][0] == m.group(1)), None)
+            if n is not None:
+                open_koppen.clear()
+                sluit()
+                huidig = {"nr": secties[n][0], "kop": secties[n][1], "regels": [m.group(2)], "pad": pad}
+                volgende = n + 1
+                continue
+        if volgende == len(secties) and _EINDE.match(s):
+            break
+        kaal = _kaal(s)
+        uit_inhoud = not s.endswith(".") and (kaal in kopteksten or (len(kaal) > 25 and kaal in alle_kopjes))
+        if uit_inhoud or _is_tussenkop(s, inspringing):
+            open_koppen.append(s)
+            continue
+        for kop in open_koppen:  # toch geen tussenkop: gewone tekst
+            voeg_toe(kop)
+        open_koppen.clear()
+        voeg_toe(s)
     sluit()
     if len(artikelen) < 0.9 * len(secties):
         raise RuntimeError(f"Bahamaanse wet {wet_id}: {len(artikelen)} van {len(secties)} sections uit de inhoudsopgave gevonden")
