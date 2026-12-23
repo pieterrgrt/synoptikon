@@ -329,12 +329,15 @@ def _se(db: Session) -> Meting:
 
 
 def _en(db: Session) -> Meting:
-    from ..importers import legislation_uk_register
+    from ..importers import afbakening, legislation_uk_register
 
+    sel = legislation_uk_register.afgebakend()
     return Meting("beste_bron",
-                  "legislation.gov.uk Atom-feed ukpga: alle UK Public General Acts; de feed bevat geen extent, dus "
-                  "ook wetten die niet voor Engeland en Wales gelden en ingetrokken wetten tellen mee",
-                  legislation_uk_register.geldende_wetten("EN"))
+                  "legislation.gov.uk Atom-feed ukpga: UK Public General Acts met XML-tekst, zonder volgens de titel "
+                  "ingetrokken, begrotings- en wijzigingswetten en wetten die alleen voor Schotland, Ierland of overzee "
+                  f"gelden ({afbakening.getal(sel.aantal_buiten)} buiten de telling); de feed bevat geen extent, dus dit "
+                  "volgt alleen uit de titel",
+                  sel.binnen)
 
 
 def _sc(db: Session) -> Meting:
@@ -469,7 +472,7 @@ def _fouttekst(e: Exception) -> str:
 
 
 # Minuten voor bronnen die door hun Crawl-delay langer bezig zijn dan `SYNOPTIKON_DEKKING_MINUTEN` toelaat.
-RUIME_GRENS = {"EN": 120.0}  # 73 minuten op 22-12-2026 (17.564 wetten, 20 per pagina, 5 s per pagina)
+RUIME_GRENS: dict[str, float] = {}
 
 
 def tijdgrens(stelsel: str) -> float:
