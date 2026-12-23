@@ -466,10 +466,19 @@ def cmd_bronnen(args) -> int:
 
 
 def cmd_uitspraken(args) -> int:
-    """Uitspraken inlezen uit data.rechtspraak.nl, icj-cij.org of HUDOC (EHRM)."""
+    """Uitspraken inlezen uit data.rechtspraak.nl, icj-cij.org, HUDOC (EHRM) of Find Case Law (VK)."""
     from datetime import date
 
     database.init_db()
+    if getattr(args, "bron", "rechtspraak") == "find-case-law":
+        from .importers import find_case_law
+
+        with database.session() as s:
+            r = find_case_law.importeer(s, hof=args.hof, sinds=date.fromisoformat(args.sinds) if args.sinds else None,
+                                        limiet=args.limiet, opnieuw=args.opnieuw)
+        print(f"Find Case Law {args.hof}: {r.bekeken} bekeken, {r.nieuw} nieuw, {r.overgeslagen} al aanwezig, "
+              f"{r.fouten} fouten")
+        return 0
     if getattr(args, "bron", "rechtspraak") == "icj":
         from .importers import icj
 
@@ -543,13 +552,14 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("dekking", help="meten hoe compleet elk stelsel is: officieel register tegenover wat er in Synoptikon staat")
     s.add_argument("--stelsel", nargs="*", help="alleen deze stelsels, bijv. --stelsel de nl")
     s.set_defaults(fn=cmd_dekking)
-    s = sub.add_parser("uitspraken", help="uitspraken inlezen uit data.rechtspraak.nl (standaard de Hoge Raad), icj-cij.org of HUDOC (EHRM)")
-    s.add_argument("--bron", choices=["rechtspraak", "icj", "hudoc"], default="rechtspraak",
-                   help="rechtspraak (data.rechtspraak.nl, standaard), icj (Internationaal Gerechtshof) of hudoc (EHRM)")
+    s = sub.add_parser("uitspraken", help="uitspraken inlezen uit data.rechtspraak.nl (standaard de Hoge Raad), icj-cij.org, HUDOC (EHRM) of Find Case Law (VK; vergunning vereist)")
+    s.add_argument("--bron", choices=["rechtspraak", "icj", "hudoc", "find-case-law"], default="rechtspraak",
+                   help="rechtspraak (data.rechtspraak.nl, standaard), icj (Internationaal Gerechtshof), hudoc (EHRM) of find-case-law (Find Case Law, VK; vergunning voor computationele analyse vereist)")
     s.add_argument("--instantie", nargs="*", default=["HR"], help="HR · PHR · RVS · CRVB · CBB (rechtspraak)")
+    s.add_argument("--hof", default="uksc", help="find-case-law: uksc · ukpc · ewca/civ · ewca/crim · ewhc of ewhc/<kamer> (standaard uksc)")
     s.add_argument("--belang", type=int, default=1, help="hudoc: importance 1–4 (1 = key cases)")
-    s.add_argument("--sinds", help="alleen gewijzigd sinds JJJJ-MM-DD")
-    s.add_argument("--limiet", type=int, help="hoogstens zoveel ECLI's per instantie (icj: zaken)")
+    s.add_argument("--sinds", help="alleen sinds JJJJ-MM-DD (rechtspraak: gewijzigd; find-case-law: uitspraakdatum)")
+    s.add_argument("--limiet", type=int, help="hoogstens zoveel ECLI's per instantie (icj: zaken; find-case-law: uitspraken)")
     s.add_argument("--opnieuw", action="store_true", help="ook wat er al staat opnieuw ophalen")
     s.set_defaults(fn=cmd_uitspraken)
     s = sub.add_parser("verdragen", help="verdragen inlezen als Wettekst onder stelsel UN: --bron mtdsg (Multilateral Treaties Deposited with the Secretary-General)")
@@ -603,7 +613,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--taalversies", action="store_true", help="EU: de belangrijke handelingen (AVG, Rome I …) ook in nl, fr, it, en, es")
     s.set_defaults(fn=cmd_import_bulk)
     s = sub.add_parser("bijwerken", help="alle wetteksten met de bron vergelijken en alleen wat veranderde opslaan (wekelijks, in delen)")
-    s.add_argument("--bron", nargs="*", choices=["register", "fr", "de", "nl", "nl-verdragen", "pl", "eu-catalogus", "eu", "aanvullen"],
+    s.add_argument("--bron", nargs="*", choices=["register", "fr", "de", "nl", "nl-verdragen", "pl", "eu-catalogus", "eu", "find-case-law", "aanvullen"],
                    help="alleen deze bronnen")
     s.add_argument("--stelsel", nargs="*", help="alleen deze stelsels, bijv. --stelsel nl de")
     s.add_argument("--deel", help="k/n: alleen het k-de van n vaste delen van elke bron, bijv. 3/7 (elke dag een zevende)")
