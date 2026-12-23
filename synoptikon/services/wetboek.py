@@ -12,7 +12,7 @@ versie dezelfde is.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 
 from sqlalchemy import String, and_, func, or_, select, text
@@ -295,7 +295,15 @@ def buren(ih: Inhoud, d: Deel) -> tuple[Deel | None, Deel | None]:
 
 
 def ref(w: Wettekst, nummer: str) -> Ref:
-    return Ref(w.stelsel_code, nummer, w.wet)
+    """De verwijzing naar een artikel van deze wettekst, met haar citeerstijl (#378)."""
+    art = w.stijl == "Art"
+    return Ref(w.stelsel_code, nummer, w.wet, stijl="Art" if art else None, los=art and not w.wet and not w.kern)
+
+
+def met_stijl(r: Ref, wa: WettekstArtikel) -> Ref:
+    """`r` met de citeerstijl van de wet waarin het artikel gevonden is (`wettekst_artikel`)."""
+    eigen = ref(wa.wettekst, wa.nummer)
+    return replace(r, stijl=eigen.stijl, los=eigen.los)
 
 
 def naast(db: Session, wa: WettekstArtikel) -> tuple[WettekstArtikel | None, WettekstArtikel | None]:
