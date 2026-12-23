@@ -23,11 +23,11 @@
     {% if kan_mailen %}
     <form method="post" action="/contact" class="wl-form">
       <label class="wl-veld">{{ _('Naam (mag leeg blijven)') }}
-        <input type="text" name="naam" value="{{ naam }}" maxlength="{{ naam_max }}" autocomplete="name"></label>
+        <input type="text" name="naam" value="{{ velden.naam }}" maxlength="{{ naam_max }}" autocomplete="name"></label>
       <label class="wl-veld">{{ _('E-mailadres') }}
-        <input type="email" name="email" value="{{ email }}" required maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false"></label>
+        <input type="email" name="email" value="{{ velden.email }}" required maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false"></label>
       <label class="wl-veld">{{ _('Bericht') }}
-        <textarea name="bericht" rows="8" required maxlength="{{ bericht_max }}">{{ bericht }}</textarea></label>
+        <textarea name="bericht" rows="8" required maxlength="{{ bericht_max }}">{{ velden.bericht }}</textarea></label>
       <label class="wl-honing" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
       <div class="wl-knoppen"><button type="submit" class="knop primair">{{ _('Versturen') }}</button></div>
     </form>

@@ -23,7 +23,7 @@ NAAM_MAX, BERICHT_MAX = 100, 5000
 def _formulier(request: Request, *, klaar: bool = False, fout: str | None = None, status_code: int = 200, **velden: str):
     return render(request, "contact.html", status_code=status_code, klaar=klaar, fout=fout, kan_mailen=mail.aan(),
                   adres=ADRES, naam_max=NAAM_MAX, bericht_max=BERICHT_MAX,
-                  **{k: velden.get(k, "") for k in ("naam", "email", "bericht")})
+                  velden={k: velden.get(k, "") for k in ("naam", "email", "bericht")})
 
 
 @router.get("/contact")

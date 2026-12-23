@@ -1,7 +1,7 @@
 """Mail van Synoptikon versturen, via de SMTP-instellingen in `.env` (SYNOPTIKON_SMTP_*).
 
-Drie gebruikers: het contactformulier (routes/contact.py), de bevestiging na aanmelden op de wachtlijst (routes/wachtlijst.py, op de achtergrond) en het
-openingsbericht (`synoptikon wachtlijst --doen`, cli.py). Zonder host of afzender staat mail uit; dan gebeurt er niets.
+Drie gebruikers: het contactformulier (routes/contact.py), de bevestiging na aanmelden op de wachtlijst
+(routes/wachtlijst.py, op de achtergrond) en het openingsbericht (`synoptikon wachtlijst --doen`, cli.py). Zonder host of afzender staat mail uit; dan gebeurt er niets.
 """
 from __future__ import annotations
 
