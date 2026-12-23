@@ -83,13 +83,40 @@ def _onderdelen(el: ET.Element, diepte: int, uit: list[str]) -> None:
             _onderdelen(k, diepte + 1, uit)
 
 
-def _leden(art: ET.Element) -> list[str]:
+def _bijwerk(el: ET.Element, uit: list[str]) -> None:
+    """Tabellen, lijsten en figuren onder een lid of onderdeel (TableStruct, List, FigStruct, Remarks): een regel per rij of
+    element, cellen met " | " ertussen. Van een figuur blijven de titel en de toelichting over."""
+    for k in el:
+        if k.tag in ("TableRow", "TableHeaderRow"):
+            uit.append(" | ".join(_zinnen(c) for c in k))
+        elif k.tag == "Item":
+            uit.append(f"{_tekst(k.find('ItemTitle'))} {_zinnen(k.find('ItemSentence'))}".strip())
+            _onderdelen(k, 1, uit)
+            _bijlagen(k, uit)
+        elif k.tag.endswith(("Sentence", "Title", "Label", "Num", "Caption")):
+            uit.append(_zinnen(k))
+        elif k.tag != "Fig":
+            _bijwerk(k, uit)
+
+
+def _bijlagen(el: ET.Element, uit: list[str]) -> None:
+    for k in el:
+        if k.tag.endswith("Struct") or k.tag in ("List", "AmendProvision"):
+            _bijwerk(k, uit)
+        elif k.tag == "Item" or re.fullmatch(r"Subitem\d+", k.tag):
+            _bijlagen(k, uit)
+
+
+def _leden(art: ET.Element, alles: bool = False) -> list[str]:
+    """`alles`: ook de tabellen, lijsten en figuren onder een lid (na de onderdelen)."""
     uit: list[str] = []
     for para in art.findall("Paragraph"):
         num = _tekst(para.find("ParagraphNum"))
         zin = _zinnen(para.find("ParagraphSentence"))
         regels = [f"{num} {zin}".strip() if num else zin]
         _onderdelen(para, 1, regels)
+        if alles:
+            _bijlagen(para, regels)
         uit.append("\n".join(r for r in regels if r))
     return [u for u in uit if u]
 
@@ -122,7 +149,7 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
     if hoofd is not None:
         loop(hoofd, [])
         # Korte wetten hebben geen 条, alleen leden (１ ２) of één zin: de tekst als geheel, met de law_id als nummer (#406).
-        if not artikelen and (leden := _leden(hoofd)):
+        if not artikelen and (leden := _leden(hoofd, alles=True)):
             artikelen = [Artikel(nummer=wet_id, tekst="\n\n".join(leden))]
     if titel is None:
         titel = _tekst(law.find("LawBody/LawTitle")) or wet_id
