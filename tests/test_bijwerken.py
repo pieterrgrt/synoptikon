@@ -1,9 +1,9 @@
 """`synoptikon bijwerken`, de beleefde HTTP-client en het logboek op /wetteksten. Geen netwerk."""
-from datetime import date
+from datetime import date, timedelta
 
 import httpx
 import pytest
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 
 from synoptikon import db as database
 from synoptikon.importers import Artikel, Geparseerd, bijwerken, bwb, http, legi, ruimte, store
@@ -296,6 +296,15 @@ def test_nl_verdragen_bron_met_taalversies_en_deel(schoon, monkeypatch):
         assert rijen["BWBV0009999"].taal == "nl" and rijen["BWBV0009999.en"].taal == "en"
         assert all(w.versie == "2021-08-01" and w.kern is False for w in rijen.values())
         assert opgehaald == [url]
+
+        # Ingelezen met een oudere lezer: één keer opnieuw ophalen, ook al is de versie van de bron gelijk.
+        with database.session() as s:
+            s.execute(update(Wettekst).where(Wettekst.wet_id.like("BWBV0009999%"))
+                      .values(gecontroleerd=bwb.LEZER_SINDS - timedelta(hours=1)))
+            s.commit()
+        t = bijwerken.Ronde(database.session_factory(), bronnen=["nl-verdragen"], deel=(k, 7), melder=lambda t: None).draai()[0]
+        assert (t.gecontroleerd, t.nieuw, t.gewijzigd, t.fouten) == (1, 0, 0, 0) and opgehaald == [url, url]
+        opgehaald.pop()
 
         # Tweede ronde: ongewijzigde versie kost geen download; op een ander deel is het verdrag niet aan de beurt.
         t = bijwerken.Ronde(database.session_factory(), bronnen=["nl-verdragen"], deel=(k, 7), melder=lambda t: None).draai()[0]
@@ -734,6 +743,45 @@ def test_aanvullen_cz_haalt_ontbrekende_en_verouderde_wetten(schoon, monkeypatch
         assert s.scalars(select(Wettekst).where(Wettekst.wet_id == "sb/1900/1")).one().versie == "2026-01-01"
         s.execute(delete(Wettekst).where(Wettekst.stelsel_code == "CZ", Wettekst.wet_id.like("sb/1900/%")))
         s.commit()
+
+
+def test_aanvullen_es_ververst_na_een_week_en_bij_een_versie_die_nog_niet_geldt(schoon, monkeypatch):
+    from datetime import timedelta
+
+    from synoptikon.importers import boe, boe_register
+    from synoptikon.models import now
+
+    bijwerken._aanvullen_bestand().unlink(missing_ok=True)
+    monkeypatch.setattr(boe_register, "geldende_wetten", lambda: {"BOE-A-2099-1", "BOE-A-2099-2", "BOE-A-2099-3"})
+    gehaald = []
+
+    def haal(i, titel=None):
+        gehaald.append(i)
+        return Geparseerd(wet_id=i, titel="Ley", versie="2026-01-01", bron_url=None, artikelen=[Artikel(nummer="1", tekst="Texto.")])
+
+    monkeypatch.setattr(boe, "haal_op", haal)
+
+    def ronde():
+        gehaald.clear()
+        bijwerken.Ronde(database.session_factory(), bronnen=["aanvullen"], stelsels=["ES"], melder=lambda t: None).draai()
+        return list(gehaald)
+
+    def rij(s, i):
+        return s.scalars(select(Wettekst).where(Wettekst.stelsel_code == "ES", Wettekst.wet_id == i)).one()
+
+    assert ronde() == ["BOE-A-2099-1", "BOE-A-2099-2", "BOE-A-2099-3"]
+    assert ronde() == []  # net nagekeken
+    with database.session_factory()() as s:
+        rij(s, "BOE-A-2099-1").versie = "9999-99-99"  # zoals opgeslagen vóór #184: een versie die nog niet geldt
+        rij(s, "BOE-A-2099-2").gecontroleerd = now() - timedelta(days=8)
+        s.commit()
+    assert ronde() == ["BOE-A-2099-1", "BOE-A-2099-2"]
+    assert ronde() == []
+    with database.session_factory()() as s:
+        assert rij(s, "BOE-A-2099-1").versie == "2026-01-01"
+        s.execute(delete(Wettekst).where(Wettekst.stelsel_code == "ES", Wettekst.wet_id.like("BOE-A-2099-%")))
+        s.commit()
+    bijwerken._aanvullen_bestand().unlink(missing_ok=True)
 
 
 def test_cz_herbouwt_de_systematiek_ook_bij_gelijke_tekst(schoon):

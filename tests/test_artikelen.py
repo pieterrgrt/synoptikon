@@ -344,6 +344,6 @@ def test_aangehaald_lid_uitgelicht():
     html = str(md.render_lid(de, "Abs. 2 Nr. 1"))
     gekozen = html.split('class="lid-blok gekozen"')[1].split('<div class="lid-blok">')[0]
     assert "Ein Schuldverhältnis" in gekozen and "die Aufnahme" in gekozen and "Dritte" not in gekozen
-    assert str(md.render_lid(de, None)) == str(md.render(de))
-    assert str(md.render_lid("Eén alinea.", "lid 1")) == str(md.render("Eén alinea."))
+    assert str(md.render_lid(de, None)) == str(md.render_wet(de))
+    assert str(md.render_lid("Eén alinea.", "lid 1")) == str(md.render_wet("Eén alinea."))
     assert Ref("DE", "823", detail="Abs. 1").url == "/artikelen/DE/823?lid=Abs.%201"

@@ -21,12 +21,16 @@ import re
 import time
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
 from . import Artikel, Geparseerd
 from .http import client
 
 BASIS = "https://wetten.overheid.nl"
+
+# Sinds wanneer (UTC) deze lezer de tekst van een artikel zo leest. Verandert de uitkomst voor bestaande wetten, zet dan een
+# nieuw tijdstip: `bijwerken` haalt wetten die daarvoor zijn ingelezen één keer opnieuw op, ook als de versie gelijk bleef.
+LEZER_SINDS = datetime(2026, 12, 23, 12, 0)  # geneste lijsten, tabellen, tussenkoppen en het slot na een lijst
 
 _STRUCTUUR = ("boek", "deel", "titeldeel", "hoofdstuk", "afdeling", "paragraaf", "sub-paragraaf")
 
@@ -45,31 +49,51 @@ def _kop(el: ET.Element) -> tuple[str, str, str]:
 
 
 def _artikel_tekst(art: ET.Element) -> str:
-    """Leden worden genummerde alinea's; losse alinea's blijven alinea's."""
+    """Leden worden genummerde alinea's; losse alinea's blijven alinea's. Alles in de volgorde van de bron."""
     regels: list[str] = []
-    leden = art.findall("lid")
-    if leden:
-        for lid in leden:
-            nr = _tekst(lid.find("lidnr"))
-            alinea = " ".join(_tekst(al) for al in lid.findall("al") if _tekst(al))
-            lijst = _lijst(lid)
-            regels.append((f"{nr}. " if nr else "") + alinea + (("\n" + lijst) if lijst else ""))
-    else:
-        for al in art.findall("al"):
-            if _tekst(al):
-                regels.append(_tekst(al))
-        lijst = _lijst(art)
-        if lijst:
-            regels.append(lijst)
+    for kind in art:
+        if kind.tag == "lid":
+            nr = _tekst(kind.find("lidnr"))
+            regels.append((f"{nr}. " if nr else "") + _inhoud(kind))
+        else:
+            regels.append(_stuk(kind))
     return "\n\n".join(r for r in regels if r.strip())
 
 
-def _lijst(parent: ET.Element) -> str:
-    items = []
-    for li in parent.findall("lijst/li"):
-        nr = _tekst(li.find("li.nr"))
-        items.append(f"{nr} " + " ".join(_tekst(al) for al in li.findall("al")))
-    return "\n".join(items)
+def _stuk(el: ET.Element) -> str:
+    """Eén element met wettekst: een alinea, tussenkop, lijst of tabel; leeg voor wat geen tekst is (kop, nummer, plaatje)."""
+    if el.tag in ("al", "tussenkop"):
+        return _tekst(el)
+    if el.tag == "lijst":
+        return _lijst(el)
+    if el.tag == "table":
+        return _tabel(el)
+    return ""
+
+
+def _inhoud(el: ET.Element) -> str:
+    """De inhoud van een lid of lijstonderdeel: alinea's achter elkaar, elke lijst (ook binnen een lijst) op een eigen regel.
+
+    Een alinea na een lijst is het slot van de zin en komt dus ná de lijst."""
+    uit, vorige = "", None
+    for kind in el:
+        stuk = _stuk(kind)
+        if stuk:
+            los = kind.tag != "al" or vorige not in (None, "al")
+            uit += ("\n" if los else " " if uit else "") + stuk
+            vorige = kind.tag
+    return uit
+
+
+def _lijst(lijst: ET.Element) -> str:
+    return "\n".join(f"{_tekst(li.find('li.nr'))} {_inhoud(li).lstrip()}".strip() for li in lijst.findall("li"))
+
+
+def _tabel(tabel: ET.Element) -> str:
+    """Eén regel per rij, met ` | ` tussen de cellen."""
+    regels = [_tekst(tabel.find("title"))]
+    regels += [" | ".join(" ".join(_inhoud(cel).split()) for cel in rij.findall("entry")) for rij in tabel.iter("row")]
+    return "\n".join(r for r in regels if r.strip(" |"))
 
 
 _XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"

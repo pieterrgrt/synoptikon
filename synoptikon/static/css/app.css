@@ -320,7 +320,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 /* Een aangehaald lid ("6:162 lid 2", "§ 823 Abs. 1"): dat lid met nadruk, de andere stil maar leesbaar. */
 .met-lid .lid-blok { color: var(--inkt-3); }
 .met-lid .lid-blok.gekozen { color: var(--inkt); border-left: 3px solid var(--accent); padding-left: .6rem; margin-left: -.85rem; }
-.met-lid .lid-blok ol { margin-top: .35rem; margin-bottom: .35rem; }
+/* Ingesprongen onderdelen in een wettekst (md.render_wet) */
+.trap { display: block; padding-left: 1.1rem; }
+.trap-2 { padding-left: 2.2rem; }
+.trap-3 { padding-left: 3.3rem; }
+.trap-4 { padding-left: 4.4rem; }
 .vertaling { font-family: var(--serif); font-size: .95rem; color: var(--vertaling); background: var(--vertaling-achter); border-left: 3px solid var(--vertaling); padding: .4rem .7rem; margin: .5rem 0; border-radius: 0 var(--radius) var(--radius) 0; }
 .vertaling p { margin: .25rem 0; }
 .annotatie { font-family: var(--sans); font-size: .9rem; color: var(--annotatie); background: var(--annotatie-achter); border-left: 3px solid var(--annotatie); padding: .4rem .7rem; margin: .5rem 0; border-radius: 0 var(--radius) var(--radius) 0; }
