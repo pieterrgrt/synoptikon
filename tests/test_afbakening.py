@@ -1,0 +1,46 @@
+"""De titelregels van `importers/afbakening.py`: per regel een titel die eruit valt en een die erin blijft."""
+import pytest
+
+from synoptikon.importers import afbakening
+
+# (stelsel, titel die eruit valt, jaar, reden, titel die erin blijft, jaar)
+REGELS = [
+    ("IT", "Conversione in legge del decreto-legge 1° marzo 1980, n. 40", 1980, "conversie van decreto-legge",
+     "Disciplina della conversione dei titoli di credito", 1980),
+    ("IT", "Ratifica ed esecuzione dell'Accordo di Parigi", 2016, "goedkeuring verdrag",
+     "Riforma del sistema italiano di diritto internazionale privato", 1995),
+    ("IT", "Stato di previsione della spesa del Ministero del tesoro", 1988, "begroting en rekening",
+     "Nuove norme in materia di procedimento amministrativo", 1990),
+    ("IT", "Contributo al comune di Roma per le celebrazioni", 1960, "uitgave, lening of steun",
+     "Disciplina delle locazioni di immobili urbani", 1978),
+    ("IT", "Erezione in comune della frazione di Torviscosa", 1950, "gebied, gemeente, persoon",
+     "Disciplina del condominio negli edifici", 2012),
+    ("IT", "Modifica all'articolo 1279 del codice della navigazione", 1988, "wijzigingswet",
+     "Codice dell'amministrazione digitale", 2005),
+    ("IT", "Trattamento economico dei sottufficiali", 1967, "organisatie en personeel overheid",
+     "Norme sulla tutela della libertà e dignità dei lavoratori", 1970),
+    ("IT", "Concessioni ferroviarie", 1912, "van vóór de jaargrens, geen kernonderwerp",
+     "Sulla cittadinanza italiana", 1912),
+]
+
+
+@pytest.mark.parametrize("stelsel,uit,jaar_uit,reden,in_,jaar_in", REGELS)
+def test_regel_in_en_uit(stelsel, uit, jaar_uit, reden, in_, jaar_in):
+    assert afbakening.buiten(stelsel, uit, jaar_uit) == reden
+    assert afbakening.buiten(stelsel, in_, jaar_in) is None
+
+
+def test_stelsel_zonder_regels_wordt_niet_gefilterd():
+    assert afbakening.buiten("NL", "Wijzigingswet", 1900) is None
+
+
+def test_afbaken_telt_redenen_en_voegt_toe():
+    s = afbakening.afbaken("IT", {
+        "a": ("Modifica della legge 1", 1990),
+        "b": ("Disciplina del contratto", 1990),
+        "urn:nir:stato:legge:1981-11-24;689": ("Modifiche al sistema penale", 1981),
+    })
+    assert "b" in s.binnen and "urn:nir:stato:legge:1981-11-24;689" in s.binnen and "a" not in s.binnen
+    assert "urn:nir:stato:regio.decreto:1933-12-14;1669" in s.binnen
+    assert s.redenen == {"wijzigingswet": 1} and s.aantal_buiten == 1
+    assert afbakening.getal(29042) == "29.042"
