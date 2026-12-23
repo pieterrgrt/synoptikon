@@ -322,7 +322,7 @@ _BEKEND: dict[str, dict] = {
     "MZ": {"status": "geen_bron", "bron": "Imprensa Nacional (inm.gov.mz)",
         "reden": "inm.gov.mz geeft een time-out; parlamento.mz is bereikbaar maar heeft alleen enkele losse stukken en ts.gov.mz stuurt naar een botcontrole (22-12-2026)"},
     "NA": {"status": "geen_bron", "bron": "Legal Assistance Centre (lac.org.na)",
-        "reden": "de enige gevonden teksten, ook de grondwet, zijn geannoteerde uitgaven van een stichting (All Rights Reserved, geen hergebruikvoorwaarden); parliament.na, gov.na en lrdc.gov.na gaven een time-out; niets ingelezen (#312, 23-12-2026)"},
+        "reden": "tekst gelezen op 22-12-2026; de enige gevonden teksten, ook de grondwet, zijn geannoteerde uitgaven van een stichting (All Rights Reserved, geen hergebruikvoorwaarden); parliament.na, gov.na en lrdc.gov.na gaven een time-out; niets ingelezen (#312, 23-12-2026)"},
     "NE": {"status": "geen_bron", "bron": "Niger (gouv.ne, justice.gouv.ne)",
         "reden": "gouv.ne is in onderhoud en justice.gouv.ne heeft een certificaat dat niet bij de hostnaam hoort; geen andere tekstbron gevonden (22-12-2026)"},
     "NG": {"status": "importer", "bron": "PLAC, Laws of the Federation (placng.org/lawsofnigeria)",

@@ -31,7 +31,7 @@ def test_vormen_uit_de_bronnen():
     assert [x.nummer for x in pk] == ["1", "2", "3", "3AAA", "4"] and "Weg" not in pk[-1].tekst
     paginas = [[f"The Widget Act of Bhutan 2013 {n}", f"{n}. A widget shall", "be round.", f"The end of page {n}."]
                for n in range(1, 6)]
-    paginas[0] = ["do hereby enact as follows:", "CHaPTeR I", "PRelIMINaRY", *paginas[0]]
+    paginas[0] = ["do hereby enact as follows:", "CHaPTeR I", "PRelIMINaRY", *paginas[0][1:]]  # eerste pagina: geen kop
     paginas[-1] += ["Done at the 79 th Session of the Assembly", "TABLE OF CONTENTS"]
     bt = pdfinline.artikelen(pdfinline._zonder_paginakoppen(paginas), True)
     assert [x.nummer for x in bt] == ["1", "2", "3", "4", "5"] and bt[0].pad == "CHaPTeR I PRelIMINaRY"

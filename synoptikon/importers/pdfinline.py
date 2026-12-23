@@ -73,7 +73,7 @@ def _zonder_paginakoppen(paginas: list[list[str]]) -> list[str]:
 
     tellen = Counter(k for p in schoon for k in {sleutel(p[i]) for i in randen(p)})
     koppen = {k for k, n in tellen.items() if n >= 4 and len(k.split()) >= 3 and not k.endswith((".", ";", ":"))}
-    return [r for p in schoon for i, r in enumerate(p) if not (i in randen(p) and sleutel(r) in koppen)]
+    return [r for p in schoon for i, r in enumerate(p) if not (i in randen(p) and sleutel(r) in koppen and not _KOP.match(r))]
 
 
 def artikelen(regels: list[str], kop_erboven: bool = False) -> list[Artikel]:
