@@ -115,20 +115,31 @@ def _nummer_lijsten(tekst: str) -> str:
     return re.sub(r"(?i)</?(?:ol|ul)\b[^>]*>|<li\b[^>]*>", vervang, tekst)
 
 
+def _merk_vet(tekst: str) -> str:
+    """Kopjes staan in de bron vet (`<strong>`, `<b>`): elke regel daarbinnen krijgt een merkteken."""
+    return re.sub(r"(?is)(<(strong|b)\b[^>]*>)(.*?)(</\2>)",
+                  lambda m: m[1] + "\x02" + re.sub(r"(<[^>]+>)", "\\1\x02", m[3]) + m[4], tekst)
+
+
 def _engels(data: bytes, wet_id: str) -> list[Artikel]:
     """Secties met de kantlijnkop op de regel ervoor (Dominica) en delen als `PART`/`CHAPTER`."""
     start, einde = _ENGELS[wet_id]
     regels: list[str] = []
     merk = ""
-    for regel in _regels(_nummer_lijsten(data.decode("cp1252", errors="replace")).encode("cp1252", errors="replace")):
+    for regel in _regels(_nummer_lijsten(_merk_vet(data.decode("cp1252", errors="replace"))).encode("cp1252", errors="replace")):
+        vet = "\x02" if "\x02" in regel[:12] else ""
+        regel = regel.replace("\x02", "").strip()
+        if not regel:
+            continue
         if re.fullmatch(r"\x01\(\w+\)", regel):
             merk = regel[1:] + " "
             continue
         # Belize: "66. -( I )" is sectie 66, lid 1.
-        regels.append(merk + re.sub(r"\(\s*[Il]\s*\)(?=[ A-Z])", "(1)", regel.replace("\x01", ""), count=1))
+        regels.append(vet + merk + re.sub(r"\(\s*[Il]\s*\)(?=[ A-Z])", "(1)", regel.replace("\x01", ""), count=1))
         merk = ""
     if start:
-        regels = regels[regels.index(start) + 1:] if start in regels else []
+        kaal = [r.lstrip("\x02") for r in regels]
+        regels = regels[kaal.index(start) + 1:] if start in kaal else []
     artikelen: list[Artikel] = []
     alineas: list[str] = []  # de regels van de lopende sectie, of die vóór de eerste
     delen: dict[str, str] = {}  # "chapter"/"part" → kop met titel
@@ -138,16 +149,17 @@ def _engels(data: bytes, wet_id: str) -> list[Artikel]:
     def kopblok() -> list[str]:
         """De kopjes onderaan de verzamelde regels: die horen bij wat volgt, niet bij de vorige sectie."""
         blok: list[str] = []
-        while len(alineas) > (huidige is not None) and _is_kop(alineas[-1]):  # de eerste regel van een sectie blijft
-            blok.insert(0, alineas.pop())
+        while len(alineas) > (huidige is not None) and _is_kop(alineas[-1], vet_vereist=bool(start)):  # de eerste regel van een sectie blijft
+            blok.insert(0, alineas.pop().lstrip("\x02"))
         return blok
 
     def sluit() -> None:
         if huidige is not None:
-            huidige.tekst = "\n\n".join(alineas)
+            huidige.tekst = "\n\n".join(alineas).replace("\x02", "")
             artikelen.append(huidige)
 
-    for regel in regels:
+    for ruw in regels:
+        regel = ruw.lstrip("\x02")
         if regel == einde or regel == "Section I" or regel.startswith("Sponsor the Database"):
             break
         if (m := _SECTIE.match(regel)) and vorige < int(re.match(r"\d+", m[1])[0]) <= vorige + 3:
@@ -168,16 +180,23 @@ def _engels(data: bytes, wet_id: str) -> list[Artikel]:
             huidige = Artikel(nummer=m[1], opschrift=opschrift, tekst="", pad=" › ".join(delen.values()) or None)
             alineas = [m[2]]
         else:
-            alineas.append(regel)
+            alineas.append(ruw)
     kopblok()
     sluit()
     return artikelen
 
 
-def _is_kop(regel: str) -> bool:
-    """Een korte regel met hoofdletter zonder zinseinde; een kantlijnkop mag wel op een punt eindigen."""
-    return bool(_DEEL.match(regel)) or (len(regel) < 110 and regel[:1].isupper() and (regel.endswith("etc.,") or regel[-1] not in ";:,-")
-                                        and not _SECTIE.match(regel) and (not regel.endswith(".") or len(regel) < 80))
+def _is_kop(regel: str, vet_vereist: bool) -> bool:
+    """Een deelkop, of een kort kopje. In Dominica is een kopje vet (zo valt een korte regel wettekst zonder punt niet
+    weg); Belize maakt niet alle kopjes vet, daar telt een korte regel met hoofdletter zonder zinseinde."""
+    kaal = regel.lstrip("\x02")
+    if _DEEL.match(kaal):
+        return True
+    if len(kaal) >= 110 or _SECTIE.match(kaal):
+        return False
+    if vet_vereist:
+        return regel.startswith("\x02")
+    return kaal[:1].isupper() and kaal[-1] not in ".;:,-"
 
 
 def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None) -> Geparseerd:

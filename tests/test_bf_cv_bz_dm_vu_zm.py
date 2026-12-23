@@ -21,13 +21,15 @@ def test_cv_drukregel_en_bijlage():
 
 def test_engelse_grondwet_uit_de_tweede_bron():
     pagina = "".join((
-        "<p>SCHEDULE 1 TO THE ORDER</p><p>CHAPTER 1</p><p>Life.</p>",
+        "<p>SCHEDULE 1 TO THE ORDER</p><p>CHAPTER 1</p><p><strong>Life. </strong></p>",
         "<p>1.-(1) A person has rights-</p><ol type=a><li><p>to life;</p></li><li><p>to liberty.</p></li></ol>",
-        "<p>Liberty.</p><p>2. ( I ) See subsection (1).</p><p>SCHEDULE 1 TO THE CONSTITUTION</p><p>3. Weg.</p>",
+        "<p>Those offices are public offices</p><p><strong>Liberty </strong></p><p><strong>2.</strong> ( I ) See subsection (1).</p>",
+        "<p>SCHEDULE 1 TO THE CONSTITUTION</p><p>3. Weg.</p>",
     )).encode("cp1252")
     a, b = pdba.parse(pagina, "Dominica/dominica78").artikelen
     assert (a.nummer, a.opschrift, a.pad) == ("1", "Life", "CHAPTER 1")
-    assert a.tekst == "(1) A person has rights-\n\n(a) to life;\n\n(b) to liberty."
+    assert a.tekst == ("(1) A person has rights-\n\n(a) to life;\n\n(b) to liberty.\n\n"
+                       "Those offices are public offices")
     assert (b.nummer, b.opschrift, b.tekst) == ("2", "Liberty", "(1) See subsection (1).")
 
 
@@ -58,3 +60,7 @@ def test_register_bron_inventaris_en_citeerregel():
         assert gegevensbronnen.van((importer.BRONNEN[w.id][0] if importer else pdba.BASIS + w.id + ".html"))
         assert [(r.stelsel, r.wet) for r in herken(f"art. 2 {afk}")] == [(code, afk)]
     assert zmpdf._TUSSENCERTIFICAAT.is_file()
+
+
+def test_cv_verwijzing_naar_onderdelen_breekt_niet():
+    assert pdfwet._tekst(["a) Um;", "b) Nas alíneas b) e", "c) do artigo 178º."]) == "a) Um;\n\nb) Nas alíneas b) e c) do artigo 178º."

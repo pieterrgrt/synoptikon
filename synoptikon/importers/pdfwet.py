@@ -203,7 +203,9 @@ def _tekst(regels: list[str], koppeltekens: Koppeltekens | None = None) -> str:
         if not regel:
             nieuw = True
             continue
-        if nieuw or re.match(r"^(?:\d{1,2}(?:[).]|\.-)|\d{1,2}\s*[-–—]|[a-z]\))\s", regel):
+        # "alíneas b) e" + "c) do artigo 178º" is een verwijzing, geen nieuw onderdeel
+        verwijzing = bool(alineas) and re.search(r"(?:alíneas?|[a-z]\)\s+(?:e|ou))$", alineas[-1])
+        if nieuw or (not verwijzing and re.match(r"^(?:\d{1,2}(?:[).]|\.-)|\d{1,2}\s*[-–—]|[a-z]\))\s", regel)):
             alineas.append(regel)
         elif alineas[-1].endswith("-") and regel[:1].islower():
             alineas[-1] = (alineas[-1] if koppeltekens.echt(alineas[-1], regel) else alineas[-1][:-1]) + regel
