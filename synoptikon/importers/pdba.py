@@ -108,6 +108,9 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
         if _KOP.match(regel) and len(regel) <= 160:
             sluit()
             rang = _RANG.get(regel.split()[0].rstrip(".:").upper(), 3)
+            if open_kop == 3 and nummer is None and regel.upper().startswith("EERSTE AFDELING"):
+                # Suriname mist de regel "HOOFDSTUK VI": een tussenkop met afdelingen eronder is een hoofdstuk.
+                koppen = {r: k for r, k in koppen.items() if r < 1} | {1: koppen[3]}
             koppen = {r: k for r, k in koppen.items() if r < rang}
             koppen[rang] = regel.rstrip(".")
             open_kop, scheiding = rang, " · "

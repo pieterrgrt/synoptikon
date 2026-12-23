@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xml:lang="en-us" xmlns="http://www.w3.org/2005/Atom" xmlns:tna="https://caselaw.nationalarchives.gov.uk">
+  <title>Latest documents from United Kingdom Supreme Court, sorted by date the document was first published by the court (newest first)</title>
+  <id>https://caselaw.nationalarchives.gov.uk/atom.xml?court=uksc</id>
+  <updated>2020-01-29T12:00:00+00:00</updated>
+  <link href="https://caselaw.nationalarchives.gov.uk/atom.xml?court=uksc&amp;page=1" rel="self"/>
+  <entry>
+    <title>FMX Food Merchants Import Export Co Ltd v Commissioners for Her Majesty’s Revenue and Customs</title>
+    <link href="https://caselaw.nationalarchives.gov.uk/uksc/2020/1" rel="alternate"/>
+    <published>2020-01-29T00:00:00+00:00</published>
+    <updated>2025-03-27T13:04:42+00:00</updated>
+    <id>https://caselaw.nationalarchives.gov.uk/id/uksc/2020/1</id>
+    <link href="https://caselaw.nationalarchives.gov.uk/uksc/2020/1/data.xml" rel="alternate" type="application/akn+xml"/>
+    <tna:identifier slug="uksc/2020/1" type="ukncn">[2020] UKSC 1</tna:identifier>
+    <tna:identifier slug="tna.0" type="fclid">0</tna:identifier>
+  </entry>
+</feed>

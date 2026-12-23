@@ -81,3 +81,12 @@ def test_pagina_noemt_tweede_bron():
     assert not gegevensbronnen.is_tweede("https://lex.uz/docs/6445145")
     w = Wettekst(bron_url="https://pdba.georgetown.edu/Constitutions/Haiti/haiti1987fr.html", versie="1987-03-29")
     assert wetboek.peil(w).startswith("tekst uit een tweede bron, bijgewerkt tot")
+
+
+def test_suriname_hoofdstuk_zonder_nummer():
+    pagina = "".join(f"<p>{r}</p>" for r in (
+        "HOOFDSTUK V", "GRONDRECHTEN", "Artikel 1", "Een.", "SOCIALE, CULTURELE EN ECONOMISCHE",
+        "RECHTEN EN PLICHTEN", "EERSTE AFDELING", "RECHT OP ARBEID", "Artikel 2", "Twee.")).encode("cp1252")
+    g = pdba.parse(pagina, "Suriname/dutch")
+    assert g.artikelen[1].pad == ("SOCIALE, CULTURELE EN ECONOMISCHE RECHTEN EN PLICHTEN › "
+                                  "EERSTE AFDELING · RECHT OP ARBEID")
