@@ -397,7 +397,9 @@ class Ref:
 
 
 def _hele_tekst(stelsel: str, nummer: str) -> str | None:
-    """De citatie van een wet zonder artikelnummers, waarvan het nummer de id van de wet zelf is (#406)."""
+    """De citatie van een wet zonder artikelnummers, waarvan het nummer de id van de wet zelf is (#406, #376)."""
+    if stelsel == "NL" and re.fullmatch(r"BWBV\d{7}", nummer):  # nota- en briefwisselingen (verdragen)
+        return nummer
     if stelsel == "SE" and (m := re.fullmatch(r"sfs-(\d{4})-(.+)", nummer)):
         return f"SFS {m.group(1)}:{m.group(2)}"
     if stelsel == "NO" and re.fullmatch(r"\d{4}-\d{2}-\d{2}-\d+", nummer):

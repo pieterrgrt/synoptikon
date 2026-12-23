@@ -65,7 +65,7 @@ class Ongewijzigd(Exception):
 
 # Sommige bronnen vragen in robots.txt om een langere pauze (Crawl-delay): seconds per host.
 HOST_TUSSENTIJD = {"treaties.un.org": 2.0, "data.bka.gv.at": 2.0, "ris.bka.gv.at": 2.0, "www.legislation.gov.uk": 5.0,
-                   "www.parliament.gov.zm": 10.0, "data.gov.lt": 5.0, "get.data.gov.lt": 5.0, "www.donneesquebec.ca": 10.0, "www.flsenate.gov": 10.0, "www.palegis.us": 5.0, "iga.in.gov": 5.0, "www.impo.com.uy": 10.0,
+                   "www.parliament.gov.zm": 10.0, "data.gov.lt": 5.0, "get.data.gov.lt": 5.0, "www.donneesquebec.ca": 10.0, "www.flsenate.gov": 10.0, "www.palegis.us": 5.0, "iga.in.gov": 5.0, "legislature.vermont.gov": 30.0, "www.impo.com.uy": 10.0,
                    "matsne.gov.ge": 10.0, "he.wikisource.org": 5.0, "manshurat.org": 10.0, "collections.concourt.org.za": 2.0,
                    "www.argentina.gob.ar": 10.0,
                    "kremlin.ru": 10.0,  # geen Crawl-delay, maar na een paar honderd snelle verzoeken een 403 (23-12-2026)

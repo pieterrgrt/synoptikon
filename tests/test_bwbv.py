@@ -6,8 +6,9 @@ import pytest
 from sqlalchemy import delete, select
 
 from synoptikon import db as database
-from synoptikon.importers import bulk, bwb
-from synoptikon.models import Wettekst
+from synoptikon.importers import bijwerken, bulk, bwb, ruimte, store
+from synoptikon.models import Wettekst, ZonderTekst
+from synoptikon.services.artikelen import citeer
 
 FIX = Path(__file__).parent / "fixtures"
 URL = "https://repository.officiele-overheidspublicaties.nl/bwb/BWBV0001000/2021-08-01_0/xml/BWBV0001000_2021-08-01_0.xml"
@@ -312,4 +313,117 @@ def test_bwbv_verdragspagina_zonder_partijentabel_is_geen_fout(monkeypatch):
     finally:
         with database.session() as s:
             s.execute(delete(Wettekst).where(Wettekst.wet_id == "BWBV0009005"))
+            s.commit()
+
+
+def _nota(*teksten: str) -> bytes:
+    """Een notawisseling zoals in het BWB: geen artikelen, wel nota's met tussenkoppen, alinea's en lijsten."""
+    nota = ('<verdragtekst><kop><label>Nr.</label><nr>I</nr></kop><vrije-tekst><tekst><tussenkop>The Hague</tussenkop><al/>'
+            '<al>{}</al><lijst><li><li.nr>1.</li.nr><al>First understanding.</al></li></lijst></tekst></vrije-tekst></verdragtekst>')
+    return ('<toestand inwerkingtreding="1991-07-11"><wetgeving><citeertitel>Notawisseling</citeertitel>'
+            + "".join(f'<verdrag tekst="authentiek" xml:lang="en">{nota.format(t) if t else "<verdragtekst><vrije-tekst><tekst><al><redactie>Zie Trb.</redactie></al></tekst></vrije-tekst></verdragtekst>"}</verdrag>'
+                      for t in teksten) + "</wetgeving></toestand>").encode()
+
+
+def test_verdrag_zonder_artikelen_wordt_een_teksteenheid():
+    [(taal, _, g)] = bwb.parse_verdrag(_nota("The Ministry presents its compliments."), "BWBV0001046")
+    [a] = g.artikelen
+    assert (taal, a.nummer) == ("en", "BWBV0001046")
+    assert a.tekst == "Nr. I\n\nThe Hague\n\nThe Ministry presents its compliments.\n\n1. First understanding."
+    assert citeer("NL", a.nummer) == "BWBV0001046"  # geen "art." en geen wetboek erachter
+    alleen_redactie = bwb.parse_verdrag(b'<toestand><verdrag><verdragtekst><al><redactie>Zie Trb.</redactie></al></verdragtekst></verdrag></toestand>', "BWBV0000001")
+    assert alleen_redactie[0][2].artikelen == []
+
+
+def test_verdrag_zonder_tekst_niet_elke_nacht_opnieuw(schoon, monkeypatch):
+    opgehaald, inhoud = [], {"xml": _nota(""), "versie": "1991-07-11"}
+    monkeypatch.setattr(bwb, "geldende", lambda c=None, soorten=bwb.SOORTEN: [
+        bwb.Regeling("BWBV0001046", "Notawisseling", "verdrag", inhoud["versie"], URL)])
+
+    class NepClient:
+        def get(self, link):
+            opgehaald.append(link)
+            return httpx.Response(200, request=httpx.Request("GET", link), content=inhoud["xml"])
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(bijwerken.http, "client", lambda **kw: NepClient())
+    monkeypatch.setattr(ruimte, "controleer", lambda: None)
+
+    def ronde():
+        return bijwerken.Ronde(database.session_factory(), bronnen=["nl-verdragen"], melder=lambda t: None).draai()
+
+    ronde()
+    with database.session() as s:
+        assert "geen tekst" in s.get(ZonderTekst, ("NL", "BWBV0001046")).titel
+    ronde()
+    assert len(opgehaald) == 1
+    inhoud.update(xml=_nota("Now with text."), versie="2999-01-01")
+    assert ronde()[0].nieuw == 1
+    with database.session() as s:
+        assert s.get(ZonderTekst, ("NL", "BWBV0001046")) is None
+
+
+def test_teksteenheid_op_de_paginas(client, schoon):
+    [(_, _, g)] = bwb.parse_verdrag(_nota("The Ministry presents its compliments."), "BWBV0001046")
+    g.wet_id = "BWBV0001046.en"
+    with database.session() as s:
+        w = store.sla_op(s, "NL", g, wet=None, taal="en", kern=False, vervang=True)
+        s.commit()
+        wid = w.id
+    try:
+        for adres in (f"/wetteksten/{wid}", f"/stelsels/NL/wet/{wid}", "/artikelen/NL/BWBV0001046"):
+            r = client.get(adres)
+            assert r.status_code == 200 and "presents its compliments" in r.text, adres
+            assert "art. BWBV" not in r.text, adres
+    finally:
+        with database.session() as s:
+            s.delete(s.get(Wettekst, wid))
+            s.commit()
+
+
+def test_teksteenheid_met_geneste_lijst_en_tabel():
+    xml = (b'<toestand><verdrag xml:lang="nl"><verdragtekst><vrije-tekst><tekst><al>De partijen:</al><lijst><li><li.nr>a.</li.nr>'
+           b'<al>leveren</al><lijst><li><li.nr>1\xc2\xb0</li.nr><al>graan;</al></li></lijst></li></lijst><table><tgroup><tbody>'
+           b'<row><entry><al>Graan</al></entry><entry><al>10 ton</al></entry></row></tbody></tgroup></table></tekst></vrije-tekst>'
+           b'</verdragtekst></verdrag></toestand>')
+    [(_, _, g)] = bwb.parse_verdrag(xml, "BWBV0000002")
+    assert g.artikelen[0].tekst == "De partijen:\n\na. leveren\n1\u00b0 graan;\n\nGraan | 10 ton"
+
+
+def test_verdrag_zonder_nederlandse_versie_niet_elke_nacht_opnieuw(schoon, monkeypatch):
+    opgehaald = []
+    monkeypatch.setattr(bwb, "geldende", lambda c=None, soorten=bwb.SOORTEN: [
+        bwb.Regeling("BWBV0000003", "Notawisseling", "verdrag", "1991-07-11", URL)])
+
+    class NepClient:
+        def get(self, link):
+            opgehaald.append(link)
+            return httpx.Response(200, request=httpx.Request("GET", link), content=_nota("Only in English."))
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(bijwerken.http, "client", lambda **kw: NepClient())
+    monkeypatch.setattr(ruimte, "controleer", lambda: None)
+
+    def ronde():
+        bijwerken.Ronde(database.session_factory(), bronnen=["nl-verdragen"], melder=lambda t: None).draai()
+
+    try:
+        ronde()
+        with database.session() as s:
+            w = s.scalars(select(Wettekst).where(Wettekst.wet_id == "BWBV0000003.en")).one()
+            w.gecontroleerd = bwb.LEZER_SINDS
+            s.commit()
+        ronde()
+        assert len(opgehaald) == 1
+        with database.session() as s:
+            w = s.scalars(select(Wettekst).where(Wettekst.wet_id == "BWBV0000003.en")).one()
+            assert w.gecontroleerd > bwb.LEZER_SINDS  # als gecontroleerd gemarkeerd, ook met achtervoegsel
+    finally:
+        with database.session() as s:
+            for w in s.scalars(select(Wettekst).where(Wettekst.wet_id.like("BWBV0000003%"))):
+                s.delete(w)
             s.commit()

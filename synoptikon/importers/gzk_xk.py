@@ -27,6 +27,10 @@ _TITEL = re.compile(r'id="MainContent_lblActName">(.*?)</span>', re.S)
 _KOP = re.compile(r"^Neni\s+(\d+)(?:\s*\[(.*)\])?$")
 _BLOK = re.compile(r"^(LIBRI|PJESA|KREU|KAPITULLI)\s+(\S+)$")
 _KAPITULLI = re.compile(r"^(Kapitulli)\s+([IVXL]+)\s+(\S.*)$")
+# Kopjes binnen een hoofdstuk, in kapitalen: "NËNKREU 2 PËRFAQËSIMI", "II. OBJEKTI", "1. KAPARI".
+_KOPJE = re.compile(r"^(N[ËE]NKREU\s+\d+|[IVXL]+\.|[IVXL]{2,}|\d{1,2}\.)(?:\s+(.*))?$")
+_KOPJE_RANG = {"NËNKREU": 4, "ROMEINS": 5, "CIJFER": 6}
+_NIVEAUS = {"LIBRI": 0, "PJESA": 1, "KREU": 2, "KAPITULLI": 3, **_KOPJE_RANG}
 _STAART = re.compile(r"^(Ligji\b.*|\d{1,2}\s+\w+\s+\d{4}|Shpallur me dekretin.*)$")
 _MAANDEN = {m: i for i, m in enumerate(
     "janar shkurt mars prill maj qershor korrik gusht shtator tetor nëntor dhjetor".split(), 1)}
@@ -51,6 +55,14 @@ def _voeg_koppen_samen(regels: list[str]) -> list[str]:
     return uit
 
 
+def _kopje(regel: str) -> str | None:
+    """De soort van een kopje, of None voor gewone tekst: het telt alleen als het helemaal in kapitalen staat."""
+    m = _KOPJE.match(regel)
+    if not m or regel != regel.upper() or (not m[2] and not m[1][1] in "ËE"):
+        return None
+    return "NËNKREU" if m[1][1] in "ËE" else "CIJFER" if m[1][0].isdigit() else "ROMEINS"
+
+
 def _versie(regels: list[str]) -> str:
     for r in regels[:6]:
         m = _DATUM.search(r)
@@ -72,6 +84,7 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
     lopend: list[str] = []
     wacht_titel = False  # de volgende niet-lege regel is de titel van het artikel
     wacht_blok: str | None = None  # de volgende niet-lege regel is de titel van een kop
+    open_kopje: str | None = None  # kapitalen die hierna komen horen nog bij dit kopje
     gezien: set[str] = set()
 
     def alinea() -> None:
@@ -91,13 +104,29 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
         nummer = opschrift = pad = None
         alineas.clear()
 
-    for r in regels:
+    def zet(soort: str, tekst: str) -> None:
+        for s in [s for s in koppen if _NIVEAUS[s] >= _NIVEAUS[soort]]:
+            del koppen[s]
+        koppen[soort] = tekst
+
+    # "… një dobi. NËNKREU 2" staat soms zonder <br> achter de zin.
+    regels_los = [d for r in regels for d in re.split(r"(?<=\.)\s+(?=N[ËE]NKREU\s+\d+$)", r)]
+    for r in regels_los:
         if re.fullmatch(r"\d{1,4}", r):
             continue  # paginanummer
+        if open_kopje and r and r == r.upper() and not _kopje(r) and not _KOP.match(r) and not _BLOK.match(r):
+            koppen[open_kopje] += f" {r}"
+            continue
+        if r:
+            open_kopje = None
         k = _KOP.match(r)
         b = _BLOK.match(r)
         kap = _KAPITULLI.match(r) if not b and "...." not in r else None
-        if k:
+        if soort := _kopje(r):
+            sluit()
+            zet(soort, r)
+            open_kopje, wacht_blok = soort, None
+        elif k:
             sluit()
             nummer = k.group(1)
             opschrift = (k.group(2) or "").strip() or None
@@ -105,11 +134,8 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             pad = " › ".join(koppen.values()) or None
         elif b:
             sluit()
-            soort = b.group(1)
-            niveau = ["LIBRI", "PJESA", "KREU", "KAPITULLI"].index(soort)
-            koppen = {s: v for s, v in koppen.items() if ["LIBRI", "PJESA", "KREU", "KAPITULLI"].index(s) < niveau}
-            koppen[soort] = r
-            wacht_blok = soort
+            zet(b.group(1), r)
+            wacht_blok = b.group(1)
         elif kap:
             sluit()
             koppen = {}

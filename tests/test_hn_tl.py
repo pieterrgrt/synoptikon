@@ -87,3 +87,12 @@ def test_register_bron_en_inventaris(stelsel, afkortingen):
 def test_citeerregels():
     assert {(r.stelsel, r.nummer, r.wet) for r in herken("art. 65 CRHN")} == {("HN", "65", "CRHN")}
     assert {(r.stelsel, r.nummer, r.wet) for r in herken("art. 1100 CCTL")} == {("TL", "1100", "CCTL")}
+
+
+def test_honduras_kopjes_en_voetnootcijfers():
+    regels = ["ARTICULO 1. El contrato puede ser verbal o escrito.1", "Derogado 2", "PERÍODO DE PRUEBA",
+              "ARTICULO 2. Se aplica el literal b) del artículo 499", "y rige por el término de 30"]
+    g = pdfwet.artikelen(pdfwet._zonder_voetcijfers(regels), kopjes=True)
+    assert g[0].tekst == "El contrato puede ser verbal o escrito. Derogado"
+    assert g[1].pad == "PERÍODO DE PRUEBA"
+    assert g[1].tekst.endswith("artículo 499 y rige por el término de 30")  # echte cijfers blijven

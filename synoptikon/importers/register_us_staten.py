@@ -10,7 +10,7 @@
 * US-OR, US-IL, US-OH en US-MA: geen bron (zie `importers/bronnen_wereld.py` voor de reden per staat).
 * US-NY: nysenate.gov zit achter een Cloudflare-controle (403) en de open legislation API vraagt een sleutel: geen bron.
 * US-WA: gepland; de open bestandsdienst achter de site staat in `importers/bronnen_wereld.py`.
-* US-TX, US-SC, US-IN, US-CT en US-CO (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
+* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD en US-VT (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
   `services/gegevensbronnen.py`.
 """
 from __future__ import annotations
@@ -83,5 +83,39 @@ WETTEN: list[Wet] = [
         ("CCPA (CO)", "CO:6-1", "Colorado Consumer Protection Act (C.R.S. title 6, article 1)"),
         ("CO LLC", "CO:7-80", "Colorado Limited Liability Company Act (C.R.S. title 7, article 80)"),
         ("CO Lim.", "CO:13-80", "Limitations: Personal Actions (C.R.S. title 13, article 80)"),
+    ]],
+    *[Wet("US-MN", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("MN UCC 1", "MN:336.1", "Uniform Commercial Code: General Provisions (Minn. Stat. ch. 336, art. 1)"),
+        ("MN UCC 2", "MN:336.2", "Uniform Commercial Code: Sales (Minn. Stat. ch. 336, art. 2)"),
+        ("MN UCC 9", "MN:336.9", "Uniform Commercial Code: Secured Transactions (Minn. Stat. ch. 336, art. 9)"),
+        ("MN Trade", "MN:325D", "Restraint of Trade (Minn. Stat. ch. 325D, incl. Uniform Deceptive Trade Practices Act)"),
+        ("MN Cons.", "MN:325F", "Consumer Protection; Products and Sales (Minn. Stat. ch. 325F, incl. Prevention of Consumer Fraud Act)"),
+        ("MN Corp.", "MN:302A", "Business Corporations (Minn. Stat. ch. 302A, Minnesota Business Corporation Act)"),
+        ("MN LLC", "MN:322C", "Minnesota Revised Uniform Limited Liability Company Act (Minn. Stat. ch. 322C)"),
+        ("MN Frauds", "MN:513", "Agreements Relating to Property (Minn. Stat. ch. 513, incl. statute of frauds)"),
+        ("MN Lim.", "MN:541", "Limitation of Time, Commencing Actions (Minn. Stat. ch. 541)"),
+    ]],
+    *[Wet("US-SD", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("SD UCC 1", "SD:57A-1", "Uniform Commercial Code: General Provisions (SDCL ch. 57A-1)"),
+        ("SD UCC 2", "SD:57A-2", "Uniform Commercial Code: Sales (SDCL ch. 57A-2)"),
+        ("SD UCC 9", "SD:57A-9", "Uniform Commercial Code: Secured Transactions (SDCL ch. 57A-9)"),
+        ("SD Contr. 1", "SD:53-1", "Contracts: Definitions and General Provisions (SDCL ch. 53-1)"),
+        ("SD Contr. 4", "SD:53-4", "Contracts: Duress, Fraud, Undue Influence and Mistake (SDCL ch. 53-4)"),
+        ("SD Contr. 8", "SD:53-8", "Oral and Written Contracts (SDCL ch. 53-8)"),
+        ("SD Contr. 9", "SD:53-9", "Unlawful Contracts (SDCL ch. 53-9)"),
+        ("SD Contr. 11", "SD:53-11", "Extinction and Alteration of Contracts (SDCL ch. 53-11)"),
+        ("SD Torts", "SD:20-9", "Liability for Torts (SDCL ch. 20-9)"),
+        ("SD DTPA", "SD:37-24", "Deceptive Trade Practices and Consumer Protection (SDCL ch. 37-24)"),
+        ("SD Corp.", "SD:47-1A", "South Dakota Business Corporation Act (SDCL ch. 47-1A)"),
+        ("SD LLC", "SD:47-34A", "Uniform Limited Liability Company Act (SDCL ch. 47-34A)"),
+        ("SD Lim.", "SD:15-2", "Limitation of Actions Generally (SDCL ch. 15-2)"),
+    ]],
+    *[Wet("US-VT", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("VT UCC 1", "VT:09A.001", "Uniform Commercial Code: General Provisions (9A V.S.A. art. 1)"),
+        ("VT UCC 2", "VT:09A.002", "Uniform Commercial Code: Sales (9A V.S.A. art. 2)"),
+        ("VT UCC 9", "VT:09A.009", "Uniform Commercial Code: Secured Transactions (9A V.S.A. art. 9)"),
+        ("VT Cons.", "VT:09.063", "Consumer Protection (9 V.S.A. ch. 63)"),
+        ("VT LLC", "VT:11.025", "Limited Liability Companies (11 V.S.A. ch. 25)"),
+        ("VT Lim.", "VT:12.023", "Limitation of Time for Commencement of Actions (12 V.S.A. ch. 23)"),
     ]],
 ]
