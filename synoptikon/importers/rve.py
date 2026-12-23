@@ -17,6 +17,7 @@ import re
 import xml.etree.ElementTree as ET
 from collections import Counter
 from dataclasses import dataclass
+from textwrap import shorten
 
 from . import Artikel, Geparseerd, bwb
 from .http import client
@@ -303,7 +304,7 @@ _DEEL = re.compile(r"(?:annexe?|appendix|addendum|protocol|part|section|title|ch
 def _naam(kop: str) -> str:
     """De korte naam van een onderdeel: `SECTION II Provisional …` → `Section II`."""
     m = _DEEL.match(kop)
-    woord, _, nummer = (m[0] if m else kop[:25].strip()).partition(" ")
+    woord, _, nummer = (m[0] if m else shorten(kop, 30, placeholder="")).partition(" ")
     return f"{woord.capitalize() if woord.isupper() else woord} {nummer}".strip()
 
 
