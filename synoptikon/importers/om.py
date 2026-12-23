@@ -36,7 +36,8 @@ def _schoon(inner: str) -> str:
     inner = re.sub(r"<br\s*/?>", " · ", inner)
     tekst = html.unescape(re.sub(r"<[^>]+>", "", inner)).replace("\xa0", " ")
     tekst = re.sub("[\u200b-\u200f]", "", tekst)
-    return re.sub(r"\s+", " ", tekst).strip(" ·")
+    # Twee regeleinden achter elkaar geven anders "· ·" in een kop.
+    return re.sub(r"(?: ·){2,}", " ·", re.sub(r"\s+", " ", tekst)).strip(" ·")
 
 
 def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None) -> Geparseerd:
