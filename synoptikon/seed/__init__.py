@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session
 
@@ -48,20 +48,32 @@ def _stelsels(db: Session) -> None:
 
 
 def ontbrekende_stelsels(db: Session) -> list[str]:
-    """Alleen de stelsels uit de seed die nog geen rij hebben; bestaande rijen blijven zoals ze zijn.
+    """Stelsels uit de seed die nog geen rij hebben, en de toelichting van bestaande rijen gelijk aan de seed.
+
+    De toelichting zegt welke wetten er zijn en is in de app niet te wijzigen; zonder bijwerken bleef er "geen bron
+    bereikbaar" staan bij een stelsel dat inmiddels een importer heeft. De vertalingen uit de seed gaan mee. De andere velden van een bestaande rij blijven.
 
     Loopt bij elke start (db.init_db): zonder rij weigert de database elke wettekst van een nieuw stelsel
     (FOREIGN KEY constraint failed) en komt een nieuwe importer nooit in de nachtronde binnen.
     """
-    bestaand = set(db.scalars(select(Stelsel.code)))
+    bestaand = dict(db.execute(select(Stelsel.code, Stelsel.toelichting)).all())
     nieuw = []
+    teksten = set()  # nieuwe of gewijzigde toelichtingen: daar horen nieuwe vertalingen bij (gekoppeld aan de tekst)
     for i, (code, naam, taal, toelichting, actief, familie) in enumerate(STELSELS):
+        if bestaand.get(code) != toelichting:
+            teksten.add(toelichting)
         if code not in bestaand:
             # Webapp en nachttaak kunnen tegelijk starten: wie tweede is, slaat de rij over.
             db.execute(insert(Stelsel).values(
                 code=code, naam=naam, taal=taal, volgorde=(i + 1) * 10, actief=actief, toelichting=toelichting,
                 familie=familie, soort=SOORT.get(code)).on_conflict_do_nothing())
             nieuw.append(code)
+        elif bestaand[code] != toelichting:
+            db.execute(update(Stelsel).where(Stelsel.code == code).values(toelichting=toelichting))
+    if teksten:
+        from ..services.vertalen import laad_seed
+
+        laad_seed(db, teksten)
     return nieuw
 
 
