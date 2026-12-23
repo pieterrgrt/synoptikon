@@ -381,3 +381,12 @@ def test_teksteenheid_op_de_paginas(client, schoon):
         with database.session() as s:
             s.delete(s.get(Wettekst, wid))
             s.commit()
+
+
+def test_teksteenheid_met_geneste_lijst_en_tabel():
+    xml = (b'<toestand><verdrag xml:lang="nl"><verdragtekst><vrije-tekst><tekst><al>De partijen:</al><lijst><li><li.nr>a.</li.nr>'
+           b'<al>leveren</al><lijst><li><li.nr>1\xc2\xb0</li.nr><al>graan;</al></li></lijst></li></lijst><table><tgroup><tbody>'
+           b'<row><entry><al>Graan</al></entry><entry><al>10 ton</al></entry></row></tbody></tgroup></table></tekst></vrije-tekst>'
+           b'</verdragtekst></verdrag></toestand>')
+    [(_, _, g)] = bwb.parse_verdrag(xml, "BWBV0000002")
+    assert g.artikelen[0].tekst == "De partijen:\n\na. leveren\n1\u00b0 graan;\n\nGraan | 10 ton"

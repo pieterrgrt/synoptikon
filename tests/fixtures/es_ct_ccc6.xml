@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?><response><data><texto><bloque id="a1-2" tipo="encabezado" titulo="ARTÍCULO 1">
+        <version id_norma="BOE-A-2017-2466" fecha_publicacion="20170222" fecha_vigencia="20180101">
+          <p class="libro">ARTÍCULO 1. Objeto.</p>
+          <p class="parrafo">De conformidad con los artículos 3.f y 6 de la Ley 29/2002, de 30 de diciembre, primera ley del Código civil de Cataluña, la presente ley establece la estructura del libro sexto del Código civil de Cataluña, relativo a las obligaciones y los contratos, regula los contratos de compraventa, de mandato y de permuta, y la modificación e incorporación de los contratos regulados por leyes especiales, y sustituye la Compilación del derecho civil de Cataluña.</p>
+        </version>
+      </bloque><bloque id="a3" tipo="encabezado" titulo="ARTÍCULO 3">
+        <version id_norma="BOE-A-2017-2466" fecha_publicacion="20170222" fecha_vigencia="20180101">
+          <p class="libro">ARTÍCULO 3. Aprobación de las secciones primera, segunda y tercera del capítulo I del título II del libro sexto.</p>
+          <p class="parrafo">Se aprueban las secciones primera, segunda y tercera del capítulo I del título II del libro sexto del Código civil de Cataluña, con el siguiente contenido:</p>
+        </version>
+        <version id_norma="BOE-A-2017-6734" fecha_publicacion="20170614" fecha_vigencia="20170614">
+          <p class="libro">ARTÍCULO 3. Aprobación de las secciones primera, segunda y tercera del capítulo I del título II del libro sexto.</p>
+          <p class="parrafo">Se aprueban las secciones primera, segunda y tercera del capítulo I del título II del libro sexto del Código civil de Cataluña, con el siguiente contenido:</p>
+          <blockquote class="siempreSeVe">
+            <p class="parrafo">Téngase en cuenta que se declara la suspensión de la vigencia y aplicación en cuanto a los arts. 621-1 a 621-54, 621-56 y 621-57, desde el 22 de mayo de 2017 para las partes en el proceso y desde el 14 de junio de 2017 para los demás, por providencia del TC de 6 de junio de 2017, que admite a trámite el recurso de inconstitucionalidad 2557/2017. <a class="refPost">Ref. BOE-A-2017-6734</a></p>
+          </blockquote>
+        </version>
+        <version id_norma="BOE-A-2017-11780" fecha_publicacion="20171016" fecha_vigencia="20171016">
+          <p class="libro">ARTÍCULO 3. Aprobación de las secciones primera, segunda y tercera del capítulo I del título II del libro sexto.</p>
+          <p class="parrafo">Se aprueban las secciones primera, segunda y tercera del capítulo I del título II del libro sexto del Código civil de Cataluña, con el siguiente contenido:</p>
+          <blockquote>
+            <p class="nota_pie">Se levanta la suspensión de la vigencia y aplicación en cuanto a los arts. 621-1 a 621-54, 621-56 y 621-57, por Auto de 3 de octubre de 2017. <a class="refPost">Ref. BOE-A-2017-11780</a></p>
+            <p class="nota_pie_2">Téngase en cuenta que en relación con el recurso de inconstitucionalidad nº 2557/2017, se declara inconstitucional y nulo el artículo 621.54.3 por Sentencia del TC 132/2019, de 13 de noviembre. <a class="refPost">Ref. BOE-A-2019-18271</a></p>
+            <p class="nota_pie">Se suspende de la vigencia y aplicación en cuanto a los arts. 621-1 a 621-54, 621-56 y 621-57, desde el 22 de mayo de 2017 para las partes en el proceso y desde el 14 de junio de 2017 para los demás, por providencia del TC de 6 de junio de 2017, que admite a trámite el recurso de inconstitucionalidad 2557/2017. <a class="refPost">Ref. BOE-A-2017-6734</a></p>
+          </blockquote>
+        </version>
+      </bloque><bloque id="ti" tipo="encabezado" titulo="TÍTULO II">
+        <version id_norma="BOE-A-2017-2466" fecha_publicacion="20170222" fecha_vigencia="20180101">
+          <p class="titulo_num">TÍTULO II</p>
+          <p class="titulo_tit">Tipos contractuales</p>
+        </version>
+      </bloque><bloque id="ci" tipo="encabezado" titulo="CAPÍTULO I">
+        <version id_norma="BOE-A-2017-2466" fecha_publicacion="20170222" fecha_vigencia="20180101">
+          <p class="capitulo_num">CAPÍTULO I</p>
+          <p class="capitulo_tit">Contratos con finalidad transmisora</p>
+        </version>
+      </bloque><bloque id="sp" tipo="encabezado" titulo="Sección primera">
+        <version id_norma="BOE-A-2017-2466" fecha_publicacion="20170222" fecha_vigencia="20180101">
+          <p class="seccion">Sección primera. Contrato de compraventa</p>
+        </version>
+      </bloque><bloque id="sp-2" tipo="encabezado" titulo="Subsección primera">
+        <version id_norma="BOE-A-2017-2466" fecha_publicacion="20170222" fecha_vigencia="20180101">
+          <p class="subseccion">Subsección primera. Disposiciones generales</p>
+        </version>
+      </bloque><bloque id="a6" tipo="precepto" titulo="Artículo 621-1">
+        <version id_norma="BOE-A-2017-2466" fecha_publicacion="20170222" fecha_vigencia="20180101">
+          <p class="articulo">Artículo 621-1. Contrato de compraventa.</p>
+          <p class="parrafo">La compraventa es el contrato por el que el vendedor se obliga a entregar un bien conforme al contrato y a transmitir su titularidad, ya sea del derecho de propiedad o de los otros derechos patrimoniales, según su naturaleza, y el comprador se obliga a pagar un precio en dinero y a recibir el bien.</p>
+        </version>
+      </bloque><bloque id="a6-2" tipo="precepto" titulo="Artículo 621-2">
+        <version id_norma="BOE-A-2017-2466" fecha_publicacion="20170222" fecha_vigencia="20180101">
+          <p class="articulo">Artículo 621-2. Compraventa de consumo.</p>
+          <p class="parrafo">1. La compraventa es de consumo si el vendedor actúa en el ámbito de su actividad empresarial o profesional y el comprador, con un propósito principalmente ajeno a estas actividades.</p>
+          <p class="parrafo">2. En la compraventa de consumo es ineficaz cualquier pacto, cláusula o estipulación que modifique, en perjuicio del consumidor, el régimen imperativo de protección establecido por la ley.</p>
+        </version>
+        <version fpub="20220221" id_norma="BOE-A-2022-2706" fecha_publicacion="20211216" fecha_vigencia="20220101">
+          <p class="articulo">Artículo 621-2. Compraventa de consumo.</p>
+          <p class="parrafo">1. La compraventa es de consumo si el vendedor actúa en el ámbito de su actividad empresarial o profesional y el comprador, con un propósito principalmente ajeno a estas actividades.</p>
+          <p class="parrafo">2. En la compraventa de consumo, las normas del presente capítulo son imperativas. En consecuencia, es ineficaz cualquier pacto, cláusula o estipulación que las modifique en perjuicio del comprador.</p>
+          <blockquote>
+            <p class="nota_pie">Se modifica por el art. 1.1 del Decreto-ley 27/2021, de 14 de diciembre. <a class="refPost">Ref. BOE-A-2022-2706</a></p>
+          </blockquote>
+        </version>
+      </bloque></texto></data></response>
