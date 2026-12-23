@@ -1304,5 +1304,14 @@
  "Ververs de pagina om de stand te zien.": "Actualiza la página para ver el estado.",
  "Voorbehouden, verklaringen en bezwaren": "Reservas, declaraciones y objeciones",
  "voorbehoud": "reserva",
- "oorspronkelijke publicatie van {datum}: latere wijzigingen ontbreken, de tekst kan verouderd zijn": "publicación original del {datum}: faltan las modificaciones posteriores, el texto puede estar desactualizado"
+ "oorspronkelijke publicatie van {datum}: latere wijzigingen ontbreken, de tekst kan verouderd zijn": "publicación original del {datum}: faltan las modificaciones posteriores, el texto puede estar desactualizado",
+ "Contact": "Contacto",
+ "E-mail:": "Correo electrónico:",
+ "Naam (mag leeg blijven)": "Nombre (opcional)",
+ "Bericht": "Mensaje",
+ "Versturen": "Enviar",
+ "Je bericht is verstuurd. Het antwoord komt per mail.": "Tu mensaje se ha enviado. La respuesta llegará por correo electrónico.",
+ "Je gegevens worden alleen gebruikt om te antwoorden.": "Tus datos solo se usan para responderte.",
+ "Schrijf een bericht van hooguit {n} tekens.": "Escribe un mensaje de {n} caracteres como máximo.",
+ "Je bericht is niet verstuurd. Probeer het later opnieuw of mail naar {adres}.": "Tu mensaje no se ha enviado. Inténtalo más tarde o escribe a {adres}."
 }
