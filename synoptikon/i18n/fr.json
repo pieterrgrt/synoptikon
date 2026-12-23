@@ -1249,5 +1249,8 @@
  "Dit lukte niet": "Cela n’a pas fonctionné",
  "Ga terug en controleer wat je hebt ingevuld.": "Reviens en arrière et vérifie ta saisie.",
  "Naar de hoofdpagina": "Aller à la page d’accueil",
- "Onbekend stelsel": "Système juridique inconnu"
+ "Onbekend stelsel": "Système juridique inconnu",
+ "Zelfde handeling in andere stelsels": "Même acte dans d'autres systèmes",
+ "zelfde handeling, artikel van de richtlijn onbekend": "même acte, article de la directive inconnu",
+ "{n} artikelen in andere stelsels": "{n} articles dans d'autres systèmes"
 }

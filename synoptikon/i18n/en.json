@@ -1249,5 +1249,8 @@
  "Dit lukte niet": "That did not work",
  "Ga terug en controleer wat je hebt ingevuld.": "Go back and check what you entered.",
  "Naar de hoofdpagina": "Go to the main page",
- "Onbekend stelsel": "Unknown legal system"
+ "Onbekend stelsel": "Unknown legal system",
+ "Zelfde handeling in andere stelsels": "Same act in other legal systems",
+ "zelfde handeling, artikel van de richtlijn onbekend": "same act, article of the directive unknown",
+ "{n} artikelen in andere stelsels": "{n} articles in other legal systems"
 }

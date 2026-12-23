@@ -1249,5 +1249,8 @@
  "Dit lukte niet": "Das hat nicht geklappt",
  "Ga terug en controleer wat je hebt ingevuld.": "Geh zurück und prüfe deine Eingaben.",
  "Naar de hoofdpagina": "Zur Startseite",
- "Onbekend stelsel": "Unbekanntes Rechtssystem"
+ "Onbekend stelsel": "Unbekanntes Rechtssystem",
+ "Zelfde handeling in andere stelsels": "Derselbe Rechtsakt in anderen Rechtsordnungen",
+ "zelfde handeling, artikel van de richtlijn onbekend": "derselbe Rechtsakt, Artikel der Richtlinie unbekannt",
+ "{n} artikelen in andere stelsels": "{n} Artikel in anderen Rechtsordnungen"
 }

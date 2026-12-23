@@ -1249,5 +1249,8 @@
  "Dit lukte niet": "Non ha funzionato",
  "Ga terug en controleer wat je hebt ingevuld.": "Torna indietro e controlla i dati inseriti.",
  "Naar de hoofdpagina": "Vai alla pagina principale",
- "Onbekend stelsel": "Ordinamento sconosciuto"
+ "Onbekend stelsel": "Ordinamento sconosciuto",
+ "Zelfde handeling in andere stelsels": "Stesso atto in altri ordinamenti",
+ "zelfde handeling, artikel van de richtlijn onbekend": "stesso atto, articolo della direttiva sconosciuto",
+ "{n} artikelen in andere stelsels": "{n} articoli in altri ordinamenti"
 }
