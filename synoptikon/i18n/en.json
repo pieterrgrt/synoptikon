@@ -1260,5 +1260,7 @@
  "niet ingevuld": "not filled in",
  "Nog geen stelsel ingevuld bij deze vraag.": "No legal system has been filled in for this question yet.",
  "Waar […] staat, is de tekst ingekort; de volledige tekst staat in de app.": "Where […] appears, the text has been shortened; the full text is in the app.",
- "Vertalingen zijn niet officieel.": "Translations are unofficial."
+ "Vertalingen zijn niet officieel.": "Translations are unofficial.",
+ "tweede bron ↗": "secondary source ↗",
+ "tekst uit een tweede bron, bijgewerkt tot {datum}": "text from a secondary source, updated to {datum}"
 }

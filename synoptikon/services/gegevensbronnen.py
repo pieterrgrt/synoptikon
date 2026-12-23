@@ -31,6 +31,7 @@ class Gegevensbron:
     geverifieerd: bool = False
     licentie_url: str | None = None
     toelichting: str | None = None
+    tweede: bool = False  # niet de uitgever zelf: de pagina\'s noemen dit een tweede bron (#319)
 
 
 BRONNEN: list[Gegevensbron] = [
@@ -338,6 +339,13 @@ BRONNEN: list[Gegevensbron] = [
                  "VN-voorwaarden: persoonlijk, niet-commercieel gebruik; geen wederverkoop of herdistributie", "nee", True,
                  "https://www.un.org/en/about-us/terms-of-use",
                  "Engelse tekst op de UNCITRAL-site; robots.txt sluit de tekst- en pdf-paden niet uit (17-12-2026)."),
+    # Oman en Qatar (#272)
+    Gegevensbron("qanoon.om", "OM", "Qanoon.om, tweede bron", "wetgeving",
+                 "officiële teksten zijn in Oman publiek domein", "open", True, "https://qanoon.om/aboutqanoon/",
+                 "Geen officiële uitgave; robots.txt weert alleen /wp-admin/ (23-12-2026). De teksten uit mjla.gov.om zijn pdf's zonder bruikbare tekstlaag.", tweede=True),
+    Gegevensbron("api.moj.gov.qa", "QA", "Al Meezan (ministerie van Justitie van Qatar)", "wetgeving",
+                 "officiële teksten van de staat; geen licentie gepubliceerd", "onbekend", True, "https://www.almeezan.qa/",
+                 "De API achter almeezan.qa, zonder inloggen; almeezan.qa/robots.txt staat alles toe, api.moj.gov.qa heeft er geen (23-12-2026)."),
 ]
 
 _PER_DOMEIN = {b.domein: b for b in BRONNEN}
@@ -353,6 +361,11 @@ def van(url: str | None) -> Gegevensbron | None:
     if not h:
         return None
     return _PER_DOMEIN.get(h) or _PER_DOMEIN.get(h.removeprefix("www.")) or _PER_DOMEIN.get("www." + h)
+
+
+def is_tweede(url: str | None) -> bool:
+    b = van(url)
+    return b is not None and b.tweede
 
 
 def mag_importeren(url: str | None, commercieel: bool = False) -> bool:

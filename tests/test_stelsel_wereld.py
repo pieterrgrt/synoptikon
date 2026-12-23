@@ -73,5 +73,5 @@ def test_golf_6_gulf_en_balkan_hebben_status_met_reden():
     bronnen = per_code()
     for code in ("SA", "JO", "KW", "MK", "BA", "ME"):
         assert bronnen[code].status == "geen_bron" and "22-12-2026" in bronnen[code].reden
-    for code in ("BH", "AL", "QA", "OM", "LB", "RS"):  # tweede ronde van #62
+    for code in ("BH", "AL", "LB", "RS"):  # tweede ronde van #62; OM en QA hebben sinds #272 een importer
         assert bronnen[code].status == "gepland" and "22-12-2026" in bronnen[code].reden

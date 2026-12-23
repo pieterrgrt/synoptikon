@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from ..i18n import taal
 from ..models import EuHandeling, EuTitel, Wettekst, WettekstArtikel
-from . import eunamen
+from . import eunamen, gegevensbronnen
 from .artikelen import Ref, plaatser, wet_kort
 
 SCHEIDING = " › "
@@ -397,7 +397,12 @@ def peil(w: Wettekst | None) -> str:
 
     if w is None:
         return ""
-    delen = [_("tekst geldend sinds {datum}", datum=toon_datum(w.versie))] if w.versie else []
+    # Van een tweede bron weten we niet sinds wanneer de tekst geldt, alleen tot welke herziening hij loopt.
+    delen = []
+    if w.versie and gegevensbronnen.is_tweede(w.bron_url):
+        delen.append(_("tekst uit een tweede bron, bijgewerkt tot {datum}", datum=toon_datum(w.versie)))
+    elif w.versie:
+        delen.append(_("tekst geldend sinds {datum}", datum=toon_datum(w.versie)))
     vergeleken = w.gecontroleerd or w.opgehaald
     if vergeleken:
         delen.append(_("vergeleken met de bron op {datum}", datum=toon_datum(vergeleken)))
