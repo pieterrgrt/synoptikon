@@ -595,7 +595,7 @@ def _normaliseer(stelsel: str, nr: str) -> str:
     if not m:
         return nr
     basis, lat = m.group(1), m.group(2).lower()
-    return {"IT": f"{basis}-{lat}", "ES": f"{basis} {lat}"}.get(stelsel, f"{basis}{lat}")
+    return {"IT": f"{basis}-{lat}", "ES": f"{basis} {lat}", "AR": f"{basis} {lat}"}.get(stelsel, f"{basis}{lat}")
 
 
 def lees(stelsel: str, tekst: str) -> Ref | None:

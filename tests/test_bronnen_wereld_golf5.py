@@ -1,7 +1,7 @@
 """Inventarisregels van PH, MY, TH, VN, PK, LK, BD, MX, AR en CO (#211, #202)."""
 from synoptikon.importers import bronnen_wereld
 
-GEPLAND = ("TH", "VN", "PK", "MX", "AR", "CO")
+GEPLAND = ("TH", "VN", "PK", "MX")
 GEEN_BRON = ("LK",)  # MY en BD: zie tests/test_ph.py (#247)
 
 
