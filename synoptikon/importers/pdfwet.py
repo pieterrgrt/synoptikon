@@ -23,6 +23,12 @@ from .http import client
 
 # id -> (pdf-adres, versie zoals de bron of de tekst die noemt)
 BRONNEN: dict[str, tuple[str, str]] = {
+    "do-constitucion": (
+        "https://consultoria.gov.do/uploads/1786127298458-819263307.pdf",
+        "Constitución 2024"),
+    "pa-constitucion": (
+        "https://ministeriopublico.gob.pa/wp-content/uploads/2016/09/constitucion-politica-con-indice-analitico.pdf",
+        "Texto de 2004, edición de 2016"),
     "sv-constitucion": (
         "https://www.asamblea.gob.sv/sites/default/files/2026-05/1.%20CONSTITUCI%C3%93N%20DE%20LA%20REP%C3%9ABLICA.pdf",
         "Texto consolidado, reformas hasta mayo de 2026"),
