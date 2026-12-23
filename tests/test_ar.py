@@ -33,7 +33,7 @@ def test_grondwet_zonder_de_artikelen_van_de_afkondigingswet():
 def test_register_bron_en_citeren_ar():
     assert [(w.wet, w.importer) for w in register.WETTEN if w.stelsel == "AR"] == [(None, "argentina"), ("CN", "argentina"), ("LDC", "argentina"), ("LGS", "argentina"), ("CPCCN", "argentina")]
     assert bronnen_wereld.status(bronnen_wereld.per_code()["AR"]) == "importer"
-    assert bronnen_wereld.status(bronnen_wereld.per_code()["CO"]) == "geen_bron"
+    assert bronnen_wereld.status(bronnen_wereld.per_code()["CU"]) == "geen_bron"
     bron = gegevensbronnen.van(argentina.BASIS + argentina.GRONDWET)
     assert bron is not None and bron.stelsel == "AR" and bron.hergebruik == "open"
     assert [(r.stelsel, r.nummer, r.wet) for r in herken("art. 14 bis CN")] == [("AR", "14 bis", "CN")]
