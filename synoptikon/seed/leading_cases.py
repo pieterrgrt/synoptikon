@@ -3,7 +3,7 @@
 Per zaak alleen metadata en een samenvatting in eigen woorden: geen tekst of headnote van een uitgever. Citatie, jaar en
 hof en de samenvatting zijn in december 2026 nagegaan bij `bron_url`: voor de VS de uitspraak zelf in het Caselaw Access
 Project (Harvard) of bij Cornell LII, voor Engeland Find Case Law (National Archives) of, waar de uitspraak daar niet
-staat, het Wikipedia-artikel over de zaak of het leerstuk. Wat zo niet te controleren was, staat er niet in.
+staat, het Wikipedia-artikel over de zaak of het leerstuk, of een latere uitspraak die de zaak bespreekt. Wat zo niet te controleren was, staat er niet in.
 
 `bron_id` is de citatie waaronder de zaak bekendstaat: de neutrale citatie voor uitspraken vanaf 2001 (zo levert ook Find
 Case Law ze), anders de law report. De nummers `[1932] UKHL 100` van vóór 2001 zijn later toegekend en staan bij
@@ -233,7 +233,7 @@ LEADING_CASES = [
        "Een contractueel verbod om rechten zonder toestemming over te dragen is geldig; de cessie heeft dan "
        "tegenover de schuldenaar geen effect. Een beroep op de openbare orde daartegen slaagde niet."),
     _z("EN", "[1958] 2 QB 9", "Hanak v Green", "EN-EWCA", "1958",
-       WIKI + "Set-off_(law)",
+       FCL + "ewca/civ/2010/667",  # Geldof v Simon Carves, [22]-[24]: bespreekt Hanak v Green met deze vindplaats
        "Tegenvorderingen die nauw met de vordering samenhangen, kunnen in equity worden verrekend, ook als hun "
        "omvang nog niet vaststaat. De uitspraak ordent de verschillende soorten verrekening."),
     _z("EN", "[2011] UKSC 41", "Autoclenz Ltd v Belcher", "EN-UKSC", "2011-07-27",

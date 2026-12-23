@@ -1541,7 +1541,7 @@ CORRESPONDENTIES = [
             ("DE", "§ 1923 Abs. 2", "nasciturus erfrecht"),
             ("FR", "art. 725", "nasciturus erfrecht", "Infans conceptus is verder jurisprudentieel."),
             ("FR", "art. 906", "nasciturus schenking"),
-            ("EN", "—", "geen regeling", "Geen algemene wetsbepaling; rechtspersoonlijkheid begint bij de geboorte (niet geverifieerd)."),
+            ("EN", "—", "geen regeling", "Geen algemene wetsbepaling gevonden. Een ongeboren kind heeft nog geen legal personality: CP (A Child) v First-tier Tribunal [2014] EWCA Civ 1554 (strafrecht)."),
             ("US", "Cal. Civ. Code § 43.1", "nasciturus", "Voorbeeld Californië."),
         ],
     },
@@ -1590,7 +1590,7 @@ CORRESPONDENTIES = [
             ("FR", "art. 1400", "hoofdregel", "Communauté réduite aux acquêts."),
             ("EN", "—", "geen regeling", "Het huwelijk verandert de eigendom niet; de rechter verdeelt pas bij scheiding (ss 23–25 MCA 1973)."),
             ("EN", "zaak:[2001] 1 AC 596", "verdeling bij scheiding"),
-            ("US", "Cal. Fam. Code § 760", "community property", "Voorbeeld Californië; de meeste staten kennen geen gemeenschap (niet geverifieerd)."),
+            ("US", "Cal. Fam. Code § 760", "community property", "Voorbeeld Californië; negen staten zijn een community property state (IRS Publication 555)."),
         ],
     },
     {

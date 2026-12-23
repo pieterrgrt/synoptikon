@@ -100,14 +100,19 @@ def _voeg_knopen_toe(db: Session, index: dict[str, Systematiek], code: str, knop
 
 
 def leerstukken(db: Session) -> None:
-    """Alleen de takken *Leerstukken* (code eindigt op `-LEER`) aanleggen of bijwerken, onder hun bestaande rubriek."""
+    """Alleen de takken *Leerstukken* (code eindigt op `-LEER`) aanleggen of bijwerken: onder hun bestaande rubriek, of
+    als eigen rubriek (VS). De volgorde van de knopen ernaast volgt de seed, zodat de nieuwe tak op zijn plek komt."""
     index: dict[str, Systematiek] = {k.code: k for k in db.scalars(select(Systematiek).where(Systematiek.stelsel_code.in_(("EN", "US"))))}
     for stelsel in ("EN", "US"):
-        for rubriek, _label, _bereik, kinderen, *_wet in SYSTEMATIEK[stelsel]:
-            for i, tak in enumerate(kinderen):
-                if tak[0].endswith("-LEER") and rubriek in index:
-                    _voeg_knopen_toe(db, index, stelsel, [tak], index[rubriek], None)
-                    index[tak[0]].volgorde = (i + 1) * 10
+        rubrieken = SYSTEMATIEK[stelsel]
+        for ouder, knopen in [(None, rubrieken), *((r[0], r[3]) for r in rubrieken if r[0] in index)]:
+            takken = [k for k in knopen if k[0].endswith("-LEER")]
+            if not takken:
+                continue
+            _voeg_knopen_toe(db, index, stelsel, takken, index[ouder] if ouder else None, None)
+            for i, k in enumerate(knopen):
+                if k[0] in index:
+                    index[k[0]].volgorde = (i + 1) * 10
     db.flush()
 
 

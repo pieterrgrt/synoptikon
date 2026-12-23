@@ -30,6 +30,17 @@ def test_elk_zaaklid_staat_in_de_seed():
     assert [z for z in _zaken_in_themas() if z not in CITATIES] == []
 
 
+def test_elk_thema_heeft_een_engels_en_een_amerikaans_lid():
+    """Een zaak of een wettelijke bepaling, of `—` met in de opmerking waarom er geen tegenhanger is."""
+    mist = []
+    for c in CORRESPONDENTIES:
+        for stelsel in ("EN", "US"):
+            leden = [lid for lid in c["artikelen"] if lid[0] == stelsel]
+            if not leden or any(lid[1] == "—" and not (len(lid) > 3 and lid[3].strip()) for lid in leden):
+                mist.append((c["titel"], stelsel))
+    assert mist == []
+
+
 @pytest.mark.parametrize("z", LEADING_CASES, ids=lambda z: z["titel"])
 def test_zaak_is_volledig(z):
     assert z["bron_url"].startswith("https://")
@@ -82,7 +93,7 @@ def test_themapagina_toont_zaak(client):
 
 def test_leerstuk_in_de_systematiek(client):
     with database.session() as s:
-        blad = s.scalar(select(Systematiek).where(Systematiek.code == "EN-Z-DONOGHUE"))
+        blad = s.scalar(select(Systematiek).where(Systematiek.code == "EN-Z-DONOGHUE-STEVENSON"))
         duty, uid = blad.parent, leading_cases.vind(s, "EN", "[1932] AC 562").id
         ctx = correspondentie.Context(s)
         assert "Onrechtmatige daad: algemene grondslag" in {c.titel for c, _a in correspondentie.leden_in_knoop(ctx, duty)}
@@ -94,6 +105,37 @@ def test_leerstuk_in_de_systematiek(client):
     assert "Donoghue v Stevenson" in html and "zaak:" not in html and "6:162" in html
     html = client.get("/stelsels/EN").text
     assert "Donoghue v Stevenson" in html and "zaak:" not in html
+
+
+def test_start_legt_ontbrekende_leerstukken_aan():
+    """Ook de Amerikaanse tak, die een eigen rubriek is; de volgorde wordt die van de seed."""
+    with database.session() as s:
+        def rubrieken(stelsel):
+            return [(k.code, k.volgorde) for k in s.scalars(
+                select(Systematiek).where(Systematiek.stelsel_code == stelsel, Systematiek.parent_id.is_(None)).order_by(Systematiek.volgorde))]
+
+        def takken():
+            return set(s.scalars(select(Systematiek.code).where(Systematiek.code.like("%-LEER%") | Systematiek.code.like("%-Z-%"))))
+
+        vooraf = rubrieken("US"), rubrieken("EN"), takken()
+        assert "US-LEER" in dict(vooraf[0])
+
+        def weg(k):
+            for kind in list(k.kinderen):
+                weg(kind)
+            s.delete(k)
+
+        for k in s.scalars(select(Systematiek).where(Systematiek.code.like("%-LEER"))).all():
+            weg(k)
+        s.flush()
+        s.expire_all()
+        for i, k in enumerate(s.scalars(select(Systematiek).where(Systematiek.stelsel_code == "US", Systematiek.parent_id.is_(None)).order_by(Systematiek.volgorde))):
+            k.volgorde = (i + 1) * 10  # zoals een database van vóór de leerstukken
+        s.flush()
+        assert "US-LEER" not in dict(rubrieken("US")) and takken() < vooraf[2]
+        leading_cases.bij_start(s)
+        assert (rubrieken("US"), rubrieken("EN"), takken()) == vooraf
+        s.rollback()
 
 
 def test_start_vult_aan_zonder_verwijderde_leden_terug_te_zetten():
@@ -131,9 +173,9 @@ def test_ingelezen_uitspraak_blijft_van_de_importer():
 def test_zaak_met_de_hand_toevoegen(client):
     with database.session() as s:
         cid = _thema(s, "Stichting").id
+        assert "Donoghue v Stevenson" not in {a.uitspraak.titel for a in s.get(Correspondentie, cid).artikelen if a.uitspraak}
     client.post(f"/artikelen/thema/{cid}/artikel", data={"stelsel_code": "EN", "verwijzing": "zaak:[1932] UKHL 100"})
     with database.session() as s:
-        a = next(a for a in s.get(Correspondentie, cid).artikelen if a.uitspraak)
-        assert a.uitspraak.titel == "Donoghue v Stevenson"
+        a = next(a for a in s.get(Correspondentie, cid).artikelen if a.uitspraak and a.uitspraak.titel == "Donoghue v Stevenson")
         s.delete(a)
     assert client.post(f"/artikelen/thema/{cid}/artikel", data={"stelsel_code": "EN", "verwijzing": "zaak:[1900] AC 1"}).status_code == 400
