@@ -209,9 +209,13 @@ def test_opzijgezet_alleen_door_hetzelfde_of_een_hoger_hof(client):
 def test_overruled_in_procestaal_telt_niet():
     def b(t):
         return uitspraken.verwijzingen_van(t, "US")[0].behandeling
-    assert b("The district court overruled the defendant's objection. See Smith, 1 F.3d 1.") != "overruled"
-    assert b("His motion for a new trial was overruled. See Smith, 1 F.3d 1.") != "overruled"
-    assert b("We decline to overrule Smith, 1 F.3d 1.") != "overruled"
+    for niet in ("The district court overruled the defendant's objection. See Smith, 1 F.3d 1.",
+                 "His motion for a new trial was overruled. See Smith, 1 F.3d 1.", "We decline to overrule Smith, 1 F.3d 1.",
+                 "The trial court overruled appellant's hearsay objection. 1 F.3d 1", "It overruled these objections. 1 F.3d 1",
+                 "It overruled objections to the testimony. 1 F.3d 1", "Exceptions overruled. 1 F.3d 1",
+                 "The exceptions to the master's report are overruled. 1 F.3d 1", "The plea was overruled. 1 F.3d 1",
+                 "We are not inclined to overrule Smith, 1 F.3d 1."):
+        assert b(niet) != "overruled", niet
     for echt in ("Smith, 1 F.3d 1, is overruled.", "We therefore overrule Smith, 1 F.3d 1, on this point.",
                  "We do not hesitate to overrule 1 F.3d 1.", "Bowers was not correct and is overruled. 1 F.3d 1",
                  "Austin should not stand and is overruled. 1 F.3d 1", "The Roberts exception is overruled, 1 F.3d 1",

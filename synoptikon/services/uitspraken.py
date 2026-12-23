@@ -91,11 +91,11 @@ BEHANDELINGEN: list[tuple[str, re.Pattern[str]]] = [
 # "The court overruled the objection", "motion for a new trial overruled": een beslissing in de procedure; en "we decline
 # to overrule Roe": juist niet. Geen van beide zegt dat het precedent opzij is gezet.
 _GEEN_OVERRULING = re.compile(
-    r"\boverrul(?:ed|es|ing|e)\s+(?:the|his|her|its|their|this|that|an?|all|such|defendants?['’]?s?|plaintiffs?['’]?s?)\s+"
-    r"(?:[\w'’-]+\s+){0,2}?(?:objections?|motions?|demurrers?|exceptions?|pleas?|requests?|assignments?)\b"
-    r"|\b(?:objections?|motions?|demurrers?|assignments?)\s+(?:[\w'’-]+\s+){0,6}?overruled\b"
+    r"\boverrul(?:ed|es|ing|e)\s+(?:(?!(?:insofar|to|in|as|and|but|because|which)\b)[\w'’.-]+\s+){0,4}?"
+    r"(?:objections?|motions?|demurrers?|exceptions?|pleas?|requests?|assignments?)\b"
+    r"|\b(?:objections?|motions?|demurrers?|exceptions|pleas?|assignments?)\s+(?:[\w'’-]+\s+){0,6}?overruled\b"
     r"|\b(?:not|never)\s+(?:to\s+)?overrul\w*"
-    r"|\b(?:declin\w+|refus\w+|(?:ask|urg|invit)\w*\s+us)\s+to\s+overrul\w*", re.I)
+    r"|\b(?:declin\w+|refus\w+|not\s+(?:inclined|prepared|willing)|(?:ask|urg|invit)\w*\s+us)\s+to\s+overrul\w*", re.I)
 
 
 def normaliseer(citatie: str) -> str:
