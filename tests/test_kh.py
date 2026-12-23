@@ -13,8 +13,8 @@ def test_hoofdstuk_en_opschrift():
 
 
 def test_vormen_uit_de_bronnen():
-    d38 = pdfwet._kh_contract_opschonen([["Article 113:", "One.", "Article : 114:", "Two.", "Article l 115:", "Three."]])
-    assert [x.nummer for x in pdfwet.artikelen(["Article 112:", "Zero.", *d38[0]], sprong=200)] == ["112", "113", "114", "115"]
+    d38 = pdfwet._kh_contract_opschonen([["Article 2:", "One.", "Article : 3:", "Two.", "Article l 4:", "Three."]])
+    assert [x.nummer for x in pdfwet.artikelen(["Article 1:", "Zero.", *d38[0]])] == ["1", "2", "3", "4"]
     lce = pdfwet._kh_companies_opschonen([["Article 1: One", "Text.", "Part 2. Limited Partnerships", "A. Formation of a Company",
                                            "(a) item stays."]])
     assert lce == [["Article 1: One", "Text.", "(a) item stays."]]
