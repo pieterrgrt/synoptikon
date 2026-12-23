@@ -23,6 +23,13 @@ BRONNEN: dict[str, tuple[str, str]] = {
     "hn-procesal-civil": ("https://www.tsc.gob.hn/web/leyes/Codigo_Procesal%20Civil_.pdf", "gepubliceerde tekst (TSC-bibliotheek)"),
     "hn-trabajo": ("https://www.tsc.gob.hn/web/leyes/codigo_de_trabajo.pdf", "gepubliceerde tekst (TSC-bibliotheek)"),
     "hn-tributario": ("https://www.tsc.gob.hn/web/leyes/Decreto_No_170_2016_Codigo_Tributario.pdf", "Decreto 170-2016"),
+    "ec-constitucion": ("https://www.asambleanacional.gob.ec/sites/default/files/private/asambleanacional/filesasambleanacionalnameuid-20/transparencia-2015/literal-a/a2/Const-Enmienda-2015.pdf",
+                        "tekst met de enmiendas van 2015"),
+    "gq-ley-fundamental": ("https://boe.gob.gq/files/LEY%20FUNDAMENTAL.pdf", "Ley Núm. 1/2012"),
+    "ec-constitucion": ("https://www.asambleanacional.gob.ec/sites/default/files/private/asambleanacional/"
+                        "filesasambleanacionalnameuid-20/transparencia-2015/literal-a/a2/Const-Enmienda-2015.pdf",
+                        "tekst met de enmiendas van 2015"),
+    "gq-ley-fundamental": ("https://boe.gob.gq/files/LEY%20FUNDAMENTAL.pdf", "Ley Núm. 1/2012"),
     "tl-constituicao": ("https://www.mj.gov.tl/jornal/public/docs/ConstituicaoRDTL_Portugues.pdf", "tekst van 2002"),
     "tl-civil": ("https://www.mj.gov.tl/jornal/files/Codigo_Civil.pdf", "Lei n.º 10/2011"),
 }
@@ -30,25 +37,28 @@ BRONNEN: dict[str, tuple[str, str]] = {
 # Kop van een artikel aan het begin van een regel. Alleen met hoofdletter: in lopende tekst
 # staat "artículo 5" in kleine letters.
 _KOP = re.compile(
-    r"^\s*(?:ART[ÍI]CULO|Art[íi]culo|ARTIGO|Artigos?|ARTICLE|Article|Art(?=\.))\.?\s*(\d{1,6})(?!\d)"
+    r"^\s*(?:[\da-z]{1,2}(?=Art))?(?:ART[ÍI]CULO|Art[íi]culo|ARTIGO|Artigos?|ARTICLE|Article|Art(?=\.))\.?\s*(\d{1,6})(?!\d)"
     # bis/ter, of een letter ("119-A", "123 A"), eventueel met een voetnootcijfer erachter ("119-A12.")
     r"(\s*(?:bis|ter|quater|BIS|TER)\b|(?:\s?-\s?|\s)?[A-K](?=\d{0,3}\s*[.\-–])\d{0,3})?\s*(.*)$"
 )
 # Voetnootteken dat de pdf aan het nummer plakt: "ARTICULO 51.5 Para …".
 _VOETTEKEN = re.compile(r"^\s*[.º°o]{0,2}\d{0,2}(?=\s|$)")
 _NIVEAU = re.compile(r"^\s*(PARTE|LIBRO|LIVRO|LIVRE|T[ÍI]TULO|TITRE|SUBT[ÍI]TULO|CAP[ÍI]TULO|CHAPITRE|SUBSEC[CÇ][ÃA]O|SUBSECCI[ÓO]N|"
-                     r"SUBDIVIS[ÃA]O|DIVIS[ÃA]O|SEC[CÇ][IÃ]?[ÓO]?N?|SECÇÃO|SECCIÓN|SECTION)"
+                     r"T[íi]tulo(?=\s+[IVX])|Cap[íi]tulo|SUBDIVIS[ÃA]O|DIVIS[ÃA]O|SEC[CÇ][IÃ]?[ÓO]?N?|SECÇÃO|SECCIÓN|SECTION)"
                      r"\s+([IVXLC\d]+|PRIMER[OA]|SEGUND[OA]|TERCER[OA]|CUART[OA]|QUINT[OA]|SEXT[OA]|S[ÉE]PTIM[OA]|OCTAV[OA]|NOVEN[OA]|D[ÉE]CIM[OA]|FINAL|PRELIMINAR|GERAL|ESPECIAL|[ÚU]NICO)\b\.?\s*(.*)$")
 _RANG = {"PARTE": -1, "LIBRO": 0, "LIVRO": 0, "LIVRE": 0, "TITULO": 1, "TÍTULO": 1, "TITRE": 1, "SUBTITULO": 2, "SUBTÍTULO": 2,
          "CAPITULO": 3, "CAPÍTULO": 3, "CHAPITRE": 3, "SUBSECÇÃO": 5, "SUBSECCIÓN": 5, "SUBSECCÃO": 5, "DIVISÃO": 6, "SUBDIVISÃO": 7}
-_PAGINA = re.compile(r"^\s*(?:-\s*)?\d{1,4}(?:\s*-)?\s*$")
+_PAGINA = re.compile(r"^\s*(?:-\s*)?(?:1\s+)?\d{1,4}(?:\s*-|\s+1)?\s*$")  # "125 1": paginanummer in de EC-grondwet
+# Slotbepalingen na het laatste artikel, niet bij dat artikel.
+_SLOTKOP = re.compile(r"^(?:DISPOSICI[ÓO]N(?:ES)?\s+(?:TRANSITORIAS?|DEROGATORIAS?|FINAL(?:ES)?)\s*:?|R[ÉE]GIMEN DE TRANSICI[ÓO]N)$")
 # Voetnoot onderaan een pagina: cijfer, spatie en dan wat er met een artikel gebeurde. Onderdelen van de wet zelf
 # zijn "1)" of "1." genummerd.
 _VOETNOOT = re.compile(
     r"^\s*(?:_{8,}\s*)?(?:\d{1,3}(?:/\d{1,3})*\.?\s*(?:"
     r"(?:Los?|El|Las?)\s+Art[íi]culos?\b"
     r"|Art[íi]culos?\s+\d+.{0,60}?(?:[Rr]eformad|[Dd]erogad|[Aa]dicionad|[Ii]nterpretad|L[ée]ase)"
-    r"|(?:Reformado|Derogado|Adicionado|Interpretado|Ratificado)\b|Reforma del art|Mediante Decreto))")
+    r"|(?:Reformado|Derogado|Adicionado|Interpretado|Ratificado)\b|Reforma del art|Mediante Decreto))"
+    r"|^\s*\d{0,2}\s*(?:Numeral|Art[íi]culo|Inciso|Literal)\s+(?:sustituido|agregado|reformado|eliminado|derogado)\b")
 
 def _haal(url: str) -> bytes:
     with client(timeout=180.0) as c:
@@ -192,7 +202,7 @@ def artikelen(regels: list[str], sprong: int = 10) -> list[Artikel]:
                 vorige = (nummer, achter)
                 i += 1 + n
                 continue
-        niveau = _NIVEAU.match(regel)
+        niveau = None if re.search(r"\t\s*\d+$", regel) else _NIVEAU.match(regel)  # inhoudsopgave
         if niveau:
             woord, telwoord = niveau.group(1).upper(), niveau.group(2)
             rang = _RANG.get(woord, 4)
@@ -203,6 +213,8 @@ def artikelen(regels: list[str], sprong: int = 10) -> list[Artikel]:
             for r in [r for r in niveaus if r >= rang]:
                 del niveaus[r]
             niveaus[rang] = f"{niveau.group(1)} {telwoord} {titel}".strip()
+            lopend = None
+        elif _SLOTKOP.match(regel):
             lopend = None
         elif lopend is not None:
             lopend.append(regel)
