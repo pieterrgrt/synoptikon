@@ -270,6 +270,14 @@ def test_utah_xml_met_de_geldende_versie(monkeypatch, vandaag, verwacht):
     assert [(a.nummer, a.opschrift, a.pad, a.tekst) for a in g.artikelen] == verwacht
 
 
+def test_utah_modelformulier_in_format():
+    """70A-9a-613 en 614: de tekst van het formulier staat in en na `format`, tussen losse witregels."""
+    a, = us_staten.parse(b"""<chapter number="70A-9a"><section number="70A-9a-614"><catchline>Form.</catchline>
+<subsection number="70A-9a-614(3)">This form suffices:<format><eol/><tab/>]<eol/>(Date)<eol/>NOTICE<eol/><tab/></format>To: (Name)<eol/>[End]</subsection>
+<subsection number="70A-9a-614(4)">Slot.</subsection></section></chapter>""", "UT:70A-9a").artikelen
+    assert a.tekst.split("\n\n") == ["(3) This form suffices:", "(Date)", "NOTICE", "To: (Name)", "[End]", "(4) Slot."]
+
+
 def test_utah_haalt_de_xml_van_de_geldende_versie(monkeypatch):
     paginas = {"/xcode/Title70A/Chapter9a/70A-9a.html": b'var versionDefault="C70A-9a_18000101";',
                "/xcode/Title70A/Chapter9a/C70A-9a_18000101.xml": _UT}
@@ -301,6 +309,13 @@ def test_north_dakota_alineas_uit_de_plaats_op_de_regel(monkeypatch):
         "b. By fraud, actual or constructive,", "unless the court decides otherwise.", "Een alinea.", "Nog een alinea."]
     assert (b.nummer, b.tekst) == ("9-03-04", "(repealed)")
     assert us_staten._splits("ND:10-19.1")[0].urls("10-19.1", 2026).endswith("/t10c19-1.pdf")
+
+
+@pytest.mark.parametrize("teken, los, vast", [
+    ("1.", True, False), ("(a)", True, False), ("a.", True, False), ("iiii.", True, True), ("fee.", False, False), ("time.", False, False)])
+def test_north_dakota_teken_van_een_lid(teken, los, vast):
+    """`fee.` als eerste woord op een regel is geen lid; `iiii.` staat in 41-09-02 vast aan de tekst."""
+    assert (bool(us_staten._ND_LID.fullmatch(teken)), bool(us_staten._ND_LID_VAST.match(f"{teken} Tekst"))) == (los, vast)
 
 
 def test_north_dakota_uit_de_pdf_zelf():

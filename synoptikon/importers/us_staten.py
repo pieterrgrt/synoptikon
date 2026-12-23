@@ -512,7 +512,7 @@ def vermont(bron: list[Blok], deel: str) -> list[Artikel]:
     return b.artikelen
 
 
-_UT_WEG = {"histories", "catchline", "effdate", "enddate", "format"}  # `format`: alleen witruimte rond een formulier
+_UT_WEG = {"histories", "catchline", "effdate", "enddate"}
 
 
 def _ut_geldt(e: ET.Element, dag: date) -> bool:
@@ -532,10 +532,11 @@ def utah(data: bytes, deel: str) -> list[Artikel]:
         stuk = [f"{m[0]} " if e.tag == "subsection" and (m := re.search(r"\([^()]+\)$", e.get("number") or "")) else "", e.text or ""]
 
         def klaar() -> None:
-            b.alinea(_plat("".join(stuk)))
+            if re.search(r"\w", tekst := _plat("".join(stuk))):  # in 70A-9a-613 staat een los haakje tussen de witregels
+                b.alinea(tekst)
             stuk.clear()
         for k in e:
-            if k.tag == "subsection":
+            if k.tag in ("subsection", "format"):  # `format`: een modelformulier, met `eol` tussen de regels
                 klaar()
                 if _ut_geldt(k, dag):
                     lees(k)
@@ -565,7 +566,8 @@ def utah(data: bytes, deel: str) -> list[Artikel]:
 
 
 _ND_SEC = re.compile(r"^(\d+(?:\.\d+)?-\d+(?:\.\d+)?-\d+(?:\.\d+)?)\.\s+(.*)$")
-_ND_LID = re.compile(r"\d{1,3}\.|[a-z]{1,4}\.|\((?:\d{1,3}|[a-z]{1,4})\)")
+_ND_LID = re.compile(r"\d{1,3}\.|([a-z])\1{0,3}\.|\((?:\d{1,3}|[a-z]{1,4})\)")  # `aa.` volgt op `z.`; `fee.` is geen teken
+_ND_LID_VAST = re.compile(r"([a-z])\1{2,3}\. ")  # `iiii.` staat soms vast aan de tekst
 
 
 @dataclass
@@ -591,7 +593,8 @@ def _nd_regels(data: bytes) -> list[_Regel]:
             rij = list(groep)
             tekst = _plat("".join(k[3] for k in rij))
             if not re.fullmatch(r"Page No\. ?\d+", tekst):
-                uit.append(_Regel(rij[0][1], rij[0][2], tekst, len(rij) > 1 and bool(_ND_LID.fullmatch(rij[0][3].strip()))))
+                uit.append(_Regel(rij[0][1], rij[0][2], tekst,
+                                  len(rij) > 1 and bool(_ND_LID.fullmatch(rij[0][3].strip())) or bool(_ND_LID_VAST.match(tekst))))
     return uit
 
 

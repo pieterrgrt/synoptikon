@@ -74,3 +74,34 @@ def test_register_inventaris_bron_en_verwijzing():
     assert gegevensbronnen.is_tweede(legiliban.URL.format("244226"))
     assert not gegevensbronnen.is_tweede("https://qbz.gov.al/eli/ligj/1994/07/29/7850")
     assert [(r.stelsel, r.nummer, r.wet) for r in herken("art. 2 KPen")] == [("AL", "2", "KPen")]
+
+
+def test_albanie_opschrift_voor_neni_hoort_bij_het_volgende_artikel():
+    vet = '<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:{opmaak}/></w:rPr><w:t>{tekst}</w:t></w:r></w:p>'
+    gewoon = "<w:p><w:r><w:t>{}</w:t></w:r></w:p>"
+    body = "".join([gewoon.format("Neni 26"), gewoon.format("Personat e fitojnë personalitetin nga ligji."),
+                    vet.format(opmaak="b", tekst="Emri i personit juridik"), gewoon.format("Neni 27"),
+                    gewoon.format("Personi juridik ka emrin e tij."),
+                    vet.format(opmaak="caps", tekst="Sigurimi i personit"), gewoon.format("Neni 28"),
+                    gewoon.format("Personi sigurohet.")])
+    w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    uit = io.BytesIO()
+    with zipfile.ZipFile(uit, "w") as z:
+        z.writestr("word/document.xml", f'<w:document xmlns:w="{w}"><w:body>{body}</w:body></w:document>')
+    g = fletorja.parse(uit.getvalue(), "ligj/1994/07/29/7850")
+    assert [(a.nummer, a.opschrift) for a in g.artikelen] == [
+        ("26", None), ("27", "Emri i personit juridik"), ("28", "Sigurimi i personit")]
+    assert g.artikelen[0].tekst == "Personat e fitojnë personalitetin nga ligji."
+
+
+def test_albanie_overgangsrecht_na_het_laatste_artikel_blijft_staan():
+    w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    gewoon = "<w:p><w:r><w:t>{}</w:t></w:r></w:p>"
+    body = "".join([gewoon.format("Neni 1168"), gewoon.format("Ky Kod hyn në fuqi."),
+                    '<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>Dispozitë kalimtare</w:t></w:r></w:p>',
+                    gewoon.format("Dispozitat mbi agjencinë zbatohen pas hyrjes në fuqi.")])
+    uit = io.BytesIO()
+    with zipfile.ZipFile(uit, "w") as z:
+        z.writestr("word/document.xml", f'<w:document xmlns:w="{w}"><w:body>{body}</w:body></w:document>')
+    (a,) = fletorja.parse(uit.getvalue(), "ligj/1994/07/29/7850").artikelen
+    assert a.tekst.endswith("zbatohen pas hyrjes në fuqi.") and "Dispozitë kalimtare" in a.tekst
