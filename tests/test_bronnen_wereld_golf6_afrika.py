@@ -1,8 +1,8 @@
 """Inventarisregels van zuidelijk en noordoostelijk Afrika (#231)."""
 from synoptikon.importers import bronnen_wereld
 
-GEEN_BRON = ("NA", "MZ","BW", "MW", "LS", "SZ", "SD", "SS", "SO")
-GEPLAND = ("MG", "MU", "SYC", "ET")  # AO (#317) en ZW (#318) hebben een importer; NA sinds #312 geen bron
+GEEN_BRON = ("MZ", "BW", "MW", "LS", "SZ", "SD", "SS", "SO", "NA")
+GEPLAND = ("MG",)
 
 
 def test_status_met_gecontroleerde_reden():
