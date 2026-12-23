@@ -7,6 +7,7 @@ met tekst in, dan vult hij deze rij aan (zelfde `bron_id`).
 from __future__ import annotations
 
 import json
+import re
 from datetime import date
 
 from sqlalchemy import select
@@ -34,12 +35,16 @@ def vind(db: Session, stelsel: str, citatie: str) -> Uitspraak | None:
 
 def _via_parallel(db: Session, zaken: list[dict]) -> dict[tuple[str, str], int]:
     """(stelsel, bron_id) → uitspraak die deze zaak als parallelle vindplaats heeft. In één keer voor alle zaken: die kolom
-    heeft geen index, en van de VS kunnen er honderdduizenden uitspraken staan."""
+    heeft geen index, en van de VS kunnen er honderdduizenden uitspraken staan. Normaliseren
+    is het duurst, dus alleen als het laatste deel (de bladzijde) klopt; dat blijft daarbij gelijk."""
     gezocht = {(z["stelsel"], uitspraken.normaliseer(z["bron_id"])) for z in zaken}
+    eind = {c.rsplit(" ", 1)[-1] for _, c in gezocht}
     uit: dict[tuple[str, str], int] = {}
     if gezocht:
         for uid, stelsel, parallel in db.execute(select(Uitspraak.id, Uitspraak.stelsel_code, Uitspraak.parallel).where(
                 Uitspraak.stelsel_code.in_({s for s, _ in gezocht}), Uitspraak.parallel.is_not(None)).execution_options(yield_per=10_000)):
+            if not any(e in eind for e in re.findall(r'([^\s"]+)\s*"', parallel)):
+                continue
             for c in uitspraken.lees_parallel(parallel):
                 if (stelsel, c) in gezocht:
                     uit.setdefault((stelsel, c), uid)
