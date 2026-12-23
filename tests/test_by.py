@@ -69,11 +69,6 @@ def test_wit_russische_verwijzing():
 
 def test_inventaris_overige_stelsels():
     per = bronnen_wereld.per_code()
-    for c in ("AD", "VA", "XK"):
+    for c in ("AD", "VA", "XK", "MC", "SM"):
         assert bronnen_wereld.status(per[c]) == "gepland" and per[c].bron and "22-12-2026" in per[c].reden, c
-    for c, woord in (("MC", "time-out"), ("SM", "ClaudeBot")):
-        inv = per[c]
-        assert bronnen_wereld.status(inv) == "geen_bron" and woord in inv.reden and "22-12-2026" in inv.reden
-        m = dekking._geen_bron(c)
-        assert (m.methode, m.officieel) == ("geen_bron", set()) and woord in m.reden
     assert bronnen_wereld.status(per["TW"]) == "importer"
