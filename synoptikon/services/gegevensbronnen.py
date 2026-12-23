@@ -315,7 +315,10 @@ BRONNEN: list[Gegevensbron] = [
                  "CC BY-NC-ND 4.0 (condiciones de uso Ley Chile)", "nee", True,
                  "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es",
                  toelichting="Openbaar en gratis; geen commercieel hergebruik en geen afgeleide werken. "
-                             "Geen robots.txt op leychile.cl; datos.bcn.cl: Crawl-delay 10."),
+                             "Geen robots.txt op leychile.cl; datos.bcn.cl: Crawl-delay 10. "
+                             "API-voorwaarden 1.1 (bcn.cl/leychile/api/condiciones-de-uso): de wetteksten zelf zijn niet "
+                             "auteursrechtelijk beschermd, maar een vergelijkbare databank opbouwen mag niet zonder "
+                             "toestemming; 500 verzoeken per 24 uur."),
     Gegevensbron("www.retsinformation.dk", "DK", "Retsinformation", "wetgeving",
                  "gratis brugsret op Civilstyrelsens åbne data; ophavsretsloven § 9", "open", True,
                  "https://www.retsinformation.dk/api",

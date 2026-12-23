@@ -16,8 +16,10 @@ Het werkt als transport onder httpx, zodat ook doorverwijzingen en `client.strea
 from __future__ import annotations
 
 import json
+import logging
 import os
 import random
+import re
 import threading
 import time
 from contextlib import contextmanager
@@ -30,6 +32,27 @@ import httpx
 UA = "Synoptikon/0.1 (persoonlijke rechtsvergelijkingsapp; httpx)"
 _OPNIEUW = {429, 500, 502, 503, 504}
 _MAX_WACHT = 300.0
+
+
+# Een API-sleutel in de query (LeyChile: `secret=`) hoort niet in logs of in het validatorbestand.
+_GEHEIM = re.compile(r"(?<=[?&]secret=)[^&\s\"']+")
+
+
+def zonder_geheim(tekst: str) -> str:
+    return _GEHEIM.sub("***", tekst)
+
+
+class _Verberg(logging.Filter):
+    """httpx logt op INFO elke volledige URL."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        melding = record.getMessage()
+        if _GEHEIM.search(melding):
+            record.msg, record.args = zonder_geheim(melding), ()
+        return True
+
+
+logging.getLogger("httpx").addFilter(_Verberg())
 
 
 class Ongewijzigd(Exception):
@@ -165,7 +188,7 @@ class Beleefd(httpx.BaseTransport):
 
     def handle_request(self, request: httpx.Request) -> httpx.Response:
         cond = _actief.get() if request.method == "GET" else None
-        url = str(request.url)
+        url = zonder_geheim(str(request.url))
         if cond is not None:
             bekend = _validators().get(url) or {}
             if bekend.get("etag"):
