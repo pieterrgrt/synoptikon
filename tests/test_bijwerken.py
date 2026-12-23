@@ -1,9 +1,9 @@
 """`synoptikon bijwerken`, de beleefde HTTP-client en het logboek op /wetteksten. Geen netwerk."""
-from datetime import date
+from datetime import date, timedelta
 
 import httpx
 import pytest
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 
 from synoptikon import db as database
 from synoptikon.importers import Artikel, Geparseerd, bijwerken, bwb, http, legi, ruimte, store
@@ -296,6 +296,15 @@ def test_nl_verdragen_bron_met_taalversies_en_deel(schoon, monkeypatch):
         assert rijen["BWBV0009999"].taal == "nl" and rijen["BWBV0009999.en"].taal == "en"
         assert all(w.versie == "2021-08-01" and w.kern is False for w in rijen.values())
         assert opgehaald == [url]
+
+        # Ingelezen met een oudere lezer: één keer opnieuw ophalen, ook al is de versie van de bron gelijk.
+        with database.session() as s:
+            s.execute(update(Wettekst).where(Wettekst.wet_id.like("BWBV0009999%"))
+                      .values(gecontroleerd=bwb.LEZER_SINDS - timedelta(hours=1)))
+            s.commit()
+        t = bijwerken.Ronde(database.session_factory(), bronnen=["nl-verdragen"], deel=(k, 7), melder=lambda t: None).draai()[0]
+        assert (t.gecontroleerd, t.nieuw, t.gewijzigd, t.fouten) == (1, 0, 0, 0) and opgehaald == [url, url]
+        opgehaald.pop()
 
         # Tweede ronde: ongewijzigde versie kost geen download; op een ander deel is het verdrag niet aan de beurt.
         t = bijwerken.Ronde(database.session_factory(), bronnen=["nl-verdragen"], deel=(k, 7), melder=lambda t: None).draai()[0]
