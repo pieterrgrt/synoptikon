@@ -1,4 +1,4 @@
-"""US-TX, US-SC, US-IN, US-CT en US-CO: één importer voor vijf staten (#280), fixtures en inventaris."""
+"""US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD en US-VT: één importer voor acht staten (#280), fixtures en inventaris."""
 from datetime import date
 from pathlib import Path
 
@@ -14,7 +14,7 @@ from synoptikon.services import gegevensbronnen
 from synoptikon.services.artikelen import herken
 
 FIX = Path(__file__).parent / "fixtures"
-STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO")
+STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT")
 
 
 def _lees(naam: str) -> bytes:
@@ -168,7 +168,77 @@ def test_connecticut_jaar_van_het_supplement_uit_de_titellijst():
         assert us_staten._supplement(c, "art_009") == (None, None)
 
 
-@pytest.mark.parametrize("fout", ["US:BC.2", "TX:2", "SC:36", "IN:26", "CT:742", "CO:4-2/../x", "BC.2"])
+_MN_UCC = """<div class="sr" id="stat.336.1-102">336.1-102 [Repealed, 2004 c 162 art 1 s 26]</div>
+<div class="section" id="stat.336.1-101"><h1 class="shn">336.1-101 SHORT TITLES.</h1><p>Eerste artikel.</p></div>
+<div class="history"><h2>History: </h2><p class="first">1965 c 811 s 336.1-101</p></div>
+<h1 class="fgh">Article 2<br/>SALES<br/>Part 1<br/>SHORT TITLE AND SUBJECT MATTER</h1>
+<div class="section" id="stat.336.2-101"><h1 class="shn">336.2-101 SHORT TITLE.</h1><p>This article is cited as Sales.</p></div>
+<div class="history"><h2>History: </h2><p class="first">1965 c 811 s 336.2-101</p></div>
+<h1 class="fgh">Part 2<br/>FORM OF CONTRACT</h1>
+<div class="section" id="stat.336.2-201"><h1 class="shn">336.2-201 STATUTE OF FRAUDS.</h1><p>(1) Een lid.</p><p>(2) Nog een lid.</p></div>
+<div class="history"><h2>History: </h2><p class="first">1965 c 811 s 336.2-201</p></div>
+<h1 class="fgh">Article 2A<br/>LEASES</h1>
+<div class="section" id="stat.336.2A-101"><h1 class="shn">336.2A-101 SHORT TITLE.</h1><p>Leases.</p></div>""".encode()
+
+
+def test_minnesota_alleen_het_article_met_de_koppen():
+    g = us_staten.parse(_MN_UCC, "MN:336.2")
+    assert g.bron_url == "https://www.revisor.mn.gov/statutes/cite/336/full"
+    assert [(a.nummer, a.opschrift, a.pad, a.tekst) for a in g.artikelen] == [
+        ("336.2-101", "SHORT TITLE", "Article 2. Sales › Part 1. Short Title and Subject Matter", "This article is cited as Sales."),
+        ("336.2-201", "STATUTE OF FRAUDS", "Article 2. Sales › Part 2. Form of Contract", "(1) Een lid.\n\n(2) Nog een lid.")]
+
+
+def test_minnesota_leden_en_noten():
+    pagina = """<h1 class="fgh">CONSUMER FRAUD</h1><div class="section"><h1 class="shn">325F.69 UNLAWFUL PRACTICES.</h1>
+<div class="subd"><a class="permalink" href="#x">§</a><h2 class="subd_no">Subdivision 1.<span class="headnote">Fraud.</span></h2>
+<p>Verboden.</p><p class="see_note">[See Note.]</p></div>
+<div class="subd"><a class="permalink" href="#x">§</a><h2 class="subd_no">Subd. 2.</h2><p>Zonder kop.</p></div></div>
+<div class="history"><h2>History: </h2><p class="first">1963 c 827 s 2</p></div>
+<p><b>NOTE: </b>The amendment to subdivision 1 is effective upon federal approval.</p>
+<p><b>NOTE: </b>This section was found preempted in Deford v. Soo Line.</p>""".encode()
+    a, = us_staten.parse(pagina, "MN:325F").artikelen
+    assert a.pad == "Consumer Fraud"
+    assert a.tekst.split("\n\n") == ["Subdivision 1. Fraud.", "Verboden.", "Subd. 2. Zonder kop.",
+                                     "[NOTE: The amendment to subdivision 1 is effective upon federal approval.]"]
+
+
+def test_south_dakota_utf16_en_koppen_uit_de_inhoudsopgave():
+    pagina = """<html><p>CHAPTER 47-34A</p><p>ARTICLE I. GENERAL PROVISIONS.</p><p>47-34A-101 Definitions.</p>
+<p>ARTICLE VII. SERIES.</p><p>47-34A-701 Series permitted.</p><p>47-34A-108 47-34A-108 to 47-34A-111. Repealed by SL 2008.</p></html>
+<html><p>47-34A-101. Definitions--Terms.</p><p>(1) Een lid.</p><p>Source: SL 1998, ch 272, § 101.</p></html>
+<html><p>47-34A-701 . Series permitted.</p><p>Toegestaan.</p></html>
+<html><p>47-34A-108 to 47-34A-111. Repealed by SL 2008, ch 275, § 74.</p></html>
+<html><p>47-34A-1010. Repealed by SL 2008, ch 275, § 90.</p></html>""".encode("utf-16-le")
+    g = us_staten.parse(pagina, "SD:47-34A")
+    assert g.bron_url == "https://sdlegislature.gov/api/Statutes/47-34A.html?all=true"
+    assert [(a.nummer, a.pad, a.tekst) for a in g.artikelen] == [
+        ("47-34A-101", "Article I. General Provisions", "(1) Een lid."), ("47-34A-701", "Article VII. Series", "Toegestaan."),
+        ("47-34A-1010", None, "(repealed)")]
+    assert g.artikelen[0].opschrift == "Definitions--Terms"
+
+
+_VT = """<p>NOTE: The Vermont Statutes Online is an unofficial copy.</p><p><b>Subchapter 003: Fair Credit</b></p>
+<p><b>§ 2—201. Statute of frauds</b></p><p>(1) Een lid (zie § 2—202).</p><p>(2) Slot. (Added 1966, No. 29; amended 2015, No. 51 (Adj. Sess.), § 2.)</p>
+<p><b>§§ 1—207-1—209. Repealed. 2007, No. 99 (Adj. Sess.), § 2.</b></p>
+<p><b>§ 2479f. Tickets [Repealed effective July 1, 2028]</b></p><p>Kaartjes.</p>
+<p><b>§ 2480d. Oud [Effective until July 1, 2028]</b></p><p>Oude tekst.</p>
+<p><b>§ 2480d. Nieuw [Effective July 1, 2028]</b></p><p>Nieuwe tekst.</p><div class="header">Noteworthy</div><p>Announcements</p>""".encode()
+
+
+@pytest.mark.parametrize("vandaag, later", [
+    (date(2028, 6, 30), [("2479f", "Tickets", "Kaartjes."), ("2480d", "Oud", "Oude tekst.")]),
+    (date(2028, 7, 1), [("2480d", "Nieuw", "Nieuwe tekst.")])])
+def test_vermont_geldende_versie_zonder_geschiedenis(monkeypatch, vandaag, later):
+    _op(monkeypatch, vandaag)
+    g = us_staten.parse(_VT, "VT:09.063")
+    assert g.bron_url == "https://legislature.vermont.gov/statutes/fullchapter/09/063"
+    assert {a.pad for a in g.artikelen} == {"Subchapter 003: Fair Credit"}
+    assert [(a.nummer, a.opschrift, a.tekst) for a in g.artikelen] == [
+        ("2-201", "Statute of frauds", "(1) Een lid (zie § 2—202).\n\n(2) Slot."), *later]
+
+
+@pytest.mark.parametrize("fout", ["US:BC.2", "TX:2", "SC:36", "IN:26", "CT:742", "CO:4-2/../x", "BC.2", "MN:336/x", "SD:57A", "VT:9A.2"])
 def test_ongeldig_id(fout):
     with pytest.raises(ValueError):
         us_staten.parse(b"", fout)
@@ -198,14 +268,14 @@ def test_lokale_import():
 
 def test_register_bronnen_en_inventaris():
     wetten = [w for w in register.WETTEN if w.importer == "us_staten"]
-    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 31
+    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 59
     per = bronnen_wereld.per_code()
     for w in wetten:
         staat, deel = us_staten._splits(w.id)
         assert w.stelsel == "US-" + w.id[:2]
         assert gegevensbronnen.van(staat.urls(deel, 2026)).stelsel == w.stelsel
         assert bronnen_wereld.status(per[w.stelsel]) == "importer"
-    assert HOST_TUSSENTIJD["iga.in.gov"] == 5.0
+    assert HOST_TUSSENTIJD["iga.in.gov"] == 5.0 and HOST_TUSSENTIJD["legislature.vermont.gov"] == 30.0
 
 
 @pytest.mark.parametrize("bron, stelsel, nummer, wet", [
@@ -215,6 +285,12 @@ def test_register_bronnen_en_inventaris():
     ("§ 42a-2-201 CT UCC 2", "US-CT", "42a-2-201", "CT UCC 2"),
     ("§ 42-110b CUTPA", "US-CT", "42-110b", "CUTPA"),
     ("§ 4-2-201 CO UCC 2", "US-CO", "4-2-201", "CO UCC 2"),
-    ("§ 7-80-700.3 CO LLC", "US-CO", "7-80-700.3", "CO LLC")])
+    ("§ 7-80-700.3 CO LLC", "US-CO", "7-80-700.3", "CO LLC"),
+    ("§ 336.2-201 MN UCC 2", "US-MN", "336.2-201", "MN UCC 2"),
+    ("§ 325F.69 MN Cons.", "US-MN", "325F.69", "MN Cons."),
+    ("§ 57A-2-201 SD UCC 2", "US-SD", "57A-2-201", "SD UCC 2"),
+    ("§ 15-2-14.1 SD Lim.", "US-SD", "15-2-14.1", "SD Lim."),
+    ("§ 2-201 VT UCC 2", "US-VT", "2-201", "VT UCC 2"),
+    ("§ 2451a VT Cons.", "US-VT", "2451a", "VT Cons.")])
 def test_verwijzingen(bron, stelsel, nummer, wet):
     assert [(r.stelsel, r.nummer, r.wet) for r in herken(bron)] == [(stelsel, nummer, wet)]
