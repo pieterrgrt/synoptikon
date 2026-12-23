@@ -167,6 +167,12 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("lex.uz", "UZ", "Nationale database van wetgeving van Oezbekistan (lex.uz)", "wetgeving",
                  "officiële overheidswebsite; geen expliciete hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt geeft een 302 naar een 404-pagina, dus geen opgegeven beperkingen (22-12-2026). Alleen de Konstitutsiya als HTML; de overige kernwetten zijn niet uitgewerkt."),
+    # Besluit 23-12-2026 (#319): PDBA alleen zolang Synoptikon gratis is. Bij een betaalde versie eerst toestemming
+    # vragen (https://pdba.georgetown.edu/copyright.html) of deze bron eruit.
+    Gegevensbron("pdba.georgetown.edu", "GT", "Political Database of the Americas (Georgetown University), tweede bron", "wetgeving",
+                 "officiële teksten zijn publiek domein; commercieel gebruik van PDBA-materiaal vraagt toestemming", "nee", True,
+                 "https://pdba.georgetown.edu/copyright.html",
+                 "Grondwetten van GT, PY, VE, SR en HT (#319). Geen robots.txt (404), één pagina per grondwet (23-12-2026). De versie is de laatste herziening in de tekst; latere wijzigingen ontbreken.", tweede=True),
     Gegevensbron("gzk.rks-gov.net", "XK", "Gazeta Zyrtare e Republikës së Kosovës (gzk.rks-gov.net)", "wetgeving",
                  "officiële publicatie; geen expliciete hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt verbiedt alleen systeemmappen en /gzk.asmx (23-12-2026). Oorspronkelijke tekst van de akt, niet geconsolideerd; de voorwaarden van de site zijn niet nagelezen (niet geverifieerd)."),
