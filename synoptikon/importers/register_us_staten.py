@@ -10,7 +10,7 @@
 * US-OR, US-IL, US-OH en US-MA: geen bron (zie `importers/bronnen_wereld.py` voor de reden per staat).
 * US-NY: nysenate.gov zit achter een Cloudflare-controle (403) en de open legislation API vraagt een sleutel: geen bron.
 * US-WA: gepland; de open bestandsdienst achter de site staat in `importers/bronnen_wereld.py`.
-* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD en US-VT (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
+* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT en US-ND (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
   `services/gegevensbronnen.py`.
 """
 from __future__ import annotations
@@ -117,5 +117,28 @@ WETTEN: list[Wet] = [
         ("VT Cons.", "VT:09.063", "Consumer Protection (9 V.S.A. ch. 63)"),
         ("VT LLC", "VT:11.025", "Limited Liability Companies (11 V.S.A. ch. 25)"),
         ("VT Lim.", "VT:12.023", "Limitation of Time for Commencement of Actions (12 V.S.A. ch. 23)"),
+    ]],
+    *[Wet("US-UT", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("UT UCC 1", "UT:70A-1a", "Uniform Commercial Code: General Provisions (Utah Code ch. 70A-1a)"),
+        ("UT UCC 2", "UT:70A-2", "Uniform Commercial Code: Sales (Utah Code ch. 70A-2)"),
+        ("UT UCC 9", "UT:70A-9a", "Uniform Commercial Code: Secured Transactions (Utah Code ch. 70A-9a)"),
+        ("UCSPA", "UT:13-11", "Utah Consumer Sales Practices Act (Utah Code ch. 13-11)"),
+        ("UT Corp.", "UT:16-10a", "Utah Revised Business Corporation Act (Utah Code ch. 16-10a)"),
+        ("UT Lim.", "UT:78B-2", "Statutes of Limitations (Utah Code ch. 78B-2)"),
+    ]],
+    *[Wet("US-ND", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("ND UCC 1", "ND:41-01", "Uniform Commercial Code: General Provisions (N.D.C.C. ch. 41-01)"),
+        ("ND UCC 2", "ND:41-02", "Uniform Commercial Code: Sales (N.D.C.C. ch. 41-02)"),
+        ("ND UCC 9", "ND:41-09", "Uniform Commercial Code: Secured Transactions (N.D.C.C. ch. 41-09)"),
+        ("ND Contr. 1", "ND:9-01", "Contracts and Obligations: General Provisions (N.D.C.C. ch. 9-01)"),
+        ("ND Contr. 3", "ND:9-03", "Contracts: Consent (N.D.C.C. ch. 9-03)"),
+        ("ND Contr. 6", "ND:9-06", "Formation of Contract (N.D.C.C. ch. 9-06)"),
+        ("ND Contr. 8", "ND:9-08", "Unlawful and Voidable Contracts (N.D.C.C. ch. 9-08)"),
+        ("ND Contr. 9", "ND:9-09", "Extinction, Rescission, Alteration, and Cancellation (N.D.C.C. ch. 9-09)"),
+        ("ND Dam.", "ND:32-03", "Damages and Compensatory Relief (N.D.C.C. ch. 32-03)"),
+        ("ND Cons.", "ND:51-15", "Unlawful Sales or Advertising Practices (N.D.C.C. ch. 51-15)"),
+        ("ND Corp.", "ND:10-19.1", "North Dakota Business Corporation Act (N.D.C.C. ch. 10-19.1)"),
+        ("ND LLC", "ND:10-32.1", "Uniform Limited Liability Company Act (N.D.C.C. ch. 10-32.1)"),
+        ("ND Lim.", "ND:28-01", "Time for Commencing Actions (N.D.C.C. ch. 28-01)"),
     ]],
 ]

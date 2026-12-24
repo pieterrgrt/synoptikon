@@ -5,7 +5,7 @@ De platte atlas (`bouw_wereldkaart.py`) projecteert al op de server; de bol draa
 gebeurt in de browser (`static/js/bol.js`). Dit bestand levert alleen de ruwe vormen, vereenvoudigd en afgerond op
 0,1° (ca. 11 km: op een bol van een schermbreedte minder dan een pixel).
 
-Dezelfde bronnen en dezelfde uitzonderingen als de kaart: QC, CA-NL, CA-ON, AU-QLD, AU-SA, AU-WA, AU-TAS, AU-NT, US-DE, US-FL, US-PA, US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-LA en US-CA uit de admin-1-laag (de Spaanse autonome gemeenschappen uit de fijne), EN, SC, GB-NIR, HK, MT en JE uit de subunits, EU als
+Dezelfde bronnen en dezelfde uitzonderingen als de kaart: QC, CA-NL, CA-ON, AU-QLD, AU-SA, AU-WA, AU-TAS, AU-NT, US-DE, US-FL, US-PA, US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-LA en US-CA uit de admin-1-laag (de Spaanse autonome gemeenschappen uit de fijne), EN, SC, GB-NIR, HK, MT en JE uit de subunits, EU als
 de lidstaten samen. Per vorm ook een anker (zwaartepunt van het grootste deel) om de bol naartoe te draaien.
 
 Gebruik:  python3 -I scripts/bouw_wereldbol.py [--data /tmp/natural-earth] [--uit synoptikon/static/kaart/bol.json]
@@ -24,7 +24,7 @@ from bouw_wereldkaart import (EU_LIDSTATEN, LANDEN, PROVINCIES, PROVINCIES_FIJN,
 
 # Deelstaten met een eigen stelsel: iso_3166_2 in de admin-1-laag → code in Synoptikon.
 DEELSTATEN = {"CA-QC": "QC", "CA-NL": "CA-NL", "CA-ON": "CA-ON", "AU-QLD": "AU-QLD", "AU-SA": "AU-SA", "AU-WA": "AU-WA", "AU-TAS": "AU-TAS", "AU-NT": "AU-NT", "US-DE": "US-DE", "US-FL": "US-FL", "US-PA": "US-PA",
-              "US-TX": "US-TX", "US-SC": "US-SC", "US-IN": "US-IN", "US-CT": "US-CT", "US-CO": "US-CO", "US-MN": "US-MN", "US-SD": "US-SD", "US-VT": "US-VT",
+              "US-TX": "US-TX", "US-SC": "US-SC", "US-IN": "US-IN", "US-CT": "US-CT", "US-CO": "US-CO", "US-MN": "US-MN", "US-SD": "US-SD", "US-VT": "US-VT", "US-UT": "US-UT", "US-ND": "US-ND",
               "US-LA": "US-LA", "US-CA": "US-CA"}
 
 
@@ -93,7 +93,7 @@ def main(argv=None) -> int:
         code = next((c for c, regio in SPAANSE_GEMEENSCHAPPEN.items() if e.get("region_cod") == regio), None)
         if code and (r := ringen(f.get("geometry") or {}, a.tol / 2, 0.05)):
             landen.setdefault(code, []).extend(r)
-    wil = {"EN": ("ENG", "WLS"), "SC": ("SCT",), "GB-NIR": ("NIR",), "HK": ("HKG",), "MT": ("MLT",), "JE": ("JEY",), "LI": ("LIE",), "MH": ("MHL",), "TO": ("TON",), "NR": ("NRU",), "VA": ("VAT",), "MC": ("MCO",), "MO": ("MAC",), "KM": ("COM",), "MU": ("MUS",), "SYC": ("SYC",), "FM": ("FSM",), "LC": ("LCA",), "CV": ("CPV",), "DM": ("DMA",), "GD": ("GRD",), "AG": ("ACA", "ACB"), "KN": ("KNA",)}   # LI, MH, TO, NR, VA, KM, MU, SYC, FM, LC, CV, DM, GD, AG, KN vallen op 110m weg of hebben een eigen code
+    wil = {"EN": ("ENG", "WLS"), "SC": ("SCT",), "GB-NIR": ("NIR",), "HK": ("HKG",), "MT": ("MLT",), "JE": ("JEY",), "LI": ("LIE",), "MH": ("MHL",), "TO": ("TON",), "NR": ("NRU",), "VA": ("VAT",), "MC": ("MCO",), "MO": ("MAC",), "KM": ("COM",), "MV": ("MDV",), "MU": ("MUS",), "SYC": ("SYC",), "FM": ("FSM",), "LC": ("LCA",), "CV": ("CPV",), "DM": ("DMA",), "GD": ("GRD",), "AG": ("ACA", "ACB"), "KN": ("KNA",)}   # LI, MH, TO, NR, VA, KM, MV, MU, SYC, FM, LC, CV, DM, GD, AG, KN vallen op 110m weg of hebben een eigen code
     for f in haal(SUBUNITS, data)["features"]:
         su = (f.get("properties") or {}).get("SU_A3") or ""
         for code, units in wil.items():

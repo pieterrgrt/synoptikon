@@ -1,5 +1,6 @@
 """Citeerregels voor Amerikaanse staten (#214): Delaware, Florida, Pennsylvania (13, 15 en 42 Pa.C.S.),
-Texas, South Carolina, Indiana, Connecticut, Colorado, Minnesota, South Dakota en Vermont.
+Texas, South Carolina, Indiana, Connecticut, Colorado, Minnesota, South Dakota, Vermont, Utah en
+North Dakota.
 
 Common law, geen codificatie met een hoofdwet: een section van een onderdeel van de staatscode. Delaware citeert
 `8 Del. C. § 102`, Florida `Fla. Stat. § 605.0102`; hier staat het onderdeel (`DGCL`, `FRLLCA`) erachter, omdat
@@ -151,5 +152,37 @@ REGELS: dict[str, Regels] = {
                "VT Cons.": "Vermont Consumer Protection (9 V.S.A. ch. 63)",
                "VT LLC": "Vermont Limited Liability Companies (11 V.S.A. ch. 25)",
                "VT Lim.": "Vermont Limitation of Time for Commencement of Actions (12 V.S.A. ch. 23)"},
+    ),
+    "US-UT": Regels(
+        None,
+        ("UT UCC 1", "UT UCC 2", "UT UCC 9", "UCSPA", "UT Corp.", "UT Lim."),
+        stijl="§",
+        nummer=r"\d+[A-Z]?-\d+[a-z]?-\d+[a-z]?(?:\.\d+)?",
+        namen={"UT UCC 1": "Utah Uniform Commercial Code: General Provisions (Utah Code ch. 70A-1a)",
+               "UT UCC 2": "Utah Uniform Commercial Code: Sales (Utah Code ch. 70A-2)",
+               "UT UCC 9": "Utah Uniform Commercial Code: Secured Transactions (Utah Code ch. 70A-9a)",
+               "UCSPA": "Utah Consumer Sales Practices Act (Utah Code ch. 13-11)",
+               "UT Corp.": "Utah Revised Business Corporation Act (Utah Code ch. 16-10a)",
+               "UT Lim.": "Utah Statutes of Limitations (Utah Code ch. 78B-2)"},
+    ),
+    "US-ND": Regels(
+        None,
+        ("ND UCC 1", "ND UCC 2", "ND UCC 9", "ND Contr. 1", "ND Contr. 3", "ND Contr. 6", "ND Contr. 8", "ND Contr. 9",
+         "ND Dam.", "ND Cons.", "ND Corp.", "ND LLC", "ND Lim."),
+        stijl="§",
+        nummer=r"\d+(?:\.\d+)?-\d+(?:\.\d+)?-\d+(?:\.\d+)?",
+        namen={"ND UCC 1": "North Dakota Uniform Commercial Code: General Provisions (N.D.C.C. ch. 41-01)",
+               "ND UCC 2": "North Dakota Uniform Commercial Code: Sales (N.D.C.C. ch. 41-02)",
+               "ND UCC 9": "North Dakota Uniform Commercial Code: Secured Transactions (N.D.C.C. ch. 41-09)",
+               "ND Contr. 1": "North Dakota Contracts and Obligations: General Provisions (N.D.C.C. ch. 9-01)",
+               "ND Contr. 3": "North Dakota Contracts: Consent (N.D.C.C. ch. 9-03)",
+               "ND Contr. 6": "North Dakota Formation of Contract (N.D.C.C. ch. 9-06)",
+               "ND Contr. 8": "North Dakota Unlawful and Voidable Contracts (N.D.C.C. ch. 9-08)",
+               "ND Contr. 9": "North Dakota Extinction, Rescission, Alteration, and Cancellation (N.D.C.C. ch. 9-09)",
+               "ND Dam.": "North Dakota Damages and Compensatory Relief (N.D.C.C. ch. 32-03)",
+               "ND Cons.": "North Dakota Unlawful Sales or Advertising Practices (N.D.C.C. ch. 51-15)",
+               "ND Corp.": "North Dakota Business Corporation Act (N.D.C.C. ch. 10-19.1)",
+               "ND LLC": "North Dakota Uniform Limited Liability Company Act (N.D.C.C. ch. 10-32.1)",
+               "ND Lim.": "North Dakota Time for Commencing Actions (N.D.C.C. ch. 28-01)"},
     ),
 }
