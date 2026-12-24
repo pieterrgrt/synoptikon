@@ -9,7 +9,7 @@
   and Unincorporated Associations) en Title 42 (Judiciary and Judicial Procedure, met de verjaringstermijnen in ch. 55).
 * US-OR, US-IL, US-OH en US-MA: geen bron (zie `importers/bronnen_wereld.py` voor de reden per staat).
 * US-NY: nysenate.gov zit achter een Cloudflare-controle (403) en de open legislation API vraagt een sleutel: geen bron.
-* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-MO, US-DC, US-VA, US-WV, US-MD, US-WA en US-MT (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
+* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-MO, US-DC, US-VA, US-WV, US-MD, US-WA, US-HI, US-KS, US-KY en US-MT (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
   `services/gegevensbronnen.py`.
 """
 from __future__ import annotations
@@ -216,6 +216,36 @@ WETTEN: list[Wet] = [
         ("WA Corp.", "WA:23B", "Washington Business Corporation Act (RCW 23B)"),
         ("WA LLC", "WA:25.15", "Limited Liability Companies (RCW 25.15)"),
         ("WA Lim.", "WA:4.16", "Limitation of Actions (RCW 4.16)"),
+    ]],
+    *[Wet("US-HI", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("HI UCC 1", "HI:490:1", "Uniform Commercial Code: General Provisions (HRS ch. 490, art. 1)"),
+        ("HI UCC 2", "HI:490:2", "Uniform Commercial Code: Sales (HRS ch. 490, art. 2)"),
+        ("HI UCC 9", "HI:490:9", "Uniform Commercial Code: Secured Transactions (HRS ch. 490, art. 9)"),
+        ("HI Form", "HI:656", "Statute of Frauds (HRS ch. 656)"),
+        ("HI UDAP", "HI:480", "Monopolies; Restraint of Trade (HRS ch. 480)"),
+        ("HI Corp.", "HI:414", "Hawaii Business Corporation Act (HRS ch. 414)"),
+        ("HI LLC", "HI:428", "Uniform Limited Liability Company Act (HRS ch. 428)"),
+        ("HI Lim.", "HI:657", "Limitation of Actions (HRS ch. 657)"),
+    ]],
+    *[Wet("US-KS", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("KS UCC 1", "KS:84-1", "Uniform Commercial Code: General Provisions (K.S.A. ch. 84, art. 1)"),
+        ("KS UCC 2", "KS:84-2", "Uniform Commercial Code: Sales (K.S.A. ch. 84, art. 2)"),
+        ("KS UCC 9", "KS:84-9", "Uniform Commercial Code: Secured Transactions (K.S.A. ch. 84, art. 9)"),
+        ("KS Form", "KS:33-1", "Statute of Frauds (K.S.A. ch. 33, art. 1)"),
+        ("KS CPA", "KS:50-6", "Consumer Protection (K.S.A. ch. 50, art. 6)"),
+        ("KS Corp.", "KS:17-60/74", "General Corporation Code (K.S.A. ch. 17, art. 60-74)"),
+        ("KS LLC", "KS:17-76", "Limited Liability Companies (K.S.A. ch. 17, art. 76)"),
+        ("KS Lim.", "KS:60-5", "Limitations of Actions (K.S.A. ch. 60, art. 5)"),
+    ]],
+    *[Wet("US-KY", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("KY UCC 1", "KY:355.1", "Uniform Commercial Code: General Provisions (KRS ch. 355, art. 1)"),
+        ("KY UCC 2", "KY:355.2", "Uniform Commercial Code: Sales (KRS ch. 355, art. 2)"),
+        ("KY UCC 9", "KY:355.9", "Uniform Commercial Code: Secured Transactions (KRS ch. 355, art. 9)"),
+        ("KY Form", "KY:371", "Formality and Assignability of Contracts (KRS ch. 371)"),
+        ("KY CPA", "KY:367.110-300", "Consumer Protection Act (KRS 367.110-367.300)"),
+        ("KY Corp.", "KY:271B", "Business Corporations (KRS ch. 271B)"),
+        ("KY LLC", "KY:275", "Limited Liability Companies (KRS ch. 275)"),
+        ("KY Lim.", "KY:413", "Limitation of Actions (KRS ch. 413)"),
     ]],
     *[Wet("US-MT", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
         ("MT UCC 1", "MT:30-1", "Uniform Commercial Code: General Provisions (MCA title 30, ch. 1)"),
