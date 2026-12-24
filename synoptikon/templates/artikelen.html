@@ -24,6 +24,7 @@
 
 <h2>{{ _('Correspondentietabel') }} <span class="stil">({{ n_('{n} thema', '{n} thema\'s', aantal) }})</span></h2>
 <p class="hint">{{ _('Per functionele vraag de artikelen die haar beantwoorden, per rechtsfamilie gegroepeerd. In de common law is de hoofdbron vaak een arrest (⚖); statutes vullen aan. Klik op een artikel voor de plaats in de systematiek en de tekst, op een thema voor de synopse op artikelniveau.') }}</p>
+<p class="hint">{{ _('{n} van de {totaal} koppelingen zijn nagekeken. Bij de andere staat in het thema “niet geverifieerd”.', n=nagekeken, totaal=leden) }}</p>
 <nav class="familie-filter" aria-label="{{ _('Rechtsfamilie') }}">
   <a href="/artikelen" {% if not f_familie %}aria-current="page"{% endif %}>{{ _('Alle stelsels') }}</a>
   {% for k in families_in_tabel %}<a class="fam-{{ k }}" href="/artikelen?familie={{ k }}" {% if f_familie == k %}aria-current="page"{% endif %}>{{ _(RECHTSFAMILIES[k][0]) }}</a>{% endfor %}

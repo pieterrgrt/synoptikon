@@ -32,6 +32,7 @@ from ..models import (
 from ..services import leading_cases as zaken
 from . import data_eigendom, data_precontractueel
 from .correspondenties import CORRESPONDENTIES
+from .nagekeken import NAGEKEKEN
 from .stelsels import CONCORDANTIES, SOORT, STELSELS, SYSTEMATIEK, VERVALLEN
 from .systematiek_fr import HERNOEMD
 
@@ -173,6 +174,19 @@ def _correspondenties(db: Session) -> None:
     zaken.zorg(db)
     for c, leden in thema_s_met_leden(db):
         c.artikelen.extend(leden)
+    db.flush()
+    markeer_nagekeken(db)
+
+
+def markeer_nagekeken(db: Session) -> None:
+    """Zet `geverifieerd` bij de leden uit `nagekeken.py` (idempotent; haalt nooit een vinkje weg)."""
+    from ..services.artikelen import lees
+
+    for c in db.scalars(select(Correspondentie).where(Correspondentie.titel.in_(NAGEKEKEN)).options(selectinload(Correspondentie.artikelen))):
+        refs = {lees(stelsel, verwijzing) for stelsel, verwijzing in NAGEKEKEN[c.titel]}
+        for a in c.artikelen:
+            if a.uitspraak_id is None and a.ref in refs:
+                a.geverifieerd = True
     db.flush()
 
 

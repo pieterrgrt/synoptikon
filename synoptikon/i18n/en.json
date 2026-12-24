@@ -1315,5 +1315,7 @@
  "Je gegevens worden alleen gebruikt om te antwoorden.": "Your details are only used to answer you.",
  "Schrijf een bericht van hooguit {n} tekens.": "Write a message of at most {n} characters.",
  "Je bericht is niet verstuurd. Probeer het later opnieuw of mail naar {adres}.": "Your message was not sent. Try again later or email {adres}.",
- "Samenvatting van Synoptikon": "Summary by Synoptikon"
+ "Samenvatting van Synoptikon": "Summary by Synoptikon",
+ "{n} van de {totaal} koppelingen zijn nagekeken. Bij de andere staat in het thema “niet geverifieerd”.": "{n} of the {totaal} links have been checked. The others are marked “not verified” in the topic.",
+ "Door Claude gekoppeld of door een ander profiel toegevoegd, nog niet nagekeken": "Linked by Claude or added by another profile, not yet checked"
 }

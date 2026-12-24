@@ -70,7 +70,7 @@
 {% for c, eigen, kolommen in thema_s %}
 <section class="thema">
   <h3><a href="/artikelen/thema/{{ c.id }}">{{ vt(c.titel) }}</a></h3>
-  <p class="stil klein">{% if c.rechtsgebied %}{{ vt(c.rechtsgebied) }} · {% endif %}{{ _('hier als') }} {% for e in eigen %}<strong>{{ e.ref.citeer }}</strong>{{ m.rol(e.rol) }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+  <p class="stil klein">{% if c.rechtsgebied %}{{ vt(c.rechtsgebied) }} · {% endif %}{{ _('hier als') }} {% for e in eigen %}<strong>{{ e.ref.citeer }}</strong>{{ m.rol(e.rol) }}{{ m.onzeker(e) }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
   {% for e in eigen %}{% if e.opmerking %}<p class="opmerking klein">{{ vt(e.opmerking) | md_inline }}</p>{% endif %}{% endfor %}
   {% if c.toelichting %}<div class="annotatie">{{ vt(c.toelichting) | md }}</div>{% endif %}
   <div class="thema-kolommen">

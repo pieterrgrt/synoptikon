@@ -20,7 +20,7 @@ from ..i18n import _
 from ..models import Correspondentie, CorrespondentieArtikel, Stelsel, Systematiek, Wettekst, WettekstArtikel
 from ..services import uitspraken
 from ..services import correspondentie as corr
-from ..auth import huidig_profiel, is_demo
+from ..auth import huidig_profiel, is_beheerder, is_demo
 from ..services import eu, leading_cases, leren, wetboek, zoeken
 from ..services import gelezen as gelezen_service
 from ..services.artikelen import Ref, herken, lees, sleutel
@@ -76,6 +76,8 @@ def overzicht(request: Request, q: str = "", stelsel: str = "", familie: str = "
         ook=ook,
         stelsels=stelsels,
         aantal=len(thema_s),
+        leden=sum(len(c.artikelen) for c in thema_s),
+        nagekeken=sum(a.geverifieerd for c in thema_s for a in c.artikelen),
     )
 
 
@@ -99,6 +101,7 @@ def thema(request: Request, cid: int, db: Session = Depends(get_session)):
 
 @router.post("/artikelen/thema")
 def thema_maak(
+    request: Request,
     titel: str = Form(...),
     rechtsgebied: str = Form(""),
     toelichting: str = Form(""),
@@ -113,7 +116,7 @@ def thema_maak(
     c = Correspondentie(titel=titel, rechtsgebied=leeg_naar_none(rechtsgebied), toelichting=leeg_naar_none(toelichting))
     db.add(c)
     if stelsel_code and verwijzing.strip():
-        _voeg_lid_toe(db, c, stelsel_code, verwijzing, rol, "")
+        _voeg_lid_toe(db, c, stelsel_code, verwijzing, rol, "", is_beheerder(request))
     db.flush()
     return RedirectResponse(f"/artikelen/thema/{c.id}", status_code=303)
 
@@ -135,7 +138,8 @@ def thema_verwijderen(cid: int, db: Session = Depends(get_session)):
     return RedirectResponse("/artikelen", status_code=303)
 
 
-def _voeg_lid_toe(db: Session, c: Correspondentie, stelsel_code: str, verwijzing: str, rol: str, opmerking: str) -> CorrespondentieArtikel:
+def _voeg_lid_toe(db: Session, c: Correspondentie, stelsel_code: str, verwijzing: str, rol: str, opmerking: str,
+                  geverifieerd: bool) -> CorrespondentieArtikel:
     zaak = None
     if verwijzing.strip().startswith("zaak:"):  # "zaak:[1932] AC 562": een uitspraak die al is ingelezen
         zaak = leading_cases.vind(db, stelsel_code, verwijzing.strip()[5:])
@@ -148,6 +152,7 @@ def _voeg_lid_toe(db: Session, c: Correspondentie, stelsel_code: str, verwijzing
     lid = CorrespondentieArtikel(
         stelsel_code=stelsel_code, wet=ref.wet, nummer=ref.nummer, tot=ref.tot, detail=ref.detail,
         rol=leeg_naar_none(rol), opmerking=leeg_naar_none(opmerking), volgorde=volgorde, uitspraak=zaak,
+        geverifieerd=geverifieerd,  # wat de beheerder zelf toevoegt, heeft hij nagekeken
     )
     c.artikelen.append(lid)
     return lid
@@ -155,6 +160,7 @@ def _voeg_lid_toe(db: Session, c: Correspondentie, stelsel_code: str, verwijzing
 
 @router.post("/artikelen/thema/{cid}/artikel")
 def lid_maak(
+    request: Request,
     cid: int,
     stelsel_code: str = Form(...),
     verwijzing: str = Form(...),
@@ -166,12 +172,13 @@ def lid_maak(
     c = db.get(Correspondentie, cid)
     if c is None or db.get(Stelsel, stelsel_code) is None:
         raise HTTPException(404)
-    _voeg_lid_toe(db, c, stelsel_code, verwijzing, rol, opmerking)
+    _voeg_lid_toe(db, c, stelsel_code, verwijzing, rol, opmerking, is_beheerder(request))
     return RedirectResponse(terug if terug.startswith("/") and not terug.startswith("//") else f"/artikelen/thema/{c.id}", status_code=303)
 
 
 @router.post("/artikelen/koppel")
 def koppel(
+    request: Request,
     thema_id: int = Form(...),
     stelsel_code: str = Form(...),
     verwijzing: str = Form(...),
@@ -180,7 +187,7 @@ def koppel(
     terug: str = Form(""),
     db: Session = Depends(get_session),
 ):
-    return lid_maak(thema_id, stelsel_code, verwijzing, rol, opmerking, terug, db)
+    return lid_maak(request, thema_id, stelsel_code, verwijzing, rol, opmerking, terug, db)
 
 
 @router.post("/artikelen/thema/{cid}/artikel/{aid}/verwijderen")

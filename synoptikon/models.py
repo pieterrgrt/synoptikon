@@ -408,6 +408,8 @@ class CorrespondentieArtikel(Base):
     rol: Mapped[str | None] = mapped_column(String(80))  # "hoofdregel", "deels", "faux ami", …
     opmerking: Mapped[str | None] = mapped_column(Text)
     volgorde: Mapped[int] = mapped_column(Integer, default=0)
+    # Nagekeken door de beheerder (seed/nagekeken.py, of zelf toegevoegd); anders toont de app "niet geverifieerd".
+    geverifieerd: Mapped[bool] = mapped_column(default=False)
 
     correspondentie: Mapped[Correspondentie] = relationship(back_populates="artikelen")
     stelsel: Mapped[Stelsel] = relationship()
