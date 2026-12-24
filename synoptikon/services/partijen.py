@@ -22,6 +22,7 @@ class Regel:
     tekst: str | None = None  # voorbehouden, verklaringen en bezwaren, in de taal van de bron
     voorbehoud: bool = False  # de bron meldt er een, maar de tekst is niet gelezen
     bron_url: str | None = None
+    geratificeerd: date | None = None  # ratificatie, toetreding of andere slotakte
 
 
 def naam(code: str) -> str:
@@ -36,5 +37,6 @@ def regels(partijen: Iterable[Partij], mijn: list[str] | None = None) -> list[Re
     # Alleen de volledige tekst van de Verdragenbank heeft regeleinden (datum, dan tekst); de HCCH geeft korte codes.
     uit = [Regel(p.stelsel_code, naam(p.stelsel_code), p.ondertekend, p.in_werking,
                  tekst=p.voorbehouden if "\n" in (p.voorbehouden or "") else None,
-                 voorbehoud=p.voorbehouden == "voorbehoud", bron_url=p.bron_url) for p in partijen]
+                 voorbehoud=p.voorbehouden == "voorbehoud", bron_url=p.bron_url,
+                 geratificeerd=p.geratificeerd) for p in partijen]
     return sorted(uit, key=lambda r: (0, volgorde[r.code]) if r.code in volgorde else (1, r.naam))

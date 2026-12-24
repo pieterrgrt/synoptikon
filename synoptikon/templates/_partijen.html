@@ -2,13 +2,15 @@
 {% macro blok(w) -%}
 {% set rijen = partijregels(w.partijen, mijn) if w and w.partijen else [] %}
 {% if rijen %}
+{# De VN geeft per staat geen datum van inwerkingtreding, wel die van de ratificatie of toetreding. #}
+{% set met_werking = rijen | selectattr('in_werking') | list | length > 0 %}
 <details class="blok partijen" id="partijen">
   <summary>{{ _('Partijen') }} <span class="stil">({{ rijen | length }})</span></summary>
   <table class="tabel partijen-tabel">
-    <thead><tr><th>{{ _('Staat') }}</th><th>{{ _('Ondertekend') }}</th><th>{{ _('In werking') }}</th></tr></thead>
+    <thead><tr><th>{{ _('Staat') }}</th><th>{{ _('Ondertekend') }}</th><th>{{ _('In werking') if met_werking else _('Geratificeerd of toegetreden') }}</th></tr></thead>
     <tbody>
     {% for r in rijen %}
-      <tr{% if r.tekst %} class="met-voorbehoud"{% endif %}><td>{{ vlag(r.code) }}{{ vt(r.naam) }}{% if r.voorbehoud %} <span class="stil">({{ _('voorbehoud') }})</span>{% endif %}</td><td>{{ toon_datum(r.ondertekend) if r.ondertekend else '—' }}</td><td>{{ toon_datum(r.in_werking) if r.in_werking else '—' }}</td></tr>
+      <tr{% if r.tekst %} class="met-voorbehoud"{% endif %}><td>{{ vlag(r.code) }}{{ vt(r.naam) }}{% if r.voorbehoud %} <span class="stil">({{ _('voorbehoud') }})</span>{% endif %}</td><td>{{ toon_datum(r.ondertekend) if r.ondertekend else '—' }}</td>{% set datum = r.in_werking if met_werking else r.geratificeerd %}<td>{{ toon_datum(datum) if datum else '—' }}</td></tr>
       {% if r.tekst %}
       <tr class="voorbehoud-rij"><td colspan="3">
         <details>
