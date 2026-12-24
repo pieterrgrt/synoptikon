@@ -113,7 +113,7 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
     artikelen: list[Artikel] = []
     gezien: set[str] = set()
     voor = t[:ms[0].start()] if ms else ""
-    for k in _koppen(voor):
+    for k in _koppen(_ANNOTATIE.sub("", voor)):
         pad = [k] if k.upper().startswith(("T", "L", "P", "D")) else pad[:1] + [k]
     for i, m in enumerate(ms):
         eind = ms[i + 1].start() if i + 1 < len(ms) else len(t)
