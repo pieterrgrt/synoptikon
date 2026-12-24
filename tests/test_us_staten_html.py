@@ -1,4 +1,4 @@
-"""US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT en US-ND: één importer voor tien staten (#280), fixtures en inventaris."""
+"""US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND en US-MO: één importer voor elf staten (#280), fixtures en inventaris."""
 from datetime import date
 from pathlib import Path
 
@@ -14,7 +14,7 @@ from synoptikon.services import gegevensbronnen
 from synoptikon.services.artikelen import herken
 
 FIX = Path(__file__).parent / "fixtures"
-STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND")
+STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND", "US-MO")
 
 
 def _lees(naam: str) -> bytes:
@@ -326,7 +326,33 @@ def test_north_dakota_uit_de_pdf_zelf():
     assert [p[:2] for p in a.tekst.split("\n\n")][1:] == ["1.", "2.", "3.", "4.", "5."]
 
 
-@pytest.mark.parametrize("fout", ["US:BC.2", "TX:2", "SC:36", "IN:26", "CT:742", "CO:4-2/../x", "BC.2", "MN:336/x", "SD:57A", "VT:9A.2", "UT:70A", "ND:09-01"])
+def test_missouri_koppen_uit_de_inhoudsopgave_en_geen_voetnoten():
+    g = us_staten.parse(_lees("us_mo_400"), "MO:400.2")
+    assert g.bron_url == "https://revisor.mo.gov/main/ViewChapter.aspx?chapter=400"
+    assert [(a.nummer, a.opschrift) for a in g.artikelen] == [("400.2-101", "Short title"), ("400.2-201", "Formal requirements — statute of frauds")]
+    a, b = g.artikelen
+    assert a.tekst == "This article shall be known and may be cited as \"Uniform Commercial Code — Sales\"."
+    assert b.pad == "Article 2. Sales › Part 2. Form, Formation and Readjustment of Contract"
+    assert [p[:3] for p in b.tekst.split("\n\n")] == ["(1)", "(2)", "(3)", "(a)", "(b)", "(c)"]
+    assert b.tekst.endswith("received and accepted (section 400.2-606).")  # geen `(L. 1963 …)` en geen arrest
+
+
+def test_missouri_ster_bij_een_nummer():
+    """`*400.9-508.`: de ster verwijst naar een voetnoot van de Revisor."""
+    a, = us_staten.parse(_lees("us_mo_400"), "MO:400.9").artikelen
+    assert (a.nummer, a.pad.rpartition(" › ")[2]) == ("400.9-508", "Part 5. Filing") and "*" not in a.tekst
+
+
+def test_missouri_haalt_ook_de_inhoudsopgave(monkeypatch):
+    inhoud, _, tekst = _lees("us_mo_400").partition(b"</html>")
+    paginas = {"/main/OneChapter.aspx": inhoud, "/main/ViewChapter.aspx": tekst}
+    monkeypatch.setattr(us_staten, "client", lambda **kw: httpx.Client(
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, content=paginas[r.url.path]))))
+    g = us_staten.haal_op("MO:400.2")
+    assert len(g.artikelen) == 2 and g.artikelen[0].pad.startswith("Article 2. Sales")
+
+
+@pytest.mark.parametrize("fout", ["US:BC.2", "TX:2", "SC:36", "IN:26", "CT:742", "CO:4-2/../x", "BC.2", "MN:336/x", "SD:57A", "VT:9A.2", "UT:70A", "ND:09-01", "MO:400.2-201"])
 def test_ongeldig_id(fout):
     with pytest.raises(ValueError):
         us_staten.parse(b"", fout)
@@ -356,7 +382,7 @@ def test_lokale_import():
 
 def test_register_bronnen_en_inventaris():
     wetten = [w for w in register.WETTEN if w.importer == "us_staten"]
-    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 78
+    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 86
     per = bronnen_wereld.per_code()
     for w in wetten:
         staat, deel = us_staten._splits(w.id)
@@ -385,6 +411,9 @@ def test_register_bronnen_en_inventaris():
     ("§ 78B-2-307.5 UT Lim.", "US-UT", "78B-2-307.5", "UT Lim."),
     ("§ 10-19.1-00.1 ND Corp.", "US-ND", "10-19.1-00.1", "ND Corp."),
     ("§ 9-03-07 ND Contr. 3", "US-ND", "9-03-07", "ND Contr. 3"),
+    ("§ 400.2-201 MO UCC 2", "US-MO", "400.2-201", "MO UCC 2"),
+    ("§ 407.1610 MMPA", "US-MO", "407.1610", "MMPA"),
+    ("§ 516.120 MO Lim.", "US-MO", "516.120", "MO Lim."),
     ("§ 2451a VT Cons.", "US-VT", "2451a", "VT Cons.")])
 def test_verwijzingen(bron, stelsel, nummer, wet):
     assert [(r.stelsel, r.nummer, r.wet) for r in herken(bron)] == [(stelsel, nummer, wet)]

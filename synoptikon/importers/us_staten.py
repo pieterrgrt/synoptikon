@@ -1,5 +1,5 @@
 """Amerikaanse staten met één bestand per titel of hoofdstuk (#280): Texas, South Carolina, Indiana, Connecticut, Colorado,
-Minnesota, South Dakota, Vermont, Utah en North Dakota.
+Minnesota, South Dakota, Vermont, Utah, North Dakota en Missouri.
 
 Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 
@@ -14,6 +14,8 @@ Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 * `VT:09A.002`: Title 9A, article 2 (`VT:12.023`: Title 12, chapter 23).
 * `UT:70A-2`: Title 70A, chapter 2; XML, waarvan de naam op de pagina van het hoofdstuk staat.
 * `ND:41-02`: chapter 41-02; pdf met tekstlaag.
+* `MO:351` of `MO:400.2`: chapter 351, of van chapter 400 (UCC) alleen article 2; de inhoudsopgave is een eigen pagina en
+  staat in het opgeslagen bestand vóór de tekst.
 
 Overgenomen wordt alleen de wettekst: per section het nummer, het opschrift en de alinea's. Vindplaatsen in het
 staatsblad, annotaties, noten van de redactie en verwijzingen naar rechtspraak vallen weg; op die toelichting kan
@@ -97,9 +99,11 @@ class _Lezer(HTMLParser):
             else:
                 self._stukken.append((" ", False, False))
         else:
-            vet = tag in ("b", "strong") or bool(_VET.search(a.get("style") or ""))
+            vet = tag in ("b", "strong") or a.get("class") == "bold" or bool(_VET.search(a.get("style") or ""))
             if tag == "span" and a.get("class") == "catchln":  # Connecticut: nummer en opschrift, vet via de stylesheet
                 self._kop["klas"], self._kop["id"], vet = "catchln", a.get("id") or "", True
+            if tag == "td" and "text-align:center;font-weight:700" in (a.get("style") or ""):  # Missouri: een kop in de inhoudsopgave
+                self._kop["klas"] = "kop"
             self._open.append((tag, vet, tag in ("i", "em")))
 
     def handle_endtag(self, tag):
@@ -632,6 +636,37 @@ def north_dakota(data: bytes, deel: str) -> list[Artikel]:
     return b.artikelen
 
 
+_MO_STER = re.compile(r"\s?\*+(?= )|\*+")  # verwijst naar een voetnoot van de redactie, en die valt weg
+_MO_SEC = re.compile(r"^\**(\d+\.(?:\d+[A-Z]?-)?\d+[A-Z]?)\.\s*(.*)$")
+_MO_INHOUD = re.compile(r"^\**(\d+\.[\dA-Z.-]+) ")
+
+
+def missouri(bron: list[Blok], deel: str) -> list[Artikel]:
+    """Vooraan staat de inhoudsopgave van het hoofdstuk (een eigen pagina): alleen daar staan de koppen."""
+    b, paden, koppen, begonnen = _Bouw(), {}, {}, False
+    begin = f"{deel}-" if "." in deel else f"{deel}."
+    for k in bron:
+        if m := _MO_SEC.match(k.vet):
+            begonnen = True
+            b.sluit()
+            if m[1].startswith(begin):
+                b.koppen = paden.get(m[1], {})
+                b.begin(m[1], re.sub(r"[\s.]*—$", "", _MO_STER.sub("", m[2])), _MO_STER.sub("", k.tekst[len(k.vet):]))
+        elif begonnen:
+            if k.tekst.replace("\xad", "").startswith("-----"):  # eerst de voetnoten, dan `--- 400.2-201 8/28/1963 ---`
+                b.stop()
+            else:
+                b.alinea(_MO_STER.sub("", k.tekst))
+        elif m := _MO_INHOUD.match(k.tekst):
+            paden[m[1]] = koppen
+        elif k.klas == "kop":
+            for kop in re.split(r" (?=Part \d)|_(?=[A-Z]\. )", k.tekst):  # `ARTICLE 2. SALES Part 1. Short Title` staat in één cel
+                niveau = 1 if kop.startswith("Part ") else 2 if re.match(r"[A-Z]\. ", kop) else 0
+                koppen = {n: v for n, v in koppen.items() if n < niveau} | {niveau: _naam(kop)}
+    b.sluit()
+    return b.artikelen
+
+
 # --- adressen ----------------------------------------------------------------------------------------------------------
 
 
@@ -667,7 +702,10 @@ STATEN: dict[str, Staat] = {
                 lambda d, j: "https://le.utah.gov/xcode/Title{0}/Chapter{1}/{0}-{1}.html".format(*d.split("-")), extensie="xml"),
     "ND": Staat("North Dakota", re.compile(r"[1-9]\d?(?:\.\d+)?-\d{2}(?:\.\d+)?"), north_dakota,
                 lambda d, j: "https://ndlegis.gov/cencode/t{:0>2}c{}.pdf".format(*d.replace(".", "-").split("-", 1)), extensie="pdf"),
+    "MO": Staat("Missouri", re.compile(r"\d+(?:\.\d+[A-Z]?)?"), missouri,
+                lambda d, j: f"https://revisor.mo.gov/main/ViewChapter.aspx?chapter={d.split('.')[0]}", b"Footnotes follow"),
 }
+_MO_INHOUDSOPGAVE = "https://revisor.mo.gov/main/OneChapter.aspx?chapter={}"
 _CT_TITELS = "https://www.cga.ct.gov/current/pub/titles.htm"
 _CT_SUPPLEMENT = "https://www.cga.ct.gov/{jaar}/sup/{deel}.htm"
 
@@ -676,7 +714,7 @@ def _splits(wet_id: str) -> tuple[Staat, str]:
     code, _, deel = wet_id.partition(":")
     staat = STATEN.get(code)
     if staat is None or not staat.id.fullmatch(deel):
-        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2, VT:09A.002, UT:70A-2 of ND:41-02)")
+        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2, VT:09A.002, UT:70A-2, ND:41-02 of MO:400.2)")
     return staat, deel
 
 
@@ -768,4 +806,7 @@ def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
         if staat.naam == "Connecticut":
             bij, supplement = _supplement(c, deel)
             versie = f"{bij}-01-01" if bij else None
-    return parse(r.content, wet_id, str(r.url), titel, versie, supplement)
+        ruw = r.content
+        if staat.naam == "Missouri":
+            ruw = _haal(c, [_MO_INHOUDSOPGAVE.format(deel.split(".")[0])], b"PageSelect.aspx?section=").content + b"\n" + ruw
+    return parse(ruw, wet_id, str(r.url), titel, versie, supplement)

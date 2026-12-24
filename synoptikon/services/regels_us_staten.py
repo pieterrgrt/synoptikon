@@ -1,6 +1,6 @@
 """Citeerregels voor Amerikaanse staten (#214): Delaware, Florida, Pennsylvania (13, 15 en 42 Pa.C.S.),
-Texas, South Carolina, Indiana, Connecticut, Colorado, Minnesota, South Dakota, Vermont, Utah en
-North Dakota.
+Texas, South Carolina, Indiana, Connecticut, Colorado, Minnesota, South Dakota, Vermont, Utah,
+North Dakota en Missouri.
 
 Common law, geen codificatie met een hoofdwet: een section van een onderdeel van de staatscode. Delaware citeert
 `8 Del. C. § 102`, Florida `Fla. Stat. § 605.0102`; hier staat het onderdeel (`DGCL`, `FRLLCA`) erachter, omdat
@@ -184,5 +184,19 @@ REGELS: dict[str, Regels] = {
                "ND Corp.": "North Dakota Business Corporation Act (N.D.C.C. ch. 10-19.1)",
                "ND LLC": "North Dakota Uniform Limited Liability Company Act (N.D.C.C. ch. 10-32.1)",
                "ND Lim.": "North Dakota Time for Commencing Actions (N.D.C.C. ch. 28-01)"},
+    ),
+    "US-MO": Regels(
+        None,
+        ("MO UCC 1", "MO UCC 2", "MO UCC 9", "MMPA", "MO Corp.", "MO LLC", "MO Frauds", "MO Lim."),
+        stijl="§",
+        nummer=r"\d+\.(?:\d+[A-Z]?-)?\d+[A-Z]?",
+        namen={"MO UCC 1": "Missouri Uniform Commercial Code: General Provisions (RSMo ch. 400, art. 1)",
+               "MO UCC 2": "Missouri Uniform Commercial Code: Sales (RSMo ch. 400, art. 2)",
+               "MO UCC 9": "Missouri Uniform Commercial Code: Secured Transactions (RSMo ch. 400, art. 9)",
+               "MMPA": "Missouri Merchandising Practices (RSMo ch. 407, incl. Missouri Merchandising Practices Act)",
+               "MO Corp.": "Missouri General and Business Corporations (RSMo ch. 351)",
+               "MO LLC": "Missouri Limited Liability Companies (RSMo ch. 347, Missouri Limited Liability Company Act)",
+               "MO Frauds": "Missouri Statute of Frauds and Electronic Transactions (RSMo ch. 432)",
+               "MO Lim.": "Missouri Statutes of Limitation (RSMo ch. 516)"},
     ),
 }

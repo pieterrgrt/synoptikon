@@ -10,7 +10,7 @@
 * US-OR, US-IL, US-OH en US-MA: geen bron (zie `importers/bronnen_wereld.py` voor de reden per staat).
 * US-NY: nysenate.gov zit achter een Cloudflare-controle (403) en de open legislation API vraagt een sleutel: geen bron.
 * US-WA: gepland; de open bestandsdienst achter de site staat in `importers/bronnen_wereld.py`.
-* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT en US-ND (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
+* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND en US-MO (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
   `services/gegevensbronnen.py`.
 """
 from __future__ import annotations
@@ -140,5 +140,15 @@ WETTEN: list[Wet] = [
         ("ND Corp.", "ND:10-19.1", "North Dakota Business Corporation Act (N.D.C.C. ch. 10-19.1)"),
         ("ND LLC", "ND:10-32.1", "Uniform Limited Liability Company Act (N.D.C.C. ch. 10-32.1)"),
         ("ND Lim.", "ND:28-01", "Time for Commencing Actions (N.D.C.C. ch. 28-01)"),
+    ]],
+    *[Wet("US-MO", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("MO UCC 1", "MO:400.1", "Uniform Commercial Code: General Provisions (RSMo ch. 400, art. 1)"),
+        ("MO UCC 2", "MO:400.2", "Uniform Commercial Code: Sales (RSMo ch. 400, art. 2)"),
+        ("MO UCC 9", "MO:400.9", "Uniform Commercial Code: Secured Transactions (RSMo ch. 400, art. 9)"),
+        ("MMPA", "MO:407", "Merchandising Practices (RSMo ch. 407, incl. Missouri Merchandising Practices Act)"),
+        ("MO Corp.", "MO:351", "General and Business Corporations (RSMo ch. 351)"),
+        ("MO LLC", "MO:347", "Limited Liability Companies (RSMo ch. 347, Missouri Limited Liability Company Act)"),
+        ("MO Frauds", "MO:432", "Statute of Frauds and Electronic Transactions (RSMo ch. 432)"),
+        ("MO Lim.", "MO:516", "Statutes of Limitation (RSMo ch. 516)"),
     ]],
 ]
