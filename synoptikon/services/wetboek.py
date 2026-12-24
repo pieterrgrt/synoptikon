@@ -418,6 +418,8 @@ def peil(w: Wettekst | None) -> str:
         delen.append(w.versie)
     elif w.versie and gegevensbronnen.is_tweede(w.bron_url):
         delen.append(_("tekst uit een tweede bron, bijgewerkt tot {datum}", datum=toon_datum(w.versie)))
+    elif w.versie and w.stelsel_code in MET_VERMELDING:  # de bron zegt tot wanneer, niet sinds wanneer
+        delen.append(_("tekst bijgewerkt tot {datum}", datum=toon_datum(w.versie)))
     elif w.versie:
         delen.append(_("tekst geldend sinds {datum}", datum=toon_datum(w.versie)))
     vergeleken = w.gecontroleerd or w.opgehaald
@@ -428,8 +430,28 @@ def peil(w: Wettekst | None) -> str:
     return " · ".join(delen)
 
 
+MET_VERMELDING = frozenset({"US-ME"})  # stelsels waarvan de bron een vermelding bij elke weergave eist (Wettekst.voorbehoud)
+
+
+def vermeldingen(*codes: str | None) -> list[str]:
+    """Wat de bron van deze stelsels letterlijk bij de tekst eist, voor plekken zonder `Wettekst`: bronnen, thema's, export, kaarten.
+
+    Per stelsel de laatst opgehaalde vermelding. Een eigen korte sessie, want sommige rijen in de sjablonen zijn niet opgeslagen."""
+    wil = [c for c in dict.fromkeys(codes) if c in MET_VERMELDING]
+    if not wil:
+        return []
+    from ..db import session
+
+    with session() as db:
+        uit = [db.scalars(select(Wettekst.voorbehoud).where(Wettekst.stelsel_code == c, Wettekst.voorbehoud.is_not(None))
+                          .order_by(Wettekst.opgehaald.desc(), Wettekst.id.desc())).first() for c in wil]
+    return [v for v in uit if v]
+
+
 def voorbehoud(w: Wettekst) -> str | None:
     """De vermelding die bij deze tekst hoort. Zwitserse tekst zonder adres komt uit een lokaal Fedlex-bestand."""
+    if w.voorbehoud:
+        return w.voorbehoud
     fedlex = w.bron_url.startswith("https://www.fedlex.admin.ch/") if w.bron_url else w.stelsel_code == "CH"
     if fedlex:
         return FEDLEX_VOORBEHOUD

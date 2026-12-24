@@ -8,6 +8,7 @@
   {% if w.artikel.opschrift %}<p class="wet-opschrift">{{ w.artikel.opschrift }}</p>{% endif %}
   <div class="wettekst" lang="{{ w.artikel.wettekst.taal or 'de' }}">{{ w.artikel.tekst | md_lid(w.ref.detail) }}</div>
   {% if w.artikel.wettekst.stelsel_code == 'CH' %}<p class="stil klein" lang="de">{{ FEDLEX_VOORBEHOUD }}</p>{% endif %}
+  {% if w.artikel.wettekst.voorbehoud %}<p class="stil klein" lang="en">{{ w.artikel.wettekst.voorbehoud }}</p>{% endif %}
   {% if w.artikel.pad %}<p class="stil klein">{{ w.artikel.pad }}</p>{% endif %}
 {% elif w.treffers %}
   <ul class="wet-treffers">

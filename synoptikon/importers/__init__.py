@@ -30,6 +30,7 @@ class Geparseerd:
     afkorting: str | None = None  # citeerafkorting volgens de bron (DE: amtabk/jurabk)
     stijl: str | None = None  # "Art" als de wet artikelen heeft in plaats van paragrafen (GG, EGBGB)
     verdragnummer: str | None = None  # BWBV-verdragen: nummer in de Verdragenbank (005132)
+    voorbehoud: str | None = None  # vermelding die de bron bij de tekst eist, letterlijk (Maine)
 
 
 class ImportOvergeslagen(Exception):

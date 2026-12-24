@@ -79,7 +79,7 @@ def sla_op(db: Session, stelsel_code: str, g: Geparseerd, wet: str | None = None
     db.flush()
     rijen = _rijen(g.artikelen)
     w = Wettekst(stelsel_code=stelsel_code, wet_id=g.wet_id, wet=wet or None, titel=g.titel[:300], versie=g.versie, bron_url=g.bron_url,
-                 verdragnummer=g.verdragnummer,
+                 verdragnummer=g.verdragnummer, voorbehoud=g.voorbehoud,
                  bestand=bestand, taal=taal, kern=kern, stijl=g.stijl, hash=_hash(rijen), gecontroleerd=now(), aantal=len(rijen),
                  grootte=sum(len(r[2]) for r in rijen))
     for i, (nummer, opschrift, tekst, pad) in enumerate(rijen):
@@ -116,7 +116,7 @@ def werk_bij(db: Session, w: Wettekst, g: Geparseerd, wet: str | None = None) ->
         w.verdragnummer = g.verdragnummer
     if wet is not None:
         w.wet = wet or None
-    w.stijl = g.stijl
+    w.stijl, w.voorbehoud = g.stijl, g.voorbehoud
     w.hash, w.aantal, w.grootte = _hash(rijen), len(rijen), sum(len(r[2]) for r in rijen)
     w.opgehaald = w.gecontroleerd = now()
     db.flush()

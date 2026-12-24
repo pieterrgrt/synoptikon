@@ -21,7 +21,7 @@ from . import correspondentie as corr
 from . import markeringen as mk
 from . import wk  # noqa: F401  (seint Wunderkammer na een wijziging in de kaarten)
 from .artikelen import Ref
-from .wetboek import FEDLEX_VOORBEHOUD
+from .wetboek import FEDLEX_VOORBEHOUD, vermeldingen
 
 
 KERN_MAX = 500  # tekens van de kerntekst die als samenhang onder de rechtsregel komen
@@ -381,6 +381,8 @@ class Bouwer:
             achter += f"\n\n---\n\n{k.notitie}"
         if fedlex_tekst(k):  # de kaart gaat ook naar Wunderkammer en in exports, dus de vermelding moet erin staan
             achter += f"\n\n*{FEDLEX_VOORBEHOUD}*"
+        if k.soort in ARTIKELSOORTEN:
+            achter += "".join(f"\n\n*{v}*" for v in vermeldingen(k.stelsel_code, k.doel_stelsel))
         return Zijden(voor, achter, url)
 
     def _cloze_delen(self, k: Kaart, ref: Ref) -> tuple[str, str, str] | None:
