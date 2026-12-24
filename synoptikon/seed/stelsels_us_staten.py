@@ -1,5 +1,5 @@
 """Amerikaanse staten met een eigen stelsel (#214): Delaware, Florida, Pennsylvania, Louisiana en Californië (Louisiana
-en Californië: #184), Texas, South Carolina, Indiana, Connecticut, Colorado, Minnesota, South Dakota, Vermont, Utah, North Dakota, Iowa, Wyoming, Virginia, West Virginia, Missouri, Maryland, Washington en het District of Columbia (#280). Bronnen: zie
+en Californië: #184), Texas, South Carolina, Indiana, Connecticut, Colorado, Minnesota, South Dakota, Vermont, Utah, North Dakota, Iowa, Wyoming, Virginia, West Virginia, Missouri, Maryland, Washington, Hawaii, Kansas en het District of Columbia (#280). Bronnen: zie
 `importers/register_us_staten.py` en `importers/register_amerika.py`."""
 
 # code, naam, taal, toelichting, actief, rechtsfamilie (zelfde vorm als seed/stelsels.py)
@@ -25,6 +25,8 @@ STELSELS = [
     ("US-WV", "West Virginia", "en", "Statelijk common law; West Virginia Code: UCC (chapter 46), consumentenbescherming, vennootschappen en verjaring", True, "common_law"),
     ("US-MD", "Maryland", "en", "Statelijk common law; Maryland Code: UCC (Commercial Law, titles 1, 2 en 9), consumentenbescherming, vennootschappen en verjaring", True, "common_law"),
     ("US-WA", "Washington", "en", "Statelijk common law; Revised Code of Washington: UCC (Title 62A), vormvereisten, consumentenbescherming, vennootschappen en verjaring", True, "common_law"),
+    ("US-HI", "Hawaii", "en", "Statelijk common law; Hawaii Revised Statutes: UCC (chapter 490), vormvereisten, consumentenbescherming, vennootschappen en verjaring", True, "common_law"),
+    ("US-KS", "Kansas", "en", "Statelijk common law; Kansas Statutes Annotated: UCC (chapter 84), vormvereisten, consumentenbescherming, vennootschappen en verjaring", True, "common_law"),
     ("US-LA", "Louisiana", "en", "Louisiana Civil Code: civil law uit de Franse en Spaanse codificaties, met common-law-invloed; gemengd stelsel binnen de Verenigde Staten", True, "gemengd"),
     ("US-CA", "Californië", "en", "California Civil Code (1872, Field Code), Commercial Code en Code of Civil Procedure uit de publieke PUBINFO-bulkdownload", True, "common_law"),
 ]

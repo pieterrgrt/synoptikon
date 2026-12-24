@@ -1,6 +1,7 @@
 """Citeerregels voor Amerikaanse staten (#214): Delaware, Florida, Pennsylvania (13, 15 en 42 Pa.C.S.),
 Texas, South Carolina, Indiana, Connecticut, Colorado, Minnesota, South Dakota, Vermont, Utah,
-North Dakota, Iowa, Wyoming, Virginia, West Virginia, Missouri, Maryland, Washington en het District of Columbia.
+North Dakota, Iowa, Wyoming, Virginia, West Virginia, Missouri, Maryland, Washington, Hawaii,
+Kansas en het District of Columbia.
 
 Common law, geen codificatie met een hoofdwet: een section van een onderdeel van de staatscode. Delaware citeert
 `8 Del. C. § 102`, Florida `Fla. Stat. § 605.0102`; hier staat het onderdeel (`DGCL`, `FRLLCA`) erachter, omdat
@@ -293,5 +294,33 @@ REGELS: dict[str, Regels] = {
                "WA Corp.": "Washington Business Corporation Act (RCW 23B)",
                "WA LLC": "Washington Limited Liability Companies (RCW 25.15)",
                "WA Lim.": "Washington Limitation of Actions (RCW 4.16)"},
+    ),
+    "US-HI": Regels(
+        None,
+        ("HI UCC 1", "HI UCC 2", "HI UCC 9", "HI Form", "HI UDAP", "HI Corp.", "HI LLC", "HI Lim."),
+        stijl="§",
+        nummer=r"\d+[A-Z]?(?::\d+[A-Z]?)?-\d+[A-Z]?(?:\.\d+)?[A-Z]?",
+        namen={"HI UCC 1": "Hawaii Uniform Commercial Code: General Provisions (HRS ch. 490, art. 1)",
+               "HI UCC 2": "Hawaii Uniform Commercial Code: Sales (HRS ch. 490, art. 2)",
+               "HI UCC 9": "Hawaii Uniform Commercial Code: Secured Transactions (HRS ch. 490, art. 9)",
+               "HI Form": "Hawaii Statute of Frauds (HRS ch. 656)",
+               "HI UDAP": "Hawaii Monopolies; Restraint of Trade (HRS ch. 480)",
+               "HI Corp.": "Hawaii Business Corporation Act (HRS ch. 414)",
+               "HI LLC": "Hawaii Uniform Limited Liability Company Act (HRS ch. 428)",
+               "HI Lim.": "Hawaii Limitation of Actions (HRS ch. 657)"},
+    ),
+    "US-KS": Regels(
+        None,
+        ("KS UCC 1", "KS UCC 2", "KS UCC 9", "KS Form", "KS CPA", "KS Corp.", "KS LLC", "KS Lim."),
+        stijl="§",
+        nummer=r"\d+[a-z]?-\d+[a-z]?(?:[,-]\d+[a-z]?)?",
+        namen={"KS UCC 1": "Kansas Uniform Commercial Code: General Provisions (K.S.A. ch. 84, art. 1)",
+               "KS UCC 2": "Kansas Uniform Commercial Code: Sales (K.S.A. ch. 84, art. 2)",
+               "KS UCC 9": "Kansas Uniform Commercial Code: Secured Transactions (K.S.A. ch. 84, art. 9)",
+               "KS Form": "Kansas Statute of Frauds (K.S.A. ch. 33, art. 1)",
+               "KS CPA": "Kansas Consumer Protection (K.S.A. ch. 50, art. 6)",
+               "KS Corp.": "Kansas General Corporation Code (K.S.A. ch. 17, art. 60-74)",
+               "KS LLC": "Kansas Limited Liability Companies (K.S.A. ch. 17, art. 76)",
+               "KS Lim.": "Kansas Limitations of Actions (K.S.A. ch. 60, art. 5)"},
     ),
 }

@@ -1,4 +1,4 @@
-"""US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-VA, US-WV, US-MO, US-MD, US-WA en US-DC: één importer voor zeventien staten en D.C. (#280), fixtures en inventaris."""
+"""US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-VA, US-WV, US-MO, US-MD, US-WA, US-HI, US-KS en US-DC: één importer voor negentien staten en D.C. (#280), fixtures en inventaris."""
 from datetime import date
 from pathlib import Path
 
@@ -14,7 +14,7 @@ from synoptikon.services import gegevensbronnen
 from synoptikon.services.artikelen import herken
 
 FIX = Path(__file__).parent / "fixtures"
-STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND", "US-IA", "US-WY", "US-MO", "US-DC", "US-VA", "US-WV", "US-MD", "US-WA")
+STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND", "US-IA", "US-WY", "US-MO", "US-DC", "US-VA", "US-WV", "US-MD", "US-WA", "US-HI", "US-KS")
 
 
 def _lees(naam: str) -> bytes:
@@ -491,7 +491,62 @@ def test_washington_uit_de_mappen(monkeypatch):
         us_staten.haal_op("WA:62A.3")
 
 
-@pytest.mark.parametrize("fout", ["US:BC.2", "TX:2", "SC:36", "IN:26", "CT:742", "CO:4-2/../x", "BC.2", "MN:336/x", "SD:57A", "VT:9A.2", "UT:70A", "ND:09-01", "IA:554.2309", "WY:34.1", "MO:4000", "MD:gcl", "WA:x", "DC:28"])
+def _op_pad(monkeypatch, paginas):
+    monkeypatch.setattr(us_staten, "client", lambda **kw: httpx.Client(
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, text=paginas[r.url.path]))))
+
+
+def test_hawaii_uit_de_mappen(monkeypatch):
+    def lijst(*namen):
+        return "".join(f'<A HREF="{n}">x</A>' for n in ("/", *namen))
+
+    def p(tekst, klas="RegularParagraphs", extra=""):
+        return f"<p class={klas} {extra}>{tekst}</p>"
+    kop = "align=center style='text-align:center'"
+    v = "/hrscurrent/Vol11_Ch0476-0490/"
+    h = v + "HRS0490/HRS_0490-"
+    paginas = {"/hrscurrent/": lijst("/hrscurrent/Vol10_Ch0436-0474/", v), v + "HRS0490/": lijst(h + ".htm", h + "0002-.htm", h + "0002-0101.htm", h + "0002-0208.htm", h + "0002A-0101.htm"),
+               h + "0002-.htm": p("<b>ARTICLE 2</b>", extra=kop) + p("<b>[OLD] SALES</b>", extra=kop) + p("§§490:2-101 to 490:2-107 REPEALED. L 2004, c 1, §1."),
+               h + "0002-0101.htm": p("<b>ARTICLE 2.  SALES</b>", extra=kop) + p("<b>PART 1.<br>SHORT TITLE</b>", extra=kop) + p("Case Notes", "XNotesHeading")
+               + p("&nbsp;&nbsp; <b>[§490:2-101]&nbsp; Short title.</b>&nbsp; (a)&nbsp; Een [sic]:") + p("(1)  twee. [L 1965, c 208, §2-101; HRS §490:2-101; am L 2023, c 132, §8]", "aPenalBlock")
+               + p("Note", "XNotesHeading") + p("Een noot.", "XNotes") + "<div>Previous</div>",
+               h + "0002-0208.htm": p("<b>§§490:2-208 and 490:2-209</b>  REPEALED.  L 2004, c 162, §18.")}
+    _op_pad(monkeypatch, paginas)
+    g = us_staten.haal_op("HI:490:2")
+    assert g.bron_url == f"https://data.capitol.hawaii.gov{h}.htm"
+    assert [(a.nummer, a.opschrift, a.tekst) for a in g.artikelen] == [
+        ("490:2-101", "Short title", "(a) Een [sic]:\n\n(1) twee."), ("490:2-208", "Repealed", "(repealed)"), ("490:2-209", "Repealed", "(repealed)")]
+    assert g.artikelen[0].pad == "Article 2. Sales › Part 1. Short Title"
+    with pytest.raises(RuntimeError, match="414"):
+        us_staten.haal_op("HI:414")
+
+
+def test_kansas_uit_de_index(monkeypatch):
+    def li(nr, pad, kop):
+        return f'<li>\n {nr}\n <a href="/statutes/chapters/{pad}.html">\n {kop}\n </a></li>'
+
+    def pagina(nr, kop, tekst):
+        return (f'<div>Statutes &gt;&gt; Back</div><div id="print"><p class="ksa_stat"><span class="stat_number">{nr}.</span>\n<span class="stat_caption">{kop}</span>\n{tekst}</p>'
+                '<p class="ksa_stat">(2) Twee.</p><p class="ksa_stat_hist"><span class="history">History:</span> L. 1965.</p></div>'
+                '<p class="ksa_8pt_ca">KANSAS COMMENT, 1996</p><p class="ksa_8pt_body">Uitleg.</p><div>Next</div>')
+    paginas = {"/statutes/ksa_ch17.html": '<a href="/statutes/ksa_ch17.html">17</a>' + "".join((
+                   '<a role="button">\n Article 60.\u2014FORMATION OF CORPORATIONS\n </a>', li("17-6001", "ch17/017_060_0001", "Een."), li("17-6002, 17-6003a", "ch17/x", "Repealed."),
+                   '<a role="button">Article 76.\u2014LIMITED LIABILITY COMPANIES</a>', li("17-7600", "ch17/y", "Revisor's Note"), li("17-76,100", "ch17/017_076_0100", "Twee."))),
+               "/statutes/chapters/ch17/017_060_0001.html": pagina("17-6001", "Een.", "(1) Tekst."),
+               "/statutes/chapters/ch17/017_076_0100.html": pagina("17-76,100", "Twee.", "Zie Article 60.")}
+    _op_pad(monkeypatch, paginas)
+    g = us_staten.haal_op("KS:17-60/75")
+    assert g.bron_url == "https://ksrevisor.gov/statutes/ksa_ch17.html"
+    assert [(a.nummer, a.opschrift, a.pad, a.tekst) for a in g.artikelen] == [
+        ("17-6001", "Een", "Article 60. Formation of Corporations", "(1) Tekst.\n\n(2) Twee.")] + [
+        (n, "Repealed", "Article 60. Formation of Corporations", "(repealed)") for n in ("17-6002", "17-6003a")]
+    a, = us_staten.haal_op("KS:17-76").artikelen
+    assert (a.nummer, a.pad, a.tekst) == ("17-76,100", None, "Zie Article 60.\n\n(2) Twee.")
+    with pytest.raises(RuntimeError, match="17-9"):
+        us_staten.haal_op("KS:17-9")
+
+
+@pytest.mark.parametrize("fout", ["US:BC.2", "TX:2", "SC:36", "IN:26", "CT:742", "CO:4-2/../x", "BC.2", "MN:336/x", "SD:57A", "VT:9A.2", "UT:70A", "ND:09-01", "IA:554.2309", "WY:34.1", "MO:4000", "MD:gcl", "WA:x", "HI:x", "KS:84", "DC:28"])
 def test_ongeldig_id(fout):
     with pytest.raises(ValueError):
         us_staten.parse(b"", fout)
@@ -578,7 +633,7 @@ def test_lokale_import():
 
 def test_register_bronnen_en_inventaris():
     wetten = [w for w in register.WETTEN if w.importer == "us_staten"]
-    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 139
+    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 155
     per = bronnen_wereld.per_code()
     for w in wetten:
         staat, deel = us_staten._splits(w.id)
@@ -611,6 +666,10 @@ def test_register_bronnen_en_inventaris():
     ("§ 714H.5 IA Cons.", "US-IA", "714H.5", "IA Cons."),
     ("§ 34.1-9-103A WY UCC 9", "US-WY", "34.1-9-103A", "WY UCC 9"),
     ("§ 1-3-105 WY Lim.", "US-WY", "1-3-105", "WY Lim."),
+    ("§ 490:2-201 HI UCC 2", "US-HI", "490:2-201", "HI UCC 2"),
+    ("§ 480-13.3 HI UDAP", "US-HI", "480-13.3", "HI UDAP"),
+    ("§ 84-2-201 KS UCC 2", "US-KS", "84-2-201", "KS UCC 2"),
+    ("§ 17-76,100 KS LLC", "US-KS", "17-76,100", "KS LLC"),
     ("§ 2-201 MD UCC 2", "US-MD", "2-201", "MD UCC 2"),
     ("§ 4A-12A-01 MD LLC", "US-MD", "4A-12A-01", "MD LLC"),
     ("§ 13-101.1 MD CPA", "US-MD", "13-101.1", "MD CPA"),

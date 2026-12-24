@@ -1,6 +1,6 @@
 """Amerikaanse staten met één bestand per titel of hoofdstuk (#280): Texas, South Carolina, Indiana, Connecticut, Colorado,
 Minnesota, South Dakota, Vermont, Utah, North Dakota, Iowa, Wyoming, Virginia, West Virginia, Missouri, Maryland,
-Washington en het District of Columbia.
+Washington, Hawaii, Kansas en het District of Columbia.
 
 Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 
@@ -21,6 +21,8 @@ Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 * `DC:28:2` of `DC:28-39`: Title 28, article 2 van de UCC, of chapter 39; XML per section uit de laatste publicatie.
 * `VA:8.2`: Title 8.2; `VA:59.1/17`: Title 59.1, chapter 17.
 * `MD:gcl.2` of `MD:gca.1-3`: van Commercial Law title 2, of van Corporations and Associations titles 1 tot en met 3; pdf.
+* `HI:490:2` of `HI:414`: chapter 490 (UCC), alleen article 2, of heel chapter 414; HTML per section.
+* `KS:84-2` of `KS:17-60/74`: chapter 84, article 2, of chapter 17, articles 60 tot en met 74; HTML per section.
 * `WA:62A.2` of `WA:23B`: chapter 62A.2, of heel title 23B; HTML per section uit de bestandsdienst van de wetgever.
 * `WV:46-2`: chapter 46, article 2; `WV:31D`: heel chapter 31D; pdf met tekstlaag.
 
@@ -108,7 +110,7 @@ class _Lezer(HTMLParser):
                 self._stukken.append((" ", False, False))
         else:
             vet = tag in ("b", "strong") or bool(_VET.search(a.get("style") or ""))
-            if tag == "span" and a.get("class") == "bold":  # Missouri, ook via de stylesheet
+            if tag == "span" and a.get("class") in ("bold", "stat_number", "stat_caption"):  # Missouri en Kansas, ook via de stylesheet
                 vet = True
             if tag == "span" and a.get("class") == "catchln":  # Connecticut: nummer en opschrift, vet via de stylesheet
                 self._kop["klas"], self._kop["id"], vet = "catchln", a.get("id") or "", True
@@ -1127,6 +1129,111 @@ def washington(data: bytes, deel: str) -> list[Artikel]:
     return b.artikelen
 
 
+_HI = "https://data.capitol.hawaii.gov/hrscurrent/"
+_HI_NR = r"\d+[A-Z]*(?::\d+[A-Z]?)?-[\dA-Z.]*[\dA-Z]"
+_HI_SEC = re.compile(rf"^\[?§+ ?({_HI_NR})\]?(?: and ({_HI_NR}))? (.*)$")
+_HI_KOP = re.compile(r"^\[?(PART|SUBPART|ARTICLE|[A-Z]\.) ?")
+_HI_BRON = re.compile(r" ?\[(?:L|am|gen|ree|imp|CC|PC|RL|HRS|Repeal)\b[^\[\]]*(?:\[[^\]]*\][^\[\]]*)*\]?$")
+
+
+def hi_bundel(deel: str, haal: Callable[[str], bytes]) -> tuple[str, bytes]:
+    """De pagina van het hoofdstuk en alle sections (bij `490:2` die van article 2), op volgorde van de map."""
+    def lijst(pad: str) -> list[str]:
+        return re.findall(r'href="([^"]+)"', haal(pad).decode("utf-8", "replace"), re.I)
+
+    m = re.fullmatch(r"(\d+)([A-Z]?)(?::(\d+)([A-Z]?))?", deel)
+    hoofdstuk, begin = f"{int(m[1]):04d}{m[2]}", f"{int(m[3]):04d}{m[4]}-" if m[3] else ""
+    band = next((h for h in lijst(_HI) if (v := re.search(r"/Vol\d+_Ch(\d+)[A-Z]*-(\d+)[A-Z]*/$", h)) and int(v[1]) <= int(m[1]) <= int(v[2])), None)
+    paginas = [h for h in lijst(f"{band}HRS{hoofdstuk}/") if f"/HRS_{hoofdstuk}-{begin}" in h and h.endswith(".htm")] if band else []
+    if not paginas:
+        raise RuntimeError(f"HRS {deel} staat niet in de map")
+    return f"{band}HRS{hoofdstuk}/HRS_{hoofdstuk}-.htm", b"\n".join(haal(h) for h in paginas)
+
+
+def hawaii(bron: list[Blok], deel: str) -> list[Artikel]:
+    """De geschiedenis staat tussen haken aan het eind van de laatste alinea; daarna komen de noten."""
+    b, kop = _Bouw(), []
+
+    def klaar() -> None:
+        if kop:
+            tekst = " ".join(kop).strip("[]")
+            m = re.match(r"((?:SUB)?PART|ARTICLE|[A-Z])\b", tekst)
+            b.kop({"ARTICLE": 0, "PART": 1}.get(m[1], 2), re.sub(r"^((?:\w+ )?[\dA-Z]+)\.? ", r"\1. ", tekst).rstrip("."))
+            kop.clear()
+
+    for k in bron:
+        if k.midden and k.vet == k.tekst and (kop or _HI_KOP.match(k.tekst)):
+            if _HI_KOP.match(k.tekst):
+                klaar()
+            kop.append(k.tekst)
+        elif k.klas.startswith("XNotes"):
+            klaar()
+            b.stop()
+        elif (m := _HI_SEC.match(k.tekst)) and k.vet[:2] in (k.tekst[:2], "§", "["):
+            klaar()
+            if re.match(r"(?:to \S+ )?REPEALED", m[3]):
+                for nummer in filter(None, m.group(1, 2)):
+                    b.begin(nummer, "Repealed", k.tekst if " to " in m[3] else "")
+                    b.stop()
+                continue
+            opschrift = re.sub(r"^\S+ ", "", k.vet)
+            rest = k.tekst[len(k.vet):]
+            b.begin(m[1], opschrift, _HI_BRON.sub("", rest))
+            if _HI_BRON.search(rest):
+                b.stop()
+        else:
+            b.alinea(_HI_BRON.sub("", k.tekst))
+            if _HI_BRON.search(k.tekst):
+                b.stop()
+    b.sluit()
+    # bij een vervangen article staat eerst de regel dat de oude sections zijn ingetrokken, met dezelfde nummers
+    laatste = {a.nummer: n for n, a in enumerate(b.artikelen)}
+    return [a for n, a in enumerate(b.artikelen) if a.opschrift != "Repealed" or laatste[a.nummer] == n]
+
+
+_KS = "https://ksrevisor.gov/statutes/ksa_ch{}.html"
+_KS_INDEX = re.compile(r"""role="button">\s*(Article \d+[a-z]?\.[^<]*?)\s*</a>|<li>\s*([\w,\-: ]+?)\s*<a href="(/statutes/chapters/[^"]+)">\s*(.*?)\s*</a>""", re.S)
+_KS_SEC = re.compile(r"^(\d+[a-z]?-[\da-z]+(?:[,-][\da-z]+)?)\. ?(.*)$")
+
+
+def ks_bundel(index: bytes, deel: str, haal: Callable[[str], bytes]) -> bytes:
+    """De articles uit de index van het hoofdstuk, elke section op haar plaats. Een ingetrokken section heeft een pagina zonder
+    tekst; daarvan is het nummer in de index genoeg."""
+    eerste, _, laatste = deel.partition("-")[2].partition("/")
+    uit: list[str] = []
+    for kop, nummers, pad, opschrift in _KS_INDEX.findall(index.decode("utf-8", "replace")):
+        if kop:
+            hoort = int(eerste) <= int(re.search(r"\d+", kop)[0]) <= int(laatste or eerste)
+            uit += [f"<h2>{kop}</h2>"] * hoort
+        elif not hoort or opschrift.startswith("Revisor"):
+            continue
+        elif opschrift.startswith("Repealed"):
+            uit += [f'<p class="ksa_stat"><span class="stat_number">{n}.</span> <span class="stat_caption">Repealed.</span></p>'
+                    for n in re.findall(r"\d+[a-z]?-[^ ]*\w", nummers)]
+        else:
+            uit.append(haal(pad).decode("utf-8", "replace"))
+    if not uit:
+        raise RuntimeError(f"K.S.A. {deel} staat niet in de index")
+    return "\n".join(uit).encode()
+
+
+def kansas(bron: list[Blok], deel: str) -> list[Artikel]:
+    b = _Bouw()
+    for k in bron:
+        if "/" in deel and (m := re.match(r"Article (\d+[a-z]?)\.[ —]*(.*)", k.tekst)) and not k.klas:
+            b.kop(0, f"Article {m[1]}. {_naam(m[2])}")
+        elif k.klas == "ksa_stat" and (m := _KS_SEC.match(k.vet)):
+            b.begin(m[1], m[2], k.tekst[len(k.vet):])
+            if m[2] == "Repealed.":
+                b.stop()
+        elif k.klas.startswith(("ksa_stat_hist", "ksa_8pt")):
+            b.stop()
+        else:
+            b.alinea(k.tekst)
+    b.sluit()
+    return b.artikelen
+
+
 # --- adressen ----------------------------------------------------------------------------------------------------------
 
 
@@ -1171,6 +1278,8 @@ STATEN: dict[str, Staat] = {
     "DC": Staat("District of Columbia", re.compile(r"\d{1,2}[:-]\d{1,2}[A-Z]?"), district_of_columbia,
                 lambda d, j: "https://code.dccouncil.gov/us/dc/council/code/titles/" + re.sub(
                     r"(\w+)([:-])(\w+)", lambda m: f"{m[1]}/{'subtitles/I/articles' if m[2] == ':' else 'chapters'}/{m[3]}", d), extensie="xml"),
+    "HI": Staat("Hawaii", re.compile(r"\d+[A-Z]?(?::\d+[A-Z]?)?"), hawaii, lambda d, j: _HI),
+    "KS": Staat("Kansas", re.compile(r"\d+[a-z]?-\d+(?:/\d+)?"), kansas, lambda d, j: _KS.format(d.split("-")[0])),
     "MD": Staat("Maryland", re.compile(r"g[a-z]{2}\.(?:\d+[A-Z]?|\d+-\d+)"), maryland,
                 lambda d, j: "https://mgaleg.maryland.gov/{1}RS/Statute_Web/{0}/{0}.pdf".format(d.split(".")[0], j + 1), b"%PDF",
                 jaarlijks=True, extensie="pdf"),
@@ -1189,7 +1298,7 @@ def _splits(wet_id: str) -> tuple[Staat, str]:
     code, _, deel = wet_id.partition(":")
     staat = STATEN.get(code)
     if staat is None or not staat.id.fullmatch(deel):
-        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2, VT:09A.002, UT:70A-2, ND:41-02, IA:554.2, WY:34.1-2, VA:8.2, WV:46-2, MO:400.2, MD:gcl.2, WA:62A.2 of DC:28:2)")
+        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2, VT:09A.002, UT:70A-2, ND:41-02, IA:554.2, WY:34.1-2, VA:8.2, WV:46-2, MO:400.2, MD:gcl.2, WA:62A.2, HI:490:2, KS:84-2 of DC:28:2)")
     return staat, deel
 
 
@@ -1275,6 +1384,13 @@ def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
             index = _haal(c, [_DC.format(sha=sha, title=re.split("[:-]", deel)[0])], b"<container")
             ruw = dc_bundel(index.content, deel, lambda pad: _haal(c, [str(index.url.join(pad))], b"<section").content)
             return parse(ruw, wet_id, None, titel, versie)
+        if staat.naam == "Hawaii":
+            pad, ruw = hi_bundel(deel, lambda pad: _haal(c, [str(httpx.URL(_HI).join(pad))]).content)
+            return parse(ruw, wet_id, str(httpx.URL(_HI).join(pad)), titel)
+        if staat.naam == "Kansas":
+            index = _haal(c, [staat.urls(deel, jaar)], b"ksa_ch")
+            ruw = ks_bundel(index.content, deel, lambda pad: _haal(c, [str(index.url.join(pad))], b"ksa_stat").content)
+            return parse(ruw, wet_id, str(index.url), titel)
         if staat.naam == "Washington":  # een map per hoofdstuk, met een bestand per section
             return parse(wa_bundel(deel, lambda pad: _haal(c, [str(httpx.URL(_WA).join(pad))]).content), wet_id, None, titel)
         r = _haal(c, (staat.urls(deel, j) for j in ((jaar, jaar - 1, jaar - 2) if staat.jaarlijks else (jaar,))), staat.merk)
