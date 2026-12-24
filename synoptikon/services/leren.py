@@ -452,7 +452,7 @@ class Bouwer:
                     continue
                 gezien.add((a.stelsel_code, a.wet, a.nummer, a.tot))
                 uit.append(dict(stelsel=a.stelsel_code, wet=a.wet, nummer=a.nummer, citeer=a.ref.citeer, url=a.ref.url,
-                                thema=c.titel, rol=a.rol))
+                                thema=c.titel, rol=a.rol, geverifieerd=a.geverifieerd))
         return uit
 
     def html(self, k: Kaart) -> tuple[str, str, Zijden]:

@@ -21,7 +21,7 @@
     {% for t in groepen %}
     <div class="tegenhanger">
       {% if t.pad %}<p class="pad">{% for x in t.pad %}{% if not loop.first %}<span class="sep">›</span>{% endif %}<a href="/stelsels/{{ code }}/knoop/{{ x.id }}">{{ x.label }}</a>{% endfor %}</p>{% else %}<p class="pad">{{ _('buiten de codificatie of zonder regeling') }}</p>{% endif %}
-      <ul class="ref-lijst">{% for l in t.leden %}<li>{% if l.artikel.uitspraak %}<a href="/uitspraken/{{ l.artikel.uitspraak.id }}">{{ l.naam }}</a>{% elif l.artikel.nummer is none %}<span class="stil" title="{{ l.artikel.opmerking or '' }}">{{ '⚖ ' ~ _('rechtspraak') if l.artikel.rol in ('case law', 'rechtspraak') else '—' }}</span>{% else %}<a href="{{ l.ref.url }}">{{ l.ref.citeer }}</a>{% endif %} <span class="stil klein">· {{ vt(l.artikel.correspondentie.titel) }}</span></li>{% endfor %}</ul>
+      <ul class="ref-lijst">{% for l in t.leden %}<li>{% if l.artikel.uitspraak %}<a href="/uitspraken/{{ l.artikel.uitspraak.id }}">{{ l.naam }}</a>{% elif l.artikel.nummer is none %}<span class="stil" title="{{ l.artikel.opmerking or '' }}">{{ '⚖ ' ~ _('rechtspraak') if l.artikel.rol in ('case law', 'rechtspraak') else '—' }}</span>{% else %}<a href="{{ l.ref.url }}">{{ l.ref.citeer }}</a>{% endif %} <span class="stil klein">· {{ vt(l.artikel.correspondentie.titel) }}</span> {{ m.onzeker(l.artikel) }}</li>{% endfor %}</ul>
     </div>
     {% endfor %}
   </div>
@@ -29,7 +29,7 @@
 </div>
 
 <h2>{{ _('Thema\'s') }} <span class="stil">({{ thema_s | length }})</span></h2>
-<ul class="lijst">{% for c in thema_s %}<li><a href="/artikelen/thema/{{ c.id }}">{{ vt(c.titel) }}</a> <span class="stil">— {% for cc, a in eigen if cc == c %}<a href="{{ '/uitspraken/%s' % a.uitspraak.id if a.uitspraak else a.ref.url }}">{{ a.uitspraak.citatie if a.uitspraak else a.ref.citeer }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span></li>{% endfor %}</ul>
+<ul class="lijst">{% for c in thema_s %}<li><a href="/artikelen/thema/{{ c.id }}">{{ vt(c.titel) }}</a> <span class="stil">— {% for cc, a in eigen if cc == c %}<a href="{{ '/uitspraken/%s' % a.uitspraak.id if a.uitspraak else a.ref.url }}">{{ a.uitspraak.citatie if a.uitspraak else a.ref.citeer }}</a> {{ m.onzeker(a) }}{% if not loop.last %}, {% endif %}{% endfor %}</span></li>{% endfor %}</ul>
 {% else %}
 <p class="stil">{{ _('Geen artikelen uit deze knoop in de correspondentietabel.') }} <a href="/artikelen">{{ _('Artikelen') }}</a></p>
 {% endif %}

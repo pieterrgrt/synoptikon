@@ -2,10 +2,12 @@
 from sqlalchemy import select, text
 
 from synoptikon import db as database
-from synoptikon.models import Correspondentie, CorrespondentieArtikel
+from synoptikon.config import settings
+from synoptikon.models import Correspondentie, CorrespondentieArtikel, Systematiek
 from synoptikon.seed import markeer_nagekeken
 from synoptikon.seed.nagekeken import NAGEKEKEN
-from synoptikon.services.artikelen import lees
+from synoptikon.services.artikelen import Ref, lees
+from synoptikon.services.leren import Bouwer
 
 
 def _thema(s, titel):
@@ -69,3 +71,23 @@ def test_zelf_toegevoegd_telt_als_nagekeken_alleen_bij_de_beheerder(client, monk
     assert maak("Vinkje beheerder") == [True, True]
     monkeypatch.setattr(artikelen, "is_beheerder", lambda request: False)
     assert maak("Vinkje redacteur") == [False, False]
+
+
+def test_label_op_de_systematiekpagina(client):
+    with database.session() as s:
+        kid = s.scalar(select(Systematiek.id).where(Systematiek.code == "BW-3-4-2"))
+    regels = client.get(f"/stelsels/NL/knoop/{kid}").text.split("<li>")
+    nagekeken = [r for r in regels if "· Overdracht tot zekerheid en fiducie" in r]
+    assert any("§ 930 BGB" in r and "niet geverifieerd" not in r for r in nagekeken)
+    assert any("§ 929 BGB" in r and "niet geverifieerd" in r for r in regels)
+
+
+def test_wunderkammer_krijgt_het_vinkje(anoniem, monkeypatch):
+    monkeypatch.setattr(settings, "wk_token", "t" * 32)
+    data = anoniem.get("/api/wk/themen", headers={"Authorization": "Bearer " + "t" * 32}).json()
+    leden = {c["titel"]: c["artikelen"] for c in data["correspondenties"]}
+    assert {a["stelsel"] for a in leden["Vruchtgebruik"] if a["geverifieerd"]} == {"NL", "DE", "FR"}
+    assert not any(a["geverifieerd"] for a in leden["Misbruik van recht"])
+    with database.session() as s:
+        t = {x["citeer"]: x["geverifieerd"] for x in Bouwer(s).tegenhangers(Ref("NL", "3:201"))}
+    assert t["§ 1030 BGB"] is True
