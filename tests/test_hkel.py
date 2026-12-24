@@ -36,3 +36,14 @@ def test_jongste_bestand_in_map():
         "cap_26_en_c/cap_26_20240101000000_en_c.xml": b"<docStatus>In effect</docStatus>",
     })
     assert hkel.geldende_ordinances({"leg_cap_1_cap_300": z}) == {"cap26"}
+
+
+def test_niet_overgenomen_ordinances_zijn_geen_geldend_recht():
+    """#417: docStatus "Not adopted as the Laws of the HKSAR" (ook bij chapters van 10–16 kB) valt weg."""
+    z = _zip({
+        "cap_26_en_c/cap_26_20240101000000_en_c.xml": b"<docStatus>In effect</docStatus>",
+        "cap_77_en_c/cap_77_19970701000000_en_c.xml": b"<meta><docStatus>Not adopted as the Laws of the HKSAR</docStatus></meta>",
+        "cap_367_en_c/cap_367_19970701000000_en_c.xml":
+            b"<meta><docStatus>Not adopted as the Laws of the HKSAR</docStatus></meta>" + b" " * 16000,
+    })
+    assert hkel.geldende_ordinances({"leg_cap_1_cap_300": z}) == {"cap26"}

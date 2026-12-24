@@ -47,8 +47,10 @@ _NIVEAU = {"libro": 1, "titulo": 2, "capitulo": 3, "seccion": 4, "subseccion": 5
 # "Artículo 1902.", "Artículo 94 bis.", in oudere teksten "Artículo 1º." of "Art. 50."; regionaal "Artículo 621-1."
 # (Catalonië) en "Ley 1." (Navarra; niet "Ley 5/2015").
 _ART = re.compile(r"^(?:Art(?:[íi]culo|\.)|Ley(?=\s+\d+(?![/\d])))\s*(\d+(?:-\d+)?)(?:º|°|o(?=\.))?(?:\s+(bis|ter|quater|quinquies|sexies|septies|octies|nonies|novies|decies)\b)?\.?\s*(.*)$", re.I)
-# "Artículo primero", "Artículo vigésimo primero", "Artículo uno", "Artículo único" (zonder accenten en spaties).
-_ART_WOORD = re.compile(r"^Art[íi]culo\s+([^\d.]+?)(?:\s+(bis|ter|quater|quinquies))?\s*(?:\.\s*(.*))?$", re.I)
+# "Artículo primero", "Artículo vigésimo primero", "Artículo uno", "Artículo único" (zonder accenten en spaties); de rest
+# van de regel (`_woordkop`) is het opschrift, met of zonder punt ervoor: "Artículo primero Finalidad."
+_ART_WOORD = re.compile(r"^Art[íi]culo\s+(\D.*?)\s*$", re.I)
+_NA_NUMMER = ("bis", "ter", "quater", "quinquies", "sexies", "septies", "octies", "nonies", "novies", "decies")
 
 
 def _woorden() -> dict[str, str]:
@@ -110,22 +112,48 @@ def _kop(versie: ET.Element) -> tuple[int, str] | None:
     return niveau, " ".join(delen)
 
 
+def _kaal(t: str) -> str:
+    return unicodedata.normalize("NFD", t.lower()).encode("ascii", "ignore").decode()
+
+
+def _woordkop(rest: str, t: str) -> tuple[str, str | None] | None:
+    """(nummer, opschrift) uit het deel na "Artículo " als het nummer in woorden staat; None als het geen telwoord is."""
+    kop, punt, staart = rest.partition(".")
+    woorden = kop.split()
+    # Langste voorvoegsel dat een telwoord is: "treinta y tres a)" en "primero Finalidad" (opschrift zonder punt ervoor).
+    for n in range(len(woorden), 0, -1):
+        nummer = _WOORDEN.get(_kaal("".join(woorden[:n])))
+        if nummer is not None:
+            break
+    else:
+        # "adicional", "final" en dergelijke horen niet bij de telling. Begint de kop wel met een telwoord, dan
+        # liever de hele wet laten mislukken dan haar zonder dat artikel opslaan.
+        eerste = _kaal(woorden[0]) if woorden else ""
+        if eerste in _WOORDEN or eerste.startswith(_TELWOORDBEGIN):
+            raise ValueError(f"artikelnummer in woorden niet te lezen: {t[:80]}")
+        return None
+    rest_woorden = woorden[n:]
+    if rest_woorden and _kaal(rest_woorden[0]) in _NA_NUMMER:  # "dieciocho quáter"
+        nummer += f" {_kaal(rest_woorden.pop(0))}"
+    if rest_woorden and re.fullmatch(r"[a-z]\)", rest_woorden[0], re.I):  # "treinta y tres a)"
+        nummer += f" {rest_woorden.pop(0)[0].lower()}"
+    if rest_woorden:  # "sesenta y pico": een telwoord dat we niet kennen, geen opschrift
+        volgende = _kaal(rest_woorden[0])
+        if volgende == "y" or volgende in _WOORDEN or volgende.startswith(_TELWOORDBEGIN):
+            raise ValueError(f"artikelnummer in woorden niet te lezen: {t[:80]}")
+    opschrift = " ".join([*rest_woorden, staart.strip()] if punt else rest_woorden).strip(" .")
+    return nummer, opschrift or None
+
+
 def _kopregel(t: str, woorden: bool) -> tuple[str, str | None] | None:
     """(nummer, opschrift) uit de kopregel van een artikel."""
-    m = (_ART_WOORD if woorden else _ART).match(t)
+    if woorden:
+        m = _ART_WOORD.match(t)
+        return _woordkop(m.group(1), t) if m else None
+    m = _ART.match(t)
     if not m:
         return None
     nummer = m.group(1)
-    if woorden:
-        kaal = unicodedata.normalize("NFD", nummer.lower()).encode("ascii", "ignore").decode()
-        nummer = _WOORDEN.get("".join(kaal.split()))
-        if nummer is None:
-            # "adicional", "final" en dergelijke horen niet bij de telling. Begint de kop wel met een telwoord, dan
-            # liever de hele wet laten mislukken dan haar zonder dat artikel opslaan.
-            eerste = kaal.split()[0]
-            if eerste in _WOORDEN or eerste.startswith(_TELWOORDBEGIN):
-                raise ValueError(f"artikelnummer in woorden niet te lezen: {t[:80]}")
-            return None
     if m.group(2):
         nummer += f" {m.group(2).lower()}"
     return nummer, (m.group(3) or "").strip(" .") or None
