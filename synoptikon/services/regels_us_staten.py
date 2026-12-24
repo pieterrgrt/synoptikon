@@ -1,6 +1,6 @@
 """Citeerregels voor Amerikaanse staten (#214): Delaware, Florida, Pennsylvania (13, 15 en 42 Pa.C.S.),
 Texas, South Carolina, Indiana, Connecticut, Colorado, Minnesota, South Dakota, Vermont, Utah,
-North Dakota, Iowa en Wyoming.
+North Dakota, Iowa, Wyoming, Missouri en het District of Columbia.
 
 Common law, geen codificatie met een hoofdwet: een section van een onderdeel van de staatscode. Delaware citeert
 `8 Del. C. § 102`, Florida `Fla. Stat. § 605.0102`; hier staat het onderdeel (`DGCL`, `FRLLCA`) erachter, omdat
@@ -211,5 +211,33 @@ REGELS: dict[str, Regels] = {
                "WY Corp.": "Wyoming Business Corporation Act (Wyo. Stat. title 17, ch. 16)",
                "WY LLC": "Wyoming Limited Liability Company Act (Wyo. Stat. title 17, ch. 29)",
                "WY Lim.": "Wyoming Limitations (Wyo. Stat. title 1, ch. 3)"},
+    ),
+    "US-MO": Regels(
+        None,
+        ("MO UCC 1", "MO UCC 2", "MO UCC 9", "MO Merch.", "MO Form", "MO Corp.", "MO LLC", "MO Lim."),
+        stijl="§",
+        nummer=r"\d{3}[A-Z]?\.[\dA-Z]+(?:-\d+[A-Z]?)?",
+        namen={"MO UCC 1": "Missouri Uniform Commercial Code: General Provisions (RSMo ch. 400, art. 1)",
+               "MO UCC 2": "Missouri Uniform Commercial Code: Sales (RSMo ch. 400, art. 2)",
+               "MO UCC 9": "Missouri Uniform Commercial Code: Secured Transactions (RSMo ch. 400, art. 9)",
+               "MO Merch.": "Missouri Merchandising Practices (RSMo ch. 407)",
+               "MO Form": "Missouri Contracts Required to Be in Writing (RSMo ch. 432)",
+               "MO Corp.": "Missouri General and Business Corporations (RSMo ch. 351)",
+               "MO LLC": "Missouri Limited Liability Companies (RSMo ch. 347)",
+               "MO Lim.": "Missouri Statutes of Limitation (RSMo ch. 516)"},
+    ),
+    "US-DC": Regels(
+        None,
+        ("DC UCC 1", "DC UCC 2", "DC UCC 9", "DC Form", "DC CPPA", "DC Corp.", "DC LLC", "DC Lim."),
+        stijl="§",
+        nummer=r"\d+(?::\d+[A-Z]?)?-\d+(?:\.\d+)?[a-z]?",
+        namen={"DC UCC 1": "District of Columbia Uniform Commercial Code: General Provisions (D.C. Code title 28, art. 1)",
+               "DC UCC 2": "District of Columbia Uniform Commercial Code: Sales (D.C. Code title 28, art. 2)",
+               "DC UCC 9": "District of Columbia Uniform Commercial Code: Secured Transactions (D.C. Code title 28, art. 9)",
+               "DC Form": "District of Columbia Statute of Frauds (D.C. Code title 28, ch. 35)",
+               "DC CPPA": "District of Columbia Consumer Protection Procedures (D.C. Code title 28, ch. 39)",
+               "DC Corp.": "District of Columbia Business Corporations (D.C. Code title 29, ch. 3)",
+               "DC LLC": "District of Columbia Limited Liability Companies (D.C. Code title 29, ch. 8)",
+               "DC Lim.": "District of Columbia Limitation of Actions (D.C. Code title 12, ch. 3)"},
     ),
 }
