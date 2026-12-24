@@ -14,10 +14,17 @@ bevraagd (één verzoek per seconde via `http.client`).
 """
 from __future__ import annotations
 
+import re
+
+from .afbakening import Selectie, afbaken
 from .http import client
 
 URL = "https://nuevo.leychile.cl/servicios/buscarjson"
 SOORTEN = ("Ley", "Código", "Decreto con Fuerza de Ley", "Decreto Ley")
+# Het Código Civil is artikel 2 van DFL 1 (2000) en staat als kernwet onder dat deel; anders kwam het er dubbel in.
+ALS_DEEL = {"172986": "172986/2"}
+# DFL 2 (1995), de vorige verzamelde tekst van het Código Civil: de bron noemt hem nog geldend, DFL 1 (2000) kwam ervoor in de plaats.
+VERVANGEN = frozenset({"3551"})
 
 
 def _pagina(soort: str, pagina: int, c, per_pagina: int) -> list:
@@ -34,9 +41,9 @@ def _pagina(soort: str, pagina: int, c, per_pagina: int) -> list:
     return r.json()
 
 
-def geldende_wetten(haal=None, per_pagina: int = 500, soorten: tuple[str, ...] = SOORTEN) -> set[str]:
-    """De idNorma's van alle geldende wetten; `haal(soort, pagina) -> antwoord` is er voor tests."""
-    uit: set[str] = set()
+def _wetten(haal, per_pagina: int, soorten: tuple[str, ...]) -> dict[str, tuple[str, int | None]]:
+    """idNorma → (titel, jaar van afkondiging); `haal(soort, pagina) -> antwoord` is er voor tests."""
+    uit: dict[str, tuple[str, int | None]] = {}
     for soort in soorten:
         pagina = 1
         while True:
@@ -50,10 +57,26 @@ def geldende_wetten(haal=None, per_pagina: int = 500, soorten: tuple[str, ...] =
             for treffer in treffers:
                 if treffer.get("FECHA_DEROGACION"):
                     continue
-                if treffer.get("IDNORMA") is not None:
-                    uit.add(str(treffer["IDNORMA"]))
+                norma = str(treffer.get("IDNORMA") or "")
+                if norma and norma not in VERVANGEN:
+                    uit[ALS_DEEL.get(norma, norma)] = _titel_en_jaar(treffer)
             totaal = int((data[1] or {}).get("totalitems") or 0)
             if len(treffers) < per_pagina or pagina * per_pagina >= totaal:
                 break
             pagina += 1
     return uit
+
+
+def _titel_en_jaar(treffer: dict) -> tuple[str, int | None]:
+    jaar = re.search(r"\b(1[89]\d\d|20\d\d)\b", str(treffer.get("FECHA_PROMULGACION") or treffer.get("FECHA_PUBLICACION") or ""))
+    return re.sub(r"<[^>]+>", " ", str(treffer.get("TITULO_NORMA") or "")), int(jaar[1]) if jaar else None
+
+
+def geldende_wetten(haal=None, per_pagina: int = 500, soorten: tuple[str, ...] = SOORTEN) -> set[str]:
+    """De idNorma's van alle geldende wetten, zonder afbakening; `haal(soort, pagina)` voor tests."""
+    return set(_wetten(haal, per_pagina, soorten))
+
+
+def afgebakend(haal=None, per_pagina: int = 500, soorten: tuple[str, ...] = SOORTEN) -> Selectie:
+    """Wat meetelt voor meting en aanvullen: wat niet door de titelregels van `afbakening` valt (#372)."""
+    return afbaken("CL", _wetten(haal, per_pagina, soorten))

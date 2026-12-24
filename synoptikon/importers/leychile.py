@@ -34,7 +34,7 @@ from datetime import date
 import httpx
 
 from ..config import settings
-from . import Artikel, Geparseerd
+from . import Artikel, BronVol, Geparseerd
 from .http import client
 
 URL = "https://www.leychile.cl/Consulta/obtxml?opt=7&idNorma={id}"
@@ -130,6 +130,14 @@ class ApiFout(RuntimeError):
     """Fout van de nieuwe API. De melding bevat nooit de URL: daar staat de sleutel in."""
 
 
+class DaglimietBereikt(ApiFout, BronVol):
+    """Vandaag geen verzoeken meer; de andere wetten komen een volgende nacht."""
+
+
+class BronWeigert(ApiFout, httpx.TransportError):
+    """Geen verbinding, een geweigerde sleutel of een storing: dit ligt aan de bron, niet aan de wet."""
+
+
 def _sleutel() -> str | None:
     if os.environ.get("SYNOPTIKON_LEYCHILE_API") != "aan":
         return None
@@ -154,7 +162,7 @@ def _tel(vol: bool = False) -> None:
         if nu - stand.get("start", 0) >= VENSTER:
             stand = {"start": nu, "n": 0}
         if not vol and stand["n"] >= QUOTUM:
-            raise ApiFout(f"LeyChile: daglimiet van {QUOTUM} verzoeken bereikt; "
+            raise DaglimietBereikt(f"LeyChile: daglimiet van {QUOTUM} verzoeken bereikt; "
                           f"weer over {int((stand['start'] + VENSTER - nu) // 3600) + 1} uur")
         stand["n"] = QUOTUM if vol else stand["n"] + 1
         f.seek(0)
@@ -174,7 +182,7 @@ class _Teller(httpx.BaseTransport):
         if r.status_code == 429:  # de server telt ook verzoeken van buiten dit proces
             _tel(vol=True)
             r.close()
-            raise ApiFout("LeyChile: HTTP 429 (limiet van de server); 24 uur geen verzoeken meer")  # niet opnieuw proberen
+            raise DaglimietBereikt("LeyChile: HTTP 429 (limiet van de server); 24 uur geen verzoeken meer")  # niet opnieuw proberen
         return r
 
     def close(self) -> None:
@@ -187,7 +195,9 @@ def _api(norma: str, sleutel: str, transport: httpx.BaseTransport | None = None)
         try:
             r = c.get(API, params={"idNorma": norma, "secret": sleutel})
         except httpx.HTTPError as e:
-            raise ApiFout(f"LeyChile {norma}: {type(e).__name__}") from None
+            raise BronWeigert(f"LeyChile {norma}: {type(e).__name__}") from None
+    if r.status_code in (401, 403) or r.status_code >= 500:
+        raise BronWeigert(f"LeyChile {norma}: HTTP {r.status_code}")
     if r.status_code != 200:
         raise ApiFout(f"LeyChile {norma}: HTTP {r.status_code}")
     return r.content

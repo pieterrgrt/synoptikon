@@ -902,6 +902,36 @@ def test_aanvullen_netwerkfout_is_geen_mislukte_nacht(aanvullen, monkeypatch):
     assert {p["n"] for p in bijwerken._lees_pogingen().values()} == {0}  # wel onthouden, niet geteld
 
 
+def test_aanvullen_stopt_bij_de_daglimiet_zonder_poging_te_tellen(aanvullen, monkeypatch):
+    """Laat de bron vandaag niets meer toe, dan stopt het stelsel meteen; geen enkele wet geldt als mislukt (#372)."""
+    from synoptikon.importers import BronVol, ris
+
+    geprobeerd = []
+
+    def vol(i, titel=None):
+        geprobeerd.append(i)
+        if len(geprobeerd) > 1:
+            raise BronVol("daglimiet bereikt")
+        return _g(wet_id=i)
+
+    monkeypatch.setattr(ris, "haal_op", vol)
+    r = _vul()
+    assert geprobeerd == ["TEST-c", "TEST-d"] and r.rest["AT"] == 2
+    assert sum(t.fouten for t in r.tellingen) == 0
+    assert bijwerken._lees_pogingen() == {}
+
+
+def test_aanvullen_cl_alleen_met_de_api_en_binnen_de_afbakening(monkeypatch):
+    from synoptikon.importers import afbakening, leychile, leychile_register
+
+    monkeypatch.setattr(leychile_register, "_wetten", lambda *a: {"1": ("Establece normas sobre protección al consumidor", 1997), "2": ("Modifica la ley 1", 1997)})
+    lijst, haal = bijwerken._aanvullen_bron("CL")
+    monkeypatch.setattr(leychile, "_sleutel", lambda: None)
+    assert lijst() == [] and haal is leychile.haal_op
+    monkeypatch.setattr(leychile, "_sleutel", lambda: "x")
+    assert set(lijst()) == {"1", *afbakening.ERBIJ["CL"]}
+
+
 def test_aanvullen_trage_wetten_vooraan_houden_de_rest_niet_tegen(aanvullen, monkeypatch):
     """Wetten die op een netwerkfout lopen komen de volgende nacht achteraan, om de beurt; ze tellen alleen mee als de
     bron in dezelfde ronde wel andere wetten gaf (#331)."""

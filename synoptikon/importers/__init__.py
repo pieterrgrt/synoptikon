@@ -33,5 +33,9 @@ class Geparseerd:
     voorbehoud: str | None = None  # vermelding die de bron bij de tekst eist, letterlijk (Maine)
 
 
+class BronVol(Exception):
+    """De bron laat vandaag geen verzoeken meer toe (daglimiet). Dit zegt niets over de wet die aan de beurt was."""
+
+
 class ImportOvergeslagen(Exception):
     """De importer kan niet draaien (bijv. geen API-sleutel) en slaat netjes over."""

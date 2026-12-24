@@ -10,7 +10,7 @@ import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
 
-# Gedeeld door IT en BR: wetboeken en kaderwetten blijven, tenzij de titel met een wijzigingswoord begint.
+# Gedeeld door IT, BR en CL: wetboeken en kaderwetten blijven, tenzij de titel met een wijzigingswoord begint.
 _ALTIJD_BINNEN = re.compile(r"\bcodice\b|test[oi] unic|\bcodigo\b|consolidacao das leis|\bestatuto d[aeo]|lei organica (nacional|da mag)|texto refundido|direito financeiro|bases generales|estatuto administrativo|ley organica constitucional|lobby")
 _ANDER = re.compile(r"^(modific|altera|introduc|integrazion|proroga|prorroga|sostitu|sustitu|reemplaza|agrega|deroga|abroga|revoga|acrescenta|da nova|disposizioni (integr|corr|modif)|interpreta|aclara|complementa|incorpora|adecua|autoriz|delega|conversione|conver|ratifica|suspende|suprim|restab|adapta|rectif|corrig|inclui|aplica|exten|estend|hace ext|faculta|abre|cria carg|dispoe sobre a adapt)")
 _OOK_BINNEN = re.compile(r"^(nuova disciplina|riforma) |consolida a legislacao|^sustituye (el regimen|la ley)")
@@ -47,6 +47,15 @@ REGELS: dict[str, _Regels] = {
         ("organisatie en personeel overheid", r"""\b(quadros?|carreiras?|cargos?|vencimentos?|remunerac\w*|func(ao|oes) gratificada\w*|gratificac\w*|coletorias?|efetivos?|forcas? (naval|naval|terrestre|armadas|policia\w*)|oficiais|sargentos|pracas|servidores|funcionari\w*|promoc\w*|magisterio|varas?|juntas? de conciliacao|tabelas?|lotac\w*|vagas|soldos?|militares|escola|universidade|faculdade|instituto federal|tribunal regional|tribunais regionais|ministerio publico|defensoria)\b"""),
         ("gebied of tijdelijk", r"""distrito federal|territorios? (federa|d[oe] (acre|amapa|rond|rorai|guapor|ponta|igua))|municipio de|prefeit|estado d[aeo]s? (?!direito)|exercicio de \d|guerra\b"""),
     ), 1946, re.compile(r"""\bcodigo\b|consolidacao|estatuto d|lei organica|contrato|propriedade|condomini|locac|inquilinat|sociedades? (por acoes|anonima|cooperativ|limitad)|cooperativ|duplicata|cheque|cambi|falenc|recuperacao judicial|divorcio|casamento|uniao estavel|paternidade|adocao|alimentos|registros? publicos|direitos? autora|propriedade industrial|alienacao fiduciaria|cedula|hipotec|penhor|arbitragem|mandado de seguranca|acao (popular|civil publica|direta)|processo (administrativo|judicial)|introducao as normas|desapropriac|loteamento|patrimonio historico|incorporac(ao|oes) imobiliaria|parcelamento do solo|falimentar|crimes?\b|contraven""")),
+    "CL": _Regels(_r(
+        ("persoon (por gracia, nationaliteit, tijd)", r"""por gracia|\b(don|dona|senor\w*|viuda|hij[ao]s? de)\b|^(concede|otorga|aumenta|reconoce|abona|reajusta)\b.*(pension|nacionalidad|tiempo|montepio|jubila|grado)|nacionaliza|amnistia"""),
+        ("begroting en uitgave", r"""^(presupuesto|suplement|autoriza.*(inversion|invert|empresti|contrat|gast|recurs|fondos|contribucion)|conced\w+.*(fondos|suplemento|recursos|subvenc)|destina|aumenta.*(item|presupuesto)|apr[uo]e?ba.*(presupuesto|calculo|cuenta))|ley(es)? de presupuestos?|presupuesto (de |del |para )|calculo de entradas|\bitem\b|suplementos?\b"""),
+        ("organisatie en personeel overheid", r"""\b(plantas?|escalafon\w*|cargos?|adecua\w* (y|, modifica|planta)|encasillam\w*|grados?|sueldos?|remuneraciones|personal|reorganizacion|dotacion\w*|bonificacion|aguinaldo|reajuste|asignacion(es)? (especial|de |que )|oficiales|carabineros|ejercito|armada|fuerza aerea|funcionarios|servicio de salud)\b"""),
+        ("vrijstelling, goed, gebied, eerbetoon", r"""^(libera\w*|autoriza\w*(?! el establecimiento de empresas)|faculta\w*|declara\w*|crea (la|el|una?|las|los)? ?(comuna|provincia|departamento|municipalidad|region)|erige|erij|transfiere|cede|dispone (la transferencia|que el fisco)|denomina|establece (el )?(dia|feriado)|instituye|otorga|concede|permuta|vende|exime|condona|exencion|ap?rueba(?! (nueva )?ley)|designa|dona|ordena|traslada|fija (los )?limites|prorroga)\b|\b(comunas? de|municipalidad|monumento|estatua|feriado|plaza)\b"""),
+        ("wijzigingswet", r"""^(modific\w*|introduc\w*|adecua\w*|deroga\w*|sustitu\w*|reemplaza\w*|agrega\w*|suprime\w*|prorroga\w*|aclara\w*|interpreta\w*|rectific\w*|complementa\w*|incorpora\w*|restablece\w*|suspende\w*|enmienda|amplia\w*|extiende|hace extensiv\w*|elimina|perfecciona|posterga|deja sin efecto|en materia)|^(modifica|reforma)|reforma constitucional"""),
+        ("verdrag", r"""\b(convenio|tratado|convencion|protocolo)\b.*(entre|con |suscrit|internacional)"""),
+        ("zonder titel", r"""^(sin titulo.*|)$|^(decreto con fuerza de ley|decreto ley|ley)?[ n°\d.,/-]*$"""),
+    ), 1925, re.compile(r"""\bcodigo\b|texto refundido|estatuto (organico|administrativo)|contrato|propiedad|copropiedad|arrendamiento|sociedades? anonima|sociedades|cooperativa|letras? de cambio|cheque|pagare|quiebra|insolvencia|matrimonio|filiacion|adopcion|registro civil|union civil|prenda|hipotec|arbitra|bases generales|procedimiento|expropiac|delito|penas|consumidor|efecto retroactivo|libre competencia""")),
     "EN": _Regels(_r(
         ("volgens de titel ingetrokken", r"""\(repealed|\(rep\.|repealed \d"""),
         ("begroting en jaarlijks", r"""consolidated fund|appropriation|expiring laws|public works loans|\(annual\)|isle of man loans|supply and approp|army and air force \(ann|ways and means"""),
@@ -71,6 +80,11 @@ ERBIJ: dict[str, dict[str, str]] = {
         "urn:lex:br:federal:lei:2013-05-16;12813": "Conflito de interesses",
         "urn:lex:br:federal:lei:2016-06-30;13303": "Estatuto das empresas estatais",
         "urn:lex:br:federal:lei:2018-10-08;13726": "Desburocratização",
+    },
+    "CL": {
+        "24349": "Sociedades de responsabilidad limitada (Ley 3.918)",  # het register geeft „Sin Titulo”
+        "24928": "Registro Civil (Ley 4.808)",
+        "30078": "Transporte público de pasajeros (Ley 18.696)",
     },
 }
 
