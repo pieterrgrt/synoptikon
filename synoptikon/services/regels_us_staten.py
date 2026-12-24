@@ -199,4 +199,17 @@ REGELS: dict[str, Regels] = {
                "VA LLC": "Virginia Limited Liability Company Act (Va. Code tit. 13.1, ch. 12)",
                "VA Lim.": "Virginia Limitations of Actions (Va. Code tit. 8.01, ch. 4)"},
     ),
+    "US-WV": Regels(
+        None,
+        ("WV UCC 1", "WV UCC 2", "WV UCC 9", "WVCCPA", "WV Corp.", "WV LLC", "WV Lim."),
+        stijl="§",
+        nummer=r"\d+[A-Z]?-\d+[A-Z]?-\d+[a-z]*",
+        namen={"WV UCC 1": "West Virginia Uniform Commercial Code: General Provisions (W. Va. Code ch. 46, art. 1)",
+               "WV UCC 2": "West Virginia Uniform Commercial Code: Sales (W. Va. Code ch. 46, art. 2)",
+               "WV UCC 9": "West Virginia Uniform Commercial Code: Secured Transactions (W. Va. Code ch. 46, art. 9)",
+               "WVCCPA": "West Virginia Consumer Credit and Protection Act: General Consumer Protection (W. Va. Code ch. 46A, art. 6)",
+               "WV Corp.": "West Virginia Business Corporation Act (W. Va. Code ch. 31D)",
+               "WV LLC": "West Virginia Uniform Limited Liability Company Act (W. Va. Code ch. 31B)",
+               "WV Lim.": "West Virginia Limitation of Actions and Suits (W. Va. Code ch. 55, art. 2)"},
+    ),
 }

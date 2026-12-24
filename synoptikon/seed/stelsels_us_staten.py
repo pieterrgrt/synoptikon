@@ -1,5 +1,5 @@
 """Amerikaanse staten met een eigen stelsel (#214): Delaware, Florida, Pennsylvania, Louisiana en Californië (Louisiana
-en Californië: #184), Texas, South Carolina, Indiana, Connecticut, Colorado, Minnesota, South Dakota, Vermont, Utah, North Dakota en Virginia (#280). Bronnen: zie
+en Californië: #184), Texas, South Carolina, Indiana, Connecticut, Colorado, Minnesota, South Dakota, Vermont, Utah, North Dakota, Virginia en West Virginia (#280). Bronnen: zie
 `importers/register_us_staten.py` en `importers/register_amerika.py`."""
 
 # code, naam, taal, toelichting, actief, rechtsfamilie (zelfde vorm als seed/stelsels.py)
@@ -18,6 +18,7 @@ STELSELS = [
     ("US-UT", "Utah", "en", "Statelijk common law; Utah Code: UCC (Title 70A), consumentenkoop, vennootschappen en verjaring", True, "common_law"),
     ("US-ND", "North Dakota", "en", "Statelijk common law, met een deels gecodificeerd contractenrecht; Century Code: contracten (Title 9), UCC (Title 41), schadevergoeding, vennootschappen en verjaring", True, "common_law"),
     ("US-VA", "Virginia", "en", "Statelijk common law; Code of Virginia: UCC (Titles 8.1A, 8.2 en 8.9A), vormvereisten, consumentenbescherming, vennootschappen en verjaring", True, "common_law"),
+    ("US-WV", "West Virginia", "en", "Statelijk common law; West Virginia Code: UCC (chapter 46), consumentenbescherming, vennootschappen en verjaring", True, "common_law"),
     ("US-LA", "Louisiana", "en", "Louisiana Civil Code: civil law uit de Franse en Spaanse codificaties, met common-law-invloed; gemengd stelsel binnen de Verenigde Staten", True, "gemengd"),
     ("US-CA", "Californië", "en", "California Civil Code (1872, Field Code), Commercial Code en Code of Civil Procedure uit de publieke PUBINFO-bulkdownload", True, "common_law"),
 ]

@@ -14,7 +14,7 @@ from synoptikon.services import gegevensbronnen
 from synoptikon.services.artikelen import herken
 
 FIX = Path(__file__).parent / "fixtures"
-STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND", "US-VA")
+STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND", "US-VA", "US-WV")
 
 
 def _lees(naam: str) -> bytes:
@@ -369,6 +369,32 @@ def test_virginia(monkeypatch, vandaag, versie):
     assert us_staten.STATEN["VA"].urls("8.2", 2026) == "https://law.lis.virginia.gov/vacodefull/title8.2/"
 
 
+def test_west_virginia_uit_een_echte_pdf():
+    """Bladzijden 1 tot en met 5 van chapter 46, article 1."""
+    g = us_staten.parse((FIX / "us_wv_46_1.pdf").read_bytes(), "WV:46-1")
+    assert (g.bron_url, g.ruw_extensie) == ("https://code.wvlegislature.gov/pdf/46-1/", "pdf")
+    assert [a.nummer for a in g.artikelen][:2] == ["46-1-101", "46-1-102"]
+    assert {a.pad for a in g.artikelen} == {"Part 1. General Provisions"}
+    assert not any("Legislature" in a.tekst or "Page " in a.tekst for a in g.artikelen)
+
+
+def test_west_virginia_koppen_en_paginas(monkeypatch):
+    k, t = True, False
+    paginas = [
+        [(708, k, "PART 1. SHORT TITLE, RESERVATION OF POWERS AND"), (680, k, "CONSTRUCTION OF CHAPTER."), (653, t, "§31D-1-101. Short title."),
+         (626, t, "(a) Perfection of a letter-"), (611, t, "of-credit right, and")],
+        [(710, t, "nog steeds lid a."), (683, t, "(b) Lid b:")],
+        [(710, t, "Een nieuwe alinea.")],
+        [(708, k, "Part 2. fees"), (680, k, "Subpart 1. In General"), (653, k, "§31D-2–201. Incorporators."), (626, t, "§31D-1-101. is een verwijzing"), (611, t, "in de tekst.")],
+        [(710, k, "§31D-2-202."), (683, t, "Repealed.")]]
+    monkeypatch.setattr(us_staten, "_wv_paginas", lambda data: iter(paginas))
+    assert [(a.nummer, a.opschrift, a.pad, a.tekst) for a in us_staten.west_virginia(b"", "31D")] == [
+        ("31D-1-101", "Short title", "Article 1 › Part 1. Short Title, Reservation of Powers and Construction of Chapter",
+         "(a) Perfection of a letter-of-credit right, and nog steeds lid a.\n\n(b) Lid b:\n\nEen nieuwe alinea."),
+        ("31D-2-201", "Incorporators", "Article 2 › Part 2. Fees › Subpart 1. In General", "§31D-1-101. is een verwijzing in de tekst."),
+        ("31D-2-202", None, "Article 2 › Part 2. Fees › Subpart 1. In General", "Repealed.")]
+
+
 def test_lokale_import():
     with database.session() as s:
         w = store.sla_op(s, "US-CO", us_staten.parse(_lees("us_co_4_2"), "CO:4-2"), wet="CO UCC 2")
@@ -379,7 +405,7 @@ def test_lokale_import():
 
 def test_register_bronnen_en_inventaris():
     wetten = [w for w in register.WETTEN if w.importer == "us_staten"]
-    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 86
+    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 93
     per = bronnen_wereld.per_code()
     for w in wetten:
         staat, deel = us_staten._splits(w.id)
@@ -411,6 +437,9 @@ def test_register_bronnen_en_inventaris():
     ("§ 8.2-201 VA UCC 2", "US-VA", "8.2-201", "VA UCC 2"),
     ("§ 8.9A-102 VA UCC 9", "US-VA", "8.9A-102", "VA UCC 9"),
     ("§ 13.1-722.12 VA Corp.", "US-VA", "13.1-722.12", "VA Corp."),
+    ("§ 46-2-201 WV UCC 2", "US-WV", "46-2-201", "WV UCC 2"),
+    ("§ 31D-14-1422 WV Corp.", "US-WV", "31D-14-1422", "WV Corp."),
+    ("§ 55-2-6a WV Lim.", "US-WV", "55-2-6a", "WV Lim."),
     ("§ 2451a VT Cons.", "US-VT", "2451a", "VT Cons.")])
 def test_verwijzingen(bron, stelsel, nummer, wet):
     assert [(r.stelsel, r.nummer, r.wet) for r in herken(bron)] == [(stelsel, nummer, wet)]
