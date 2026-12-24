@@ -51,6 +51,23 @@ def test_grondwet_maldiven_met_kantlijn():
     assert a[2].tekst == "All powers are vested in the citizens."
 
 
+def test_grondwet_maldiven_tussenkop_en_zwevende_regel():
+    """#432: art. 74/75 (het einde van de kopregel staat een halve regel te hoog) en de kopjes na art. 166 en 219."""
+    a = mv_grondwet.artikelen([
+        "CHAPTER I", "", "                  CHAPTER I", "", "          COMMISSIONS", "", "          JUDICIAL SERVICE COMMISSION", "",
+        "Oath of office              1.     Members take the oath.", "",
+        "Function of                                                        s should be guided in",
+        "members                     2.     Members of the People’s Majli",
+        "                                   their actions by public welfare.", "", "          ELECTIONS COMMISSION", "",
+        "Commission                  3.     There shall be a Commission.",
+    ])
+    assert [(x.opschrift, x.tekst) for x in a] == [
+        ("Oath of office", "Members take the oath."),
+        ("Function of members", "Members of the People’s Majlis should be guided in their actions by public welfare."),
+        ("Commission", "There shall be a Commission.")]
+    assert [x.pad for x in a] == ["CHAPTER I COMMISSIONS › JUDICIAL SERVICE COMMISSION"] * 2 + ["CHAPTER I COMMISSIONS › ELECTIONS COMMISSION"]
+
+
 def test_register_bron_inventaris_en_citeerregel():
     for code, aantal in (("VN", 6), ("MV", 1)):
         assert len([w for w in register.WETTEN if w.stelsel == code]) == aantal
