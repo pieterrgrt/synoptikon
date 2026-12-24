@@ -1315,5 +1315,7 @@
  "Je gegevens worden alleen gebruikt om te antwoorden.": "Tes données servent uniquement à te répondre.",
  "Schrijf een bericht van hooguit {n} tekens.": "Écris un message de {n} caractères au maximum.",
  "Je bericht is niet verstuurd. Probeer het later opnieuw of mail naar {adres}.": "Ton message n’a pas été envoyé. Réessaie plus tard ou écris à {adres}.",
- "Samenvatting van Synoptikon": "Résumé de Synoptikon"
+ "Samenvatting van Synoptikon": "Résumé de Synoptikon",
+ "{n} van de {totaal} koppelingen zijn nagekeken. Bij de andere staat in het thema “niet geverifieerd”.": "{n} des {totaal} correspondances ont été vérifiées. Les autres portent la mention « non vérifié » dans le thème.",
+ "Door Claude gekoppeld of door een ander profiel toegevoegd, nog niet nagekeken": "Correspondance établie par Claude ou ajoutée par un autre profil, pas encore vérifiée"
 }

@@ -223,6 +223,7 @@ CREATE INDEX IF NOT EXISTS ix_bron_soort ON bron (soort, stelsel_code);
 # geen kolommen toe aan bestaande tabellen, dus dat doet `_migreer`.
 _NIEUWE_KOLOMMEN = [
     ("correspondentie_artikel", "uitspraak_id", "INTEGER REFERENCES uitspraak(id) ON DELETE SET NULL"),
+    ("correspondentie_artikel", "geverifieerd", "BOOLEAN NOT NULL DEFAULT 0"),
     ("stelsel", "familie", "VARCHAR(20)"),
     ("systematiek", "wet", "VARCHAR(60)"),
     ("wettekst", "wet", "VARCHAR(60)"),
@@ -364,6 +365,7 @@ def init_db() -> None:
     _profielen()
     _voorbeeldcasussen()
     _leading_cases()
+    _nagekeken()
 
 
 def lege_plek(i: int):
@@ -414,6 +416,14 @@ def _leading_cases() -> None:
 
     with session() as s:
         bij_start(s)
+
+
+def _nagekeken() -> None:
+    """Zet het vinkje bij de leden van de correspondentietabel die zijn nagekeken (seed/nagekeken.py)."""
+    from .seed import markeer_nagekeken
+
+    with session() as s:
+        markeer_nagekeken(s)
 
 
 def _splits_ddl(ddl: str) -> list[str]:
