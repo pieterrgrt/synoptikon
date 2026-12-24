@@ -80,7 +80,10 @@ def test_label_op_de_systematiekpagina(client):
     nagekeken = [r for r in regels if "· Overdracht tot zekerheid en fiducie" in r]
     assert any("§ 930 BGB" in r and "niet geverifieerd" not in r for r in nagekeken)
     assert any("§ 929 BGB" in r and "niet geverifieerd" in r for r in regels)
-    assert "</a> ," not in "".join(regels)  # geen spatie vóór de komma bij wat is nagekeken
+    with database.session() as s:
+        boek = s.scalar(select(Systematiek.id).where(Systematiek.code == "BW-3"))
+    html = client.get(f"/stelsels/NL/knoop/{boek}").text  # hier heeft een thema meer artikelen, met een komma ertussen
+    assert "</a>, <a" in html and "</a> ," not in html
 
 
 def test_wunderkammer_krijgt_het_vinkje(anoniem, monkeypatch):
