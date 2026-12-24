@@ -295,7 +295,6 @@ class Bouwer:
     def __init__(self, db: Session) -> None:
         self.db = db
         self.ctx = corr.Context(db)
-        self._vermeld: dict[tuple, list[str]] = {}
         self.namen = {s.code: s.naam for s in db.scalars(select(Stelsel)).all()}
         self._thema_s: dict[tuple, list] = {}
         self._mk: dict[int, list] = {}
@@ -383,14 +382,8 @@ class Bouwer:
         if fedlex_tekst(k):  # de kaart gaat ook naar Wunderkammer en in exports, dus de vermelding moet erin staan
             achter += f"\n\n*{FEDLEX_VOORBEHOUD}*"
         if k.soort in ARTIKELSOORTEN:
-            achter += "".join(f"\n\n*{v}*" for v in self._vermeldingen(k))
+            achter += "".join(f"\n\n*{v}*" for v in vermeldingen(k.stelsel_code, k.doel_stelsel))
         return Zijden(voor, achter, url)
-
-    def _vermeldingen(self, k: Kaart) -> list[str]:
-        codes = (k.stelsel_code, k.doel_stelsel)
-        if codes not in self._vermeld:
-            self._vermeld[codes] = vermeldingen(k, codes)
-        return self._vermeld[codes]
 
     def _cloze_delen(self, k: Kaart, ref: Ref) -> tuple[str, str, str] | None:
         """(ervoor, gat, erna) binnen het lid waarin de voorwaarde staat (één feit, niet het hele artikel)."""

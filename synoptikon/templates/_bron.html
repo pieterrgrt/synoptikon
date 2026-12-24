@@ -14,6 +14,7 @@
   {% if v %}
   <div class="vertaling" lang="{{ v.taal }}"><span class="label">{{ _('vertaling') }} · {% if v.herkomst == 'claude' %}Claude · <span class="rol onzeker">{{ _('niet geverifieerd') }}</span>{% else %}{{ _(v.herkomst) }}{% endif %}</span>{{ v.tekst | md_bron(b.soort) }}</div>
   {% endif %}
+  {% for x in vermeldingen(b.stelsel_code if b.soort == 'wet' and b.tekst else None) %}<p class="stil klein" lang="en">{{ x }}</p>{% endfor %}
   {% if ab.notitie %}
   <div class="annotatie">{{ vt(ab.notitie) | md }}</div>
   {% endif %}

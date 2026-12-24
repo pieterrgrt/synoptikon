@@ -13,7 +13,7 @@ from synoptikon.importers import Artikel, bronnen_wereld, register, store, us_st
 from synoptikon.importers.http import HOST_TUSSENTIJD
 from synoptikon.importers.register_us_staten import WACHT
 from synoptikon.models import Leerlijst, Wettekst
-from synoptikon.services import gegevensbronnen
+from synoptikon.services import gegevensbronnen, wetboek
 from synoptikon.services.artikelen import herken
 
 FIX = Path(__file__).parent / "fixtures"
@@ -738,14 +738,14 @@ _ME_EIS = ("All copyrights and other rights to statutory text are reserved by th
            "changes made through the Second Regular Session of the 132nd Maine Legislature and is current through October 1, 2026. The text is subject to change without notice.")
 _ME_WET = _me_docx("^ARTICLE 2", "^SALES", "^PART 1", "^SHORT TITLE", "§2-103.  Definitions", "(1).   In this Article:", '(a).  Buyer. "Buyer" means a person.',
                    "(b).    [PL 2009, c. 325, Pt. B, §4 (RP); PL 2009, c. 325, Pt. B, §27 (AFF).]", "[PL 2009, c. 325, Pt. B, §4 (AMD).]", "SECTION HISTORY",
-                   "PL 2009, c. 325, Pt. B, §4 (AMD).", "§2-104.  Merchant", "Tekst.  [PL 1987, c. 1, §1 (NEW).]")
+                   "PL 2009, c. 325, Pt. B, §4 (AMD).", "^PART 2", "^RIGHTS OF 3RD PARTIES", "§2-104.  Merchant", "Tekst.  [PL 1987, c. 1, §1 (NEW).]", '^"NOTICE', "Formulier.", "^[End of Form]")
 
 
 def test_maine_word_bestand_en_vermelding():
     g = us_staten.parse(_ME_WET, "ME:11/2")
-    assert [(a.nummer, a.opschrift, a.pad) for a in g.artikelen] == [("2-103", "Definitions", "Part 1. Short Title"), ("2-104", "Merchant", "Part 1. Short Title")]
+    assert [(a.nummer, a.opschrift, a.pad) for a in g.artikelen] == [("2-103", "Definitions", "Part 1. Short Title"), ("2-104", "Merchant", "Part 2. Rights of 3rd Parties")]
     assert g.artikelen[0].tekst == '(1) In this Article:\n\n(a) Buyer. "Buyer" means a person.\n\n(b) (repealed)'
-    assert g.artikelen[1].tekst == "Tekst."
+    assert g.artikelen[1].tekst == 'Tekst.\n\n"NOTICE\n\nFormulier.\n\n[End of Form]'
     assert (g.voorbehoud, g.versie) == (_ME_EIS, "2026-10-01")
     with pytest.raises(RuntimeError, match="verplichte vermelding"):
         us_staten.parse(_me_docx("§1.  Kop", "Tekst.", sluit=False), "ME:11/2")
@@ -761,6 +761,7 @@ def test_maine_vermelding_bij_de_tekst_en_in_wat_de_app_verlaat(client):
         later.voorbehoud = _ME_EIS.replace("October 1", "October 2")
         assert vergelijk(s, "US-ME", later, "ME UCC 2", w, kern=True, historie=True)[0] == "ongewijzigd" and "October 2" in w.voorbehoud
         w.voorbehoud = _ME_EIS
+        assert "tekst bijgewerkt tot" in wetboek.peil(w) and "geldend sinds" not in wetboek.peil(w)
         v = s.query(Vraag).filter_by(slug="eigendomsoverdracht-roerende-zaken").one()
         a = Antwoord(vraag_id=v.id, stelsel_code="US-ME", kern="UCC")
         b = Bron(stelsel_code="US-ME", soort="wet", taal="en", titel="UCC", citeertitel="§ 2-104 ME UCC 2", tekst="Tekst.")
@@ -771,7 +772,8 @@ def test_maine_vermelding_bij_de_tekst_en_in_wat_de_app_verlaat(client):
         s.commit()
     try:
         slug = "/vragen/eigendomsoverdracht-roerende-zaken"
-        for pad in (f"/stelsels/US-ME/wet/{wid}", slug + "/export.md", slug + "/print", slug + "/synopsisblad?stelsels=NL,US-ME"):
+        for pad in (f"/stelsels/US-ME/wet/{wid}", slug + "/export.md", slug + "/print", slug + "/synopsisblad?stelsels=NL,US-ME",
+                    slug + "?stelsels=NL,US-ME", f"/bronnen/{bid}", f"/stelsels/US-ME/wet/{wid}?artikel=2-104"):
             r = client.get(pad)
             assert r.status_code == 200 and _ME_EIS in r.text, pad
         assert _ME_EIS not in client.get(slug + "/synopsisblad?stelsels=NL,DE").text

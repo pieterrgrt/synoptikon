@@ -417,7 +417,7 @@ def vergelijk(s: Session, stelsel: str, g: Geparseerd, wet: str | None, bestaand
     if store.inhoud_hash(g.artikelen) == bestaand.hash:
         bestaand.gecontroleerd = now()
         if g.voorbehoud:  # noemt tot wanneer de tekst is bijgewerkt, ook als de tekst zelf niet veranderde
-            bestaand.voorbehoud = g.voorbehoud
+            bestaand.voorbehoud, bestaand.versie = g.voorbehoud, g.versie
         if stelsel in AANVULLEN_STELSELS:  # andere versiedatum, zelfde tekst: vastleggen, anders morgen weer opgehaald
             bestaand.versie, bestaand.bron_url = g.versie, g.bron_url
         return "ongewijzigd", bestaand

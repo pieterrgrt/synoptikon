@@ -1010,8 +1010,10 @@ def maine(data: bytes, deel: str) -> list[Artikel]:
                 b.sluit()
                 kop, niveau = ("" if m[1] else k.tekst), 0 if m[2] else 1
             elif kop:
-                b.kop(niveau, f"{kop}. {k.tekst}")
+                b.kop(niveau, re.sub(r"(?<=\d)(St|Nd|Rd|Th)\b", lambda m: m[1].lower(), _naam(f"{kop}. {k.tekst}")))
                 kop = ""
+            else:  # titel van een modelformulier binnen een section, of de naam van het hoofdstuk (dan is er nog geen section)
+                b.alinea(k.tekst)
         elif m := _ME_SEC.match(k.tekst):
             b.begin(m[1], m[2], "")
         elif k.tekst == "SECTION HISTORY":

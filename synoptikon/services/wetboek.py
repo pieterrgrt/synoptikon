@@ -16,7 +16,7 @@ from dataclasses import dataclass, field, replace
 from functools import lru_cache
 
 from sqlalchemy import String, and_, func, or_, select, text
-from sqlalchemy.orm import Session, object_session
+from sqlalchemy.orm import Session
 
 from ..i18n import taal
 from ..importers import normasleg
@@ -418,6 +418,8 @@ def peil(w: Wettekst | None) -> str:
         delen.append(w.versie)
     elif w.versie and gegevensbronnen.is_tweede(w.bron_url):
         delen.append(_("tekst uit een tweede bron, bijgewerkt tot {datum}", datum=toon_datum(w.versie)))
+    elif w.versie and w.stelsel_code in MET_VERMELDING:  # de bron zegt tot wanneer, niet sinds wanneer
+        delen.append(_("tekst bijgewerkt tot {datum}", datum=toon_datum(w.versie)))
     elif w.versie:
         delen.append(_("tekst geldend sinds {datum}", datum=toon_datum(w.versie)))
     vergeleken = w.gecontroleerd or w.opgehaald
@@ -428,17 +430,22 @@ def peil(w: Wettekst | None) -> str:
     return " · ".join(delen)
 
 
-def vermeldingen(rij, codes) -> list[str]:
-    """Wat de bron van deze stelsels letterlijk bij de tekst eist (Maine), voor wat de app verlaat: export, afdruk en kaarten.
+MET_VERMELDING = frozenset({"US-ME"})  # stelsels waarvan de bron een vermelding bij elke weergave eist (Wettekst.voorbehoud)
 
-    `rij` is een opgeslagen object; de sessie daarvan wordt gebruikt. Per stelsel alleen de laatst opgehaalde vermelding."""
-    db, uit = object_session(rij), []
-    for code in dict.fromkeys(c for c in codes if c and db):
-        v = db.scalars(select(Wettekst.voorbehoud).where(Wettekst.stelsel_code == code, Wettekst.voorbehoud.is_not(None))
-                       .order_by(Wettekst.opgehaald.desc(), Wettekst.id.desc())).first()
-        if v:
-            uit.append(v)
-    return uit
+
+def vermeldingen(*codes: str | None) -> list[str]:
+    """Wat de bron van deze stelsels letterlijk bij de tekst eist, voor plekken zonder `Wettekst`: bronnen, thema's, export, kaarten.
+
+    Per stelsel de laatst opgehaalde vermelding. Een eigen korte sessie, want sommige rijen in de sjablonen zijn niet opgeslagen."""
+    wil = [c for c in dict.fromkeys(codes) if c in MET_VERMELDING]
+    if not wil:
+        return []
+    from ..db import session
+
+    with session() as db:
+        uit = [db.scalars(select(Wettekst.voorbehoud).where(Wettekst.stelsel_code == c, Wettekst.voorbehoud.is_not(None))
+                          .order_by(Wettekst.opgehaald.desc(), Wettekst.id.desc())).first() for c in wil]
+    return [v for v in uit if v]
 
 
 def voorbehoud(w: Wettekst) -> str | None:

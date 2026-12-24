@@ -30,7 +30,7 @@
       </span>
     </div>
     {% if o.reden %}<p class="leesset-reden">{{ o.reden }}</p>{% endif %}
-    {% if g.tekst %}<div class="leesset-tekst">{{ g.tekst }}</div>
+    {% if g.tekst %}<div class="leesset-tekst">{{ g.tekst }}</div>{% for x in vermeldingen(g.stelsel if o.nummer or (o.bron and o.bron.soort == 'wet') else None) %}<p class="stil klein" lang="en">{{ x }}</p>{% endfor %}
     {% elif o.soort == 'artikel' %}<p class="stil klein">{{ _('tekst niet ingelezen') }}</p>{% endif %}
     <details class="klein">
       <summary>{{ _('Waarom staat dit erbij?') if not o.reden else _('Reden aanpassen') }}</summary>

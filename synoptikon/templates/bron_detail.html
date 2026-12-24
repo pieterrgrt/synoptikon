@@ -14,6 +14,7 @@
 <article class="bron detail soort-{{ bron.soort }}">
   {% if bron.tekst %}<div class="origineel" dir="auto" lang="{{ bron.taal }}" {{ mk.attrs(markeer) }}>{{ bron.tekst | md_bron(bron.soort) | markeer(markeringen) }}</div>
   {{ mk.lijst(markeringen, bron.tekst | md_bron(bron.soort), request.url.path) }}{% else %}<p class="stil">{{ _('Geen tekst opgeslagen.') }}</p>{% endif %}
+  {% for x in vermeldingen(bron.stelsel_code if bron.soort == 'wet' and bron.tekst else None) %}<p class="stil klein" lang="en">{{ x }}</p>{% endfor %}
   {% for v in bron.vertalingen %}
   <div class="vertaling" lang="{{ v.taal }}" id="vertaling-{{ v.taal }}"><span class="label">{{ _('vertaling') }} {{ v.taal }} · {% if v.herkomst == 'claude' %}Claude · <span class="rol onzeker">{{ _('niet geverifieerd') }}</span>{% else %}{{ _(v.herkomst) }}{% endif %}</span>{{ v.tekst | md_bron(bron.soort) }}</div>
   {% endfor %}
