@@ -831,7 +831,7 @@ def missouri(bron: list[Blok], deel: str) -> list[Artikel]:
             b.sluit()
         elif re.fullmatch(r"-{5,}", k.tekst):
             b.stop()
-        elif re.match(r"\*.*unconstitutional", k.tekst) and not b._tekst:  # de noot bij het sterretje voor het nummer
+        elif re.match(r"\*.*unconstitutional|\*?(Contingent expiration|Expires \d)", k.tekst) and not b._tekst:  # noten over de geldigheid
             b.naschrift(re.sub(r", see \d{4} annotation below", "", k.tekst.lstrip("*")).rstrip("."))
         else:
             b.alinea(k.tekst)
@@ -841,14 +841,16 @@ def missouri(bron: list[Blok], deel: str) -> list[Artikel]:
 
 _DC_REPO = "github.com/DCCouncil/law-xml-codified"  # `law-xml` zelf is de code zoals die in 2016 was, zonder de wijzigingen
 _DC = "https://raw.githubusercontent.com/DCCouncil/law-xml-codified/{sha}/us/dc/council/code/titles/{title}/index.xml"
-_DC_PUBLICATIE = re.compile(rb"([0-9a-f]{40}) refs/heads/publication/(\d{4}-\d\d-\d\d)\.(\d{4}-\d\d-\d\d)(?:-(\d+))?\n")
+_DC_PUBLICATIE = re.compile(rb"([0-9a-f]{40}) refs/heads/publication/(\d{4}-\d\d-\d\d)(?:\.(\d{4}-\d\d-\d\d)(?:-(\d+))?)?\n")
 _DC_NS = "{https://code.dccouncil.us/schemas/dc-library}"
+_DC_NOOT = "{https://code.dccouncil.us/schemas/codify}annotation"
 _DC_INCLUDE = "{http://www.w3.org/2001/XInclude}include"
 
 
 def dc_publicatie(refs: bytes) -> tuple[str, str]:
-    """Commit en datum van de laatste publicatie; elke publicatie is een eigen tak `publication/<basis>.<datum>`."""
-    takken = [(m[3], int(m[4] or 0), m[2], m[1]) for m in _DC_PUBLICATIE.finditer(refs)]
+    """Commit en datum van de laatste publicatie; elke publicatie is een eigen tak `publication/<basis>.<datum>` (een nieuwe basis heeft
+    nog geen tweede datum)."""
+    takken = [(m[3] or m[2], int(m[4] or 0), m[2], m[1]) for m in _DC_PUBLICATIE.finditer(refs)]
     if not takken:
         raise RuntimeError(f"{_DC_REPO} heeft geen publicaties")
     datum, _, _, sha = max(takken)
@@ -903,6 +905,9 @@ def district_of_columbia(data: bytes, deel: str) -> list[Artikel]:
                 b.koppen.pop(niveau, None)
             elif k.tag == _DC_NS + "section":
                 b.begin(k.findtext(_DC_NS + "num") or "", _plat(k.findtext(_DC_NS + "heading") or ""), "")
+                for noot in k.iter(_DC_NOOT):  # een nieuwe section of wijziging die nog niet is ingevoerd staat wel in de code
+                    if noot.get("type") == "Applicability":
+                        b.alinea(f"[{tekst(noot)}]")
                 lees(k)
                 b.sluit()
 

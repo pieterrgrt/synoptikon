@@ -230,7 +230,7 @@ REGELS: dict[str, Regels] = {
         None,
         ("DC UCC 1", "DC UCC 2", "DC UCC 9", "DC Form", "DC CPPA", "DC Corp.", "DC LLC", "DC Lim."),
         stijl="§",
-        nummer=r"\d+(?::\d+[A-Z]?)?-\d+(?:\.\d+)?[a-z]?",
+        nummer=r"\d+(?::\d+[A-Z]?)?-\d+(?:\.\d+)?[A-Za-z]?",
         namen={"DC UCC 1": "District of Columbia Uniform Commercial Code: General Provisions (D.C. Code title 28, art. 1)",
                "DC UCC 2": "District of Columbia Uniform Commercial Code: Sales (D.C. Code title 28, art. 2)",
                "DC UCC 9": "District of Columbia Uniform Commercial Code: Secured Transactions (D.C. Code title 28, art. 9)",
