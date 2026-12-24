@@ -62,7 +62,7 @@ def test_kolom_verspringt_halverwege_en_bladkop_valt_weg():
     for i in range(6):
         blad += [Stuk(318, 400 - 12 * i, "(1)" if i == 3 else f"onder {i}"), Stuk(534, 400 - 12 * i, "bas")]
     blad += [Stuk(335, 364, "year or"), Stuk(519, 364, "a")]
-    regels = amategeko.kolom(blad, BREED, amategeko.margeparen([blad], BREED), amategeko.woordenschat(blad))
+    regels = amategeko.kolom(blad, BREED, amategeko.margeparen([blad], BREED), Counter(["or", "a"]))
     assert regels == [f"boven {i}" for i in range(6)] + ["onder 0", "onder 1", "onder 2", "(1) year or a", "onder 4", "onder 5"]
 
 
