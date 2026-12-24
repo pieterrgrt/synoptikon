@@ -1097,6 +1097,11 @@ _WA = "https://lawfilesext.leg.wa.gov/law/RCW/"
 _WA_VELD = re.compile(r"<!-- field: (\w+) -->(.*?)<!-- field: -->", re.S)
 
 
+def _rijen(pagina: str) -> str:
+    """Een rij van een tabel is één alinea."""
+    return re.sub(r"<tr.*?</tr>", lambda m: f"<p>{re.sub('</?(?:div|p|t[drh])[^>]*>', ' ', m[0])}</p>", pagina, flags=re.S)
+
+
 def wa_bundel(deel: str, haal: Callable[[str], bytes]) -> bytes:
     """Alle bestanden van een hoofdstuk, of van elk hoofdstuk van een title, op volgorde van de map. De namen in de map zijn
     met spaties uitgelijnd (`RCW  62A.  2 -105.htm`); zonder spaties zijn ze te herkennen."""
@@ -1116,7 +1121,7 @@ def wa_bundel(deel: str, haal: Callable[[str], bytes]) -> bytes:
 def washington(data: bytes, deel: str) -> list[Artikel]:
     b = _Bouw()
     for pagina in data.decode("utf-8", "replace").replace("\ufeff", "").split("<body>")[1:]:
-        pagina = re.sub(r"<tr.*?</tr>", lambda m: f"<p>{re.sub('</?(?:div|p|t[drh])[^>]*>', ' ', m[0])}</p>", pagina, flags=re.S)  # een rij is één alinea
+        pagina = _rijen(pagina)
         veld = {n: blokken(t.encode()) for n, t in _WA_VELD.findall(pagina)}
         regels = {n: " ".join(k.tekst for k in v) for n, v in veld.items()}
         if m := re.fullmatch(r"RCW ([\dA-Z.-]+)", regels.get("Citations", "")):
@@ -1208,18 +1213,18 @@ def ks_bundel(index: bytes, deel: str, haal: Callable[[str], bytes]) -> bytes:
     for kop, nummers, pad, opschrift in _KS_INDEX.findall(index.decode("utf-8", "replace")):
         if kop:
             nr = re.match(r"Article (\w+)", kop)[1]  # article 2a is een ander dan article 2
-            hoort = int(eerste) <= int(nr.rstrip("abcdefg")) <= int(laatste) if laatste else nr == eerste
+            hoort = nr.isdigit() and int(eerste) <= int(nr) <= int(laatste) if laatste else nr == eerste
             uit += [f"<h2>{kop}</h2>"] * hoort
         elif not hoort or opschrift.startswith("Revisor"):
             continue
-        elif opschrift.startswith("Repealed"):
-            uit += [f'<p class="ksa_stat"><span class="stat_number">{n}.</span> <span class="stat_caption">Repealed.</span></p>'
+        elif re.match(r"Repealed|Reserved", opschrift):
+            uit += [f'<p class="ksa_stat"><span class="stat_number">{n}.</span> <span class="stat_caption">{opschrift[:8]}.</span></p>'
                     for n in re.findall(r"\d+[a-z]?-[^ ]*\w", nummers)]
         else:
             m = re.search(r'<div id="print">.*?</div>\s*</div>', haal(pad).decode("utf-8", "replace"), re.S)  # zonder menu en Kansas Comments
             if not m:
                 raise RuntimeError(f"K.S.A. {nummers}: de pagina is anders opgebouwd")
-            uit.append(m[0])
+            uit.append(_rijen(m[0]))
     if not uit:
         raise RuntimeError(f"K.S.A. {deel} staat niet in de index")
     return "\n".join(uit).encode()
@@ -1229,10 +1234,10 @@ def kansas(bron: list[Blok], deel: str) -> list[Artikel]:
     b = _Bouw()
     for k in bron:
         if "/" in deel and (m := re.match(r"Article (\d+[a-z]?)\.[ —]*(.*)", k.tekst)) and not k.klas:
-            b.kop(0, f"Article {m[1]}. {_naam(m[2])}")
+            b.kop(0, f"Article {m[1]}. {_naam(m[2].removesuffix(' (Not in active use)'))}")
         elif k.klas == "ksa_stat" and (m := _KS_SEC.match(k.vet)):
             b.begin(m[1], m[2], k.tekst[len(k.vet):])
-            if m[2] == "Repealed.":
+            if m[2] in ("Repealed.", "Reserved."):
                 b.stop()
         elif k.klas.startswith("ksa_stat_hist"):
             b.stop()
