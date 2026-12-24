@@ -42,9 +42,14 @@ _KOP = re.compile(rf"^\s*({_WOORD})", re.M)
 _EINDE = re.compile(rf"^\s*(?:{_ARTIKELKOP}|{_GRENS}|De la vigencia)", re.M)
 _STOP = re.compile(rf"^\s*(?:Ficha Art[ií]culo\b|{_GRENS})", re.M)
 # "inciso c), de la Ley …": dat haakje sluit de annotatie niet
-_LID = r"\b(?:incisos?|aparte|punto)\s+[0-9a-zñ]{1,2}\)(?:\s*(?:,|y)\s*[0-9a-zñ]{1,2}\))*(?=\s*[,;]|\s+(?:de|del|y)\b)"
+_LID = r"\b(?:incisos?|aparte|punto)\s+[0-9a-zñ]{1,2}\)(?:\s*(?:,|y)\s*[0-9a-zñ]{1,2}\))*(?=\s*[,;]|\s+(?:de|del|y|es)\b)"
+# Ook: "(NOTA: …)" en wat het constitutioneel hof wijzigde, "(Texto modificado por resolución de la Sala …)".
+_OPMERKING = (r"NOTA\s*:|As[ií]\s+variada\s+su\s+numeraci|Texto\s+(?:as[ií]\s+)?modificado\s+por|Por\s+Resoluci[óo]n\s+de\s+la\s+Sala|"
+              r"Por\s+Ley\s+N|El\s+art[íi]culo\s+transitorio\s+de\s+la\s+Ley")
 _ANNOTATIE = re.compile(r"\(+\s*(?:As[ií]\s+(?:reformad|adicionad|modificad|derogad|corrid)|Reformad|Adicionad|Modificad|Derogad|Corrid|"
-                        rf"Anteriormente|Interpretad|Declarad)(?:{_LID}|[^()]|\([^()]*\))*\)(?:[ \t]*\.(?=[ \t\r]*$))?", re.I | re.S | re.M)
+                        rf"Anteriormente|Interpretad|Declarad|{_OPMERKING})(?:{_LID}|[^()]|\([^()]*\))*"
+                        # soms ontbreekt het sluithaakje en begint meteen de volgende opmerking
+                        rf"(?:\)(?:[ \t]*\.(?=[ \t\r]*$))?|(?=\(\s*(?:{_OPMERKING})))", re.I | re.S | re.M)
 # Een redactienoot of uitleg van het constitutioneel hof citeert soms een hele wetswijziging, met "Artículo 417- (…)" aan het begin van een regel.
 _NOTA = re.compile(rf"\(\s*(?:Nota de Sinalevi|La Sala Constitucional mediante)(?:{_LID}|(?<=[\s\"“.…:;])(?:\d{{1,2}}|[a-z])\)(?=\s)|[^()]|\([^()]*\))*\)", re.I)
 _TITEL = re.compile(r'id="h1-Size">\s*(.*?)\s*</h1>', re.S)

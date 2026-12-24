@@ -61,3 +61,20 @@ def test_sinalevi_overgangsbepalingen_noten_en_vervallen_opsomming():
     assert "Transitorio" not in per["85"]
     assert "Para que el" not in per["96"] and per["96"].endswith("de la Asamblea Legislativa.")
     assert per["893"].endswith("(Derogado por el artículo 73 inciso 73.1 de la Ley Concursal de Costa Rica, N° 9957 del 14 de abril de 2021)")
+
+
+def test_sinalevi_redactionele_opmerkingen_horen_niet_bij_de_wettekst():
+    """#429: "(NOTA: …)" en "(Texto modificado por resolución de la Sala …)", ook als het sluithaakje ontbreekt (70, 984)."""
+    g = sinalevi.parse((FIX / "cr_opmerkingen.json").read_bytes(), "871")
+    per = {a.nummer: a.tekst for a in g.artikelen}
+    assert list(per) == ["75", "104", "140", "70", "468", "592", "984"]
+    for tekst in per.values():
+        for woord in ("nota:", "reformado", "modificado", "numeración", "su número fue", "sala constitucional"):
+            assert woord not in tekst.lower()
+    assert g.artikelen[0].pad.endswith("Capítulo Único")  # de opmerking onder de kop is geen deel van de kop
+    assert "Tribunal Supremo de Elecciones;\n\n3) Expedir las cédulas de identidad;" in per["104"]
+    assert "naturales del Estado. La aprobación legislativa a estos contratos" in per["140"]
+    assert per["70"].endswith("cuando preceda la tutela.")
+    assert "no se subsanare el defecto. La vigencia de las anotaciones contempladas en los incisos 1), 2), 3) y 4)" in per["468"]
+    assert "de que murió.\n\n4) Del cónyuge adúltero" in per["592"] and per["592"].endswith("herederos legítimos del testador.")
+    assert per["984"].endswith("cuando éste se hubiere efectuado a plazo.")
