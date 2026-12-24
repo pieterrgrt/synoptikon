@@ -1,5 +1,5 @@
 """Amerikaanse staten met één bestand per titel of hoofdstuk (#280): Texas, South Carolina, Indiana, Connecticut, Colorado,
-Minnesota, South Dakota, Vermont, Utah en North Dakota.
+Minnesota, South Dakota, Vermont, Utah, North Dakota en Virginia.
 
 Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 
@@ -14,12 +14,13 @@ Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 * `VT:09A.002`: Title 9A, article 2 (`VT:12.023`: Title 12, chapter 23).
 * `UT:70A-2`: Title 70A, chapter 2; XML, waarvan de naam op de pagina van het hoofdstuk staat.
 * `ND:41-02`: chapter 41-02; pdf met tekstlaag.
+* `VA:8.2`: Title 8.2; `VA:59.1/17`: Title 59.1, chapter 17.
 
 Overgenomen wordt alleen de wettekst: per section het nummer, het opschrift en de alinea's. Vindplaatsen in het
 staatsblad, annotaties, noten van de redactie en verwijzingen naar rechtspraak vallen weg; op die toelichting kan
 auteursrecht rusten, op de wettekst zelf niet.
 
-Staan er twee versies van een section in de bron, dan telt de versie die vandaag geldt (Indiana, Colorado, Vermont, Utah); zijn het twee
+Staan er twee versies van een section in de bron, dan telt de versie die vandaag geldt (Indiana, Colorado, Vermont, Utah, Virginia); zijn het twee
 wetten die los van elkaar dezelfde section wijzigden, dan staan beide versies in het artikel (Texas, Indiana).
 """
 from __future__ import annotations
@@ -632,6 +633,34 @@ def north_dakota(data: bytes, deel: str) -> list[Artikel]:
     return b.artikelen
 
 
+_VA_SEC = re.compile(r"^§ (\d[\dA-Z.:]*-\d+(?:\.\d+)*(?::\d+)?)\. (.*)$")
+_VA_NOOT = re.compile(r"^\(((?:Effective|Expires|Contingent)[^)]*)\) ", re.I)
+_VA_NA = re.compile(r"^(?:Code 1919, §|Code 1950\b|\d{4}(?:, [^,;]*Sess\.[^,;]*)?, cc?\. )")
+
+
+def virginia(bron: list[Blok], deel: str) -> list[Artikel]:
+    """Onder elke section staat als laatste alinea de geschiedenis (`1964, c. 219; 2024, c. 652.`)."""
+    b = _Bouw()
+    for k in bron:
+        if m := _VA_SEC.match(k.vet):
+            noot = _VA_NOOT.match(m[2])
+            b.begin(m[1], _VA_NOOT.sub("", m[2]), k.tekst[len(k.vet):])
+            if noot and not _geldt(noot[1], date.today()):
+                b.vergeet()
+            elif noot and not _GELDT.search(noot[1]):
+                b.alinea(f"[{noot[1]}]")
+        elif not b._tekst and (m := re.match(r"(Part|Article) [\d.]+\. ", k.tekst)):
+            b.kop(int(m[1] == "Article"), k.tekst.rstrip("."))
+        elif _VA_NA.match(k.tekst):
+            b.stop()
+        else:
+            b.alinea(k.tekst)
+            if k.tekst.startswith("Repealed by Acts"):
+                b.stop()
+    b.sluit()
+    return b.artikelen
+
+
 # --- adressen ----------------------------------------------------------------------------------------------------------
 
 
@@ -667,6 +696,8 @@ STATEN: dict[str, Staat] = {
                 lambda d, j: "https://le.utah.gov/xcode/Title{0}/Chapter{1}/{0}-{1}.html".format(*d.split("-")), extensie="xml"),
     "ND": Staat("North Dakota", re.compile(r"[1-9]\d?(?:\.\d+)?-\d{2}(?:\.\d+)?"), north_dakota,
                 lambda d, j: "https://ndlegis.gov/cencode/t{:0>2}c{}.pdf".format(*d.replace(".", "-").split("-", 1)), extensie="pdf"),
+    "VA": Staat("Virginia", re.compile(r"\d+(?:\.\d+)?[A-Z]?(?:/\d+(?:\.\d+)?)?"), virginia,
+                lambda d, j: "https://law.lis.virginia.gov/vacodefull/title" + d.replace("/", "/chapter") + "/", b"id='va_code'"),
 }
 _CT_TITELS = "https://www.cga.ct.gov/current/pub/titles.htm"
 _CT_SUPPLEMENT = "https://www.cga.ct.gov/{jaar}/sup/{deel}.htm"
@@ -676,7 +707,7 @@ def _splits(wet_id: str) -> tuple[Staat, str]:
     code, _, deel = wet_id.partition(":")
     staat = STATEN.get(code)
     if staat is None or not staat.id.fullmatch(deel):
-        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2, VT:09A.002, UT:70A-2 of ND:41-02)")
+        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2, VT:09A.002, UT:70A-2, ND:41-02 of VA:8.2)")
     return staat, deel
 
 

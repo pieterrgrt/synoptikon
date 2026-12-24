@@ -10,7 +10,7 @@
 * US-OR, US-IL, US-OH en US-MA: geen bron (zie `importers/bronnen_wereld.py` voor de reden per staat).
 * US-NY: nysenate.gov zit achter een Cloudflare-controle (403) en de open legislation API vraagt een sleutel: geen bron.
 * US-WA: gepland; de open bestandsdienst achter de site staat in `importers/bronnen_wereld.py`.
-* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT en US-ND (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
+* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND en US-VA (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
   `services/gegevensbronnen.py`.
 """
 from __future__ import annotations
@@ -140,5 +140,15 @@ WETTEN: list[Wet] = [
         ("ND Corp.", "ND:10-19.1", "North Dakota Business Corporation Act (N.D.C.C. ch. 10-19.1)"),
         ("ND LLC", "ND:10-32.1", "Uniform Limited Liability Company Act (N.D.C.C. ch. 10-32.1)"),
         ("ND Lim.", "ND:28-01", "Time for Commencing Actions (N.D.C.C. ch. 28-01)"),
+    ]],
+    *[Wet("US-VA", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("VA UCC 1", "VA:8.1A", "Uniform Commercial Code: General Provisions (Va. Code tit. 8.1A)"),
+        ("VA UCC 2", "VA:8.2", "Uniform Commercial Code: Sales (Va. Code tit. 8.2)"),
+        ("VA UCC 9", "VA:8.9A", "Uniform Commercial Code: Secured Transactions (Va. Code tit. 8.9A)"),
+        ("VA Contr.", "VA:11/1", "Contracts: General Provisions (Va. Code tit. 11, ch. 1)"),
+        ("VCPA", "VA:59.1/17", "Virginia Consumer Protection Act (Va. Code tit. 59.1, ch. 17)"),
+        ("VA Corp.", "VA:13.1/9", "Virginia Stock Corporation Act (Va. Code tit. 13.1, ch. 9)"),
+        ("VA LLC", "VA:13.1/12", "Virginia Limited Liability Company Act (Va. Code tit. 13.1, ch. 12)"),
+        ("VA Lim.", "VA:8.01/4", "Limitations of Actions (Va. Code tit. 8.01, ch. 4)"),
     ]],
 ]

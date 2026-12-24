@@ -185,4 +185,18 @@ REGELS: dict[str, Regels] = {
                "ND LLC": "North Dakota Uniform Limited Liability Company Act (N.D.C.C. ch. 10-32.1)",
                "ND Lim.": "North Dakota Time for Commencing Actions (N.D.C.C. ch. 28-01)"},
     ),
+    "US-VA": Regels(
+        None,
+        ("VA UCC 1", "VA UCC 2", "VA UCC 9", "VA Contr.", "VCPA", "VA Corp.", "VA LLC", "VA Lim."),
+        stijl="§",
+        nummer=r"\d+(?:\.\d+)?[A-Z]?-\d+(?:\.\d+)*(?::\d+)?",
+        namen={"VA UCC 1": "Virginia Uniform Commercial Code: General Provisions (Va. Code tit. 8.1A)",
+               "VA UCC 2": "Virginia Uniform Commercial Code: Sales (Va. Code tit. 8.2)",
+               "VA UCC 9": "Virginia Uniform Commercial Code: Secured Transactions (Va. Code tit. 8.9A)",
+               "VA Contr.": "Virginia Contracts: General Provisions (Va. Code tit. 11, ch. 1)",
+               "VCPA": "Virginia Consumer Protection Act (Va. Code tit. 59.1, ch. 17)",
+               "VA Corp.": "Virginia Stock Corporation Act (Va. Code tit. 13.1, ch. 9)",
+               "VA LLC": "Virginia Limited Liability Company Act (Va. Code tit. 13.1, ch. 12)",
+               "VA Lim.": "Virginia Limitations of Actions (Va. Code tit. 8.01, ch. 4)"},
+    ),
 }
