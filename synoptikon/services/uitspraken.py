@@ -94,14 +94,14 @@ BEHANDELINGEN: list[tuple[str, re.Pattern[str]]] = [
 # motion is granted." is wel een overruling. Ook "holding", "rule" (niet "Rule 29 motion") en "that a …" sluiten de
 # uitsluiting af: "we overrule Smith's holding that a motion is required".
 _GEEN_OVERRULING = re.compile(
-    r"\boverrul(?:ed|es|ing|e)\s+(?:(?!(?:insofar|to|in|as|and|but|because|which|holding)\b|rule\b(?!\s+\d)"
-    r"|that\s+(?:a|an|the|any|such|no)\b)"
-    r"(?:[\w'’-]|\.(?!\s+(?:The|This|That|We|It|He|She|They|His|Her|Its|Their|In|Accordingly|Appellant|Appellee|Defendant"
-    r"|Plaintiff|Petitioner|Respondent)\b))+\s+){0,4}?"
+    r"\boverrul(?:ed|es|ing|e)\s+(?:(?!(?:insofar|to|in|as|and|but|because|which|holding(?!\s+compan))\b|rule\b(?!\s+\d)"
+    r"|that\s+(?:a|an|the|any|such|no(?!-))\b)"
+    r"(?:[\w'’-]|\([\w]+\)|\.(?!\s+(?:The|This|That|We|It|He|She|They|His|Her|Its|Their|In|Accordingly|There|However|Thus|Because"
+    r"|Our|Both|Here|Appellants?|Appellees?|Defendants?|Plaintiffs?|Petitioners?|Respondents?)\b))+\s+){0,4}?"
     r"(?:objections?|motions?|demurrers?|exceptions?|pleas?|requests?|assignments?)\b"
     r"|\b(?:objections?|motions?|demurrers?|exceptions|pleas?|assignments?)\s+(?:[\w'’-]+\s+){0,6}?overruled\b"
     r"|\b(?:not|never)\s+(?:to\s+)?overrul\w*"
-    r"|\b(?:cannot|can\s+not|no\s+(?:authority|power)\s+to|(?:has|have)\s+(?:not|never)\s+been)\s+(?:be\s+)?overrul\w*"
+    r"|\b(?:cannot|can\s+not|can(?:'|’)t|(?:no|without)\s+(?:the\s+)?(?:authority|power)\s+to|(?:has|have)\s+(?:not|never)\s+been)\s+(?:be\s+)?overrul\w*"
     r"|\b(?:declin\w+|refus\w+|not\s+(?:inclined|prepared|willing)|(?:ask|urg|invit)\w*\s+us)\s+to\s+overrul\w*", re.I)
 
 
