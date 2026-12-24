@@ -511,12 +511,13 @@ def test_hawaii_uit_de_mappen(monkeypatch):
                h + "0002-0101.htm": p("<b>ARTICLE 2.  SALES</b>", extra=kop) + p("<b>PART 1.<br>SHORT TITLE</b>", extra=kop) + p("Case Notes", "XNotesHeading")
                + p("&nbsp;&nbsp; <b>[§490:2-101]&nbsp; Short title.</b>&nbsp; (a)&nbsp; Een [sic]:") + p("(1)  twee. [L 1965, c 208, §2-101; HRS §490:2-101; am L 2023, c 132, §8]", "aPenalBlock")
                + p("Note", "XNotesHeading") + p("Een noot.", "XNotes") + "<div>Previous</div>",
-               h + "0002-0208.htm": p("<b>§§490:2-208 and 490:2-209</b>  REPEALED.  L 2004, c 162, §18.")}
+               h + "0002-0208.htm": p("<b>§§490:2-208 and 490:2-209</b>  REPEALED.  L 2004, c 162, §18.") + p("§§490:2-313.1, 313.2  REPEALED.  L 1992, c 314, §§2, 3.")}
     _op_pad(monkeypatch, paginas)
     g = us_staten.haal_op("HI:490:2")
     assert g.bron_url == f"https://data.capitol.hawaii.gov{h}.htm"
     assert [(a.nummer, a.opschrift, a.tekst) for a in g.artikelen] == [
-        ("490:2-101", "Short title", "(a) Een [sic]:\n\n(1) twee."), ("490:2-208", "Repealed", "(repealed)"), ("490:2-209", "Repealed", "(repealed)")]
+        ("490:2-101", "Short title", "(a) Een [sic]:\n\n(1) twee."), ("490:2-208", "Repealed", "(repealed)"), ("490:2-209", "Repealed", "(repealed)"),
+        ("490:2-313.1", "Repealed", "(repealed)")]
     assert g.artikelen[0].pad == "Article 2. Sales › Part 1. Short Title"
     with pytest.raises(RuntimeError, match="414"):
         us_staten.haal_op("HI:414")

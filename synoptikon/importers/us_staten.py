@@ -1140,7 +1140,7 @@ def washington(data: bytes, deel: str) -> list[Artikel]:
 
 _HI = "https://data.capitol.hawaii.gov/hrscurrent/"
 _HI_NR = r"\d+[A-Z]*(?::\d+[A-Z]?)?-[\dA-Z.]*[\dA-Z]"
-_HI_SEC = re.compile(rf"^\[?§+ ?({_HI_NR})\]?(?: and ({_HI_NR}))? (.*)$")
+_HI_SEC = re.compile(rf"^\[?§+ ?({_HI_NR})\]?(?: and ({_HI_NR})|, [\d., ]*\d)? (.*)$")
 _HI_KOP = re.compile(r"^\[?(PART|SUBPART|ARTICLE|[A-Z]\.) ?")
 _HI_BRON = re.compile(r" ?\[(?:L|am|gen|ree|imp|CC|PC|RL|HRS|Repeal)\b[^\[\]]*(?:\[[^\]]*\][^\[\]]*)*\]?$")
 
