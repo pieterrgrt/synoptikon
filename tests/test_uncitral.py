@@ -78,14 +78,28 @@ def test_uncitral_invulplek_in_het_opschrift_en_tweede_variant():
     assert a[1].tekst.split("\n\n") == ["Option I", "In writing.", "Option II · Definition", "An agreement."]
 
 
-def test_uncitral_herstelt_bekende_fouten_in_twee_pdfs():
-    from synoptikon.importers.uncitral import _herstel
+def test_uncitral_herstelt_bekende_fouten_in_de_tekstlaag():
+    from synoptikon.importers.uncitral import _herstel, _herstel_regel
 
-    assert _herstel(". 1 .. Each. Contracting. State. shall,. if. asked,. act..", "new-york-convention") == "1. Each Contracting State shall, if asked, act."
+    ny = "new-york-convention"
+    regels = [". 1 .. Each. Contracting. State. shall,. if. asked,. act.", ". on. the. basis. of. reciprocity..", ". declare. that. it. is. legal ..It. may. also..", ". withdraw.."]
+    assert _herstel(" ".join(_herstel_regel(r, ny) for r in regels), ny) == \
+        "1. Each Contracting State shall, if asked, act on the basis of reciprocity declare that it is legal. It may also withdraw."
     assert _herstel("the specifed feld and the identifer certifcate, benefts", "model-secured-transactions") == \
         "the specified field and the identifier certificate, benefits"
     goed = "different from life, before the fee is satisfied after transfer"
     assert _herstel(goed, "model-secured-transactions") == goed
+    assert _herstel("F or the purposes of this, w ithout more", "rotterdam-rules") == "For the purposes of this, without more"
+
+
+def test_uncitral_koppelteken_nootverwijzing_en_dubbele_letters():
+    from synoptikon.importers.uncitral import _lijm, _schoon
+
+    assert _lijm("a foreign non-", "main proceeding") == "a foreign non-main proceeding"
+    assert _lijm("the insol-", "vency") == "the insolvency"
+    assert _schoon("commercial**** activities [by the State];2") == "commercial activities [by the State];"
+    a = _lees(("Article 1. Definitions", "I"), ("In this Law:", "R"), (_schoon("( f) First;"), "R"), ("(aa) Second.", "R"))
+    assert a[0].tekst.split("\n\n") == ["In this Law:", "(f) First;", "(aa) Second."]
 
 
 def test_uncitral_haal_op_kiest_engelse_pdf(monkeypatch):

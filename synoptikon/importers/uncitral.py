@@ -62,14 +62,15 @@ _ONDERDEEL = re.compile(r"^(?:Option|Variant|Alternative)\s+(?:[IVX]+|[A-Z]|\d+)
 _SLOT = re.compile(
     r"^(?:[IVX]+\.\s+)?(?:Explanatory\s+note|Resolution\s+adopted|General\s+Assembly\s+resolution|Guide\s+to\s+Enactment|Part\s+two\b(?!\.)|"
     r"IN\s+WITNESS\s+WHEREOF|\*?\d{6,}\*?$|DONE\s+(?:at|in)\b)", re.I)
-_ALINEA = re.compile(r"^(?:\(\d+[a-z]?\)|\d+\.|\([ivxlcdm]+\)|\([a-z]\)|[a-z]\))\s")
+_ALINEA = re.compile(r"^(?:\(\d+[a-z]?\)|\d+\.|\([ivxlcdm]+\)|\(([a-z])\1?\)|[a-z]\))\s")
 _PDF = re.compile(r"""href\s*=\s*["']([^"']+\.pdf(?:\?[^"']*)?)["']""", re.IGNORECASE)
 
 
 def _schoon(t: str) -> str:
     t = re.sub(r"([ﬁﬂ])\s?", r"\1", t).replace("ﬁ", "fi").replace("ﬂ", "fl")  # "deﬁ nition"
-    t = re.sub(r"(?<=[A-Za-z.,;:)])\*{1,3}(?=\s|$)", "", t)  # verwijzing naar een voetnoot
-    t = re.sub(r"(?<=[a-z\]…])([.\]]?)\d{1,2}(?=\s|$)", r"\1", t)
+    t = re.sub(r"(?<=[A-Za-z.,;:)])\*+(?=\s|$)", "", t)  # verwijzing naar een voetnoot
+    t = re.sub(r"(?<=[a-z\]…])([.;\]]{0,2})\d{1,2}(?=\s|$)", r"\1", t)
+    t = re.sub(r"^\(\s+(?=[a-z]{1,2}\))", "(", t.lstrip())  # "( f) "
     return re.sub(r"\s+", " ", t.replace("\xa0", " ").replace("\u200b", "").replace("\xad", "")).strip()
 
 
@@ -220,7 +221,7 @@ class _Uncitral:
         self._groepen([k for k in self._koppen if k not in variant])
         self._pad = [p for p in self._pad if not re.search(r"UNCITRAL Model Law|^CONVENTION", p[1])]  # de titel van de wet zelf
         self._koppen = []
-        self._huidig = Artikel(nummer=nummer, tekst="", opschrift=rest or None, pad=" · ".join(k for _, k in self._pad) or None)
+        self._huidig = Artikel(nummer=nummer, tekst="", opschrift=rest or None, pad=" › ".join(k for _, k in self._pad) or None)
         self._paras = variant
         self._opschrift = self._nieuw_onderdeel = True
 
@@ -253,10 +254,13 @@ class _Uncitral:
         self._huidig, self._paras = None, []
 
 
+_STREEPJE = re.compile(r"\b(?:non|deposit|deferred|swap|twenty|thirty|forty)-$", re.I)  # "non-main", "deposit-taking": hoort bij het woord
+
+
 def _lijm(a: str, b: str) -> str:
     """Twee regels aan elkaar; een afgebroken woord wordt weer één woord."""
     if len(a) > 1 and a[-1] == "-" and a[-2].isalpha() and b[:1].islower():
-        return a[:-1] + b
+        return (a if _STREEPJE.search(a) else a[:-1]) + b
     return f"{a} {b}".strip()
 
 
@@ -264,12 +268,26 @@ def _lijm(a: str, b: str) -> str:
 _FI = re.compile(r"((?:[tcdlr]i|is)f)(?=ed\b|ers?\b|es\b|c|able)|(benef)(?=[tc])|(\bf)(?=elds?\b|nanc|xed|rst|ts\b)", re.I)
 
 
-def _herstel(t: str, wet_id: str) -> str:
+# In de pdf van de Rotterdam Rules staat in een paar woorden een losse spatie.
+_LOS = {"F or": "For", "f or": "for", "An y": "Any", "ne gotiable": "negotiable", "w ithout": "without", "re gional": "regional"}
+
+
+def _herstel_regel(t: str, wet_id: str) -> str:
     if wet_id == "new-york-convention":  # een punt waar een spatie hoort, en ".." waar een punt hoort
-        t = re.sub(r"\s*\.", " ", t.replace("..", "\0")).replace("\0", ".")
+        t = re.sub(r"\s*\.", " ", t.replace("..", "\0")).replace("\0", ". ")
         return re.sub(r"\s+(?=[.,;:])|(?<=,)\.", "", _schoon(t))
+    return t
+
+
+def _herstel(t: str, wet_id: str) -> str:
+    """Bekende fouten in de tekstlaag, op de hele tekst van een artikel (een woord kan over twee regels staan)."""
+    if wet_id == "new-york-convention":  # aan het eind van een regel staat soms ook ".." zonder dat de zin uit is
+        t = re.sub(r"\.(?= [a-z])", "", t)
+        return re.sub(r"\b(the|of|and|or|to|in|under|by)\.(?= )", r"\1", t)
     if wet_id == "model-secured-transactions":
         return _FI.sub(lambda m: m.group(0) + "i", t)
+    if wet_id == "rotterdam-rules":
+        return re.sub(rf"\b(?:{'|'.join(_LOS)})\b", lambda m: _LOS[m.group(0)], t)
     return t
 
 
@@ -282,10 +300,13 @@ def lees(regels: list[tuple[str, str]]) -> list[Artikel]:
 
 
 def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None) -> Geparseerd:
-    regels = [(_herstel(t, wet_id), kop) for t, kop in _regels(data)]
+    artikelen = lees([(_herstel_regel(t, wet_id), kop) for t, kop in _regels(data)])
+    for a in artikelen:
+        a.tekst = _herstel(a.tekst, wet_id)
+        a.opschrift = _herstel(a.opschrift, wet_id) if a.opschrift else None
     return Geparseerd(wet_id=wet_id, titel=titel or wet_id, versie=VERSIES.get(wet_id, "onbekend"),
                       bron_url=bron_url or (BASIS + PADEN[wet_id] if wet_id in PADEN else None),
-                      artikelen=lees(regels), ruw=data, ruw_extensie="pdf", stijl="Art")
+                      artikelen=artikelen, ruw=data, ruw_extensie="pdf", stijl="Art")
 
 
 def _haal(url: str) -> bytes:
