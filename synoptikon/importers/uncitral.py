@@ -254,7 +254,7 @@ class _Uncitral:
         self._huidig, self._paras = None, []
 
 
-_STREEPJE = re.compile(r"\b(?:non|deposit|deferred|swap|twenty|thirty|forty)-$", re.I)  # "non-main", "deposit-taking": hoort bij het woord
+_STREEPJE = re.compile(r"\b(?:non|deposit|deferred|twenty|thirty|forty)-$", re.I)  # "non-main", "deposit-taking": hoort bij het woord
 
 
 def _lijm(a: str, b: str) -> str:
