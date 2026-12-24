@@ -502,7 +502,7 @@ _BEKEND: dict[str, dict] = {
     "TL": {"status": "importer", "bron": "Jornal da República (mj.gov.tl/jornal)",
         "reden": "Constituição en Código Civil als pdf met tekstlaag (procesrecht alleen tweetalig); robots.txt laat het toe (Crawl-delay 10) (23-12-2026)"},
     "TM": {"status": "importer", "bron": "Mejlis (mejlis.gov.tm)",
-        "reden": "vier wetboeken als HTML in het Russisch; robots.txt laat alles toe; van de grondwet staat er alleen de goedkeuringswet (3 artikelen), minjust.gov.tm heeft alleen een zoek-app (24-12-2026)"},
+        "reden": "vier wetboeken als HTML in het Russisch; robots.txt laat alles toe; van de grondwet staat er alleen de goedkeuringswet (3 artikelen), minjust.gov.tm heeft alleen een zoek-app, refworld.org weigert geautomatiseerd ophalen (403) en icnl.org heeft alleen de redactie van 2016, zonder latere wijzigingen (#432, 24-12-2026)"},
     "AE": {"status": "geen_bron", "bron": "uaelegislation.gov.ae",
         "reden": "robots.txt laat alles toe, maar de wetspagina's zitten achter Cloudflare (403); geen omweg (22-12-2026)"},
     "VN": {"status": "importer", "bron": "Công báo (congbao.chinhphu.vn)",
