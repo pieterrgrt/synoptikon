@@ -85,6 +85,8 @@ def test_store_en_zoekindex():
         from synoptikon.models import Wettekst
 
         assert len(s.scalars(select(Wettekst).where(Wettekst.wet_id == "bgb")).all()) == 1
+        # Weer weg: met een BGB van twee artikelen "bestaat" § 823 in latere testbestanden niet.
+        s.delete(s.scalar(select(Wettekst).where(Wettekst.wet_id == "bgb")))
 
 
 def test_bwb_parse_huidig_formaat():

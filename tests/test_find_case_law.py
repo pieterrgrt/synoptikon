@@ -20,15 +20,20 @@ XML_EWCA = FIX / "find_case_law_ewca_2026_1673.xml"
 BRON_IDS = ("[2020] UKSC 1", "[2026] EWCA Civ 1673")
 
 
-@pytest.fixture
-def opgeruimd():
-    yield
+def _ruim_op():
     with database.session() as s:
         ids = list(s.scalars(select(Uitspraak.id).where(Uitspraak.bron_id.in_(BRON_IDS))))
         if ids:
             s.execute(delete(Verwijzing).where(Verwijzing.van_id.in_(ids)))
             s.execute(delete(Uitspraak).where(Uitspraak.id.in_(ids)))
             s.commit()
+
+
+@pytest.fixture
+def opgeruimd():
+    _ruim_op()  # test_uitspraken laat "[2020] UKSC 1" achter
+    yield
+    _ruim_op()
 
 
 def _feed_transport(verzoeken: list | None = None):
