@@ -21,6 +21,10 @@ from .http import client
 
 URL = "https://nuevo.leychile.cl/servicios/buscarjson"
 SOORTEN = ("Ley", "Código", "Decreto con Fuerza de Ley", "Decreto Ley")
+# Het Código Civil is artikel 2 van DFL 1 (2000) en staat als kernwet onder dat deel; anders kwam het er dubbel in.
+ALS_DEEL = {"172986": "172986/2"}
+# DFL 2 (1995), de vorige verzamelde tekst van het Código Civil: de bron noemt hem nog geldend, DFL 1 (2000) kwam ervoor in de plaats.
+VERVANGEN = frozenset({"3551"})
 
 
 def _pagina(soort: str, pagina: int, c, per_pagina: int) -> list:
@@ -53,8 +57,9 @@ def _wetten(haal, per_pagina: int, soorten: tuple[str, ...]) -> dict[str, tuple[
             for treffer in treffers:
                 if treffer.get("FECHA_DEROGACION"):
                     continue
-                if treffer.get("IDNORMA") is not None:
-                    uit[str(treffer["IDNORMA"])] = _titel_en_jaar(treffer)
+                norma = str(treffer.get("IDNORMA") or "")
+                if norma and norma not in VERVANGEN:
+                    uit[ALS_DEEL.get(norma, norma)] = _titel_en_jaar(treffer)
             totaal = int((data[1] or {}).get("totalitems") or 0)
             if len(treffers) < per_pagina or pagina * per_pagina >= totaal:
                 break

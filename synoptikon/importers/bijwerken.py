@@ -283,7 +283,7 @@ class Ronde:
                     uitkomst = self.verwerk(taak, t)
                 except (Stop, KeyboardInterrupt):
                     raise
-                except ImportOvergeslagen as e:
+                except (ImportOvergeslagen, BronVol) as e:  # een volle daglimiet is geen fout
                     t.meldingen.append(f"overgeslagen: {e}"[:300])
                     continue
                 except Exception as e:  # netwerk, parser: melden en door

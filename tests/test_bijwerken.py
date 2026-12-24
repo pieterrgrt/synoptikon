@@ -917,6 +917,7 @@ def test_aanvullen_stopt_bij_de_daglimiet_zonder_poging_te_tellen(aanvullen, mon
     monkeypatch.setattr(ris, "haal_op", vol)
     r = _vul()
     assert geprobeerd == ["TEST-c", "TEST-d"] and r.rest["AT"] == 2
+    assert sum(t.fouten for t in r.tellingen) == 0
     assert bijwerken._lees_pogingen() == {}
 
 
