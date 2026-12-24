@@ -52,6 +52,10 @@ def test_spaties_uit_de_plaats_van_de_letters():
     # uitgevulde regel: de spatie in "Procedure fo" is opgerekt, de woordenschat beslist
     assert zin((401.9, "Procedure fo"), (470, "r filing"), woorden=["for", "filing"]) == "Procedure for filing"
     assert zin((310.1, "Article 13"), (363.8, "4")) == "Article 134"
+    # RwPen: "term" en "of" staan zonder ruimte tegen elkaar; "tit" + "le" is één woord
+    vaak = ["imprisonment", "term", "of", "tit", "le"] * 20
+    assert zin((332.9, "imprisonment for a term"), (440.5, "of not less than"), woorden=vaak) == "imprisonment for a term of not less than"
+    assert zin((310, "the tit"), (336.2, "le"), woorden=vaak) == "the title"
 
 
 def test_kolom_verspringt_halverwege_en_bladkop_valt_weg():

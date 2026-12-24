@@ -125,6 +125,10 @@ def _begin(regel: list[Stuk], zone: tuple[float, float], breedte: float, marges:
     return len(regel)
 
 
+_VAAK = 20
+_KORT = {"as", "at", "by", "if", "in", "is", "it", "of", "on", "or", "to"}  # niet "le", "wa" of het "an" van "republic-an"
+
+
 def woordenschat(stukken: Iterable[Stuk]) -> Counter[str]:
     """De woorden die binnen een stuk aan beide kanten een spatie hebben, dus zeker heel zijn."""
     woorden: Counter[str] = Counter()
@@ -135,13 +139,13 @@ def woordenschat(stukken: Iterable[Stuk]) -> Counter[str]:
 
 def _gescheiden(links: Stuk, rechts: Stuk, woorden: Counter[str]) -> bool:
     """Staat er een spatie tussen deze twee stukken?"""
-    gat = rechts.x - _einde(links)
-    if gat <= 0.14 * rechts.corps:
-        return False
+    a, b = re.search(r"[\w’'-]*$", links.tekst.lower()).group(), re.match(r"[\w’'-]*", rechts.tekst.lower()).group()
+    if rechts.x - _einde(links) <= 0.12 * rechts.corps:
+        # Soms staan twee woorden zonder ruimte tegen elkaar ("term" + "of"): alleen los als de wet beide vaak los heeft en samen nooit.
+        return all(len(w) > 2 or w in _KORT for w in (a, b)) and min(woorden[a], woorden[b]) >= _VAAK and not woorden[a + b]
     if " " not in links.tekst.strip():
         return True
     # In een uitgevulde regel zijn de spaties binnen het stuk opgerekt, dus het gat zegt niet alles: kijk naar het woord.
-    a, b = re.search(r"[\w’'-]*$", links.tekst.lower()).group(), re.match(r"[\w’'-]*", rechts.tekst.lower()).group()
     if not a or not b:
         return bool(b) or not re.match(r"[,;.:)º°]", rechts.tekst)
     if a.isdigit() and b.isdigit():
