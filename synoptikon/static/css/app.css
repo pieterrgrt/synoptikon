@@ -528,7 +528,7 @@ h1 .vlag, h2 .vlag { height: .72em; }
 .eu-stelsels { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; }
 .eu-stelsel { border: 1px solid var(--lijn); border-radius: var(--radius); padding: .6rem .8rem; }
 .eu-stelsel h3 { margin: 0 0 .2rem; font-size: 1rem; }
-.rol.onzeker { color: var(--fout); border-color: var(--fout); }
+.rol.onzeker { color: var(--fout); border-color: var(--fout); white-space: nowrap; }
 .mini-acties { display: flex; gap: .5rem; }
 
 /* Begrippenkaart: ring per rechtsfamilie, focus op één begrip */

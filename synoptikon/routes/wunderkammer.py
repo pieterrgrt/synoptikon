@@ -10,7 +10,8 @@ Wettekst, thema's en begrippen alleen lezen; bij de kaarten meldt Wunderkammer d
 Formaat `synoptikon-wunderkammer`, versie 1:
 
     GET  /api/wk/themen      {"format", "version", "exported", "correspondenties": [{id, titel, rechtsgebied, toelichting,
-                              artikelen: [{stelsel, wet, nummer, tot, detail, rol, opmerking}]}], "begrippen": [paren]}
+                              artikelen: [{stelsel, wet, nummer, tot, detail, rol, opmerking, geverifieerd}]}],
+                              "begrippen": [paren]} (geverifieerd: de koppeling is nagekeken; later toegevoegd)
     POST /api/wk/artikelen   {"refs": [{stelsel, wet, nummer}]} (wet leeg = hoofdwet: BGB, BW, Code civil; max. 500)
                              → {"artikelen": [{stelsel, wet, nummer, opschrift, tekst, pad: [..], versie, bron_url,
                                voorbehoud}]} (voorbehoud: verplichte vermelding van de bron, nu Fedlex en e-Sbírka, anders null)
@@ -24,7 +25,7 @@ Alleen voor profielen die de koppeling op /profiel aan hebben gezet; anders 403 
                              {"format", "version": 2, "exported", "profiel", "lijsten": [{id, naam, vak, examen, omschrijving}],
                               "kaarten": [{uid, lijst, soort, soort_label, voor, achter, url, refs: [{stelsel, wet, nummer}],
                               zaak, vindplaats, gewijzigd, lees_url, tegenhangers: [{stelsel, wet, nummer, citeer, url,
-                              thema, rol}], cloze, herkomst}]}
+                              thema, rol, geverifieerd}], cloze, herkomst}]}
                              Alleen actieve kaarten uit lijsten met "naar Wunderkammer"; voor/achter zijn HTML, url,
                              lees_url (het artikel in zijn wet, `/lezen/…`) en de url's van de tegenhangers zijn paden in
                              Synoptikon. Een uid die niet meer meekomt is verwijderd of uitgezet. lees_url en tegenhangers
@@ -77,6 +78,7 @@ def themen(db: Session = Depends(get_session)):
     corr = [
         dict(id=c.id, titel=c.titel, rechtsgebied=c.rechtsgebied, toelichting=c.toelichting,
              artikelen=[dict(stelsel=a.stelsel_code, wet=a.wet, nummer=a.nummer, tot=a.tot, detail=a.detail, rol=a.rol,
+                             geverifieerd=a.geverifieerd,
                              opmerking=": ".join(filter(None, (a.uitspraak.citatie, a.opmerking))) if a.uitspraak else a.opmerking)
                         for a in sorted(c.artikelen, key=lambda a: (a.volgorde, a.id))])
         for c in alle_correspondenties(db)
