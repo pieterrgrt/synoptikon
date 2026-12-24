@@ -1224,3 +1224,12 @@ h1 > .knop-tekst, h1 > .leesset-link { font-family: var(--sans); letter-spacing:
   .dekking-balk { transform: scaleX(var(--p, 1)); transform-origin: 0 0; }
 }
 @media print { .rug { translate: none; } .vraaglijst > li > *, .voorkant-buhne, .voorkant-getallen > div > *, .dekking-raster .dekking-cel, .dekking-balk { transform: none; } }
+
+/* Gedeelde vergelijking zonder account (/delen/<code>): kolom op de breedte van de juridische pagina's. */
+.gedeeld-vergelijking { max-width: 46rem; }
+.gv-stelsel { border-top: var(--rand) solid var(--inkt); margin-top: 1.8rem; padding-top: .4rem; }
+.gv-stelsel h2 { font-size: 1.15rem; margin: .4rem 0; }
+.gv-kern { font-weight: 600; line-height: 1.5; }
+.gv-bron { border-top: 1px solid var(--lijn); padding: .6rem 0; }
+.gv-bron h3 { font-size: 1rem; margin: 0 0 .3rem; }
+.gv-bron .tekst { line-height: 1.55; overflow-wrap: anywhere; }

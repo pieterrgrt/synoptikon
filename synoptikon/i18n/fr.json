@@ -1317,5 +1317,12 @@
  "Je bericht is niet verstuurd. Probeer het later opnieuw of mail naar {adres}.": "Ton message n’a pas été envoyé. Réessaie plus tard ou écris à {adres}.",
  "Samenvatting van Synoptikon": "Résumé de Synoptikon",
  "{n} van de {totaal} koppelingen zijn nagekeken. Bij de andere staat in het thema “niet geverifieerd”.": "{n} des {totaal} correspondances ont été vérifiées. Les autres portent la mention « non vérifié » dans le thème.",
- "Door Claude gekoppeld of door een ander profiel toegevoegd, nog niet nagekeken": "Correspondance établie par Claude ou ajoutée par un autre profil, pas encore vérifiée"
+ "Door Claude gekoppeld of door een ander profiel toegevoegd, nog niet nagekeken": "Correspondance établie par Claude ou ajoutée par un autre profil, pas encore vérifiée",
+ "Alleen lezen. Wie dit adres heeft, kan deze pagina zien; de afzender kan het adres intrekken.": "Lecture seule. Toute personne disposant de cette adresse peut voir la page ; l’expéditeur peut révoquer l’adresse.",
+ "De link werkt dan niet meer. Intrekken?": "Le lien ne fonctionnera plus. Le révoquer ?",
+ "De tekst staat bij de bron.": "Le texte se trouve à la source.",
+ "Link intrekken": "Révoquer le lien",
+ "Link maken": "Créer un lien",
+ "Link zonder account": "Lien sans compte",
+ "aan": "activé"
 }

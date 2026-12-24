@@ -16,6 +16,19 @@
     <a class="knop klein" href="/vragen/{{ vraag.slug }}/bewerken">{{ _('Bewerken') }}</a>
     {% if vraag_w %}<a class="knop-tekst klein" href="/geschiedenis/vraag/{{ vraag.id }}">{{ _('geschiedenis') }}</a>{% endif %}
     <a class="knop klein" href="/begrippen?vraag={{ vraag.slug }}">{{ _('Begrippenkaart') }}</a>
+    {% if delen_aan or vraag.deelcode %}
+    <details class="menu" id="delen">
+      <summary class="knop klein">{{ _('Delen') }}{% if vraag.deelcode %} · {{ _('aan') }}{% endif %}</summary>
+      <div class="menu-lijst">
+        {% if vraag.deelcode %}
+        <label>{{ _('Link zonder account') }} <input type="text" readonly value="{{ publieke_url }}/delen/{{ vraag.deelcode }}" onfocus="this.select()"></label>
+        <form method="post" action="/vragen/{{ vraag.slug }}/delen/intrekken" class="inline" data-bevestig="{{ _('De link werkt dan niet meer. Intrekken?') }}"><button class="knop-tekst klein">{{ _('Link intrekken') }}</button></form>
+        {% else %}
+        <form method="post" action="/vragen/{{ vraag.slug }}/delen" class="inline"><button class="knop-tekst klein">{{ _('Link maken') }}</button></form>
+        {% endif %}
+      </div>
+    </details>
+    {% endif %}
     <details class="menu">
       <summary class="knop klein">{{ _('Exporteren') }}</summary>
       <div class="menu-lijst">
