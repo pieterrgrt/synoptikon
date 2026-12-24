@@ -246,7 +246,7 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("pdba.georgetown.edu", "GT", "Political Database of the Americas (Georgetown University), tweede bron", "wetgeving",
                  "officiële teksten zijn publiek domein; commercieel gebruik van PDBA-materiaal vraagt toestemming", "nee", True,
                  "https://pdba.georgetown.edu/copyright.html",
-                 "Grondwetten van GT, PY, VE, SR, HT, BZ, DM, CO en GD (#319, #318). Geen robots.txt (404), één pagina per grondwet (23-12-2026). De versie is de laatste herziening in de tekst; latere wijzigingen ontbreken.", tweede=True),
+                 "Grondwetten van GT, PY, VE, SR, HT, BZ, DM, CO, GD, AG, KN en GY (#319, #318). Geen robots.txt (404), één pagina per grondwet (23-12-2026). De versie is de laatste herziening in de tekst; latere wijzigingen ontbreken.", tweede=True),
     Gegevensbron("www.parliament.go.ke", "KE", "Parliament of Kenya", "wetgeving",
                  "officiële overheidswebsite; geen hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt sluit het pad van de pdf niet uit (23-12-2026). Alleen de Constitution of Kenya, 2010."),
