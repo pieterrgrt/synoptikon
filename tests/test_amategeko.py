@@ -1,20 +1,76 @@
 """RW: alleen de Engelse kolom van het drietalige blad (#317)."""
-from synoptikon.importers import amategeko, bronnen_wereld, enwet, register
+from collections import Counter
+
+from synoptikon.importers import amategeko, bronnen_wereld, register
+from synoptikon.importers.amategeko import Stuk
+from synoptikon.importers.pdftekst import VET
 from synoptikon.services.artikelen import herken
 
 
-def test_middelste_kolom_en_artikelkoppen():
-    stukken = [(74, 500, "Ingingo ya mbere"), (317, 500, "Article One"), (375, 500, ": Purpose of this Law"), (551, 500, "Article premier"),
-               (317, 480, "This Law governs contracts."), (317, 460, "Article 2: Definitions"), (317, 440, "Terms are defined."), (551, 440, "Termes")]
-    regels = amategeko.kolom(stukken, 842)
-    assert regels[0] == "Article One: Purpose of this Law" and "Termes" not in " ".join(regels)
-    a = enwet.artikelen(enwet._regels(amategeko._genummerd([regels])), "artikelkop")
-    assert [(x.nummer, x.opschrift, x.tekst) for x in a] == [("1", "Purpose of this Law", "This Law governs contracts."),
-                                                            ("2", "Definitions", "Terms are defined.")]
+BREED = 842.0
+
+
+def _blad(*rijen: tuple[float, str, str, str, bool]) -> list[Stuk]:
+    """Rijen (y, Kinyarwanda, Engels, Frans, vet) op de marges 77, 310 en 543."""
+    return [Stuk(x, y, t, vet) for y, *teksten, vet in rijen for x, t in zip((77, 310, 543), teksten) if t]
+
+
+def _artikelen(*bladen: list[Stuk]):
+    paren = amategeko.margeparen(bladen, BREED)
+    woorden = amategeko.woordenschat(s for blad in bladen for s in blad)
+    return amategeko.artikelen([r for blad in bladen for r in amategeko.kolom(blad, BREED, paren, woorden)])
+
+
+def test_opschrift_over_twee_regels_en_secties():
+    """#432: vet bepaalt waar het opschrift ophoudt; een sectiekop hoort bij het pad, niet bij het vorige artikel."""
+    a = _artikelen(_blad(
+        (500, "UMUTWE WA MBERE", "CHAPTER ONE: GENERAL", "CHAPITRE PREMIER", True),
+        (488, "", "PROVISIONS", "", True),
+        (470, "Ingingo ya mbere", "Article One: Withdrawal of an offer", "Article premier", True),
+        (458, "", "proposing multiple contracts", "", True),
+        (440, "Iri tegeko", "When an offer contemplates", "Lorsque l’offre", False),
+        (428, "rigamije", "a series of contracts:", "envisage", False),
+        (416, "1º a", "1º by performance;", "1º b", False),
+        (404, "2º a", "2º by promise.", "2º b", False),
+        (390, "Icyiciro cya 2", "Section 2: Mutual assent", "Section 2", True),
+        (378, "", "of parties", "", True),
+        (360, "Ingingo ya 2", "Article 2: Definitions", "Article 2", True),
+        (340, "Amagambo", "Terms are defined.", "Termes", False),
+        (320, "Kigali", "Kigali, on 24/12/2015", "Kigali", False)))
+    assert [(x.nummer, x.opschrift) for x in a] == [("1", "Withdrawal of an offer proposing multiple contracts"), ("2", "Definitions")]
+    assert a[0].tekst == "When an offer contemplates a series of contracts:\n\n1º by performance;\n\n2º by promise."
+    assert a[0].pad == "CHAPTER ONE: GENERAL PROVISIONS"
+    assert a[1].pad == "CHAPTER ONE: GENERAL PROVISIONS › Section 2: Mutual assent of parties"
+    assert a[1].tekst == "Terms are defined."
+
+
+def test_spaties_uit_de_plaats_van_de_letters():
+    def zin(*stukken, woorden=()):
+        return amategeko._zin([Stuk(x, 0, t) for x, t in stukken], Counter(woorden))
+    # RwPen art. 153: elk woord in losse stukjes
+    assert zin((332.9, "b"), (338.6, "y"), (350.9, "use of "), (393.5, "vio"), (407.6, "l"), (410.7, "e"), (415.5, "n"), (421.0, "ce")) == "by use of violence"
+    # uitgevulde regel: de spatie in "Procedure fo" is opgerekt, de woordenschat beslist
+    assert zin((401.9, "Procedure fo"), (470, "r filing"), woorden=["for", "filing"]) == "Procedure for filing"
+    assert zin((310.1, "Article 13"), (363.8, "4")) == "Article 134"
+
+
+def test_kolom_verspringt_halverwege_en_bladkop_valt_weg():
+    """RwPen art. 153: onderaan het blad schuiven beide kolommen samen op; "(1)" is daar geen nummer van de Franse kolom."""
+    blad = [Stuk(300, 560, "Official Gazette no. Special of 27/09/2018", True)]
+    for i in range(6):
+        blad += [Stuk(333, 500 - 12 * i, f"boven {i}"), Stuk(549, 500 - 12 * i, "haut")]
+    for i in range(6):
+        blad += [Stuk(318, 400 - 12 * i, "(1)" if i == 3 else f"onder {i}"), Stuk(534, 400 - 12 * i, "bas")]
+    blad += [Stuk(335, 364, "year or"), Stuk(519, 364, "a")]
+    regels = amategeko.kolom(blad, BREED, amategeko.margeparen([blad], BREED), amategeko.woordenschat(blad))
+    assert regels == [f"boven {i}" for i in range(6)] + ["onder 0", "onder 1", "onder 2", "(1) year or a", "onder 4", "onder 5"]
 
 
 def test_tikfouten_in_de_koppen():
-    assert amategeko._genummerd([["Article32: A", "Article_81: B", "u Article 138: C"]]) == [["Article 32: A", "Article 81: B", "Article 138: C"]]
+    kop = [VET + k for k in ("Article One: A", "Artile 2: B", "Article_3: C", "u Article 4: D", "rticle 5: E", "Article 4: F", "Article7: G")]
+    a = amategeko.artikelen([r for k in kop for r in (k, "Tekst.")])
+    # de tweede "Article 4" staat op de plaats van artikel 6 (zo drukt het staatsblad RwFam 150 en RwCPC 83)
+    assert [(x.nummer, x.opschrift) for x in a] == [(str(i), t) for i, t in enumerate("ABCDEFG", 1)]
 
 
 def test_register_inventaris_en_citeerregel():
@@ -25,9 +81,8 @@ def test_register_inventaris_en_citeerregel():
 
 
 def test_uitspringende_nummers_horen_bij_hun_eigen_kolom():
-    stukken = []
+    blad = []
     for i in range(6):
-        y = 500 - 20 * i
-        stukken += [(300, y, f"{i} english"), (560, y, "francais")]
-    stukken += [(282, 500 - 20 * 6, "1º "), (300, 500 - 20 * 6, "stealing"), (542, 500 - 20 * 6, "2º"), (560, 500 - 20 * 6, "vol")]
-    assert amategeko.kolom(stukken, 842, zoek=True)[-1] == "1º stealing"
+        blad += [Stuk(300, 500 - 20 * i, f"{i} english"), Stuk(560, 500 - 20 * i, "francais")]
+    blad += [Stuk(282, 380, "1º "), Stuk(300, 380, "stealing"), Stuk(542, 380, "2º"), Stuk(560, 380, "vol")]
+    assert amategeko.kolom(blad, BREED, amategeko.margeparen([blad], BREED), Counter())[-1] == "1º stealing"
