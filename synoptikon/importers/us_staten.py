@@ -1,5 +1,5 @@
 """Amerikaanse staten met één bestand per titel of hoofdstuk (#280): Texas, South Carolina, Indiana, Connecticut, Colorado,
-Minnesota, South Dakota, Vermont, Utah en North Dakota.
+Minnesota, South Dakota, Vermont, Utah, North Dakota, Iowa en Wyoming.
 
 Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 
@@ -14,6 +14,8 @@ Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 * `VT:09A.002`: Title 9A, article 2 (`VT:12.023`: Title 12, chapter 23).
 * `UT:70A-2`: Title 70A, chapter 2; XML, waarvan de naam op de pagina van het hoofdstuk staat.
 * `ND:41-02`: chapter 41-02; pdf met tekstlaag.
+* `IA:554.2` of `IA:714H`: chapter 554 (UCC), alleen article 2, of heel chapter 714H; rtf per hoofdstuk.
+* `WY:34.1-2`: Title 34.1, article 2 (`WY:17-16`: Title 17, chapter 16); de pdf is de hele title.
 
 Overgenomen wordt alleen de wettekst: per section het nummer, het opschrift en de alinea's. Vindplaatsen in het
 staatsblad, annotaties, noten van de redactie en verwijzingen naar rechtspraak vallen weg; op die toelichting kan
@@ -637,6 +639,11 @@ _WY_SEC = re.compile(r"^(\d+(?:\.\d+)?-\d+(?:\.[A-Z\d]+)?-\d+[A-Z]?)\. (.*)$")
 _WY_KOP = re.compile(r"(?:REVISED )?(?:ARTICLE|(PART|Subarticle|[A-Z]\.)|(SUBPART)) ")
 
 
+def _koppel(tekst: str) -> str:
+    """`health-care-` aan het eind van een regel hoort vast aan de volgende; `pre- and postnatal` niet."""
+    return re.sub(r"(?<=\w)- (?!and\b|or\b)(?=\w)", "-", tekst)
+
+
 def wyoming(data: bytes, deel: str) -> list[Artikel]:
     """De pdf is een hele title. Een vette regel is een opschrift, een kop staat gecentreerd, en een alinea springt in of
     volgt op een lege regel."""
@@ -650,13 +657,13 @@ def wyoming(data: bytes, deel: str) -> list[Artikel]:
             b.kop(2 if m[2] else 1 if m[1] else 0, tekst if tekst.isupper() else re.sub(r"^[A-Z]+", lambda w: w[0].capitalize(), tekst))
             koptekst.clear()
         if kop:
-            m = _WY_SEC.match(kop)
+            m = _WY_SEC.match(_koppel(kop))
             kop = ""
             if m[1].startswith(deel + "-"):
                 b.begin(m[1], m[2], "")
             else:
                 b.sluit()
-        b.alinea(" ".join(alinea))
+        b.alinea(_koppel(" ".join(alinea)))
         alinea.clear()
 
     for r in _pdf_regels(data, leeg=True):
@@ -675,7 +682,7 @@ def wyoming(data: bytes, deel: str) -> list[Artikel]:
         elif midden and _WY_KOP.match(r.tekst + " "):
             klaar()
             koptekst.append(r.tekst)
-        elif midden and koptekst:
+        elif koptekst and (midden or r.tekst.isupper()):  # een lange kop begint aan de kantlijn
             koptekst.append(r.tekst)
         else:
             if r.x > 80 or kop or koptekst:
@@ -763,7 +770,7 @@ def iowa(data: bytes, deel: str) -> list[Artikel]:
             m = re.match(r"(SUBCHAPTER|ARTICLE|PART|SUBPART) (\w+)\s*(.*)$", _plat(kop))
             b.kop({"PART": 1, "SUBPART": 2}.get(m[1], 0), f"{m[1]} {m[2]}. {m[3]}".rstrip(". "))
             kop = ""
-        b.alinea(re.sub(r"\$ (?=\d)", "$", re.sub(r"(?<=[”)])(?=Section )", " ", _plat(alinea))))  # kolommen van een tabel
+        b.alinea(re.sub(r"\$ (?=\d)", "$", re.sub(r"(?<=[\w”)])(?=Section \d)", " ", _plat(alinea))))  # kolommen van een tabel
         alinea = ""
 
     for k in _rtf(data):
@@ -795,7 +802,7 @@ def iowa(data: bytes, deel: str) -> list[Artikel]:
             los = k.tekst.startswith("\xa0") or k.marge and re.match(r"[^\sa-z\d]", k.tekst)
             if los:
                 klaar()
-            elif k.marge and not re.search(r"\s$", alinea) and k.tekst[0] != " ":  # een afgebroken regel in een tabel
+            elif re.search(r"[\w,;:”’)]$", alinea) and re.match(r"[\w“($]", k.tekst):  # een afgebroken regel in een tabel
                 alinea += " "
             alinea += k.tekst
     klaar()

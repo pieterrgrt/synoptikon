@@ -338,7 +338,7 @@ def test_iowa_uit_rtf():
         _rtf_alinea(r"{\b 554.2201}{\*\bkmkstart x}{\b\~\~}{\b Terms \u8212\'3f notice.}"),
         _rtf_alinea(lid + r"1." + lid + r"Buyer\u8217\'3fs duty under"),
         _rtf_alinea(r'{\field{\*\fldinst HYPERLINK "https://x.test" }{\fldrslt  2024 Acts, ch. 1023}}', r"\cf5"),
-        _rtf_alinea(", has not ended:"),
+        _rtf_alinea(", has not ended for"), _rtf_alinea("each:"),
         _rtf_alinea("NOTICE", r"\qc\li1084"), _rtf_alinea("(Date)", r"\li1084"), _rtf_alinea(r"\{1\} Restatement of", r"\li1084"),
         _rtf_alinea(r"articles" + lid + "$" + lid + "50", r"\li1084"),
         _rtf_alinea("2024 Acts, ch 1023, 126", r"\fi180"), _rtf_alinea("Former 554.2201 transferred"),
@@ -349,7 +349,7 @@ def test_iowa_uit_rtf():
     g = us_staten.parse(data, "IA:554.2")
     assert (g.bron_url, g.ruw_extensie) == ("https://www.legis.iowa.gov/docs/code/554.rtf", "rtf")
     assert [(a.nummer, a.opschrift, a.tekst.split("\n\n")) for a in g.artikelen] == [
-        ("554.2201", "Terms — notice", ["1. Buyer’s duty under 2024 Acts, ch. 1023, has not ended:", "NOTICE", "(Date)",
+        ("554.2201", "Terms — notice", ["1. Buyer’s duty under 2024 Acts, ch. 1023, has not ended for each:", "NOTICE", "(Date)",
                                         "{1} Restatement of articles $50"]),
         ("554.2202", "Old", ["Repealed by 2007 Acts, ch 41."])]
     assert g.artikelen[0].pad == "Article 2. Sales in General › Subpart A. Form"
@@ -374,10 +374,10 @@ def test_wyoming_alineas_en_koppen(monkeypatch):
         return r(306 - len(tekst) * 3.6, tekst)
 
     monkeypatch.setattr(us_staten, "_pdf_regels", lambda data, leeg=False: [
-        kop("REVISED ARTICLE - 2 - SALES"), r(72), kop("PART 1"), kop("FORM AND"), kop("FORMATION"),
+        kop("REVISED ARTICLE - 2 - SALES"), r(72), kop("PART 1"), r(72, "FORM AND"), kop("FORMATION"),
         r(108, "34.1-2-101. Short title; other", True), r(72, "matters.", True), r(72),
         r(72, "This article applies to transactions under W.S."), r(72, "34.1-2-102. It does not apply:"),
-        r(108, "(a) To gifts,"), r(72, "whatever the form; or"), r(144, "(i) To land."), r(72), r(72, "Unless agreed."), r(72),
+        r(108, "(a) To non-"), r(72, "profit gifts, pre- and"), r(72, "postnatal, under W.S. 40-"), r(72, "12-106; or"), r(144, "(i) To land."), r(72), r(72, "Unless agreed."), r(72),
         r(108, "34.1-2-103. Repealed by Laws 2015, ch. 124, § 3.", True), r(72),
         kop("ARTICLE 2.A - LEASES"), r(72), r(108, "34.1-2.A-101. Short title.", True), r(72), r(72, "Lease.")])
     g = us_staten.parse(b"%PDF", "WY:34.1-2")
@@ -385,7 +385,7 @@ def test_wyoming_alineas_en_koppen(monkeypatch):
     a, b = g.artikelen
     assert (a.nummer, a.opschrift, a.pad) == ("34.1-2-101", "Short title; other matters", "Article 2. Sales › Part 1. Form and Formation")
     assert a.tekst.split("\n\n") == ["This article applies to transactions under W.S. 34.1-2-102. It does not apply:",
-                                     "(a) To gifts, whatever the form; or", "(i) To land.", "Unless agreed."]
+                                     "(a) To non-profit gifts, pre- and postnatal, under W.S. 40-12-106; or", "(i) To land.", "Unless agreed."]
     assert (b.nummer, b.tekst) == ("34.1-2-103", "(repealed)")
     assert us_staten._splits("WY:1-3")[0].urls("1-3", 2026).endswith("/title01.pdf")
 
