@@ -259,3 +259,7 @@ WETTEN: list[Wet] = [
         ("MT Lim.", "MT:27-2", "Statutes of Limitations (MCA title 27, ch. 2)"),
     ]],
 ]
+
+# Wel gebouwd, nog niet ophalen: Pieter bekijkt eerst de voorwaarden (24-12-2026). De code hieruit halen zet de staat aan.
+WACHT = frozenset({"US-VA"})
+WETTEN = [w for w in WETTEN if w.stelsel not in WACHT]

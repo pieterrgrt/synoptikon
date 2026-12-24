@@ -9,6 +9,7 @@ from sqlalchemy import delete
 from synoptikon import db as database
 from synoptikon.importers import Artikel, bronnen_wereld, register, store, us_staten
 from synoptikon.importers.http import HOST_TUSSENTIJD
+from synoptikon.importers.register_us_staten import WACHT
 from synoptikon.models import Wettekst
 from synoptikon.services import gegevensbronnen
 from synoptikon.services.artikelen import herken
@@ -709,7 +710,7 @@ def test_lokale_import():
 
 def test_register_bronnen_en_inventaris():
     wetten = [w for w in register.WETTEN if w.importer == "us_staten"]
-    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 172
+    assert {w.stelsel for w in wetten} == set(STATEN) - WACHT and len(wetten) == 164
     per = bronnen_wereld.per_code()
     for w in wetten:
         staat, deel = us_staten._splits(w.id)
@@ -718,6 +719,11 @@ def test_register_bronnen_en_inventaris():
         assert bronnen_wereld.status(per[w.stelsel]) == "importer"
     assert HOST_TUSSENTIJD["iga.in.gov"] == 5.0 and HOST_TUSSENTIJD["legislature.vermont.gov"] == 30.0
     assert HOST_TUSSENTIJD["le.utah.gov"] == HOST_TUSSENTIJD["law.lis.virginia.gov"] == 10.0
+
+
+def test_virginia_wacht_op_de_voorwaarden():
+    assert not [w for w in register.WETTEN if w.stelsel == "US-VA"]
+    assert bronnen_wereld.status(bronnen_wereld.per_code()["US-VA"]) == "gepland"
 
 
 @pytest.mark.parametrize("bron, stelsel, nummer, wet", [
