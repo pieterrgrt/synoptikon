@@ -5,7 +5,7 @@ De platte atlas (`bouw_wereldkaart.py`) projecteert al op de server; de bol draa
 gebeurt in de browser (`static/js/bol.js`). Dit bestand levert alleen de ruwe vormen, vereenvoudigd en afgerond op
 0,1° (ca. 11 km: op een bol van een schermbreedte minder dan een pixel).
 
-Dezelfde bronnen en dezelfde uitzonderingen als de kaart: QC, CA-NL, CA-ON, AU-QLD, AU-SA, AU-WA, AU-TAS, AU-NT, US-DE, US-FL, US-PA, US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-MO, US-DC, US-LA en US-CA uit de admin-1-laag (de Spaanse autonome gemeenschappen uit de fijne), EN, SC, GB-NIR, HK, MT en JE uit de subunits, EU als
+Dezelfde bronnen en dezelfde uitzonderingen als de kaart: QC, CA-NL, CA-ON, AU-QLD, AU-SA, AU-WA, AU-TAS, AU-NT, US-DE, US-FL, US-PA, US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-MO, US-DC, US-VA, US-WV, US-LA en US-CA uit de admin-1-laag (de Spaanse autonome gemeenschappen uit de fijne), EN, SC, GB-NIR, HK, MT en JE uit de subunits, EU als
 de lidstaten samen. Per vorm ook een anker (zwaartepunt van het grootste deel) om de bol naartoe te draaien.
 
 Gebruik:  python3 -I scripts/bouw_wereldbol.py [--data /tmp/natural-earth] [--uit synoptikon/static/kaart/bol.json]
@@ -24,7 +24,7 @@ from bouw_wereldkaart import (EU_LIDSTATEN, LANDEN, PROVINCIES, PROVINCIES_FIJN,
 
 # Deelstaten met een eigen stelsel: iso_3166_2 in de admin-1-laag → code in Synoptikon.
 DEELSTATEN = {"CA-QC": "QC", "CA-NL": "CA-NL", "CA-ON": "CA-ON", "AU-QLD": "AU-QLD", "AU-SA": "AU-SA", "AU-WA": "AU-WA", "AU-TAS": "AU-TAS", "AU-NT": "AU-NT", "US-DE": "US-DE", "US-FL": "US-FL", "US-PA": "US-PA",
-              "US-TX": "US-TX", "US-SC": "US-SC", "US-IN": "US-IN", "US-CT": "US-CT", "US-CO": "US-CO", "US-MN": "US-MN", "US-SD": "US-SD", "US-VT": "US-VT", "US-UT": "US-UT", "US-ND": "US-ND", "US-IA": "US-IA", "US-WY": "US-WY", "US-MO": "US-MO", "US-DC": "US-DC",
+              "US-TX": "US-TX", "US-SC": "US-SC", "US-IN": "US-IN", "US-CT": "US-CT", "US-CO": "US-CO", "US-MN": "US-MN", "US-SD": "US-SD", "US-VT": "US-VT", "US-UT": "US-UT", "US-ND": "US-ND", "US-IA": "US-IA", "US-WY": "US-WY", "US-MO": "US-MO", "US-DC": "US-DC", "US-VA": "US-VA", "US-WV": "US-WV",
               "US-LA": "US-LA", "US-CA": "US-CA"}
 
 
