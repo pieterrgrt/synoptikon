@@ -212,7 +212,8 @@ def test_markering_in_een_wet_zonder_afkorting_blijft_bij_die_wet(client):
     mid = client.post("/markeringen", data=dict(quote="Onze Minister", wet_id="NL|BWBR-los-a", nummer="1", soort="voorwaarde")).json()["id"]
     assert f'data-id="{mid}"' in client.get(a).text
     assert "data-id=" not in client.get(b).text and f'data-id="{mid}"' not in client.get("/artikelen/NL/1").text
-    assert "Losse wet a" in client.get("/bewaard").text
+    html = client.get("/bewaard").text
+    assert "1 · Losse wet a" in html and "BW · Losse wet a" not in html
     assert client.post("/markeringen", data=dict(quote="x y z", wet_id="bestaat-niet", nummer="1")).status_code == 422
 
 

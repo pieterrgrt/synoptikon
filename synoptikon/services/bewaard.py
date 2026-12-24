@@ -52,7 +52,9 @@ class Artikel:
 
     @property
     def citeer(self) -> str:
-        return f"{self.ref.citeer} · {self.wettekst[1]}" if self.wettekst else self.ref.citeer
+        if self.wettekst:  # los: anders citeert het nummer de hoofdwet
+            return f"{Ref(self.stelsel, self.nummer, los=True).citeer} · {self.wettekst[1]}"
+        return self.ref.citeer
 
     @property
     def url(self) -> str:
