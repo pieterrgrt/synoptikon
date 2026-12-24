@@ -38,7 +38,7 @@ from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..models import Uitspraak, now
-from ..services import gegevensbronnen, gerechten
+from ..services import gegevensbronnen, gerechten, leading_cases
 from ..services import uitspraken as dienst
 from . import http
 
@@ -362,7 +362,9 @@ def bewaar(db: Session, g: Gelezen, bron_id: str, bestaand: int | None = None) -
     u.bron_id, u.gerecht_code, u.citatie = bron_id, HOVEN[g.hof][0], citatie(g)
     u.parallel = _parallel(g, bron_id)
     u.datum, u.zaaknummer, u.titel = g.datum, (g.nummer or "")[:120] or None, g.naam[:400] or None
-    u.samenvatting, u.tekst, u.taal, u.bron_url, u.opgehaald = g.samenvatting, g.tekst, "en", g.bron_url, now()
+    if not leading_cases.is_eigen_samenvatting(u):  # die van een leading case gaat voor de syllabus
+        u.samenvatting = g.samenvatting
+    u.tekst, u.taal, u.bron_url, u.opgehaald = g.tekst, "en", g.bron_url, now()
     db.add(u)
     db.flush()
     dienst.vervang_verwijzingen(db, u, dienst.verwijzingen_van(g.tekst or "", "US", eigen=g.officieel or bron_id))
@@ -415,20 +417,25 @@ def _opslaan(db: Session, w: sqlite3.Connection, res: Resultaat, limiet: int | N
     # Het clusternummer in bron_url blijft gelijk, ook als een zaak later zijn vindplaats in U.S. of F.4th krijgt.
     bekend: dict[int, tuple[int, str, str, str | None]] = {}
     bezet: set[str] = set()
-    for uid, bron_id, cit, par, url in db.execute(select(Uitspraak.id, Uitspraak.bron_id, Uitspraak.citatie,
-                                                         Uitspraak.parallel, Uitspraak.bron_url)
-                                        .where(Uitspraak.stelsel_code == "US")):
+    # Een leading case (seed/leading_cases.py) staat er al zonder tekst: de importer vult die rij aan. De naam telt mee,
+    # want op dezelfde bladzijde kan een andere zaak staan.
+    zonder_tekst: dict[tuple[str, str], tuple[int, str, str, str | None]] = {}
+    for uid, bron_id, cit, par, url, titel, leeg in db.execute(
+            select(Uitspraak.id, Uitspraak.bron_id, Uitspraak.citatie, Uitspraak.parallel, Uitspraak.bron_url, Uitspraak.titel,
+                   Uitspraak.tekst.is_(None)).where(Uitspraak.stelsel_code == "US")):
         bezet.add(bron_id)
         if m := re.match(r"https://www\.courtlistener\.com/opinion/(\d+)/", url or ""):
             bekend[int(m.group(1))] = (uid, bron_id, cit, par)
+        elif leeg:
+            zonder_tekst[(bron_id, leading_cases.partij(titel))] = (uid, bron_id, cit, par)
     for g in zaken(w):
         if limiet and res.bekeken >= limiet:
             break
         res.bekeken += 1
-        uid, oud, *rest = bekend.get(g.id, (None, None))
+        uid, oud, *rest = bekend.get(g.id) or zonder_tekst.get((g.officieel or "", leading_cases.partij(g.naam)), (None, None))
         # Op één bladzijde van U.S. of F.3d kunnen meer zaken staan: de meest geciteerde krijgt de vindplaats als id.
         bron_id = g.officieel if g.officieel and (g.officieel == oud or g.officieel not in bezet) else f"CourtListener {g.id}"
-        if uid and bron_id == oud and rest == [citatie(g), _parallel(g, bron_id)] and not opnieuw:
+        if g.id in bekend and bron_id == oud and rest == [citatie(g), _parallel(g, bron_id)] and not opnieuw:
             res.overgeslagen += 1
             continue
         try:

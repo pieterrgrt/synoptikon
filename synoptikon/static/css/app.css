@@ -133,7 +133,7 @@ a { color: var(--accent); text-decoration: none; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 a:hover { text-decoration: underline; text-underline-offset: 2px; }
 h1, h2, h3 { font-family: var(--serif); font-weight: 400; line-height: 1.05; margin: 0 0 .5rem; letter-spacing: -.01em; text-wrap: balance; }
-h1 { font-size: 2.2rem; }
+h1 { font-size: 2.2rem; hyphens: auto; overflow-wrap: break-word; }
 h2 { font-size: 1.6rem; margin-top: 1.5rem; }
 h3 { font-size: 1.25rem; }
 code { font-family: var(--mono); font-size: .85em; background: var(--papier-2); padding: 0 .3em; border-radius: var(--radius); }
@@ -456,6 +456,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .thema-kolom h4 { font-family: var(--sans); font-size: .82rem; color: var(--inkt-3); margin: 0 0 .4rem; border-bottom: 2px solid var(--inkt); padding-bottom: .2rem; }
 .lid { margin-bottom: .9rem; }
 .lid .opmerking { font-size: .88rem; color: var(--inkt-2); margin: .15rem 0; }
+.lid .hof { font-size: .82rem; color: var(--inkt-3); margin: .1rem 0; }
+.zaaklid .citeertitel { overflow-wrap: anywhere; }
 .lid .pad { margin: .1rem 0; font-size: .82rem; }
 .lid .origineel { font-size: .92rem; }
 .lid details summary { font-size: .82rem; }

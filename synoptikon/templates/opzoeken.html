@@ -62,7 +62,7 @@
 <section class="blok">
   <h2>{{ _('In de wet') }}</h2>
   <ul class="treffers">{% for k in uitkomst.opschriften %}
-    <li><a href="/stelsels/{{ k.stelsel_code }}/lees/{{ k.id }}">{{ sc(k.stelsel_code) }} {{ k.label }}</a>{% if k.bereik %} <span class="stil">{{ k.bereik }}</span>{% endif %}
+    <li><a href="/stelsels/{{ k.stelsel_code }}/lees/{{ k.id }}">{{ sc(k.stelsel_code) }} {{ k.label }}</a>{% if k.bereik %} <span class="stil">{{ k.bereik_tekst }}</span>{% endif %}
       <p class="pad klein">{{ k.pad()[:-1] | map(attribute='label') | join(' › ') }}</p></li>{% endfor %}
   </ul>
 </section>

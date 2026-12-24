@@ -136,26 +136,26 @@ def test_normaliseer():
 
 def test_parallelle_citatie_koppelt():
     with session() as s:
-        b = Uitspraak(stelsel_code="EN", bron_id="[1990] UKHL 2", citatie="Caparo",
-                      parallel='["[1990] 2 AC 605", "[1990] 3 WLR 1"]')
+        b = Uitspraak(stelsel_code="EN", bron_id="[1990] UKHL 902", citatie="Caparo",
+                      parallel='["[1990] 2 AC 9605", "[1990] 3 WLR 1"]')
         a = Uitspraak(stelsel_code="EN", bron_id="TEST-A-321", citatie="A")
         s.add_all([b, a])
         s.flush()
         uitspraken.bewaar_verwijzingen(
-            s, a, uitspraken.verwijzingen_van("Zoals eerder beslist in [1990] 2 AC 605.", "EN"))
+            s, a, uitspraken.verwijzingen_van("Zoals eerder beslist in [1990] 2 AC 9605.", "EN"))
         s.flush()
-        v = s.query(Verwijzing).filter_by(van_id=a.id, naar_citatie="[1990] 2 AC 605").one()
+        v = s.query(Verwijzing).filter_by(van_id=a.id, naar_citatie="[1990] 2 AC 9605").one()
         assert v.naar_uitspraak_id == b.id
         # En andersom: een bestaande verwijzing wordt bij `koppel` aan de parallelle uitspraak gehangen.
         c = Uitspraak(stelsel_code="EN", bron_id="TEST-C-321", citatie="C")
         s.add(c)
         s.flush()
-        uitspraken.bewaar_verwijzingen(s, c, uitspraken.verwijzingen_van("Zie [1998] 1 WLR 896.", "EN"))
+        uitspraken.bewaar_verwijzingen(s, c, uitspraken.verwijzingen_van("Zie [1998] 1 WLR 9896.", "EN"))
         s.flush()
-        vc = s.query(Verwijzing).filter_by(van_id=c.id, naar_citatie="[1998] 1 WLR 896").one()
+        vc = s.query(Verwijzing).filter_by(van_id=c.id, naar_citatie="[1998] 1 WLR 9896").one()
         assert vc.naar_uitspraak_id is None
-        d = Uitspraak(stelsel_code="EN", bron_id="[1998] UKHL 1", citatie="D",
-                      parallel='["[1998] 1 WLR 896"]')
+        d = Uitspraak(stelsel_code="EN", bron_id="[1998] UKHL 901", citatie="D",
+                      parallel='["[1998] 1 WLR 9896"]')
         s.add(d)
         s.flush()
         assert uitspraken.koppel(s, d) == 1
@@ -213,11 +213,11 @@ def test_status_overruled_alleen_door_gelijk_of_hoger_gerecht():
 def _common_law_set(s):
     from datetime import date
     gerechten.zorg(s)
-    bestaand = s.scalar(select(Uitspraak).where(Uitspraak.bron_id == "[1932] UKHL 100"))
+    bestaand = s.scalar(select(Uitspraak).where(Uitspraak.bron_id == "[1932] UKHL 900"))
     if bestaand is not None:
         return bestaand.id, s.scalar(select(Uitspraak.id).where(Uitspraak.bron_id == "[2020] UKSC 1"))
-    oud = Uitspraak(stelsel_code="EN", gerecht_code="EN-UKHL", bron_id="[1932] UKHL 100", citatie="[1932] UKHL 100",
-                    titel="Donoghue v Stevenson", parallel='["[1932] AC 562"]', datum=date(1932, 5, 26))
+    oud = Uitspraak(stelsel_code="EN", gerecht_code="EN-UKHL", bron_id="[1932] UKHL 900", citatie="[1932] UKHL 900",
+                    titel="Oud v Ouder", parallel='["[1932] AC 9562"]', datum=date(1932, 5, 26))
     nieuw = Uitspraak(stelsel_code="EN", gerecht_code="EN-UKSC", bron_id="[2020] UKSC 1", citatie="[2020] UKSC 1",
                       titel="Nieuw v Oud", datum=date(2020, 1, 1))
     s.add_all([oud, nieuw])
@@ -232,7 +232,7 @@ def test_uitspraakpagina_common_law(client):
     with session() as s:
         oud, nieuw = _common_law_set(s)
     h = client.get(f"/uitspraken/{oud}").text
-    assert "<em>Donoghue v Stevenson</em>" in h and "[1932] AC 562" in h
+    assert "<em>Oud v Ouder</em>" in h and "[1932] AC 9562" in h
     assert "Overruled door" in h and f'/uitspraken/{nieuw}' in h
     assert "Bindend voor" in h
     assert "?b=overruled" in h

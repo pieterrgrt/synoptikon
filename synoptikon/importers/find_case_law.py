@@ -304,7 +304,8 @@ def importeer(db: Session, hof: str = "uksc", sinds: date | None = None, limiet:
     eigen = c is None
     c = c or http.client()
     try:
-        bestaand = set(db.scalars(select(Uitspraak.bron_id).where(Uitspraak.stelsel_code == "EN")))
+        # Een leading case uit de seed heeft alleen metadata: die krijgt hier alsnog haar tekst.
+        bestaand = set(db.scalars(select(Uitspraak.bron_id).where(Uitspraak.stelsel_code == "EN", Uitspraak.tekst.is_not(None))))
         for g in lijst(c, h, sinds=sinds, limiet=limiet):
             res.bekeken += 1
             if g.bron_id in bestaand and not opnieuw:

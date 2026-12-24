@@ -428,7 +428,9 @@ class Bouwer:
                 continue
             delen = []
             for a in leden:
-                if a.nummer is None:
+                if a.uitspraak is not None:
+                    delen.append(f"⚖ {a.uitspraak.citatie}")
+                elif a.nummer is None:
                     delen.append(f"⚖ {(a.opmerking or _('rechtspraak')).split(': ')[0]}")
                 else:
                     wa = self._artikel(a.ref)

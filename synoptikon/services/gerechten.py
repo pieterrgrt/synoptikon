@@ -4,6 +4,7 @@ heeft. `zorg(db)` zet ontbrekende gerechten erbij (idempotent) en laat bestaande
 from __future__ import annotations
 
 from sqlalchemy import select
+from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session
 
 from ..models import Gerecht, Stelsel
@@ -39,6 +40,14 @@ GERECHTEN: list[tuple[str, str, str, str, int, str | None]] = [
     ("EN-UKUT", "EN", "UKUT", "Upper Tribunal", 3, "EN-EWCA"),
     ("EN-CC", "EN", "CC", "County Court", 4, "EN-EWHC"),
     ("EN-CROWN", "EN", "Crown Ct", "Crown Court", 4, "EN-EWHC"),
+    # Historische Engelse gerechten (vóór de Judicature Acts), voor de leading cases.
+    ("EN-EXCHCH", "EN", "Exch Ch", "Court of Exchequer Chamber (historisch)", 2, "EN-UKHL"),
+    ("EN-CHAPP", "EN", "CA in Ch", "Court of Appeal in Chancery (historisch)", 2, "EN-UKHL"),
+    ("EN-EXCH", "EN", "Exch", "Court of Exchequer (historisch)", 3, "EN-EXCHCH"),
+    ("EN-KBC", "EN", "KB (QB)", "Court of King's (Queen's) Bench (historisch)", 3, "EN-EXCHCH"),
+    ("EN-CP", "EN", "CP", "Court of Common Pleas (historisch)", 3, "EN-EXCHCH"),
+    ("EN-CH", "EN", "Ch", "Court of Chancery (historisch)", 3, "EN-CHAPP"),
+    ("EN-PD", "EN", "P&D", "Court for Divorce and Matrimonial Causes; Court of Probate (historisch)", 3, "EN-UKHL"),
     ("CA-SCC", "CA", "SCC", "Supreme Court of Canada", 1, None),
     ("CA-ONCA", "CA", "ONCA", "Court of Appeal for Ontario", 2, "CA-SCC"),
     ("CA-QCCA", "CA", "QCCA", "Court of Appeal of Quebec", 2, "CA-SCC"),
@@ -97,6 +106,25 @@ GERECHTEN: list[tuple[str, str, str, str, int, str | None]] = [
     ("US-CADC", "US", "D.C. Cir.", "United States Court of Appeals for the District of Columbia Circuit", 2, "US-SCOTUS"),
     ("US-CAFC", "US", "Fed. Cir.", "United States Court of Appeals for the Federal Circuit", 2, "US-SCOTUS"),
     ("US-DC", "US", "F. Supp.", "United States District Courts", 3, "US-CA"),
+    # Staten: het privaatrecht is van hen, dus daar heeft hun hoogste rechter het laatste woord; SCOTUS alleen over federaal recht.
+    ("US-ST-CA", "US", "Cal.", "Supreme Court of California", 2, "US-SCOTUS"),
+    ("US-ST-MA", "US", "Mass.", "Supreme Judicial Court of Massachusetts", 2, "US-SCOTUS"),
+    ("US-ST-MI", "US", "Mich.", "Supreme Court of Michigan", 2, "US-SCOTUS"),
+    ("US-ST-NH", "US", "N.H.", "Supreme Court of New Hampshire", 2, "US-SCOTUS"),
+    ("US-ST-NHSUP", "US", "N.H. Super. Ct.", "Superior Court of New Hampshire (historisch)", 2, "US-SCOTUS"),
+    ("US-ST-NJ", "US", "N.J.", "Supreme Court of New Jersey", 2, "US-SCOTUS"),
+    ("US-ST-NY", "US", "N.Y.", "New York Court of Appeals", 2, "US-SCOTUS"),
+    ("US-ST-NYSUP", "US", "N.Y. Sup. Ct.", "New York Supreme Court of Judicature (historisch, tot 1847)", 2, "US-SCOTUS"),
+    ("US-ST-AR", "US", "Ark.", "Supreme Court of Arkansas", 2, "US-SCOTUS"),
+    ("US-ST-CT", "US", "Conn.", "Supreme Court of Connecticut", 2, "US-SCOTUS"),
+    ("US-ST-ID", "US", "Idaho", "Supreme Court of Idaho", 2, "US-SCOTUS"),
+    ("US-ST-MD", "US", "Md.", "Court of Appeals of Maryland (sinds 2022 Supreme Court of Maryland)", 2, "US-SCOTUS"),
+    ("US-ST-MN", "US", "Minn.", "Supreme Court of Minnesota", 2, "US-SCOTUS"),
+    ("US-ST-OH", "US", "Ohio St.", "Supreme Court of Ohio", 2, "US-SCOTUS"),
+    ("US-ST-WA", "US", "Wash.", "Supreme Court of Washington", 2, "US-SCOTUS"),
+    ("US-ST-WI", "US", "Wis.", "Supreme Court of Wisconsin", 2, "US-SCOTUS"),
+    ("US-ST-VA", "US", "Va.", "Supreme Court of Virginia", 2, "US-SCOTUS"),
+    ("US-ST-RI", "US", "R.I.", "Supreme Court of Rhode Island", 2, "US-SCOTUS"),
     ("IN-INSC", "IN", "INSC", "Supreme Court of India", 1, None),
     ("UN-IGH", "UN", "IGH", "Internationaal Gerechtshof", 1, None),
 ]
@@ -110,11 +138,11 @@ def zorg(db: Session) -> int:
     for code, st, kort, naam, niveau, boven in GERECHTEN:
         if code in bestaand or st not in stelsels:
             continue
-        db.add(Gerecht(code=code, stelsel_code=st, kort=kort, naam=naam, niveau=niveau, boven=boven))
+        # Webapp en nachttaak kunnen tegelijk starten: wie tweede is, slaat de rij over.
+        db.execute(insert(Gerecht).values(
+            code=code, stelsel_code=st, kort=kort, naam=naam, niveau=niveau, boven=boven).on_conflict_do_nothing())
         bestaand.add(code)
         nieuw += 1
-    if nieuw:
-        db.flush()
     return nieuw
 
 

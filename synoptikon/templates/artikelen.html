@@ -44,7 +44,7 @@
     <tr>
       <td><a href="/artikelen/thema/{{ c.id }}">{{ vt(c.titel) }}</a></td>
       {% for f in families %}{% for s in f.stelsels %}
-      <td class="fam-{{ f.sleutel or 'overig' }}{% if loop.first %} fam-begin{% endif %}"><ul class="ref-lijst">{% for a in c.voor(s.code) %}<li>{% if a.nummer is none %}{% if a.rol in ('case law', 'rechtspraak') %}<span class="zaak" title="{{ vt(a.opmerking) or '' }}">⚖ {{ (a.opmerking or _('rechtspraak')).split(': ')[0] | md_inline }}</span>{% else %}<span class="stil" title="{{ vt(a.opmerking) or '' }}">—</span>{% endif %}{% else %}<a href="{{ a.ref.url }}" title="{{ vt(a.rol) or '' }}{% if a.opmerking %}: {{ vt(a.opmerking) }}{% endif %}">{{ a.ref.citeer }}</a>{% endif %}</li>{% endfor %}</ul></td>
+      <td class="fam-{{ f.sleutel or 'overig' }}{% if loop.first %} fam-begin{% endif %}"><ul class="ref-lijst">{% for a in c.voor(s.code) %}<li>{% if a.uitspraak %}<a class="zaak" href="/uitspraken/{{ a.uitspraak.id }}" title="{{ a.uitspraak.citatie }}">⚖ {{ a.uitspraak.titel or a.uitspraak.bron_id }}</a>{% elif a.nummer is none %}{% if a.rol in ('case law', 'rechtspraak') %}<span class="zaak" title="{{ vt(a.opmerking) or '' }}">⚖ {{ (a.opmerking or _('rechtspraak')).split(': ')[0] | md_inline }}</span>{% else %}<span class="stil" title="{{ vt(a.opmerking) or '' }}">—</span>{% endif %}{% else %}<a href="{{ a.ref.url }}" title="{{ vt(a.rol) or '' }}{% if a.opmerking %}: {{ vt(a.opmerking) }}{% endif %}">{{ a.ref.citeer }}</a>{% endif %}</li>{% endfor %}</ul></td>
       {% endfor %}{% endfor %}
     </tr>
     {% endfor %}

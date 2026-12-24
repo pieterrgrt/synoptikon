@@ -9,10 +9,184 @@ Louisiana Civil Code (civil law-traditie, gemengd stelsel).
 UCC-indeling (Articles en Parts) uit Cornell LII (officiële tekst van ALI/ULC);
 de hoofdstukken van de Restatement (Second) of Contracts zijn die van de
 uitgave van 1981 (niet online gecontroleerd). Knopen zonder bereik bevatten
-elke section van hun wet.
+elke section van hun wet. *Leerstukken* is een eigen indeling van de rechtspraak, met
+als blad de leading cases uit `leading_cases.py`.
 """
 
 US = [
+    ('US-LEER', 'Leerstukken (rechtspraak)', '', [
+        ('US-LEER-CONTRACTS', 'Contracts', '', [
+            ('US-LEER-CONTRACTS-ASSENT', 'Assent', '', [
+                ('US-Z-LUCY-ZEHMER', 'Lucy v. Zehmer', 'zaak:196 Va. 493', []),
+            ]),
+            ('US-LEER-CONTRACTS-CONSIDERATION', 'Consideration', '', [
+                ('US-Z-HAMER-SIDWAY', 'Hamer v. Sidway', 'zaak:124 N.Y. 538', []),
+                ('US-Z-STRONG-SHEFFIELD', 'Strong v. Sheffield', 'zaak:144 N.Y. 392', []),
+                ('US-Z-MILLS-WYMAN', 'Mills v. Wyman', 'zaak:20 Mass. (3 Pick.) 207', []),
+                ('US-Z-FIEGE-BOEHM', 'Fiege v. Boehm', 'zaak:210 Md. 352', []),
+            ]),
+            ('US-LEER-CONTRACTS-PROMISSORY-ESTOPPEL', 'Promissory estoppel', '', [
+                ('US-Z-DRENNAN-STAR', 'Drennan v. Star Paving Co.', 'zaak:51 Cal. 2d 409', []),
+                ('US-Z-HOFFMAN-RED', 'Hoffman v. Red Owl Stores, Inc.', 'zaak:26 Wis. 2d 683', []),
+            ]),
+            ('US-LEER-CONTRACTS-CAPACITY', 'Capacity', '', [
+                ('US-Z-KIEFER-FRED', 'Kiefer v. Fred Howe Motors, Inc.', 'zaak:39 Wis. 2d 20', []),
+                ('US-Z-ORTELERE-TEACHERS', "Ortelere v. Teachers' Retirement Board", 'zaak:25 N.Y.2d 196', []),
+            ]),
+            ('US-LEER-CONTRACTS-MISTAKE', 'Mistake', '', [
+                ('US-Z-SHERWOOD-WALKER', 'Sherwood v. Walker', 'zaak:66 Mich. 568', []),
+            ]),
+            ('US-LEER-CONTRACTS-MISREPRESENTATION-DISCLOSURE', 'Misrepresentation and disclosure', '', [
+                ('US-Z-HALPERT-ROSENTHAL', 'Halpert v. Rosenthal', 'zaak:107 R.I. 406', []),
+                ('US-Z-LAIDLAW-ORGAN', 'Laidlaw v. Organ', 'zaak:15 U.S. 178', []),
+                ('US-Z-OBDE-SCHLEMEYER', 'Obde v. Schlemeyer', 'zaak:56 Wash. 2d 449', []),
+            ]),
+            ('US-LEER-CONTRACTS-DURESS-UNCONSCIONABILITY', 'Duress and unconscionability', '', [
+                ('US-Z-AUSTIN-INSTRUMENT', 'Austin Instrument, Inc. v. Loral Corp.', 'zaak:29 N.Y.2d 124', []),
+                ('US-Z-WILLIAMS-WALKERTHOMAS', 'Williams v. Walker-Thomas Furniture Co.', 'zaak:350 F.2d 445', []),
+            ]),
+            ('US-LEER-CONTRACTS-PUBLIC-POLICY', 'Public policy', '', [
+                ('US-Z-MCCONNELL-COMMONWEALTH', 'McConnell v. Commonwealth Pictures Corp.', 'zaak:7 N.Y.2d 465', []),
+                ('US-Z-TUNKL-REGENTS', 'Tunkl v. Regents of the University of California', 'zaak:60 Cal. 2d 92', []),
+            ]),
+            ('US-LEER-CONTRACTS-TERMS-INTERPRETATION', 'Terms and interpretation', '', [
+                ('US-Z-PROCD-INC', 'ProCD, Inc. v. Zeidenberg', 'zaak:86 F.3d 1447', []),
+                ('US-Z-FRIGALIMENT-IMPORTING', 'Frigaliment Importing Co. v. B.N.S. International Sales Corp.', 'zaak:190 F. Supp. 116', []),
+                ('US-Z-PACIFIC-GAS', 'Pacific Gas & Electric Co. v. G. W. Thomas Drayage & Rigging Co.', 'zaak:69 Cal. 2d 33', []),
+            ]),
+            ('US-LEER-CONTRACTS-GOOD-FAITH', 'Good faith and implied promises', '', [
+                ('US-Z-KIRKE-LA', 'Kirke La Shelle Co. v. Paul Armstrong Co.', 'zaak:263 N.Y. 79', []),
+                ('US-Z-WOOD-LUCY', 'Wood v. Lucy, Lady Duff-Gordon', 'zaak:222 N.Y. 88', []),
+            ]),
+            ('US-LEER-CONTRACTS-CONDITIONS-PERFORMANCE', 'Conditions and performance', '', [
+                ('US-Z-LUTTINGER-ROSEN', 'Luttinger v. Rosen', 'zaak:164 Conn. 45', []),
+                ('US-Z-K-G', 'K & G Construction Co. v. Harris', 'zaak:223 Md. 305', []),
+                ('US-Z-JACOB-YOUNGS', 'Jacob & Youngs, Inc. v. Kent', 'zaak:230 N.Y. 239', []),
+            ]),
+            ('US-LEER-CONTRACTS-IMPRACTICABILITY', 'Impracticability', '', [
+                ('US-Z-MINERAL-PARK', 'Mineral Park Land Co. v. Howard', 'zaak:172 Cal. 289', []),
+            ]),
+            ('US-LEER-CONTRACTS-THIRD-PARTIES', 'Third parties and assignment', '', [
+                ('US-Z-LAWRENCE-FOX', 'Lawrence v. Fox', 'zaak:20 N.Y. 268', []),
+                ('US-Z-LANGEL-BETZ', 'Langel v. Betz', 'zaak:250 N.Y. 159', []),
+            ]),
+            ('US-LEER-CONTRACTS-DAMAGES', 'Damages', '', [
+                ('US-Z-HAWKINS-MCGEE', 'Hawkins v. McGee', 'zaak:84 N.H. 114', []),
+            ]),
+        ]),
+        ('US-LEER-AGENCY', 'Agency, partnership and employment', '', [
+            ('US-LEER-AGENCY-AGENCY', 'Agency', '', [
+                ('US-Z-GORTON-DOTY', 'Gorton v. Doty', 'zaak:57 Idaho 792', []),
+                ('US-Z-LIND-SCHENLEY', 'Lind v. Schenley Industries, Inc.', 'zaak:278 F.2d 79', []),
+            ]),
+            ('US-LEER-AGENCY-PARTNERSHIP-JOINT', 'Partnership and joint ventures', '', [
+                ('US-Z-MEINHARD-SALMON', 'Meinhard v. Salmon', 'zaak:249 N.Y. 458', []),
+                ('US-Z-MARTIN-PEYTON', 'Martin v. Peyton', 'zaak:246 N.Y. 213', []),
+            ]),
+            ('US-LEER-AGENCY-EMPLOYEE-STATUS', 'Employee status', '', [
+                ('US-Z-NATIONWIDE-MUTUAL', 'Nationwide Mutual Insurance Co. v. Darden', 'zaak:503 U.S. 318', []),
+            ]),
+        ]),
+        ('US-LEER-TORTS', 'Torts', '', [
+            ('US-LEER-TORTS-DUTY-PROXIMATE', 'Duty and proximate cause', '', [
+                ('US-Z-PALSGRAF-LONG', 'Palsgraf v. Long Island Railroad Co.', 'zaak:248 N.Y. 339', []),
+                ('US-Z-ROWLAND-CHRISTIAN', 'Rowland v. Christian', 'zaak:69 Cal. 2d 108', []),
+                ('US-Z-DILLON-LEGG', 'Dillon v. Legg', 'zaak:68 Cal. 2d 728', []),
+            ]),
+            ('US-LEER-TORTS-PRODUCTS-LIABILITY', 'Products liability', '', [
+                ('US-Z-MACPHERSON-BUICK', 'MacPherson v. Buick Motor Co.', 'zaak:217 N.Y. 382', []),
+                ('US-Z-GREENMAN-YUBA', 'Greenman v. Yuba Power Products, Inc.', 'zaak:59 Cal. 2d 57', []),
+            ]),
+            ('US-LEER-TORTS-CAUSATION-MULTIPLE', 'Causation and multiple tortfeasors', '', [
+                ('US-Z-SUMMERS-TICE', 'Summers v. Tice', 'zaak:33 Cal. 2d 80', []),
+                ('US-Z-SINDELL-ABBOTT', 'Sindell v. Abbott Laboratories', 'zaak:26 Cal. 3d 588', []),
+                ('US-Z-AMERICAN-MOTORCYCLE', "American Motorcycle Ass'n v. Superior Court", 'zaak:20 Cal. 3d 578', []),
+            ]),
+            ('US-LEER-TORTS-COMPARATIVE-NEGLIGENCE', 'Comparative negligence', '', [
+                ('US-Z-LI-YELLOW', 'Li v. Yellow Cab Co.', 'zaak:13 Cal. 3d 804', []),
+            ]),
+            ('US-LEER-TORTS-STRICT-VICARIOUS', 'Strict and vicarious liability', '', [
+                ('US-Z-INDIANA-HARBOR', 'Indiana Harbor Belt Railroad Co. v. American Cyanamid Co.', 'zaak:916 F.2d 1174', []),
+                ('US-Z-IRA-S', 'Ira S. Bushey & Sons, Inc. v. United States', 'zaak:398 F.2d 167', []),
+            ]),
+            ('US-LEER-TORTS-INTENTIONAL-INTERFERENCE', 'Intentional interference', '', [
+                ('US-Z-TUTTLE-BUCK', 'Tuttle v. Buck', 'zaak:107 Minn. 145', []),
+            ]),
+        ]),
+        ('US-LEER-RESTITUTION', 'Restitution', '', [
+            ('US-LEER-RESTITUTION-MISTAKEN-PAYMENT', 'Mistaken payment', '', [
+                ('US-Z-BANQUE-WORMS', 'Banque Worms v. BankAmerica International', 'zaak:77 N.Y.2d 362', []),
+            ]),
+            ('US-LEER-RESTITUTION-BENEFITS-CONFERRED', 'Benefits conferred', '', [
+                ('US-Z-OLWELL-NYE', 'Olwell v. Nye & Nissen Co.', 'zaak:26 Wash. 2d 282', []),
+                ('US-Z-BAILEY-WEST', 'Bailey v. West', 'zaak:105 R.I. 61', []),
+                ('US-Z-COTNAM-WISDOM', 'Cotnam v. Wisdom', 'zaak:83 Ark. 601', []),
+                ('US-Z-BRITTON-TURNER', 'Britton v. Turner', 'zaak:6 N.H. 481', []),
+            ]),
+        ]),
+        ('US-LEER-PROPERTY', 'Property', '', [
+            ('US-LEER-PROPERTY-POSSESSION-FINDERS', 'Possession and finders', '', [
+                ('US-Z-PIERSON-POST', 'Pierson v. Post', 'zaak:3 Cai. 175', []),
+                ('US-Z-ANDERSON-GOULDBERG', 'Anderson v. Gouldberg', 'zaak:51 Minn. 294', []),
+                ('US-Z-MCAVOY-MEDINA', 'McAvoy v. Medina', 'zaak:93 Mass. (11 Allen) 548', []),
+            ]),
+            ('US-LEER-PROPERTY-ADVERSE-POSSESSION', 'Adverse possession and limitation', '', [
+                ('US-Z-VAN-VALKENBURGH', 'Van Valkenburgh v. Lutz', 'zaak:304 N.Y. 95', []),
+                ('US-Z-OKEEFFE-SNYDER', "O'Keeffe v. Snyder", 'zaak:83 N.J. 478', []),
+            ]),
+            ('US-LEER-PROPERTY-OWNERSHIP-CONVERSION', 'Ownership and conversion', '', [
+                ('US-Z-JACQUE-STEENBERG', 'Jacque v. Steenberg Homes, Inc.', 'zaak:209 Wis. 2d 605', []),
+                ('US-Z-MOORE-REGENTS', 'Moore v. Regents of the University of California', 'zaak:51 Cal. 3d 120', []),
+            ]),
+            ('US-LEER-PROPERTY-ACCESSION-FIXTURES', 'Accession and fixtures', '', [
+                ('US-Z-WETHERBEE-GREEN', 'Wetherbee v. Green', 'zaak:22 Mich. 311', []),
+                ('US-Z-TEAFF-HEWITT', 'Teaff v. Hewitt', 'zaak:1 Ohio St. 511', []),
+            ]),
+            ('US-LEER-PROPERTY-ESTATES-COOWNERSHIP', 'Estates and co-ownership', '', [
+                ('US-Z-MELMS-PABST', 'Melms v. Pabst Brewing Co.', 'zaak:104 Wis. 7', []),
+                ('US-Z-DELFINO-VEALENCIS', 'Delfino v. Vealencis', 'zaak:181 Conn. 533', []),
+            ]),
+            ('US-LEER-PROPERTY-EASEMENTS', 'Easements', '', [
+                ('US-Z-WILLARD-FIRST', 'Willard v. First Church of Christ, Scientist', 'zaak:7 Cal. 3d 473', []),
+            ]),
+            ('US-LEER-PROPERTY-LANDLORD-TENANT', 'Landlord and tenant', '', [
+                ('US-Z-JAVINS-FIRST', 'Javins v. First National Realty Corp.', 'zaak:428 F.2d 1071', []),
+            ]),
+            ('US-LEER-PROPERTY-MORTGAGES', 'Mortgages', '', [
+                ('US-Z-MURPHY-FINANCIAL', 'Murphy v. Financial Development Corp.', 'zaak:126 N.H. 536', []),
+            ]),
+            ('US-LEER-PROPERTY-GIFTS-BAILMENT', 'Gifts and bailment', '', [
+                ('US-Z-GRUEN-GRUEN', 'Gruen v. Gruen', 'zaak:68 N.Y.2d 48', []),
+                ('US-Z-PEET-ROTH', 'Peet v. Roth Hotel Co.', 'zaak:191 Minn. 151', []),
+            ]),
+        ]),
+        ('US-LEER-LIMITATION', 'Limitation and set-off', '', [
+            ('US-LEER-LIMITATION-STATUTES-LIMITATION', 'Statutes of limitation and repose', '', [
+                ('US-Z-AMERICAN-PIPE', 'American Pipe & Construction Co. v. Utah', 'zaak:414 U.S. 538', []),
+                ('US-Z-CHASE-SECURITIES', 'Chase Securities Corp. v. Donaldson', 'zaak:325 U.S. 304', []),
+                ('US-Z-CTS-CORP', 'CTS Corp. v. Waldburger', 'zaak:573 U.S. 1', []),
+            ]),
+            ('US-LEER-LIMITATION-SETOFF', 'Set-off', '', [
+                ('US-Z-CITIZENS-BANK', 'Citizens Bank of Maryland v. Strumpf', 'zaak:516 U.S. 16', []),
+            ]),
+        ]),
+        ('US-LEER-PERSONS', 'Persons, family and associations', '', [
+            ('US-LEER-PERSONS-MARRIAGE', 'Marriage', '', [
+                ('US-Z-OBERGEFELL-HODGES', 'Obergefell v. Hodges', 'zaak:576 U.S. 644', []),
+            ]),
+            ('US-LEER-PERSONS-PARENTAGE-CUSTODY', 'Parentage and custody', '', [
+                ('US-Z-JOHNSON-CALVERT', 'Johnson v. Calvert', 'zaak:5 Cal. 4th 84', []),
+                ('US-Z-TROXEL-GRANVILLE', 'Troxel v. Granville', 'zaak:530 U.S. 57', []),
+            ]),
+            ('US-LEER-PERSONS-DOMICILE', 'Domicile', '', [
+                ('US-Z-MAS-PERRY', 'Mas v. Perry', 'zaak:489 F.2d 1396', []),
+            ]),
+            ('US-LEER-PERSONS-ASSOCIATIONS-CHARITABLE', 'Associations and charitable corporations', '', [
+                ('US-Z-UNITED-MINE', 'United Mine Workers of America v. Coronado Coal Co.', 'zaak:259 U.S. 344', []),
+                ('US-Z-TRUSTEES-DARTMOUTH', 'Trustees of Dartmouth College v. Woodward', 'zaak:17 U.S. 518', []),
+            ]),
+        ]),
+    ]),
     ('US-UCC', 'Uniform Commercial Code (ALI/ULC; in alle staten ingevoerd, Louisiana deels)', '', [
         ('US-UCC-1', 'Article 1 · General Provisions', '§§ 1-101–1-310', [
             ('US-UCC-1-1', 'Part 1 · General Provisions', '§§ 1-101–1-108', []),

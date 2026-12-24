@@ -1,10 +1,12 @@
-"""Corresponderende artikelen in NL, DE en FR, per thema.
+"""Corresponderende artikelen in NL, DE en FR, met de leading cases en statutes van EN en US, per thema.
 
 Elk thema is een functionele vraag; per stelsel de artikelen die haar
 beantwoorden. Een lid is (stelsel, verwijzing[, rol[, opmerking]]). De
 verwijzing wordt gelezen door `services.artikelen.lees`: "3:84", "§ 929",
 "art. 1196", "§§ 203–213", "art. 1242 al. 5", "§ 1 ProdHaftG",
-"art. L217-3 C. consom.". "—" betekent: geen wettelijke regeling (de
+"art. L217-3 C. consom.". "zaak:[1932] AC 562" is een leading case uit
+`leading_cases.py` (op `bron_id` of een parallelle citatie), voor EN en US
+waar rechtspraak de regel draagt. "—" betekent: geen wettelijke regeling (de
 opmerking zegt dan waar het wel geregeld is).
 
 Correspondentie is functioneel, niet terminologisch: dat § 929 BGB en
@@ -28,6 +30,10 @@ CORRESPONDENTIES = [
             ("DE", "§ 242", "hoofdregel", "Grondslag voor Nebenpflichten, Rechtsmissbrauch, Verwirkung."),
             ("DE", "§ 157", "uitleg", "Uitleg van overeenkomsten naar Treu und Glauben."),
             ("FR", "art. 1104", "hoofdregel", "Onderhandeling, totstandkoming en uitvoering; van openbare orde."),
+            ("EN", "zaak:[1989] QB 433", "geen algemeen beginsel", "Losse regels per probleem in plaats van één norm."),
+            ("EN", "zaak:[2013] EWHC 111 (QB)", "als ingelezen beding", "Eerlijkheid in langlopende contracten."),
+            ("US", "UCC § 1-304", "hoofdregel UCC", "Goede trouw bij nakoming en afdwinging, niet bij onderhandelen."),
+            ("US", "zaak:263 N.Y. 79", "implied covenant"),
         ],
     },
     {
@@ -38,6 +44,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 226", "smal", "Schikaneverbot: alleen als het enige doel is schade toe te brengen; de ruimere toets loopt via § 242."),
             ("DE", "§ 242", "aanvullend"),
             ("FR", "—", "geen regeling", "Abus de droit is jurisprudentieel (Req. 3 août 1915, Clément-Bayard)."),
+            ("EN", "zaak:[1895] AC 587", "geen misbruikleer", "De bedoeling maakt een geoorloofde handeling niet onrechtmatig."),
+            ("US", "zaak:107 Minn. 145", "deels", "Alleen als schade toebrengen het enige doel is."),
         ],
     },
     {
@@ -50,6 +58,11 @@ CORRESPONDENTIES = [
             ("FR", "art. 1145", "hoofdregel"),
             ("FR", "art. 1146", "onbekwamen", "Minderjarigen en beschermde meerderjarigen."),
             ("FR", "art. 1147–1148", "sanctie", "Nullité relative; actes courants blijven geldig."),
+            ("EN", "s 3 SGA 1979", "necessaries", "Redelijke prijs voor noodzakelijke zaken."),
+            ("EN", "zaak:[1908] 2 KB 1", "minderjarigen"),
+            ("US", "zaak:39 Wis. 2d 20", "minderjarigen"),
+            ("US", "zaak:25 N.Y.2d 196", "geestelijke stoornis"),
+            ("US", "Cal. Fam. Code § 6710", "voorbeeld Californië", "Vernietigen vóór of binnen redelijke tijd na de meerderjarigheid."),
         ],
     },
     {
@@ -61,6 +74,8 @@ CORRESPONDENTIES = [
             ("DE", "§§ 116–118", "wilsontbreken", "Geheimer Vorbehalt, Scheingeschäft, Mangel der Ernstlichkeit."),
             ("DE", "§ 133", "uitleg", "Wirklicher Wille, niet de letterlijke uitdrukking."),
             ("FR", "art. 1188", "uitleg", "Commune intention des parties; anders de redelijke persoon."),
+            ("EN", "zaak:(1871) LR 6 QB 597", "objectieve leer"),
+            ("US", "zaak:196 Va. 493", "objectieve leer"),
         ],
     },
     {
@@ -72,6 +87,10 @@ CORRESPONDENTIES = [
             ("DE", "§ 125", "sanctie", "Nichtigkeit wegen Formmangels."),
             ("DE", "§ 311b", "voorbeeld", "Notariële akte bij grondkoop."),
             ("FR", "art. 1172", "vormvrijheid", "Consensualisme; uitzonderingen voor solennele contracten."),
+            ("EN", "s 2 LP(MP)A 1989", "grond", "Schriftelijk en door beide partijen getekend; anders vormvrij."),
+            ("EN", "s 4 Statute of Frauds 1677", "borgtocht"),
+            ("US", "UCC § 2-201", "koop vanaf 500 dollar", "Statute of frauds."),
+            ("US", "Cal. Civ. Code § 1624", "voorbeeld Californië"),
         ],
     },
     {
@@ -83,6 +102,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 138", "Sittenwidrigkeit"),
             ("FR", "art. 6", "algemeen"),
             ("FR", "art. 1162", "hoofdregel", "Contenu licite; sinds 2016 geen 'cause' meer."),
+            ("EN", "zaak:[2016] UKSC 42", "illegality", "Afweging in plaats van automatische nietigheid."),
+            ("US", "zaak:7 N.Y.2d 465", "illegality"),
         ],
     },
     {
@@ -94,6 +115,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 139", "Teilnichtigkeit", "Vermoeden van algehele nietigheid: omgekeerd aan NL."),
             ("DE", "§ 140", "Umdeutung"),
             ("FR", "art. 1184", "partiële nietigheid"),
+            ("EN", "zaak:[2019] UKSC 32", "severance"),
+            ("US", "UCC § 2-302", "deels", "De rechter kan het onredelijke beding schrappen en de rest afdwingen."),
+            ("US", "Cal. Civ. Code § 1599", "partiële nietigheid", "Voorbeeld Californië."),
         ],
     },
     {
@@ -105,6 +129,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 141", "Bestätigung nichtiges Rechtsgeschäft"),
             ("DE", "§ 144", "Bestätigung anfechtbares Rechtsgeschäft"),
             ("FR", "art. 1182", "confirmation"),
+            ("EN", "zaak:[1982] 2 All ER 67", "bevestiging", "Wie na de druk bevestigt, kan niet meer vernietigen."),
+            ("US", "Cal. Civ. Code § 1588", "bevestiging", "Voorbeeld Californië."),
+            ("US", "Cal. Civ. Code § 2307", "bekrachtiging", "Volmacht achteraf; voorbeeld Californië."),
         ],
     },
     {
@@ -116,6 +143,10 @@ CORRESPONDENTIES = [
             ("DE", "§ 119", "hoofdregel", "Inhalts-, Erklärungs- en Eigenschaftsirrtum."),
             ("DE", "§§ 121–122", "termijn en schade", "Unverzüglich aanvechten; Vertrauensschaden vergoeden."),
             ("FR", "art. 1132–1136", "hoofdregel", "Qualités essentielles; erreur sur la valeur of op motieven telt niet."),
+            ("EN", "zaak:[1932] AC 161", "wederzijdse dwaling"),
+            ("EN", "zaak:[2002] EWCA Civ 1407", "wederzijdse dwaling"),
+            ("EN", "zaak:(1871) LR 6 QB 597", "eenzijdige dwaling"),
+            ("US", "zaak:66 Mich. 568", "wederzijdse dwaling"),
         ],
     },
     {
@@ -126,6 +157,10 @@ CORRESPONDENTIES = [
             ("DE", "§ 123", "hoofdregel"),
             ("DE", "§ 124", "termijn"),
             ("FR", "art. 1137–1139", "hoofdregel", "Réticence dolosive uitdrukkelijk (1137 al. 2)."),
+            ("EN", "zaak:(1889) 14 App Cas 337", "bedrog"),
+            ("EN", "s 2 MA 1967", "onzorgvuldige mededeling", "De verklaarder moet bewijzen dat hij redelijke grond had om erin te geloven."),
+            ("US", "zaak:107 R.I. 406", "onschuldige mededeling"),
+            ("US", "zaak:56 Wash. 2d 449", "verzwijging"),
         ],
     },
     {
@@ -135,6 +170,8 @@ CORRESPONDENTIES = [
             ("NL", "3:44 lid 2", "hoofdregel"),
             ("DE", "§ 123", "hoofdregel", "Widerrechtliche Drohung."),
             ("FR", "art. 1140–1142", "hoofdregel"),
+            ("EN", "zaak:[1982] 2 All ER 67", "economische druk"),
+            ("US", "zaak:29 N.Y.2d 124", "economische druk"),
         ],
     },
     {
@@ -144,6 +181,9 @@ CORRESPONDENTIES = [
             ("NL", "3:44 lid 4", "hoofdregel", "Vernietigbaar."),
             ("DE", "§ 138 Abs. 2", "deels", "Wucher → nichtig; strenger (auffälliges Missverhältnis)."),
             ("FR", "art. 1143", "deels", "Abus de l'état de dépendance; gecodificeerd in 2016 als vorm van violence."),
+            ("EN", "zaak:[2001] UKHL 44", "undue influence"),
+            ("US", "zaak:350 F.2d 445", "unconscionability"),
+            ("US", "UCC § 2-302", "unconscionability", "Koop."),
         ],
     },
     {
@@ -156,6 +196,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 143", "wijze", "Anfechtungserklärung."),
             ("FR", "art. 1178", "wijze", "Door de rechter, of in onderling overleg vastgesteld; sinds 2016 ook buitengerechtelijk (1178 al. 1)."),
             ("FR", "art. 1179", "absolute/relatieve nietigheid"),
+            ("EN", "zaak:[1965] 1 QB 525", "wijze", "Door mededeling, zonder rechter."),
+            ("US", "Cal. Civ. Code § 1691", "wijze", "Voorbeeld Californië: mededeling en teruggave van het ontvangene."),
         ],
     },
     {
@@ -166,6 +208,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 121", "dwaling", "Unverzüglich."),
             ("DE", "§ 124", "bedrog en bedreiging", "Eén jaar."),
             ("FR", "art. 1144", "aanvang", "Vanaf ontdekking (erreur, dol) of einde (violence); termijn zelf in art. 2224 (vijf jaar)."),
+            ("EN", "zaak:[1950] 2 KB 86", "geen vaste termijn", "Tijdsverloop doet het recht vervallen."),
+            ("EN", "s 32 LA 1980", "bedrog", "De verjaring begint pas bij de ontdekking."),
+            ("US", "Cal. Civ. Code § 1691", "onverwijld", "Voorbeeld Californië: promptly na ontdekking."),
         ],
     },
     {
@@ -176,6 +221,8 @@ CORRESPONDENTIES = [
             ("NL", "6:21–6:26", "verbintenis"),
             ("DE", "§§ 158–162", "hoofdregel"),
             ("FR", "art. 1304–1304-7", "hoofdregel"),
+            ("EN", "s 2 SGA 1979", "koop onder voorwaarde", "Lid 3: een koop kan onvoorwaardelijk of voorwaardelijk zijn."),
+            ("US", "zaak:164 Conn. 45", "opschortende voorwaarde"),
         ],
     },
     # --- Vertegenwoordiging -----------------------------------------------
@@ -188,6 +235,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 164", "hoofdregel", "Offenkundigkeitsprinzip."),
             ("DE", "§ 167", "Vollmacht"),
             ("FR", "art. 1153–1154", "hoofdregel"),
+            ("EN", "zaak:[1964] 2 QB 480", "werkelijke en schijnbevoegdheid"),
+            ("US", "zaak:57 Idaho 792", "ontstaan"),
+            ("US", "Cal. Civ. Code § 2330", "gevolg", "Voorbeeld Californië."),
         ],
     },
     {
@@ -199,6 +249,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 177", "schwebende Unwirksamkeit"),
             ("DE", "§ 179", "Haftung des Vertreters ohne Vertretungsmacht", "Duldungs- en Anscheinsvollmacht zijn jurisprudentieel."),
             ("FR", "art. 1156", "hoofdregel", "Inclusief mandat apparent (al. 1)."),
+            ("EN", "zaak:[1964] 2 QB 480", "schijnbevoegdheid"),
+            ("US", "zaak:278 F.2d 79", "schijnbevoegdheid"),
+            ("US", "Cal. Civ. Code § 2343", "aansprakelijkheid agent", "Voorbeeld Californië."),
         ],
     },
     {
@@ -208,6 +261,8 @@ CORRESPONDENTIES = [
             ("NL", "3:68", "hoofdregel"),
             ("DE", "§ 181", "hoofdregel"),
             ("FR", "art. 1161", "hoofdregel"),
+            ("EN", "zaak:[1967] 2 AC 46", "loyaliteit"),
+            ("US", "zaak:249 N.Y. 458", "loyaliteit"),
         ],
     },
     # --- Verjaring ----------------------------------------------------------
@@ -221,6 +276,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 195", "hoofdregel", "Drie jaar."),
             ("DE", "§ 199", "aanvang", "Ultimo-Verjährung bij kennis; Höchstfristen in Abs. 2–4."),
             ("FR", "art. 2224", "hoofdregel", "Vijf jaar vanaf kennis."),
+            ("EN", "s 5 LA 1980", "contract", "Zes jaar."),
+            ("EN", "s 2 LA 1980", "tort", "Zes jaar."),
+            ("US", "UCC § 2-725", "koop", "Vier jaar; verder regelt elke staat eigen termijnen."),
         ],
     },
     {
@@ -230,6 +288,8 @@ CORRESPONDENTIES = [
             ("NL", "3:306", "hoofdregel", "Twintig jaar, tenzij de wet anders bepaalt."),
             ("DE", "§ 199 Abs. 2", "hoofdregel", "Dertig jaar bij leven, lichaam, gezondheid, vrijheid; anders tien (Abs. 3)."),
             ("FR", "art. 2232", "hoofdregel", "Délai butoir van twintig jaar."),
+            ("EN", "s 14B LA 1980", "onzorgvuldigheid", "Vijftien jaar, voor schade die geen letsel is."),
+            ("US", "zaak:573 U.S. 1", "statute of repose"),
         ],
     },
     {
@@ -239,6 +299,9 @@ CORRESPONDENTIES = [
             ("NL", "3:316–3:321", "hoofdregel", "Stuiting (nieuwe termijn) en verlenging; geen 'schorsing' in Duitse zin."),
             ("DE", "§§ 203–213", "hoofdregel", "Hemmung, Ablaufhemmung, Neubeginn."),
             ("FR", "art. 2233–2246", "hoofdregel", "Suspension en interruption."),
+            ("EN", "s 29 LA 1980", "erkenning", "Een nieuwe termijn na erkenning of deelbetaling."),
+            ("EN", "s 32 LA 1980", "bedrog en verzwijging"),
+            ("US", "zaak:414 U.S. 538", "schorsing door class action"),
         ],
     },
     {
@@ -248,6 +311,9 @@ CORRESPONDENTIES = [
             ("NL", "6:3 lid 2", "natuurlijke verbintenis", "De verjaarde vordering blijft als natuurlijke verbintenis bestaan."),
             ("DE", "§ 214", "hoofdregel", "Leistungsverweigerungsrecht (Einrede)."),
             ("FR", "art. 2219", "hoofdregel", "Extinction d'un droit."),
+            ("EN", "s 17 LA 1980", "grond", "Bij grond vervalt het recht zelf; bij contract alleen de vordering."),
+            ("EN", "s 3 LA 1980", "roerende zaken", "Na zes jaar vervalt de eigendom."),
+            ("US", "zaak:325 U.S. 304", "alleen de vordering"),
         ],
     },
     # --- Goederenrecht --------------------------------------------------------
@@ -262,6 +328,9 @@ CORRESPONDENTIES = [
             ("FR", "art. 1196", "hoofdregel", "Overgang solo consensu bij de totstandkoming van het contract."),
             ("FR", "art. 1583", "koop"),
             ("FR", "art. 711", "algemeen"),
+            ("EN", "s 17 SGA 1979", "hoofdregel koop", "Eigendom gaat over wanneer partijen dat bedoelen."),
+            ("EN", "s 18 SGA 1979", "vermoedens", "Regels voor als de bedoeling niet blijkt."),
+            ("US", "UCC § 2-401", "hoofdregel koop"),
         ],
     },
     {
@@ -272,6 +341,9 @@ CORRESPONDENTIES = [
             ("NL", "3:114–3:115", "bezitsoverdracht", "Feitelijk of via brevi manu, constitutum possessorium, longa manu."),
             ("DE", "§§ 929–931", "hoofdregel", "Übergabe en de surrogaten (S. 2, § 930, § 931)."),
             ("FR", "art. 1604", "faux ami", "Délivrance is een verplichting van de verkoper, géén overdrachtsvereiste."),
+            ("EN", "s 29 SGA 1979", "levering bij koop", "Een plicht van de verkoper, geen vereiste voor eigendom."),
+            ("US", "UCC § 2-401", "moment", "Zonder andere afspraak bij de feitelijke aflevering."),
+            ("US", "UCC § 2-503", "wijze van aanbieden"),
         ],
     },
     {
@@ -283,6 +355,10 @@ CORRESPONDENTIES = [
             ("DE", "§ 925", "Auflassung"),
             ("FR", "art. 1196", "hoofdregel", "Ook voor onroerende zaken solo consensu; publicité foncière alleen voor tegenwerpelijkheid."),
             ("FR", "art. 710-1", "akte"),
+            ("EN", "s 52 LPA 1925", "akte (deed)"),
+            ("EN", "s 27 LRA 2002", "registratie", "Zonder registratie geen overgang at law."),
+            ("US", "Cal. Civ. Code § 1091", "akte", "Statelijk recht; voorbeeld Californië."),
+            ("US", "Cal. Civ. Code § 1214", "registratie tegenover derden", "Voorbeeld Californië."),
         ],
     },
     {
@@ -293,6 +369,10 @@ CORRESPONDENTIES = [
             ("DE", "§§ 932–936", "hoofdregel", "Ook bij schenking (correctie via § 816 Abs. 1 S. 2)."),
             ("FR", "art. 2276", "hoofdregel", "En fait de meubles, la possession vaut titre."),
             ("FR", "art. 1198", "dubbele verkoop", "Eerste in bezit te goeder trouw gaat voor."),
+            ("EN", "s 21 SGA 1979", "nemo dat", "Hoofdregel: geen bescherming."),
+            ("EN", "ss 24–25 SGA 1979", "uitzonderingen", "Verkoper of koper in bezit."),
+            ("EN", "s 2 FA 1889", "uitzondering", "Mercantile agent."),
+            ("US", "UCC § 2-403", "hoofdregel", "Vernietigbare titel en toevertrouwen aan een handelaar."),
         ],
     },
     {
@@ -303,6 +383,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 935", "hoofdregel", "Abhanden gekommene Sachen: geen goedtrouwse verkrijging."),
             ("FR", "art. 2276 al. 2", "hoofdregel", "Drie jaar."),
             ("FR", "art. 2277", "markt en winkel", "Terugbetaling van de prijs."),
+            ("EN", "s 21 SGA 1979", "hoofdregel", "De dief kan niet overdragen."),
+            ("EN", "s 4 LA 1980", "verjaring", "Geen verjaring tegenover de dief; wel na een koop te goeder trouw."),
+            ("US", "zaak:83 N.J. 478", "verjaring en ontdekking"),
         ],
     },
     {
@@ -313,6 +396,8 @@ CORRESPONDENTIES = [
             ("NL", "3:118 lid 3", "vermoeden"),
             ("DE", "§ 932 Abs. 2", "definitie", "Alleen grove nalatigheid schaadt."),
             ("FR", "art. 2274", "vermoeden"),
+            ("EN", "s 61 SGA 1979", "definitie", "Lid 3: te goeder trouw is wie eerlijk handelt, ook als hij onzorgvuldig is."),
+            ("US", "UCC § 1-201", "definitie", "Eerlijkheid en redelijke handelsmaatstaven."),
         ],
     },
     {
@@ -323,6 +408,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 930", "grondslag", "Sicherungsübereignung via Besitzkonstitut (jurisprudentieel erkend)."),
             ("FR", "art. 2011", "fiducie"),
             ("FR", "art. 2372-1", "fiducie-sûreté"),
+            ("EN", "ss 8–9 BSA 1882", "vorm en registratie", "Zekerheidsoverdracht door particulieren: voorgeschreven vorm en registratie, anders nietig."),
+            ("US", "UCC § 9-109", "functionele benadering", "Elke afspraak die zekerheid schept valt onder Article 9, hoe zij ook heet."),
         ],
     },
     {
@@ -332,6 +419,11 @@ CORRESPONDENTIES = [
             ("NL", "3:92", "hoofdregel"),
             ("DE", "§ 449", "hoofdregel", "In combinatie met § 158 (aufschiebend bedingte Übereignung)."),
             ("FR", "art. 2367", "hoofdregel", "Propriété retenue à titre de garantie."),
+            ("EN", "s 19 SGA 1979", "hoofdregel"),
+            ("EN", "zaak:[1976] 1 WLR 676", "werking bij insolventie"),
+            ("EN", "zaak:[1981] Ch 25", "verwerking"),
+            ("US", "UCC § 2-401", "omzetting", "Een voorbehoud geldt slechts als zekerheidsrecht."),
+            ("US", "UCC § 9-103", "purchase-money security interest"),
         ],
     },
     {
@@ -344,6 +436,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 872", "Eigenbesitz", "Komt het dichtst bij NL bezit."),
             ("FR", "art. 2255", "hoofdregel", "Corpus en animus."),
             ("FR", "art. 2256", "vermoeden"),
+            ("EN", "zaak:[2002] UKHL 30", "bezit", "Feitelijke macht en wil."),
+            ("US", "zaak:3 Cai. 175", "inbezitneming"),
         ],
     },
     {
@@ -353,6 +447,8 @@ CORRESPONDENTIES = [
             ("NL", "3:119", "hoofdregel"),
             ("DE", "§ 1006", "hoofdregel"),
             ("FR", "art. 2276", "hoofdregel"),
+            ("EN", "zaak:(1722) 1 Str 505", "beter recht", "Relatief: sterker dan ieder zonder beter recht."),
+            ("US", "zaak:51 Minn. 294", "beter recht"),
         ],
     },
     {
@@ -364,6 +460,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 937", "hoofdregel", "Tien jaar Eigenbesitz te goeder trouw."),
             ("FR", "art. 2276", "goede trouw", "Onmiddellijk."),
             ("FR", "art. 2258", "algemeen"),
+            ("EN", "s 3 LA 1980", "zes jaar", "De eigendom van de oude eigenaar vervalt."),
+            ("US", "zaak:83 N.J. 478", "discovery rule"),
         ],
     },
     {
@@ -375,6 +473,10 @@ CORRESPONDENTIES = [
             ("DE", "§ 900", "Buchersitzung", "Alleen voor wie ten onrechte is ingeschreven (dertig jaar)."),
             ("DE", "§ 927", "Aufgebot"),
             ("FR", "art. 2272", "hoofdregel", "Dertig jaar; tien jaar met juste titre en goede trouw."),
+            ("EN", "s 15 LA 1980", "niet-geregistreerde grond", "Twaalf jaar."),
+            ("EN", "ss 96–97 LRA 2002", "geregistreerde grond", "Geen verjaring; de bezitter kan registratie aanvragen."),
+            ("EN", "zaak:[2002] UKHL 30", "bezit"),
+            ("US", "zaak:304 N.Y. 95", "adverse possession"),
         ],
     },
     {
@@ -384,6 +486,8 @@ CORRESPONDENTIES = [
             ("NL", "5:1", "hoofdregel"),
             ("DE", "§ 903", "hoofdregel"),
             ("FR", "art. 544", "hoofdregel"),
+            ("EN", "s 1 LPA 1925", "grond", "Fee simple en term of years als enige rechten at law."),
+            ("US", "zaak:209 Wis. 2d 605", "recht om uit te sluiten"),
         ],
     },
     {
@@ -394,6 +498,10 @@ CORRESPONDENTIES = [
             ("DE", "§ 985", "hoofdregel"),
             ("DE", "§ 986", "verweer", "Recht zum Besitz."),
             ("FR", "art. 544", "grondslag", "Action en revendication is niet afzonderlijk gecodificeerd."),
+            ("EN", "s 3 T(IG)A 1977", "roerende zaken", "Geen echte revindicatie: afgifte is een van de mogelijke uitkomsten van een vordering uit tort."),
+            ("EN", "s 2 T(IG)A 1977", "conversion", "Detinue is afgeschaft."),
+            ("US", "zaak:51 Cal. 3d 120", "conversion"),
+            ("US", "UCC § 2-716", "replevin", "Voor de koper."),
         ],
     },
     {
@@ -403,6 +511,8 @@ CORRESPONDENTIES = [
             ("NL", "5:14–5:16", "hoofdregel"),
             ("DE", "§§ 946–950", "hoofdregel", "Verbindung, Vermischung, Verarbeitung."),
             ("FR", "art. 565–577", "hoofdregel", "Accession relativement aux choses mobilières."),
+            ("EN", "zaak:[1981] Ch 25", "verwerking"),
+            ("US", "zaak:22 Mich. 311", "zaaksvorming"),
         ],
     },
     {
@@ -413,6 +523,8 @@ CORRESPONDENTIES = [
             ("DE", "§§ 93–94", "hoofdregel", "Wesentliche Bestandteile."),
             ("DE", "§ 946", "verbinding met grond"),
             ("FR", "art. 552–553", "hoofdregel"),
+            ("EN", "s 62 LPA 1925", "overdracht", "Gebouwen en fixtures gaan met de grond mee."),
+            ("US", "zaak:1 Ohio St. 511", "fixtures"),
         ],
     },
     {
@@ -424,6 +536,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 99", "definitie"),
             ("DE", "§§ 953–957", "Erwerb"),
             ("FR", "art. 547–550", "hoofdregel"),
+            ("EN", "s 61 SGA 1979", "gewassen als zaken", "Te velde staande gewassen tellen bij koop als goods."),
+            ("US", "Cal. Civ. Code § 732", "hoofdregel", "Voorbeeld Californië."),
         ],
     },
     {
@@ -433,6 +547,9 @@ CORRESPONDENTIES = [
             ("NL", "5:5–5:12", "hoofdregel"),
             ("DE", "§§ 965–984", "hoofdregel"),
             ("FR", "art. 717", "verwijzing", "Verwijst naar bijzondere wetten; verder jurisprudentieel."),
+            ("EN", "zaak:[1982] QB 1004", "hoofdregel"),
+            ("EN", "zaak:(1722) 1 Str 505", "vinder"),
+            ("US", "zaak:93 Mass. (11 Allen) 548", "verloren of vergeten"),
         ],
     },
     {
@@ -444,6 +561,10 @@ CORRESPONDENTIES = [
             ("DE", "§§ 1008–1011", "Miteigentum"),
             ("FR", "art. 815–815-18", "indivision"),
             ("FR", "art. 1873-1", "conventionele indivision"),
+            ("EN", "ss 34–36 LPA 1925", "trust of land", "Mede-eigendom van grond loopt via een trust."),
+            ("EN", "s 14 TOLATA 1996", "verdeling en verkoop"),
+            ("EN", "zaak:[2007] UKHL 17", "aandelen"),
+            ("US", "zaak:181 Conn. 533", "verdeling"),
         ],
     },
     {
@@ -453,6 +574,9 @@ CORRESPONDENTIES = [
             ("NL", "3:201", "hoofdregel"),
             ("DE", "§ 1030", "hoofdregel"),
             ("FR", "art. 578", "hoofdregel"),
+            ("EN", "s 1 LPA 1925", "alleen in equity", "Een recht voor het leven bestaat achter een trust."),
+            ("US", "zaak:104 Wis. 7", "life estate"),
+            ("US", "Cal. Civ. Code § 818", "life estate", "Voorbeeld Californië."),
         ],
     },
     {
@@ -463,6 +587,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 1018", "hoofdregel"),
             ("FR", "art. 637", "hoofdregel"),
             ("FR", "art. 686", "inhoud"),
+            ("EN", "zaak:[1956] Ch 131", "vereisten"),
+            ("US", "zaak:7 Cal. 3d 473", "vestiging"),
         ],
     },
     {
@@ -473,6 +599,9 @@ CORRESPONDENTIES = [
             ("NL", "5:101", "opstal"),
             ("DE", "§ 1 ErbbauRG", "Erbbaurecht", "Buiten het BGB; combineert functies van erfpacht en opstal."),
             ("FR", "art. L451-1 C. rur.", "bail emphytéotique", "Buiten de Code civil."),
+            ("EN", "s 1 LPA 1925", "term of years", "Lange lease in plaats van erfpacht; een afzonderlijk opstalrecht ontbreekt."),
+            ("EN", "zaak:[1985] AC 809", "kenmerken lease"),
+            ("US", "Cal. Civ. Code § 718", "maximumduur", "Voorbeeld Californië: 99 jaar voor stadsgrond."),
         ],
     },
     {
@@ -483,6 +612,10 @@ CORRESPONDENTIES = [
             ("NL", "3:237", "stil pand"),
             ("DE", "§§ 1204–1205", "hoofdregel", "Alleen vuistpand; bezitloze zekerheid via Sicherungsübereignung."),
             ("FR", "art. 2333", "gage", "Sinds 2006 ook zonder dépossession, mits ingeschreven (art. 2337)."),
+            ("EN", "zaak:(1703) 2 Ld Raym 909", "vuistpand", "Pand als vorm van bailment."),
+            ("EN", "zaak:[2005] UKHL 41", "bezitloos", "Fixed en floating charge van vennootschappen."),
+            ("US", "UCC § 9-203", "vestiging"),
+            ("US", "UCC § 9-313", "vuistpand", "Perfection door bezit."),
         ],
     },
     {
@@ -492,6 +625,9 @@ CORRESPONDENTIES = [
             ("NL", "3:260", "hoofdregel"),
             ("DE", "§ 1113", "Hypothek", "Akzessorisch."),
             ("DE", "§ 1191", "Grundschuld", "Niet-accessoir; in de praktijk de norm."),
+            ("EN", "ss 85–87 LPA 1925", "vestiging", "Charge by way of legal mortgage."),
+            ("EN", "s 23 LRA 2002", "geregistreerde grond"),
+            ("US", "zaak:126 N.H. 536", "executie"),
         ],
     },
     {
@@ -502,6 +638,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 273", "Zurückbehaltungsrecht", "Persoonlijk, geen zakelijke werking."),
             ("DE", "§ 1000", "bezitter"),
             ("FR", "art. 2286", "hoofdregel"),
+            ("EN", "s 41 SGA 1979", "verkoper"),
+            ("US", "UCC § 9-333", "rang", "Voorrang van een bezitslien uit wet of rechtspraak."),
+            ("US", "Cal. Civ. Code § 2872", "definitie lien", "Voorbeeld Californië."),
         ],
     },
     {
@@ -511,6 +650,9 @@ CORRESPONDENTIES = [
             ("NL", "7:850", "hoofdregel"),
             ("DE", "§ 765", "hoofdregel"),
             ("FR", "art. 2288", "hoofdregel"),
+            ("EN", "s 4 Statute of Frauds 1677", "vorm"),
+            ("EN", "zaak:[2001] UKHL 44", "bescherming van de borg"),
+            ("US", "Cal. Civ. Code § 2787", "definitie", "Voorbeeld Californië: geen onderscheid tussen surety en guarantor."),
         ],
     },
     # --- Verbintenissenrecht algemeen ---------------------------------------
@@ -522,6 +664,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 241", "Schuldverhältnis"),
             ("DE", "§ 311 Abs. 1", "rechtsgeschäftliche Schuldverhältnisse"),
             ("FR", "art. 1100–1100-2", "hoofdregel", "Actes juridiques, faits juridiques, autorité de la loi."),
+            ("EN", "zaak:[1991] 2 AC 548", "unjust enrichment als eigen bron", "Naast contract en tort."),
+            ("US", "—", "geen regeling", "Geen algemene bepaling gevonden; verbintenissen volgen uit contract, tort en restitution (niet geverifieerd)."),
         ],
     },
     {
@@ -532,6 +676,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 762", "voorbeeld", "Spiel und Wette; geen algemene figuur."),
             ("DE", "§ 814", "terugvordering uitgesloten"),
             ("FR", "art. 1100 al. 2", "hoofdregel", "Devoir de conscience."),
+            ("EN", "—", "geen regeling", "Geen afzonderlijke categorie: een morele verplichting is geen consideration, dus de belofte bindt niet."),
+            ("US", "zaak:20 Mass. (3 Pick.) 207", "geen binding"),
         ],
     },
     {
@@ -544,6 +690,9 @@ CORRESPONDENTIES = [
             ("FR", "art. 1310", "uitgangspunt", "Solidariteit wordt niet vermoed."),
             ("FR", "art. 1313", "solidarité passive"),
             ("FR", "art. 1317", "regres"),
+            ("EN", "s 1 CL(C)A 1978", "regres"),
+            ("US", "zaak:20 Cal. 3d 578", "torts"),
+            ("US", "Cal. Civ. Code § 1431", "vermoeden", "Voorbeeld Californië."),
         ],
     },
     {
@@ -556,6 +705,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 269", "plaats"),
             ("FR", "art. 1305", "terme"),
             ("FR", "art. 1342-6", "plaats"),
+            ("EN", "ss 28–29 SGA 1979", "koop", "Gelijk oversteken; plaats en tijd van levering."),
+            ("EN", "s 10 SGA 1979", "tijd", "Betalingstermijn is in beginsel niet wezenlijk."),
+            ("US", "UCC §§ 2-308–2-309", "koop"),
         ],
     },
     {
@@ -567,6 +719,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 273", "Zurückbehaltungsrecht"),
             ("DE", "§ 320", "Einrede des nicht erfüllten Vertrags"),
             ("FR", "art. 1219–1220", "hoofdregel", "Ook anticiperend (1220)."),
+            ("EN", "s 28 SGA 1979", "koop", "Levering en betaling zijn concurrent conditions."),
+            ("US", "zaak:223 Md. 305", "onderlinge samenhang"),
+            ("US", "UCC § 2-609", "dreigende niet-nakoming", "Zekerheid vragen en intussen opschorten."),
         ],
     },
     {
@@ -576,6 +731,10 @@ CORRESPONDENTIES = [
             ("NL", "6:58", "hoofdregel"),
             ("DE", "§ 293", "Annahmeverzug"),
             ("FR", "art. 1345", "hoofdregel", "Mise en demeure du créancier."),
+            ("EN", "s 37 SGA 1979", "koop", "De koper betaalt schade en bewaarkosten."),
+            ("EN", "s 20 SGA 1979", "risico", "Lid 2: vertraging door schuld van een partij."),
+            ("US", "UCC § 2-510", "risico", "Bij wanprestatie van de koper."),
+            ("US", "Cal. Civ. Code § 1511", "bevrijding", "Verhindering door de schuldeiser; voorbeeld Californië."),
         ],
     },
     {
@@ -586,6 +745,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 241 Abs. 1", "hoofdregel", "Erfüllungsanspruch; grens in § 275."),
             ("FR", "art. 1221", "hoofdregel", "Exécution forcée en nature, tenzij kennelijke wanverhouding."),
             ("FR", "art. 1222", "door een derde"),
+            ("EN", "zaak:[1998] AC 1", "uitzondering"),
+            ("EN", "s 52 SGA 1979", "koop", "Specific performance naar het oordeel van de rechter."),
+            ("US", "UCC § 2-716", "koop", "Bij unieke zaken of andere geschikte omstandigheden."),
         ],
     },
     {
@@ -596,6 +758,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 280 Abs. 1", "hoofdregel", "Pflichtverletzung; Vertretenmüssen vermoed."),
             ("FR", "art. 1231-1", "hoofdregel"),
             ("FR", "art. 1217", "overzicht remedies"),
+            ("EN", "zaak:[1980] AC 827", "hoofdregel", "Schadevergoeding komt in de plaats van nakoming; schuld is niet vereist."),
+            ("US", "zaak:84 N.H. 114", "expectation"),
+            ("US", "UCC § 2-711", "koop"),
         ],
     },
     {
@@ -605,6 +770,8 @@ CORRESPONDENTIES = [
             ("NL", "6:75", "hoofdregel"),
             ("DE", "§ 276", "Verschulden", "Vorsatz und Fahrlässigkeit, tenzij strengere of mildere aansprakelijkheid."),
             ("FR", "art. 1218", "force majeure"),
+            ("EN", "zaak:(1863) 3 B & S 826", "onmogelijkheid"),
+            ("US", "UCC § 2-615", "koop"),
         ],
     },
     {
@@ -614,6 +781,8 @@ CORRESPONDENTIES = [
             ("NL", "6:76", "hoofdregel"),
             ("DE", "§ 278", "Erfüllungsgehilfe"),
             ("FR", "—", "geen regeling", "Responsabilité contractuelle du fait d'autrui is jurisprudentieel."),
+            ("EN", "zaak:[2013] UKSC 66", "non-delegable duty"),
+            ("US", "UCC § 2-210", "koop", "Uitbesteden ontslaat niet van de verplichting."),
         ],
     },
     {
@@ -624,6 +793,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 286", "hoofdregel", "Mahnung, met uitzonderingen (Abs. 2–3)."),
             ("FR", "art. 1344", "mise en demeure"),
             ("FR", "art. 1231", "vereiste voor schadevergoeding"),
+            ("EN", "zaak:[1981] 1 WLR 711", "termijn als condition", "Geen algemene ingebrekestelling."),
+            ("EN", "s 10 SGA 1979", "tijd"),
+            ("US", "UCC § 2-508", "herstel door de verkoper"),
         ],
     },
     {
@@ -634,6 +806,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 281", "hoofdregel", "Na Nachfrist."),
             ("DE", "§ 283", "bij onmogelijkheid"),
             ("FR", "art. 1231-1", "hoofdregel"),
+            ("EN", "ss 50–51 SGA 1979", "koop", "Verschil met de marktprijs."),
+            ("US", "UCC §§ 2-712–2-713", "koop", "Dekkingskoop of marktprijs."),
         ],
     },
     {
@@ -646,6 +820,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 326", "tegenprestatie"),
             ("FR", "art. 1218", "force majeure"),
             ("FR", "art. 1351–1351-1", "impossibilité d'exécuter"),
+            ("EN", "zaak:(1863) 3 B & S 826", "hoofdregel"),
+            ("EN", "s 1 LR(FC)A 1943", "afwikkeling"),
+            ("US", "zaak:172 Cal. 289", "buitensporige kosten"),
         ],
     },
     {
@@ -658,6 +835,10 @@ CORRESPONDENTIES = [
             ("DE", "§ 323", "Rücktritt"),
             ("DE", "§ 346", "Rückgewährschuldverhältnis"),
             ("FR", "art. 1224–1230", "hoofdregel", "Clause résolutoire, notification of rechter."),
+            ("EN", "zaak:[1962] 2 QB 26", "innominate terms"),
+            ("EN", "zaak:[1981] 1 WLR 711", "condition"),
+            ("US", "zaak:230 N.Y. 239", "substantial performance"),
+            ("US", "UCC § 2-601", "perfect tender", "Koop: elke afwijking, met recht op herstel in § 2-508."),
         ],
     },
     {
@@ -668,6 +849,9 @@ CORRESPONDENTIES = [
             ("NL", "7:22", "consumentenkoop"),
             ("DE", "§ 441", "koop"),
             ("FR", "art. 1223", "hoofdregel", "Sinds 2016 algemeen."),
+            ("EN", "s 24 CRA 2015", "consumentenkoop"),
+            ("EN", "s 53 SGA 1979", "koop", "Schade verrekenen met de prijs."),
+            ("US", "UCC § 2-717", "koop", "Schade aftrekken van de prijs na mededeling."),
         ],
     },
     {
@@ -677,6 +861,10 @@ CORRESPONDENTIES = [
             ("NL", "6:258", "hoofdregel"),
             ("DE", "§ 313", "Störung der Geschäftsgrundlage"),
             ("FR", "art. 1195", "imprévision", "Sinds 2016; daarvoor afgewezen (Canal de Craponne, 1876)."),
+            ("EN", "zaak:[1956] AC 696", "grens", "Zwaarder of duurder is niet genoeg; de rechter past niet aan."),
+            ("EN", "zaak:[1903] 2 KB 740", "wegvallen van het doel"),
+            ("US", "UCC § 2-615", "koop"),
+            ("US", "zaak:172 Cal. 289", "buitensporige kosten"),
         ],
     },
     {
@@ -686,6 +874,8 @@ CORRESPONDENTIES = [
             ("NL", "6:91–6:94", "hoofdregel", "Matiging lid 1 art. 6:94."),
             ("DE", "§§ 339–345", "hoofdregel", "Herabsetzung (§ 343); niet tussen kooplieden (§ 348 HGB)."),
             ("FR", "art. 1231-5", "hoofdregel"),
+            ("EN", "zaak:[2015] UKSC 67", "hoofdregel", "Geldig of ongeldig, geen matiging."),
+            ("US", "UCC § 2-718", "koop", "Redelijk tegenover verwachte of werkelijke schade."),
         ],
     },
     {
@@ -698,6 +888,11 @@ CORRESPONDENTIES = [
             ("DE", "§ 309", "AGB", "Nr. 7: leven, lichaam, gezondheid en grove schuld."),
             ("FR", "art. 1170", "hoofdregel", "Clause die de essentiële verbintenis uitholt (Chronopost)."),
             ("FR", "art. 1231-3", "voorzienbaarheid"),
+            ("EN", "ss 2–3 UCTA 1977", "toetsing", "Dood en letsel door onzorgvuldigheid nooit uit te sluiten."),
+            ("EN", "s 11 UCTA 1977", "maatstaf"),
+            ("EN", "zaak:[1980] AC 827", "uitleg"),
+            ("US", "zaak:60 Cal. 2d 92", "openbaar belang"),
+            ("US", "UCC § 2-719", "koop"),
         ],
     },
     {
@@ -709,6 +904,10 @@ CORRESPONDENTIES = [
             ("DE", "§ 252", "gederfde winst"),
             ("FR", "art. 1231-2", "perte subie, gain manqué"),
             ("FR", "art. 1231-3–1231-4", "voorzienbaarheid en suite immédiate et directe"),
+            ("EN", "zaak:(1854) 9 Exch 341", "voorzienbaarheid", "Twee sporen: gewone gevolgen en bekende bijzondere omstandigheden."),
+            ("US", "UCC § 2-715", "hoofdregel koop"),
+            ("EN", "zaak:[1997] AC 191", "reikwijdte van de plicht"),
+            ("US", "zaak:84 N.H. 114", "expectation"),
         ],
     },
     {
@@ -718,6 +917,8 @@ CORRESPONDENTIES = [
             ("NL", "6:101", "hoofdregel"),
             ("DE", "§ 254", "Mitverschulden"),
             ("FR", "—", "geen regeling", "Faute de la victime: jurisprudentieel (en art. 1254 in het projet de réforme)."),
+            ("EN", "s 1 LR(CN)A 1945", "hoofdregel", "Vermindering naar billijkheid."),
+            ("US", "zaak:13 Cal. 3d 804", "vermindering naar schuld"),
         ],
     },
     {
@@ -727,6 +928,9 @@ CORRESPONDENTIES = [
             ("NL", "6:106", "hoofdregel", "Limitatief."),
             ("DE", "§ 253", "hoofdregel", "Abs. 2: Schmerzensgeld."),
             ("FR", "—", "geen regeling", "Préjudice moral wordt ruim vergoed op grond van art. 1240/1231-1 (jurisprudentie)."),
+            ("EN", "zaak:[1973] QB 233", "contract"),
+            ("EN", "zaak:[1992] 1 AC 310", "schokschade"),
+            ("US", "zaak:68 Cal. 2d 728", "schokschade"),
         ],
     },
     {
@@ -738,6 +942,10 @@ CORRESPONDENTIES = [
             ("DE", "§ 288", "Verzugszinsen"),
             ("FR", "art. 1231-6", "intérêts moratoires"),
             ("FR", "art. 1344-1", "hoofdregel"),
+            ("EN", "s 1 LP(I)A 1998", "handelsschulden"),
+            ("EN", "s 35A SCA 1981", "procedures"),
+            ("EN", "zaak:[2007] UKHL 34", "samengestelde rente"),
+            ("US", "Cal. Civ. Code § 3287", "vanaf de dag van opeisbaarheid", "Statelijk recht; voorbeeld Californië."),
         ],
     },
     {
@@ -747,6 +955,9 @@ CORRESPONDENTIES = [
             ("NL", "6:127", "hoofdregel", "Door verklaring."),
             ("DE", "§§ 387–389", "hoofdregel", "Door verklaring (§ 388); terugwerkend (§ 389)."),
             ("FR", "art. 1347–1347-1", "hoofdregel", "Sinds 2016 ook door inroepen ('sous réserve d'être invoquée')."),
+            ("EN", "zaak:[1958] 2 QB 9", "equitable set-off"),
+            ("EN", "s 323 IA 1986", "faillissement"),
+            ("US", "zaak:516 U.S. 16", "faillissement"),
         ],
     },
     {
@@ -757,6 +968,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 398", "hoofdregel", "Vormvrije overeenkomst; geen mededeling vereist."),
             ("FR", "art. 1321", "hoofdregel", "Schriftelijk (1322)."),
             ("FR", "art. 1323–1324", "tegenwerpelijkheid"),
+            ("EN", "s 136 LPA 1925", "statutory assignment", "Schriftelijk, met mededeling aan de schuldenaar."),
+            ("EN", "zaak:[1994] 1 AC 85", "onoverdraagbaarheid"),
+            ("US", "UCC § 9-406", "mededeling en verboden", "Een verbod op overdracht van vorderingen werkt meestal niet."),
         ],
     },
     {
@@ -766,6 +980,8 @@ CORRESPONDENTIES = [
             ("NL", "6:155", "hoofdregel"),
             ("DE", "§§ 414–415", "hoofdregel"),
             ("FR", "art. 1327–1328-1", "hoofdregel", "Cession de dette, sinds 2016."),
+            ("EN", "—", "geen regeling", "Een schuld gaat niet over door cessie; nodig is novation met instemming van de schuldeiser (niet geverifieerd)."),
+            ("US", "zaak:250 N.Y. 159", "geen vanzelfsprekende overgang"),
         ],
     },
     {
@@ -775,6 +991,8 @@ CORRESPONDENTIES = [
             ("NL", "6:159", "hoofdregel"),
             ("DE", "—", "geen regeling", "Vertragsübernahme is erkend als dreipartijenovereenkomst (jurisprudentie)."),
             ("FR", "art. 1216", "hoofdregel"),
+            ("EN", "zaak:[1994] 1 AC 85", "alleen rechten", "De cessie draagt de verplichtingen niet over."),
+            ("US", "UCC § 2-210", "koop"),
         ],
     },
     {
@@ -786,6 +1004,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 426 Abs. 2", "hoofdelijke schuldenaar"),
             ("DE", "§ 774", "borg"),
             ("FR", "art. 1346–1346-5", "hoofdregel"),
+            ("EN", "zaak:[1999] 1 AC 221", "verrijking"),
+            ("US", "Cal. Civ. Code § 2848", "borg", "Voorbeeld Californië."),
         ],
     },
     {
@@ -796,6 +1016,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 3 AnfG", "hoofdregel", "Buiten het BGB (Anfechtungsgesetz)."),
             ("FR", "art. 1341-2", "action paulienne"),
             ("FR", "art. 1341-1", "action oblique", "Geen NL/DE-tegenhanger."),
+            ("EN", "s 423 IA 1986", "hoofdregel", "Transactie onder de waarde om schuldeisers te benadelen, ook buiten faillissement."),
+            ("US", "11 U.S.C. § 548", "faillissement"),
+            ("US", "Cal. Civ. Code §§ 3439.04–3439.05", "buiten faillissement", "Voorbeeld Californië (Uniform Voidable Transactions Act)."),
         ],
     },
     {
@@ -806,6 +1029,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 812 Abs. 1", "Leistungskondiktion", "S. 1 Alt. 1."),
             ("DE", "§§ 813–814", "uitzonderingen"),
             ("FR", "art. 1302–1302-3", "hoofdregel"),
+            ("EN", "zaak:[1999] 2 AC 349", "vergissing"),
+            ("EN", "zaak:(1760) 2 Bur 1005", "oorsprong"),
+            ("US", "zaak:77 N.Y.2d 362", "vergissing en uitzondering"),
         ],
     },
     {
@@ -816,6 +1042,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 812 Abs. 1", "Nichtleistungskondiktion", "S. 1 Alt. 2 (Eingriffskondiktion)."),
             ("DE", "§ 818", "omvang"),
             ("FR", "art. 1303–1303-4", "hoofdregel", "Subsidiair (1303-3)."),
+            ("EN", "zaak:[1991] 2 AC 548", "erkenning"),
+            ("EN", "zaak:[2013] UKSC 50", "omvang"),
+            ("US", "zaak:26 Wash. 2d 282", "omvang"),
         ],
     },
     {
@@ -827,6 +1056,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 677", "hoofdregel"),
             ("DE", "§ 683", "Aufwendungsersatz"),
             ("FR", "art. 1301–1301-5", "hoofdregel"),
+            ("EN", "zaak:(1886) 34 Ch D 234", "geen vergoeding"),
+            ("US", "zaak:83 Ark. 601", "noodhulp"),
+            ("US", "zaak:105 R.I. 61", "geen vergoeding"),
         ],
     },
     {
@@ -838,6 +1070,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 346", "na Rücktritt"),
             ("DE", "§ 818", "na nietigheid"),
             ("FR", "art. 1352–1352-9", "hoofdregel", "Eén regime voor nietigheid, ontbinding en caducité."),
+            ("EN", "s 1 LR(FC)A 1943", "na frustration"),
+            ("EN", "zaak:(1760) 2 Bur 1005", "uitgebleven prestatie"),
+            ("US", "zaak:6 N.H. 481", "na eigen wanprestatie"),
         ],
     },
     # --- Overeenkomsten ---------------------------------------------------------
@@ -848,6 +1083,9 @@ CORRESPONDENTIES = [
             ("NL", "6:213", "hoofdregel"),
             ("DE", "—", "geen definitie", "Vertrag als zweiseitiges Rechtsgeschäft; §§ 145 ff."),
             ("FR", "art. 1101", "hoofdregel"),
+            ("EN", "zaak:[1919] 2 KB 571", "bedoeling om gebonden te zijn"),
+            ("EN", "zaak:[1991] 1 QB 1", "consideration"),
+            ("US", "zaak:124 N.Y. 538", "consideration"),
         ],
     },
     {
@@ -859,6 +1097,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 147", "Annahmefrist"),
             ("FR", "art. 1113–1114", "hoofdregel"),
             ("FR", "art. 1118", "acceptation"),
+            ("EN", "zaak:[1893] 1 QB 256", "aanbod aan het publiek"),
+            ("US", "zaak:196 Va. 493", "objectieve leer"),
+            ("EN", "zaak:[1953] 1 QB 401", "uitnodiging"),
         ],
     },
     {
@@ -868,6 +1109,9 @@ CORRESPONDENTIES = [
             ("NL", "6:219", "herroepelijk", "Tenzij termijn of onherroepelijkheid."),
             ("DE", "§ 145", "bindend", "Antrag is bindend, tenzij uitgesloten: omgekeerd aan NL."),
             ("FR", "art. 1115–1116", "deels", "Vrij intrekbaar tot ontvangst; daarna binnen de termijn alleen met schadevergoeding."),
+            ("EN", "zaak:(1876) 2 Ch D 463", "herroepelijk"),
+            ("US", "UCC § 2-205", "firm offer", "Koopman: schriftelijk en getekend, hoogstens drie maanden."),
+            ("US", "zaak:51 Cal. 2d 409", "gebonden door vertrouwen"),
         ],
     },
     {
@@ -878,6 +1122,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 150 Abs. 2", "hoofdregel", "Nieuwe Antrag; bij AGB knock-out (jurisprudentie)."),
             ("FR", "art. 1118 al. 3", "hoofdregel"),
             ("FR", "art. 1119", "algemene voorwaarden", "Al. 2: tegenstrijdige bedingen vervallen (knock-out)."),
+            ("EN", "zaak:[1979] 1 WLR 401", "last shot"),
+            ("EN", "zaak:(1840) 49 ER 132", "tegenbod"),
+            ("US", "UCC § 2-207", "afwijkende voorwaarden", "Een afwijkende bevestiging kan toch aanvaarding zijn."),
         ],
     },
     {
@@ -887,6 +1134,9 @@ CORRESPONDENTIES = [
             ("NL", "3:37 lid 3", "hoofdregel"),
             ("DE", "§ 130", "Zugang"),
             ("FR", "art. 1121", "hoofdregel", "Bij ontvangst van de aanvaarding."),
+            ("EN", "zaak:(1818) 1 B & Ald 681", "verzendtheorie", "Per post."),
+            ("EN", "zaak:[1955] 2 QB 327", "ontvangst", "Rechtstreekse communicatie."),
+            ("US", "Cal. Civ. Code § 1583", "verzendtheorie", "Voorbeeld Californië."),
         ],
     },
     {
@@ -900,6 +1150,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 241 Abs. 2", "Rücksichtnahmepflichten"),
             ("DE", "§ 280 Abs. 1", "Anspruchsgrundlage"),
             ("FR", "art. 1112", "hoofdregel", "Geen vergoeding van verlies van verwachte voordelen."),
+            ("EN", "zaak:[1992] 2 AC 128", "vrijheid om af te breken"),
+            ("US", "zaak:26 Wis. 2d 683", "promissory estoppel"),
         ],
     },
     {
@@ -909,6 +1161,10 @@ CORRESPONDENTIES = [
             ("NL", "6:228 lid 1", "via dwaling", "Onder b: schending van mededelingsplicht."),
             ("DE", "§ 241 Abs. 2", "via c.i.c.", "Aufklärungspflichten; geen algemene informatieplicht."),
             ("FR", "art. 1112-1", "hoofdregel", "Algemene informatieplicht, van openbare orde."),
+            ("EN", "zaak:(1871) LR 6 QB 597", "geen plicht"),
+            ("EN", "zaak:[1964] AC 465", "onjuiste inlichtingen"),
+            ("US", "zaak:15 U.S. 178", "geen plicht"),
+            ("US", "zaak:56 Wash. 2d 449", "uitzondering"),
         ],
     },
     {
@@ -919,6 +1175,11 @@ CORRESPONDENTIES = [
             ("DE", "§§ 305–310", "hoofdregel"),
             ("FR", "art. 1171", "hoofdregel", "Déséquilibre significatif in contrats d'adhésion."),
             ("FR", "art. 1110", "contrat d'adhésion"),
+            ("EN", "s 62 CRA 2015", "consument", "Oneerlijk beding bindt niet."),
+            ("EN", "s 3 UCTA 1977", "tussen ondernemers", "Redelijkheidstoets bij standaardvoorwaarden."),
+            ("EN", "zaak:(1877) 2 CPD 416", "kenbaarheid"),
+            ("US", "UCC § 2-302", "toetsing"),
+            ("US", "zaak:86 F.3d 1447", "kenbaarheid"),
         ],
     },
     {
@@ -929,6 +1190,10 @@ CORRESPONDENTIES = [
             ("DE", "§ 133", "hoofdregel"),
             ("DE", "§ 157", "overeenkomsten"),
             ("FR", "art. 1188–1192", "hoofdregel"),
+            ("EN", "zaak:[1998] 1 WLR 896", "context"),
+            ("EN", "zaak:[2015] UKSC 36", "tekst"),
+            ("US", "zaak:190 F. Supp. 116", "meerduidig woord"),
+            ("US", "zaak:69 Cal. 2d 33", "bewijs van buiten de tekst"),
         ],
     },
     {
@@ -939,6 +1204,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 157", "ergänzende Vertragsauslegung"),
             ("DE", "§ 242", "aanvullend"),
             ("FR", "art. 1194", "hoofdregel", "Équité, usage, loi."),
+            ("EN", "zaak:[2015] UKSC 72", "implied terms"),
+            ("US", "zaak:222 N.Y. 88", "implied promise"),
         ],
     },
     {
@@ -948,6 +1215,9 @@ CORRESPONDENTIES = [
             ("NL", "6:253", "hoofdregel"),
             ("DE", "§ 328", "hoofdregel"),
             ("FR", "art. 1205", "hoofdregel"),
+            ("EN", "s 1 C(RTP)A 1999", "hoofdregel"),
+            ("EN", "zaak:(1861) 1 B & S 393", "privity"),
+            ("US", "zaak:20 N.Y. 268", "derde kan vorderen"),
         ],
     },
     {
@@ -957,6 +1227,8 @@ CORRESPONDENTIES = [
             ("NL", "6:261", "hoofdregel"),
             ("DE", "§§ 320–326", "hoofdregel"),
             ("FR", "art. 1106", "definitie"),
+            ("EN", "zaak:[1915] AC 847", "consideration", "Wederkerigheid is hier een eis voor binding."),
+            ("US", "zaak:144 N.Y. 392", "consideration"),
         ],
     },
     # --- Bijzondere overeenkomsten -------------------------------------------
@@ -967,6 +1239,9 @@ CORRESPONDENTIES = [
             ("NL", "7:1", "hoofdregel"),
             ("DE", "§ 433", "hoofdregel"),
             ("FR", "art. 1582", "hoofdregel"),
+            ("EN", "s 2 SGA 1979", "definitie"),
+            ("EN", "s 27 SGA 1979", "hoofdverplichtingen"),
+            ("US", "UCC § 2-301", "hoofdverplichtingen"),
         ],
     },
     {
@@ -978,6 +1253,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 437", "Rechte des Käufers"),
             ("FR", "art. 1641", "vices cachés", "Naast de délivrance conforme (1604) en de consumentenregeling."),
             ("FR", "art. L217-3 C. consom.", "consumentenkoop"),
+            ("EN", "s 14 SGA 1979", "kwaliteit"),
+            ("EN", "s 9 CRA 2015", "consument"),
+            ("US", "UCC §§ 2-313–2-314", "garanties"),
         ],
     },
     {
@@ -988,6 +1266,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 438", "Verjährung"),
             ("DE", "§ 377 HGB", "Rügeobliegenheit", "Alleen bij Handelskauf."),
             ("FR", "art. 1648", "hoofdregel", "Twee jaar na ontdekking."),
+            ("EN", "s 35 SGA 1979", "aanvaarding", "Na redelijke tijd is afkeuren niet meer mogelijk."),
+            ("EN", "s 22 CRA 2015", "consument", "In beginsel dertig dagen om af te keuren."),
+            ("US", "UCC § 2-607", "klachtplicht", "Melden binnen redelijke tijd, anders geen enkel rechtsmiddel."),
         ],
     },
     {
@@ -999,6 +1280,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 446", "hoofdregel", "Bij Übergabe."),
             ("DE", "§ 447", "Versendungskauf"),
             ("FR", "art. 1196 al. 3", "hoofdregel", "Res perit domino: met de eigendom."),
+            ("EN", "s 20 SGA 1979", "met de eigendom", "Bij consumenten geldt s 29 CRA 2015."),
+            ("US", "UCC § 2-509", "los van de eigendom"),
         ],
     },
     {
@@ -1010,6 +1293,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 518", "vorm"),
             ("FR", "art. 894", "hoofdregel", "Staat in het erfrecht (libéralités)."),
             ("FR", "art. 931", "vorm", "Notariële akte."),
+            ("EN", "zaak:[1952] Ch 499", "voltooiing"),
+            ("US", "zaak:68 N.Y.2d 48", "vereisten"),
         ],
     },
     {
@@ -1020,6 +1305,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 535", "hoofdregel"),
             ("FR", "art. 1709", "hoofdregel"),
             ("FR", "art. 1719", "verplichtingen verhuurder"),
+            ("EN", "zaak:[1985] AC 809", "kenmerken"),
+            ("US", "zaak:428 F.2d 1071", "woonruimte"),
         ],
     },
     {
@@ -1029,6 +1316,10 @@ CORRESPONDENTIES = [
             ("NL", "7:226", "hoofdregel"),
             ("DE", "§ 566", "hoofdregel", "Alleen woonruimte en grond (via § 578)."),
             ("FR", "art. 1743", "hoofdregel"),
+            ("EN", "s 3 LT(C)A 1995", "hoofdregel", "Huren van na 1995: rechten en plichten uit de huur gaan over op de nieuwe eigenaar. De lease is een recht op de grond en blijft bij verkoop bestaan."),
+            ("EN", "s 141 LPA 1925", "oude huren", "Rechten van de nieuwe eigenaar; geldt niet voor huren onder de Act van 1995 (s 30(4))."),
+            ("EN", "s 29 LRA 2002", "geregistreerde grond"),
+            ("US", "Cal. Civ. Code § 1111", "overdracht door de verhuurder", "Voorbeeld Californië: geen instemming van de huurder nodig."),
         ],
     },
     {
@@ -1040,6 +1331,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 662", "Auftrag", "Onbezoldigd."),
             ("DE", "§ 675", "Geschäftsbesorgung", "Bezoldigd."),
             ("FR", "art. 1984", "mandat", "Omvat vertegenwoordiging: faux ami van NL 'lastgeving'."),
+            ("EN", "s 13 SGSA 1982", "zorgvuldigheid"),
+            ("US", "zaak:57 Idaho 792", "agency"),
+            ("US", "Cal. Civ. Code § 2295", "definitie agent", "Voorbeeld Californië."),
         ],
     },
     {
@@ -1050,6 +1344,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 631", "hoofdregel"),
             ("FR", "art. 1710", "louage d'ouvrage"),
             ("FR", "art. 1787", "hoofdregel"),
+            ("EN", "ss 13–15 SGSA 1982", "zorg, tijd en prijs"),
+            ("US", "zaak:230 N.Y. 239", "gebrekkige oplevering"),
         ],
     },
     {
@@ -1059,6 +1355,8 @@ CORRESPONDENTIES = [
             ("NL", "7:610", "hoofdregel"),
             ("DE", "§ 611a", "hoofdregel"),
             ("FR", "art. L1221-1 C. trav.", "hoofdregel", "Code du travail; de Code civil kent alleen louage de services (1780)."),
+            ("EN", "zaak:[2011] UKSC 41", "werkelijke verhouding"),
+            ("US", "zaak:503 U.S. 318", "toezicht"),
         ],
     },
     {
@@ -1068,6 +1366,9 @@ CORRESPONDENTIES = [
             ("NL", "7:600", "hoofdregel"),
             ("DE", "§ 688", "hoofdregel"),
             ("FR", "art. 1915", "hoofdregel"),
+            ("EN", "zaak:(1703) 2 Ld Raym 909", "bailment"),
+            ("US", "zaak:191 Minn. 151", "bailment"),
+            ("US", "Cal. Civ. Code § 1814", "definitie", "Voorbeeld Californië."),
         ],
     },
     {
@@ -1077,6 +1378,8 @@ CORRESPONDENTIES = [
             ("NL", "7:900", "hoofdregel"),
             ("DE", "§ 779", "Vergleich"),
             ("FR", "art. 2044", "transaction"),
+            ("EN", "zaak:[2001] UKHL 8", "uitleg van de kwijting"),
+            ("US", "zaak:210 Md. 352", "consideration"),
         ],
     },
     {
@@ -1086,6 +1389,8 @@ CORRESPONDENTIES = [
             ("NL", "7A:1777", "hoofdregel"),
             ("DE", "§ 598", "Leihe"),
             ("FR", "art. 1875", "prêt à usage"),
+            ("EN", "zaak:(1703) 2 Ld Raym 909", "bailment"),
+            ("US", "Cal. Civ. Code § 1884", "definitie", "Voorbeeld Californië."),
         ],
     },
     {
@@ -1096,6 +1401,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 488", "Darlehensvertrag"),
             ("DE", "§ 607", "Sachdarlehen"),
             ("FR", "art. 1892", "prêt de consommation"),
+            ("EN", "zaak:(1848) 2 HLC 28", "geld op de bank"),
+            ("US", "Cal. Civ. Code § 1912", "definitie", "Voorbeeld Californië."),
         ],
     },
     {
@@ -1105,6 +1412,9 @@ CORRESPONDENTIES = [
             ("NL", "7A:1655", "hoofdregel"),
             ("DE", "§ 705", "hoofdregel", "Sinds MoPeG (2024) rechtsfähige GbR als uitgangspunt."),
             ("FR", "art. 1832", "hoofdregel", "Société civile; rechtspersoon na inschrijving (1842)."),
+            ("EN", "s 1 PA 1890", "definitie"),
+            ("US", "zaak:246 N.Y. 213", "definitie"),
+            ("US", "zaak:249 N.Y. 458", "loyaliteit"),
         ],
     },
     # --- Onrechtmatige daad ---------------------------------------------------
@@ -1118,6 +1428,10 @@ CORRESPONDENTIES = [
             ("DE", "§ 823 Abs. 2", "Schutzgesetzverletzung"),
             ("DE", "§ 826", "sittenwidrige Schädigung"),
             ("FR", "art. 1240–1241", "hoofdregel", "Voorheen art. 1382–1383."),
+            ("EN", "zaak:[1932] AC 562", "negligence"),
+            ("EN", "zaak:[1990] 2 AC 605", "zorgplicht"),
+            ("EN", "zaak:[2018] UKSC 4", "zorgplicht"),
+            ("US", "zaak:248 N.Y. 339", "negligence"),
         ],
     },
     {
@@ -1127,6 +1441,9 @@ CORRESPONDENTIES = [
             ("NL", "6:163", "hoofdregel"),
             ("DE", "§ 823 Abs. 2", "Schutzbereich", "Schutzgesetz moet de benadeelde willen beschermen."),
             ("FR", "—", "geen regeling", "Het Franse recht kent geen relativiteitsvereiste."),
+            ("EN", "zaak:[1997] AC 191", "beschermingsbereik"),
+            ("EN", "zaak:[1990] 2 AC 605", "zorgplicht"),
+            ("US", "zaak:248 N.Y. 339", "beschermingsbereik"),
         ],
     },
     {
@@ -1136,6 +1453,8 @@ CORRESPONDENTIES = [
             ("NL", "6:169", "hoofdregel", "Risicoaansprakelijkheid tot 14 jaar, schuldaansprakelijkheid 14–16."),
             ("DE", "§ 832", "hoofdregel", "Vermoede schuld (Aufsichtspflicht)."),
             ("FR", "art. 1242 al. 4", "hoofdregel", "Risicoaansprakelijkheid ouders (Bertrand, 1997)."),
+            ("EN", "—", "geen regeling", "Ouders zijn niet aansprakelijk voor de fout van hun kind, alleen voor eigen onzorgvuldig toezicht (niet geverifieerd)."),
+            ("US", "Cal. Civ. Code § 1714.1", "opzet van het kind", "Voorbeeld Californië, met een maximumbedrag."),
         ],
     },
     {
@@ -1145,6 +1464,9 @@ CORRESPONDENTIES = [
             ("NL", "6:170", "hoofdregel", "Risicoaansprakelijkheid."),
             ("DE", "§ 831", "hoofdregel", "Vermoede schuld met Entlastungsbeweis; daarom vaak via contract (§ 278)."),
             ("FR", "art. 1242 al. 5", "hoofdregel"),
+            ("EN", "zaak:[2001] UKHL 22", "nauwe samenhang"),
+            ("EN", "zaak:[2020] UKSC 13", "wie is ondergeschikte"),
+            ("US", "zaak:398 F.2d 167", "kenmerkend risico"),
         ],
     },
     {
@@ -1154,6 +1476,8 @@ CORRESPONDENTIES = [
             ("NL", "6:173", "roerende zaken", "Bijzonder gevaar."),
             ("DE", "—", "geen algemene regeling", "Gefährdungshaftung alleen in bijzondere wetten (StVG, ProdHaftG, …)."),
             ("FR", "art. 1242 al. 1", "hoofdregel", "Algemene aansprakelijkheid du fait des choses (Jand'heur, 1930)."),
+            ("EN", "zaak:(1868) LR 3 HL 330", "risicoaansprakelijkheid"),
+            ("US", "zaak:916 F.2d 1174", "grens van de risicoaansprakelijkheid"),
         ],
     },
     {
@@ -1163,6 +1487,8 @@ CORRESPONDENTIES = [
             ("NL", "6:174", "hoofdregel"),
             ("DE", "§§ 836–838", "hoofdregel", "Vermoede schuld."),
             ("FR", "art. 1244", "hoofdregel", "Ruine des bâtiments."),
+            ("EN", "s 2 OLA 1957", "bezoekers"),
+            ("US", "zaak:69 Cal. 2d 108", "iedereen op het erf"),
         ],
     },
     {
@@ -1172,6 +1498,8 @@ CORRESPONDENTIES = [
             ("NL", "6:179", "hoofdregel"),
             ("DE", "§ 833", "hoofdregel", "Luxustiere risico, Nutztiere vermoede schuld."),
             ("FR", "art. 1243", "hoofdregel"),
+            ("EN", "s 2 AA 1971", "gevaarlijke soort"),
+            ("US", "Cal. Civ. Code § 3342", "hondenbeet", "Voorbeeld Californië."),
         ],
     },
     {
@@ -1183,6 +1511,10 @@ CORRESPONDENTIES = [
             ("DE", "§ 1 ProdHaftG", "hoofdregel", "Buiten het BGB."),
             ("FR", "art. 1245", "hoofdregel"),
             ("FR", "art. 1245-3", "gebrek"),
+            ("EN", "s 2 CPA 1987", "hoofdregel"),
+            ("EN", "zaak:[1932] AC 562", "negligence"),
+            ("US", "zaak:217 N.Y. 382", "negligence"),
+            ("US", "zaak:59 Cal. 2d 57", "risicoaansprakelijkheid"),
         ],
     },
     {
@@ -1194,6 +1526,10 @@ CORRESPONDENTIES = [
             ("DE", "§ 830", "Mittäter und Beteiligte"),
             ("DE", "§ 840", "Gesamtschuld"),
             ("FR", "—", "geen regeling", "Obligation in solidum is jurisprudentieel."),
+            ("EN", "zaak:[2002] UKHL 22", "causaliteit"),
+            ("EN", "s 1 CL(C)A 1978", "regres"),
+            ("US", "zaak:33 Cal. 2d 80", "omkering van de bewijslast"),
+            ("US", "zaak:26 Cal. 3d 588", "marktaandeel"),
         ],
     },
     # --- Personen- en familierecht -----------------------------------------
@@ -1206,6 +1542,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 1923 Abs. 2", "nasciturus erfrecht"),
             ("FR", "art. 725", "nasciturus erfrecht", "Infans conceptus is verder jurisprudentieel."),
             ("FR", "art. 906", "nasciturus schenking"),
+            ("EN", "—", "geen regeling", "Geen algemene wetsbepaling gevonden. Een ongeboren kind heeft nog geen legal personality: CP (A Child) v First-tier Tribunal [2014] EWCA Civ 1554 (strafrecht)."),
+            ("US", "Cal. Civ. Code § 43.1", "nasciturus", "Voorbeeld Californië."),
         ],
     },
     {
@@ -1216,6 +1554,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 2", "hoofdregel"),
             ("FR", "art. 388", "minderjarigheid"),
             ("FR", "art. 414", "meerderjarigheid"),
+            ("EN", "s 1 FLRA 1969", "achttien jaar"),
+            ("US", "Cal. Fam. Code § 6500", "achttien jaar", "Statelijk recht; voorbeeld Californië."),
         ],
     },
     {
@@ -1225,6 +1565,8 @@ CORRESPONDENTIES = [
             ("NL", "1:10", "hoofdregel"),
             ("DE", "§ 7", "hoofdregel"),
             ("FR", "art. 102", "hoofdregel"),
+            ("EN", "ss 1–3 DMPA 1973", "echtgenoten en kinderen"),
+            ("US", "zaak:489 F.2d 1396", "definitie"),
         ],
     },
     {
@@ -1234,6 +1576,10 @@ CORRESPONDENTIES = [
             ("NL", "1:30", "hoofdregel"),
             ("DE", "§ 1353", "Wirkungen der Ehe"),
             ("FR", "art. 143", "hoofdregel"),
+            ("EN", "zaak:(1866) LR 1 P & D 130", "definitie"),
+            ("EN", "s 11 MCA 1973", "nietigheid"),
+            ("US", "zaak:576 U.S. 644", "grondrecht"),
+            ("US", "Cal. Fam. Code § 300", "vereisten", "Voorbeeld Californië."),
         ],
     },
     {
@@ -1243,6 +1589,9 @@ CORRESPONDENTIES = [
             ("NL", "1:94", "hoofdregel", "Beperkte gemeenschap van goederen (sinds 2018)."),
             ("DE", "§ 1363", "hoofdregel", "Zugewinngemeinschaft: scheiding met verrekening."),
             ("FR", "art. 1400", "hoofdregel", "Communauté réduite aux acquêts."),
+            ("EN", "—", "geen regeling", "Het huwelijk verandert de eigendom niet; de rechter verdeelt pas bij scheiding (ss 23–25 MCA 1973)."),
+            ("EN", "zaak:[2001] 1 AC 596", "verdeling bij scheiding"),
+            ("US", "Cal. Fam. Code § 760", "community property", "Voorbeeld Californië; negen staten zijn een community property state (IRS Publication 555)."),
         ],
     },
     {
@@ -1252,6 +1601,8 @@ CORRESPONDENTIES = [
             ("NL", "1:151", "hoofdregel", "Duurzame ontwrichting."),
             ("DE", "§§ 1564–1565", "hoofdregel", "Scheitern der Ehe."),
             ("FR", "art. 229", "hoofdregel", "Vier echtscheidingsgronden."),
+            ("EN", "s 1 MCA 1973", "zonder schuld", "Op verklaring dat het huwelijk duurzaam ontwricht is."),
+            ("US", "Cal. Fam. Code § 2310", "zonder schuld", "Voorbeeld Californië."),
         ],
     },
     {
@@ -1262,6 +1613,9 @@ CORRESPONDENTIES = [
             ("NL", "1:157", "duur", "In beginsel de helft van de huwelijksduur, maximaal vijf jaar."),
             ("DE", "§ 1569", "hoofdregel"),
             ("FR", "art. 270", "deels", "Prestation compensatoire: in beginsel een kapitaal, geen periodieke alimentatie."),
+            ("EN", "ss 23–25 MCA 1973", "grondslag en maatstaf"),
+            ("EN", "zaak:[2006] UKHL 24", "behoefte, compensatie, delen"),
+            ("US", "Cal. Fam. Code § 4320", "maatstaf", "Voorbeeld Californië."),
         ],
     },
     {
@@ -1271,6 +1625,9 @@ CORRESPONDENTIES = [
             ("NL", "1:198", "hoofdregel"),
             ("DE", "§ 1591", "hoofdregel"),
             ("FR", "art. 311-25", "hoofdregel"),
+            ("EN", "s 33 HFEA 2008", "na behandeling", "De vrouw die het kind draagt."),
+            ("US", "zaak:5 Cal. 4th 84", "draagmoederschap"),
+            ("US", "Cal. Fam. Code § 7610", "geboorte of adoptie", "Voorbeeld Californië."),
         ],
     },
     {
@@ -1280,6 +1637,8 @@ CORRESPONDENTIES = [
             ("NL", "1:199", "hoofdregel"),
             ("DE", "§ 1592", "hoofdregel"),
             ("FR", "art. 312", "hoofdregel"),
+            ("EN", "s 35 HFEA 2008", "na behandeling", "De echtgenoot, tenzij hij niet instemde."),
+            ("US", "Cal. Fam. Code § 7611", "vermoedens", "Voorbeeld Californië."),
         ],
     },
     {
@@ -1289,6 +1648,8 @@ CORRESPONDENTIES = [
             ("NL", "1:227", "hoofdregel"),
             ("DE", "§ 1741", "hoofdregel"),
             ("FR", "art. 343", "hoofdregel"),
+            ("EN", "ss 46–47 ACA 2002", "gevolg en voorwaarden"),
+            ("US", "Cal. Fam. Code §§ 8616–8617", "gevolg", "Voorbeeld Californië."),
         ],
     },
     {
@@ -1299,6 +1660,9 @@ CORRESPONDENTIES = [
             ("NL", "1:247", "inhoud"),
             ("DE", "§ 1626", "hoofdregel"),
             ("FR", "art. 371-1", "hoofdregel"),
+            ("EN", "ss 2–3 CA 1989", "hoofdregel"),
+            ("US", "zaak:530 U.S. 57", "grondrecht"),
+            ("US", "Cal. Fam. Code § 3010", "gezag van beide ouders", "Voorbeeld Californië."),
         ],
     },
     {
@@ -1311,6 +1675,9 @@ CORRESPONDENTIES = [
             ("DE", "§ 1814", "rechtliche Betreuung", "Eén maatregel op maat."),
             ("FR", "art. 425", "hoofdregel"),
             ("FR", "art. 440", "curatelle en tutelle"),
+            ("EN", "ss 1–2 MCA 2005", "wilsbekwaamheid", "Vermoeden van bekwaamheid, per beslissing beoordeeld."),
+            ("EN", "s 16 MCA 2005", "deputy"),
+            ("US", "Cal. Prob. Code § 1801", "conservatorship", "Voorbeeld Californië."),
         ],
     },
     # --- Erfrecht -----------------------------------------------------------------
@@ -1321,6 +1688,8 @@ CORRESPONDENTIES = [
             ("NL", "4:10", "hoofdregel"),
             ("DE", "§ 1924", "hoofdregel", "Parentelsystem."),
             ("FR", "art. 734", "hoofdregel"),
+            ("EN", "s 46 AEA 1925", "hoofdregel"),
+            ("US", "Cal. Prob. Code §§ 6400–6402", "voorbeeld Californië"),
         ],
     },
     {
@@ -1331,6 +1700,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 1922", "hoofdregel", "Gesamtrechtsnachfolge."),
             ("DE", "§ 1942", "Anfall"),
             ("FR", "art. 724", "hoofdregel", "Saisine."),
+            ("EN", "s 1 AEA 1925", "naar de personal representative", "Niet rechtstreeks naar de erfgenamen."),
+            ("US", "Cal. Prob. Code §§ 7000–7001", "overgang met beheer", "Voorbeeld Californië."),
         ],
     },
     {
@@ -1340,6 +1711,8 @@ CORRESPONDENTIES = [
             ("NL", "4:190", "hoofdregel", "Zuiver, beneficiair of verwerpen."),
             ("DE", "§§ 1942–1944", "hoofdregel", "Ausschlagung binnen zes weken."),
             ("FR", "art. 768", "hoofdregel", "Option successorale."),
+            ("EN", "s 46A AEA 1925", "verwerping", "Bij erfopvolging zonder testament."),
+            ("US", "Cal. Prob. Code § 275", "verwerping", "Voorbeeld Californië."),
         ],
     },
     {
@@ -1350,6 +1723,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 1937", "Erbeinsetzung"),
             ("DE", "§ 2064", "persoonlijk"),
             ("FR", "art. 895", "hoofdregel"),
+            ("EN", "s 9 WA 1837", "vorm", "Schriftelijk, getekend, twee getuigen."),
+            ("US", "Cal. Prob. Code § 6110", "vorm", "Voorbeeld Californië."),
         ],
     },
     {
@@ -1360,6 +1735,10 @@ CORRESPONDENTIES = [
             ("NL", "4:63", "hoofdregel", "Geldvordering van afstammelingen."),
             ("DE", "§ 2303", "hoofdregel", "Geldvordering."),
             ("FR", "art. 912–913", "hoofdregel", "Réserve in natura (sinds 2006 in waarde: art. 924)."),
+            ("EN", "ss 1–2 I(PFD)A 1975", "op verzoek", "Geen vast deel; de rechter kan een redelijke voorziening toekennen."),
+            ("EN", "zaak:[2017] UKSC 17", "meerderjarig kind"),
+            ("US", "Cal. Prob. Code § 21610", "vergeten echtgenoot", "Voorbeeld Californië: alleen bij een testament van vóór het huwelijk."),
+            ("US", "Cal. Prob. Code § 21620", "vergeten kind", "Voorbeeld Californië: alleen als het kind na het testament kwam."),
         ],
     },
     # --- Rechtspersonen ------------------------------------------------------------
@@ -1371,6 +1750,8 @@ CORRESPONDENTIES = [
             ("DE", "§ 21", "nicht wirtschaftlicher Verein"),
             ("DE", "§ 55", "eingetragener Verein"),
             ("FR", "art. 1 Loi 1901", "hoofdregel", "Loi du 1er juillet 1901, buiten de Code civil."),
+            ("EN", "zaak:[1982] 1 WLR 522", "unincorporated association"),
+            ("US", "zaak:259 U.S. 344", "procesbevoegdheid"),
         ],
     },
     {
@@ -1380,6 +1761,8 @@ CORRESPONDENTIES = [
             ("NL", "2:285", "hoofdregel"),
             ("DE", "§ 80", "hoofdregel"),
             ("FR", "—", "geen regeling in de Code civil", "Fondation: loi n° 87-571 du 23 juillet 1987, art. 18."),
+            ("EN", "zaak:[1891] AC 531", "charitable trust", "Het Engelse recht gebruikt de trust of een vennootschap in plaats van een stichting."),
+            ("US", "zaak:17 U.S. 518", "charitable corporation"),
         ],
     },
 ]

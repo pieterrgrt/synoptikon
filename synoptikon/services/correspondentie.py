@@ -14,8 +14,8 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from ..i18n import rechtstaal
-from ..models import AntwoordBron, Bron, Concordantie, Correspondentie, CorrespondentieArtikel, Systematiek, Wettekst, WettekstArtikel
-from . import wetboek
+from ..models import AntwoordBron, Bron, Concordantie, Correspondentie, CorrespondentieArtikel, Systematiek, Uitspraak, Wettekst, WettekstArtikel
+from . import uitspraken, wetboek
 from .artikelen import REGELS, Plaatser, Ref, herken, kale_nummers, noemt_wet, plaatser, ref_bevat, ref_uit_bron, sleutel
 
 FR_CODE_CIVIL = "LEGITEXT000006070721"
@@ -34,7 +34,7 @@ class Tekst:
 
 @dataclass
 class Lid:
-    """Eén artikel binnen een thema, verrijkt voor weergave."""
+    """Eén artikel (of leading case) binnen een thema, verrijkt voor weergave."""
 
     artikel: CorrespondentieArtikel
     pad: list = field(default_factory=list)
@@ -44,6 +44,10 @@ class Lid:
     def ref(self) -> Ref:
         return self.artikel.ref
 
+    @property
+    def naam(self) -> str:
+        return self.artikel.uitspraak.citatie if self.artikel.uitspraak else self.ref.citeer
+
 
 class Context:
     """Per verzoek: plaatsers per stelsel en een index van wetsbronnen."""
@@ -52,6 +56,23 @@ class Context:
         self.db = db
         self._plaatsers: dict[tuple[str, str | None], Plaatser] = {}
         self._bronnen: dict[tuple, list[Bron]] | None = None
+        self._zaakpaden: dict[str, dict[str, list[list]]] = {}
+
+    def zaakpaden(self, u: Uitspraak) -> list[list]:
+        """De plaatsen van een leading case in de systematiek: per blad `zaak:<citatie>` het pad tot het leerstuk."""
+        if u.stelsel_code not in self._zaakpaden:
+            per_zaak = self._zaakpaden[u.stelsel_code] = {}
+            for k in self.db.scalars(select(Systematiek).where(Systematiek.stelsel_code == u.stelsel_code, Systematiek.bereik.like("zaak:%"))
+                                     .order_by(Systematiek.id)):
+                per_zaak.setdefault(uitspraken.normaliseer(k.zaak), []).append(k.pad()[:-1])
+        per_zaak = self._zaakpaden[u.stelsel_code]
+        return [pad for s in sorted(uitspraken.sleutels(u)) for pad in per_zaak.get(s, [])]
+
+    def paden(self, a: CorrespondentieArtikel) -> list[list]:
+        """Waar een lid in de systematiek staat: een artikel op één plaats, een zaak bij elk leerstuk dat zij draagt."""
+        if a.uitspraak is not None:
+            return self.zaakpaden(a.uitspraak)
+        return [self.plaatser(a.stelsel_code, a.wet).pad(a.nummer)] if a.nummer else []
 
     def plaatser(self, stelsel: str, wet: str | None = None) -> Plaatser:
         if (stelsel, wet) not in self._plaatsers:
@@ -102,6 +123,8 @@ class Context:
         return None
 
     def lid(self, a: CorrespondentieArtikel) -> Lid:
+        if a.uitspraak is not None:
+            return Lid(a, next(iter(self.zaakpaden(a.uitspraak)), []))
         return Lid(a, self.pad(a.ref), self.tekst(a.ref))
 
 
@@ -192,7 +215,7 @@ def zoek_artikel(db: Session, q: str, stelsel: str | None = None, stelsels: list
 
 def alle_correspondenties(db: Session) -> list[Correspondentie]:
     return list(
-        db.scalars(select(Correspondentie).options(selectinload(Correspondentie.artikelen)).order_by(Correspondentie.rechtsgebied, Correspondentie.titel)).all()
+        db.scalars(select(Correspondentie).options(selectinload(Correspondentie.artikelen).selectinload(CorrespondentieArtikel.uitspraak)).order_by(Correspondentie.rechtsgebied, Correspondentie.titel)).all()
     )
 
 
@@ -245,7 +268,7 @@ def leden_in_knoop(ctx: Context, knoop: Systematiek) -> list[tuple[Correspondent
     uit = []
     for c in alle_correspondenties(ctx.db):
         for a in c.artikelen:
-            if a.stelsel_code == knoop.stelsel_code and a.nummer and knoop in ctx.plaatser(a.stelsel_code, a.wet).pad(a.nummer):
+            if a.stelsel_code == knoop.stelsel_code and any(knoop in pad for pad in ctx.paden(a)):
                 uit.append((c, a))
     return uit
 
@@ -265,7 +288,7 @@ def tegenhangers(ctx: Context, knoop: Systematiek, codes: list[str]) -> "Ordered
                 continue
             gezien.add((c.id, a.id))
             lid = ctx.lid(a)
-            sleutel_ = lid.pad[-1].id if lid.pad else ("los", a.wet or "", a.nummer is None)
+            sleutel_ = lid.pad[-1].id if lid.pad else ("los", a.wet or "", a.nummer is None and a.uitspraak is None)
             t = uit[a.stelsel_code].setdefault(sleutel_, Tegenhanger(lid.pad))
             if c not in t.thema_s:
                 t.thema_s.append(c)
@@ -290,7 +313,7 @@ def tellingen(ctx: Context, stelsel: str) -> dict[int, int]:
     per_knoop: dict[int, set[int]] = {}
     for c in alle_correspondenties(ctx.db):
         for a in c.artikelen:
-            if a.stelsel_code == stelsel and a.nummer:
-                for k in ctx.plaatser(stelsel, a.wet).pad(a.nummer):
+            if a.stelsel_code == stelsel:
+                for k in (k for pad in ctx.paden(a) for k in pad):
                     per_knoop.setdefault(k.id, set()).add(c.id)
     return {k: len(v) for k, v in per_knoop.items()}

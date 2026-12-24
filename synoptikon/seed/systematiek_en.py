@@ -5,11 +5,125 @@ vullen aan. Deze boom ordent daarom de belangrijkste privaatrechtelijke Acts
 per rechtsgebied; de rubrieken zijn een eigen indeling, de Acts en hun Parts
 en Chapters komen uit de inhoudsopgaven van legislation.gov.uk (geldende
 versie, stand oktober 2026), met de bereiken van de sections. Schedules zijn
-weggelaten. Rechtspraak staat in de correspondentietabel bij de thema's.
+weggelaten. Wat vooral op rechtspraak rust, staat per rubriek onder *Leerstukken*:
+een eigen indeling met als blad de leading cases uit `leading_cases.py`.
 """
 
 EN = [
     ('EN-CONTRACT', 'Contract en koop', '', [
+        ('EN-CONTRACT-LEER', 'Leerstukken (rechtspraak)', '', [
+            ('EN-CONTRACT-LEER-FORMATION', 'Formation', '', [
+                ('EN-CONTRACT-LEER-FORMATION-OFFER-ACCEPTANCE', 'Offer and acceptance', '', [
+                    ('EN-Z-CARLILL-CARBOLIC', 'Carlill v Carbolic Smoke Ball Co', 'zaak:[1893] 1 QB 256', []),
+                    ('EN-Z-PHARMACEUTICAL-SOCIETY', 'Pharmaceutical Society of Great Britain v Boots Cash Chemists (Southern) Ltd', 'zaak:[1953] 1 QB 401', []),
+                    ('EN-Z-HYDE-WRENCH', 'Hyde v Wrench', 'zaak:(1840) 49 ER 132', []),
+                    ('EN-Z-DICKINSON-DODDS', 'Dickinson v Dodds', 'zaak:(1876) 2 Ch D 463', []),
+                    ('EN-Z-BUTLER-MACHINE', 'Butler Machine Tool Co Ltd v Ex-Cell-O Corporation (England) Ltd', 'zaak:[1979] 1 WLR 401', []),
+                    ('EN-Z-ADAMS-LINDSELL', 'Adams v Lindsell', 'zaak:(1818) 1 B & Ald 681', []),
+                    ('EN-Z-ENTORES-MILES', 'Entores Ltd v Miles Far East Corporation', 'zaak:[1955] 2 QB 327', []),
+                ]),
+                ('EN-CONTRACT-LEER-FORMATION-OBJECTIVE-AGREEMENT', 'Objective agreement', '', [
+                    ('EN-Z-SMITH-HUGHES', 'Smith v Hughes', 'zaak:(1871) LR 6 QB 597', []),
+                ]),
+                ('EN-CONTRACT-LEER-FORMATION-CONSIDERATION', 'Consideration', '', [
+                    ('EN-Z-WILLIAMS-ROFFEY', 'Williams v Roffey Bros & Nicholls (Contractors) Ltd', 'zaak:[1991] 1 QB 1', []),
+                    ('EN-Z-DUNLOP-PNEUMATIC', 'Dunlop Pneumatic Tyre Co Ltd v Selfridge & Co Ltd', 'zaak:[1915] AC 847', []),
+                ]),
+                ('EN-CONTRACT-LEER-FORMATION-INTENTION-CREATE', 'Intention to create legal relations', '', [
+                    ('EN-Z-BALFOUR-BALFOUR', 'Balfour v Balfour', 'zaak:[1919] 2 KB 571', []),
+                ]),
+                ('EN-CONTRACT-LEER-FORMATION-CERTAINTY-NEGOTIATIONS', 'Certainty and negotiations', '', [
+                    ('EN-Z-WALFORD-MILES', 'Walford v Miles', 'zaak:[1992] 2 AC 128', []),
+                ]),
+                ('EN-CONTRACT-LEER-FORMATION-CAPACITY', 'Capacity', '', [
+                    ('EN-Z-NASH-INMAN', 'Nash v Inman', 'zaak:[1908] 2 KB 1', []),
+                ]),
+            ]),
+            ('EN-CONTRACT-LEER-TERMS', 'Terms and interpretation', '', [
+                ('EN-CONTRACT-LEER-TERMS-INCORPORATION', 'Incorporation', '', [
+                    ('EN-Z-PARKER-SOUTH', 'Parker v South Eastern Railway Co', 'zaak:(1877) 2 CPD 416', []),
+                    ('EN-Z-INTERFOTO-PICTURE', 'Interfoto Picture Library Ltd v Stiletto Visual Programmes Ltd', 'zaak:[1989] QB 433', []),
+                ]),
+                ('EN-CONTRACT-LEER-TERMS-INTERPRETATION', 'Interpretation', '', [
+                    ('EN-Z-INVESTORS-COMPENSATION', 'Investors Compensation Scheme Ltd v West Bromwich Building Society', 'zaak:[1998] 1 WLR 896', []),
+                    ('EN-Z-ARNOLD-BRITTON', 'Arnold v Britton', 'zaak:[2015] UKSC 36', []),
+                    ('EN-Z-BANK-CREDIT', 'Bank of Credit and Commerce International SA v Ali', 'zaak:[2001] UKHL 8', []),
+                ]),
+                ('EN-CONTRACT-LEER-TERMS-IMPLIED-TERMS', 'Implied terms and good faith', '', [
+                    ('EN-Z-MARKS-SPENCER', 'Marks and Spencer plc v BNP Paribas Securities Services Trust Co (Jersey) Ltd', 'zaak:[2015] UKSC 72', []),
+                    ('EN-Z-YAM-SENG', 'Yam Seng Pte Ltd v International Trade Corporation Ltd', 'zaak:[2013] EWHC 111 (QB)', []),
+                ]),
+                ('EN-CONTRACT-LEER-TERMS-EXCLUSION-CLAUSES', 'Exclusion clauses', '', [
+                    ('EN-Z-PHOTO-PRODUCTION', 'Photo Production Ltd v Securicor Transport Ltd', 'zaak:[1980] AC 827', []),
+                ]),
+            ]),
+            ('EN-CONTRACT-LEER-VITIATING', 'Vitiating factors', '', [
+                ('EN-CONTRACT-LEER-VITIATING-MISTAKE', 'Mistake', '', [
+                    ('EN-Z-BELL-LEVER', 'Bell v Lever Brothers Ltd', 'zaak:[1932] AC 161', []),
+                    ('EN-Z-GREAT-PEACE', 'Great Peace Shipping Ltd v Tsavliris Salvage (International) Ltd', 'zaak:[2002] EWCA Civ 1407', []),
+                ]),
+                ('EN-CONTRACT-LEER-VITIATING-MISREPRESENTATION-RESCISSION', 'Misrepresentation and rescission', '', [
+                    ('EN-Z-DERRY-PEEK', 'Derry v Peek', 'zaak:(1889) 14 App Cas 337', []),
+                    ('EN-Z-LEAF-INTERNATIONAL', 'Leaf v International Galleries', 'zaak:[1950] 2 KB 86', []),
+                    ('EN-Z-CAR-UNIVERSAL', 'Car and Universal Finance Co Ltd v Caldwell', 'zaak:[1965] 1 QB 525', []),
+                ]),
+                ('EN-CONTRACT-LEER-VITIATING-DURESS-UNDUE', 'Duress and undue influence', '', [
+                    ('EN-Z-UNIVERSE-TANKSHIPS', "Universe Tankships Inc of Monrovia v International Transport Workers' Federation", 'zaak:[1982] 2 All ER 67', []),
+                    ('EN-Z-ROYAL-BANK', 'Royal Bank of Scotland plc v Etridge (No 2)', 'zaak:[2001] UKHL 44', []),
+                ]),
+                ('EN-CONTRACT-LEER-VITIATING-ILLEGALITY-RESTRAINT', 'Illegality and restraint of trade', '', [
+                    ('EN-Z-PATEL-MIRZA', 'Patel v Mirza', 'zaak:[2016] UKSC 42', []),
+                    ('EN-Z-TILLMAN-EGON', 'Tillman v Egon Zehnder Ltd', 'zaak:[2019] UKSC 32', []),
+                ]),
+            ]),
+            ('EN-CONTRACT-LEER-PRIVITY', 'Privity and assignment', '', [
+                ('EN-CONTRACT-LEER-PRIVITY-THIRD-PARTIES', 'Third parties', '', [
+                    ('EN-Z-TWEDDLE-ATKINSON', 'Tweddle v Atkinson', 'zaak:(1861) 1 B & S 393', []),
+                ]),
+                ('EN-CONTRACT-LEER-PRIVITY-ASSIGNMENT', 'Assignment', '', [
+                    ('EN-Z-LINDEN-GARDENS', 'Linden Gardens Trust Ltd v Lenesta Sludge Disposals Ltd', 'zaak:[1994] 1 AC 85', []),
+                ]),
+            ]),
+            ('EN-CONTRACT-LEER-DISCHARGE', 'Discharge', '', [
+                ('EN-CONTRACT-LEER-DISCHARGE-BREACH-TERMINATION', 'Breach and termination', '', [
+                    ('EN-Z-HONG-KONG', 'Hong Kong Fir Shipping Co Ltd v Kawasaki Kisen Kaisha Ltd', 'zaak:[1962] 2 QB 26', []),
+                    ('EN-Z-BUNGE-CORPORATION', 'Bunge Corporation v Tradax Export SA', 'zaak:[1981] 1 WLR 711', []),
+                ]),
+                ('EN-CONTRACT-LEER-DISCHARGE-FRUSTRATION', 'Frustration', '', [
+                    ('EN-Z-TAYLOR-CALDWELL', 'Taylor v Caldwell', 'zaak:(1863) 3 B & S 826', []),
+                    ('EN-Z-KRELL-HENRY', 'Krell v Henry', 'zaak:[1903] 2 KB 740', []),
+                    ('EN-Z-DAVIS-CONTRACTORS', 'Davis Contractors Ltd v Fareham Urban District Council', 'zaak:[1956] AC 696', []),
+                ]),
+            ]),
+            ('EN-CONTRACT-LEER-REMEDIES', 'Remedies', '', [
+                ('EN-CONTRACT-LEER-REMEDIES-DAMAGES', 'Damages', '', [
+                    ('EN-Z-HADLEY-BAXENDALE', 'Hadley v Baxendale', 'zaak:(1854) 9 Exch 341', []),
+                    ('EN-Z-JARVIS-SWANS', 'Jarvis v Swans Tours Ltd', 'zaak:[1973] QB 233', []),
+                ]),
+                ('EN-CONTRACT-LEER-REMEDIES-PENALTIES', 'Penalties', '', [
+                    ('EN-Z-CAVENDISH-SQUARE', 'Cavendish Square Holding BV v Makdessi', 'zaak:[2015] UKSC 67', []),
+                ]),
+                ('EN-CONTRACT-LEER-REMEDIES-SPECIFIC-PERFORMANCE', 'Specific performance', '', [
+                    ('EN-Z-COOPERATIVE-INSURANCE', 'Co-operative Insurance Society Ltd v Argyll Stores (Holdings) Ltd', 'zaak:[1998] AC 1', []),
+                ]),
+                ('EN-CONTRACT-LEER-REMEDIES-SETOFF', 'Set-off', '', [
+                    ('EN-Z-HANAK-GREEN', 'Hanak v Green', 'zaak:[1958] 2 QB 9', []),
+                ]),
+            ]),
+            ('EN-CONTRACT-LEER-AGENCY', 'Agency and employment', '', [
+                ('EN-CONTRACT-LEER-AGENCY-AUTHORITY', 'Authority', '', [
+                    ('EN-Z-FREEMAN-LOCKYER', 'Freeman & Lockyer v Buckhurst Park Properties (Mangal) Ltd', 'zaak:[1964] 2 QB 480', []),
+                ]),
+                ('EN-CONTRACT-LEER-AGENCY-EMPLOYMENT-STATUS', 'Employment status', '', [
+                    ('EN-Z-AUTOCLENZ-BELCHER', 'Autoclenz Ltd v Belcher', 'zaak:[2011] UKSC 41', []),
+                ]),
+            ]),
+            ('EN-CONTRACT-LEER-BANKING', 'Banking', '', [
+                ('EN-CONTRACT-LEER-BANKING-BANK-ACCOUNTS', 'Bank accounts', '', [
+                    ('EN-Z-FOLEY-HILL', 'Foley v Hill', 'zaak:(1848) 2 HLC 28', []),
+                ]),
+            ]),
+        ]),
         ('EN-SGA1979', 'Sale of Goods Act 1979', 'ss 1–64', [
             ('EN-SGA1979-I', 'Part I · Contracts to Which Act Applies', 's 1', []),
             ('EN-SGA1979-II', 'Part II · Formation of the Contract', 'ss 2–15B', []),
@@ -69,6 +183,63 @@ EN = [
         ], 'BEA 1882'),
     ]),
     ('EN-TORT', 'Tort', '', [
+        ('EN-TORT-LEER', 'Leerstukken (rechtspraak)', '', [
+            ('EN-TORT-LEER-NEGLIGENCE', 'Negligence', '', [
+                ('EN-TORT-LEER-NEGLIGENCE-DUTY-CARE', 'Duty of care', '', [
+                    ('EN-Z-DONOGHUE-STEVENSON', 'Donoghue v Stevenson', 'zaak:[1932] AC 562', []),
+                    ('EN-Z-CAPARO-INDUSTRIES', 'Caparo Industries plc v Dickman', 'zaak:[1990] 2 AC 605', []),
+                    ('EN-Z-ROBINSON-CHIEF', 'Robinson v Chief Constable of West Yorkshire Police', 'zaak:[2018] UKSC 4', []),
+                    ('EN-Z-HEDLEY-BYRNE', 'Hedley Byrne & Co Ltd v Heller & Partners Ltd', 'zaak:[1964] AC 465', []),
+                    ('EN-Z-WOODLAND-ESSEX', 'Woodland v Essex County Council', 'zaak:[2013] UKSC 66', []),
+                ]),
+                ('EN-TORT-LEER-NEGLIGENCE-PSYCHIATRIC-INJURY', 'Psychiatric injury', '', [
+                    ('EN-Z-ALCOCK-CHIEF', 'Alcock v Chief Constable of South Yorkshire Police', 'zaak:[1992] 1 AC 310', []),
+                ]),
+                ('EN-TORT-LEER-NEGLIGENCE-CAUSATION-SCOPE', 'Causation and scope of duty', '', [
+                    ('EN-Z-FAIRCHILD-GLENHAVEN', 'Fairchild v Glenhaven Funeral Services Ltd', 'zaak:[2002] UKHL 22', []),
+                    ('EN-Z-SOUTH-AUSTRALIA', 'South Australia Asset Management Corporation v York Montague Ltd', 'zaak:[1997] AC 191', []),
+                ]),
+            ]),
+            ('EN-TORT-LEER-STRICT', 'Strict and vicarious liability', '', [
+                ('EN-TORT-LEER-STRICT-RYLANDS-FLETCHER', 'Rylands v Fletcher', '', [
+                    ('EN-Z-RYLANDS-FLETCHER', 'Rylands v Fletcher', 'zaak:(1868) LR 3 HL 330', []),
+                ]),
+                ('EN-TORT-LEER-STRICT-VICARIOUS-LIABILITY', 'Vicarious liability', '', [
+                    ('EN-Z-LISTER-HESLEY', 'Lister v Hesley Hall Ltd', 'zaak:[2001] UKHL 22', []),
+                    ('EN-Z-BARCLAYS-BANK', 'Barclays Bank plc v Various Claimants', 'zaak:[2020] UKSC 13', []),
+                ]),
+            ]),
+            ('EN-TORT-LEER-INTENTIONAL', 'Intentional torts', '', [
+                ('EN-TORT-LEER-INTENTIONAL-INDUCING-BREACH', 'Inducing breach of contract', '', [
+                    ('EN-Z-LUMLEY-GYE', 'Lumley v Gye', 'zaak:(1853) 2 E & B 216', []),
+                ]),
+                ('EN-TORT-LEER-INTENTIONAL-MALICE', 'Malice', '', [
+                    ('EN-Z-BRADFORD-CORPORATION', 'Bradford Corporation v Pickles', 'zaak:[1895] AC 587', []),
+                ]),
+                ('EN-TORT-LEER-INTENTIONAL-DECEIT', 'Deceit', '', [
+                    ('EN-Z-DERRY-PEEK-2', 'Derry v Peek', 'zaak:(1889) 14 App Cas 337', []),
+                ]),
+            ]),
+            ('EN-TORT-LEER-UNJUST', 'Unjust enrichment', '', [
+                ('EN-TORT-LEER-UNJUST-FOUNDATIONS', 'Foundations', '', [
+                    ('EN-Z-MOSES-MACFERLAN', 'Moses v Macferlan', 'zaak:(1760) 2 Bur 1005', []),
+                    ('EN-Z-LIPKIN-GORMAN', 'Lipkin Gorman v Karpnale Ltd', 'zaak:[1991] 2 AC 548', []),
+                ]),
+                ('EN-TORT-LEER-UNJUST-MISTAKE', 'Mistake', '', [
+                    ('EN-Z-KLEINWORT-BENSON', 'Kleinwort Benson Ltd v Lincoln City Council', 'zaak:[1999] 2 AC 349', []),
+                ]),
+                ('EN-TORT-LEER-UNJUST-MEASURE-ENRICHMENT', 'Measure of enrichment', '', [
+                    ('EN-Z-BENEDETTI-SAWIRIS', 'Benedetti v Sawiris', 'zaak:[2013] UKSC 50', []),
+                    ('EN-Z-SEMPRA-METALS', 'Sempra Metals Ltd v Inland Revenue Commissioners', 'zaak:[2007] UKHL 34', []),
+                ]),
+                ('EN-TORT-LEER-UNJUST-SUBROGATION', 'Subrogation', '', [
+                    ('EN-Z-BANQUE-FINANCIRE', 'Banque Financière de la Cité v Parc (Battersea) Ltd', 'zaak:[1999] 1 AC 221', []),
+                ]),
+                ('EN-TORT-LEER-UNJUST-UNREQUESTED-BENEFITS', 'Unrequested benefits', '', [
+                    ('EN-Z-FALCKE-SCOTTISH', 'Falcke v Scottish Imperial Insurance Co', 'zaak:(1886) 34 Ch D 234', []),
+                ]),
+            ]),
+        ]),
         ('EN-CPA1987', 'Consumer Protection Act 1987', 'ss 1–50', [
             ('EN-CPA1987-I', 'Part I · Product Liability', 'ss 1–9', []),
             ('EN-CPA1987-II', 'Part II · Consumer Safety', 'ss 10–19', []),
@@ -84,6 +255,52 @@ EN = [
         ('EN-TIGA1977', 'Torts (Interference with Goods) Act 1977', 'ss 1–17', [], 'T(IG)A 1977'),
     ]),
     ('EN-PROPERTY', 'Property en land law', '', [
+        ('EN-PROPERTY-LEER', 'Leerstukken (rechtspraak)', '', [
+            ('EN-PROPERTY-LEER-PERSONAL', 'Personal property', '', [
+                ('EN-PROPERTY-LEER-PERSONAL-POSSESSION-FINDERS', 'Possession and finders', '', [
+                    ('EN-Z-ARMORY-DELAMIRIE', 'Armory v Delamirie', 'zaak:(1722) 1 Str 505', []),
+                    ('EN-Z-PARKER-BRITISH', 'Parker v British Airways Board', 'zaak:[1982] QB 1004', []),
+                ]),
+                ('EN-PROPERTY-LEER-PERSONAL-BAILMENT', 'Bailment', '', [
+                    ('EN-Z-COGGS-BERNARD', 'Coggs v Bernard', 'zaak:(1703) 2 Ld Raym 909', []),
+                ]),
+                ('EN-PROPERTY-LEER-PERSONAL-GIFTS', 'Gifts', '', [
+                    ('EN-Z-ROSE', 'Re Rose', 'zaak:[1952] Ch 499', []),
+                ]),
+                ('EN-PROPERTY-LEER-PERSONAL-RETENTION-TITLE', 'Retention of title and mixing', '', [
+                    ('EN-Z-ALUMINIUM-INDUSTRIE', 'Aluminium Industrie Vaassen BV v Romalpa Aluminium Ltd', 'zaak:[1976] 1 WLR 676', []),
+                    ('EN-Z-BORDEN-UK', 'Borden (UK) Ltd v Scottish Timber Products Ltd', 'zaak:[1981] Ch 25', []),
+                ]),
+                ('EN-PROPERTY-LEER-PERSONAL-CHARGES', 'Charges', '', [
+                    ('EN-Z-SPECTRUM-PLUS', 'Re Spectrum Plus Ltd', 'zaak:[2005] UKHL 41', []),
+                ]),
+            ]),
+            ('EN-PROPERTY-LEER-LAND', 'Land', '', [
+                ('EN-PROPERTY-LEER-LAND-ADVERSE-POSSESSION', 'Adverse possession', '', [
+                    ('EN-Z-J-A', 'J A Pye (Oxford) Ltd v Graham', 'zaak:[2002] UKHL 30', []),
+                ]),
+                ('EN-PROPERTY-LEER-LAND-LEASES', 'Leases', '', [
+                    ('EN-Z-STREET-MOUNTFORD', 'Street v Mountford', 'zaak:[1985] AC 809', []),
+                ]),
+                ('EN-PROPERTY-LEER-LAND-EASEMENTS', 'Easements', '', [
+                    ('EN-Z-ELLENBOROUGH-PARK', 'Re Ellenborough Park', 'zaak:[1956] Ch 131', []),
+                ]),
+                ('EN-PROPERTY-LEER-LAND-COOWNERSHIP', 'Co-ownership', '', [
+                    ('EN-Z-STACK-DOWDEN', 'Stack v Dowden', 'zaak:[2007] UKHL 17', []),
+                ]),
+            ]),
+            ('EN-PROPERTY-LEER-TRUSTS', 'Trusts and fiduciaries', '', [
+                ('EN-PROPERTY-LEER-TRUSTS-FIDUCIARY-DUTIES', 'Fiduciary duties', '', [
+                    ('EN-Z-BOARDMAN-PHIPPS', 'Boardman v Phipps', 'zaak:[1967] 2 AC 46', []),
+                ]),
+                ('EN-PROPERTY-LEER-TRUSTS-CHARITABLE-PURPOSES', 'Charitable purposes', '', [
+                    ('EN-Z-INCOME-TAX', 'Income Tax Special Purposes Commissioners v Pemsel', 'zaak:[1891] AC 531', []),
+                ]),
+                ('EN-PROPERTY-LEER-TRUSTS-UNINCORPORATED-ASSOCIATIONS', 'Unincorporated associations', '', [
+                    ('EN-Z-CONSERVATIVE-UNIONIST', 'Conservative and Unionist Central Office v Burrell', 'zaak:[1982] 1 WLR 522', []),
+                ]),
+            ]),
+        ]),
         ('EN-LPA1925', 'Law of Property Act 1925', 'ss 1–209', [
             ('EN-LPA1925-I', 'Part I · General Principles as to Legal Estates, Equitable Interests and Powers', 'ss 1–39', []),
             ('EN-LPA1925-II', 'Part II · Contracts, Conveyances and other Instruments', 'ss 40–84', []),
@@ -148,6 +365,17 @@ EN = [
         ], 'SCA 1981'),
     ]),
     ('EN-PERSONS', 'Persons en family law', '', [
+        ('EN-PERSONS-LEER', 'Leerstukken (rechtspraak)', '', [
+            ('EN-PERSONS-LEER-MARRIAGE', 'Marriage', '', [
+                ('EN-PERSONS-LEER-MARRIAGE-DEFINITION-MARRIAGE', 'Definition of marriage', '', [
+                    ('EN-Z-HYDE-HYDE', 'Hyde v Hyde', 'zaak:(1866) LR 1 P & D 130', []),
+                ]),
+                ('EN-PERSONS-LEER-MARRIAGE-FINANCIAL-PROVISION', 'Financial provision on divorce', '', [
+                    ('EN-Z-WHITE-WHITE', 'White v White', 'zaak:[2001] 1 AC 596', []),
+                    ('EN-Z-MILLER-MILLER', 'Miller v Miller', 'zaak:[2006] UKHL 24', []),
+                ]),
+            ]),
+        ]),
         ('EN-FLRA1969', 'Family Law Reform Act 1969', 'ss 1–28', [
             ('EN-FLRA1969-I', 'Part I · Reduction of Age of Majority and Related Provisions', 'ss 1–13', []),
             ('EN-FLRA1969-II', 'Part II · Property Rights of Illegitimate Children', 'ss 14–19', []),
@@ -245,6 +473,13 @@ EN = [
         ], 'ACA 2002'),
     ]),
     ('EN-SUCCESSION', 'Succession', '', [
+        ('EN-SUCCESSION-LEER', 'Leerstukken (rechtspraak)', '', [
+            ('EN-SUCCESSION-LEER-FAMILY', 'Family provision', '', [
+                ('EN-SUCCESSION-LEER-FAMILY-ADULT-CHILDREN', 'Adult children', '', [
+                    ('EN-Z-ILOTT-BLUE', 'Ilott v The Blue Cross', 'zaak:[2017] UKSC 17', []),
+                ]),
+            ]),
+        ]),
         ('EN-WA1837', 'Wills Act 1837', 'ss 2–36', [], 'WA 1837'),
         ('EN-AEA1925', 'Administration of Estates Act 1925', 'ss 1–58', [
             ('EN-AEA1925-I', 'Part I · Devolution of Real Estate', 'ss 1–3', []),

@@ -21,7 +21,7 @@ from ..models import Correspondentie, CorrespondentieArtikel, Stelsel, Systemati
 from ..services import uitspraken
 from ..services import correspondentie as corr
 from ..auth import huidig_profiel, is_demo
-from ..services import eu, leren, wetboek, zoeken
+from ..services import eu, leading_cases, leren, wetboek, zoeken
 from ..services import gelezen as gelezen_service
 from ..services.artikelen import Ref, herken, lees, sleutel
 from ..models import RECHTSFAMILIES
@@ -113,7 +113,7 @@ def thema_maak(
     c = Correspondentie(titel=titel, rechtsgebied=leeg_naar_none(rechtsgebied), toelichting=leeg_naar_none(toelichting))
     db.add(c)
     if stelsel_code and verwijzing.strip():
-        _voeg_lid_toe(c, stelsel_code, verwijzing, rol, "")
+        _voeg_lid_toe(db, c, stelsel_code, verwijzing, rol, "")
     db.flush()
     return RedirectResponse(f"/artikelen/thema/{c.id}", status_code=303)
 
@@ -135,14 +135,19 @@ def thema_verwijderen(cid: int, db: Session = Depends(get_session)):
     return RedirectResponse("/artikelen", status_code=303)
 
 
-def _voeg_lid_toe(c: Correspondentie, stelsel_code: str, verwijzing: str, rol: str, opmerking: str) -> CorrespondentieArtikel:
-    ref = lees(stelsel_code, verwijzing)
+def _voeg_lid_toe(db: Session, c: Correspondentie, stelsel_code: str, verwijzing: str, rol: str, opmerking: str) -> CorrespondentieArtikel:
+    zaak = None
+    if verwijzing.strip().startswith("zaak:"):  # "zaak:[1932] AC 562": een uitspraak die al is ingelezen
+        zaak = leading_cases.vind(db, stelsel_code, verwijzing.strip()[5:])
+        ref = Ref(stelsel_code, None) if zaak else None
+    else:
+        ref = lees(stelsel_code, verwijzing)
     if ref is None:
         raise HTTPException(400, _("Kan '{verwijzing}' niet lezen als artikel uit {stelsel}", verwijzing=verwijzing, stelsel=stelsel_code))
     volgorde = max([a.volgorde for a in c.artikelen] or [0]) + 10
     lid = CorrespondentieArtikel(
         stelsel_code=stelsel_code, wet=ref.wet, nummer=ref.nummer, tot=ref.tot, detail=ref.detail,
-        rol=leeg_naar_none(rol), opmerking=leeg_naar_none(opmerking), volgorde=volgorde,
+        rol=leeg_naar_none(rol), opmerking=leeg_naar_none(opmerking), volgorde=volgorde, uitspraak=zaak,
     )
     c.artikelen.append(lid)
     return lid
@@ -161,7 +166,7 @@ def lid_maak(
     c = db.get(Correspondentie, cid)
     if c is None or db.get(Stelsel, stelsel_code) is None:
         raise HTTPException(404)
-    _voeg_lid_toe(c, stelsel_code, verwijzing, rol, opmerking)
+    _voeg_lid_toe(db, c, stelsel_code, verwijzing, rol, opmerking)
     return RedirectResponse(terug if terug.startswith("/") and not terug.startswith("//") else f"/artikelen/thema/{c.id}", status_code=303)
 
 
@@ -326,7 +331,7 @@ def _buren(ctx: corr.Context, ref: Ref, pad: list) -> tuple[list[tuple[Ref, bool
     if not pad:
         return [], False
     knoop = pad[-1]
-    in_thema = {a.nummer for _c, a in corr.leden_in_knoop(ctx, knoop) if a.tot is None}
+    in_thema = {a.nummer for _c, a in corr.leden_in_knoop(ctx, knoop) if a.nummer and a.tot is None}
     wetten: dict[int, Wettekst | None] = {}
     uit: list[tuple[Ref, bool]] = []
     for wid, nr in wetboek.plaatsing(ctx.db, ref.stelsel).direct.get(knoop.id, []):

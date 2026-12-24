@@ -168,7 +168,8 @@ def verwijzingen_van(tekst: str, stelsel: str, eigen: str | None = None) -> list
     return uit
 
 
-def _parallellen(parallel: str | None) -> list[str]:
+def lees_parallel(parallel: str | None) -> list[str]:
+    """De genormaliseerde vindplaatsen uit de kolom `parallel`; leeg bij onleesbare JSON."""
     if not parallel:
         return []
     try:
@@ -186,10 +187,11 @@ def _parallellen(parallel: str | None) -> list[str]:
 
 def parallellen(u: Uitspraak) -> list[str]:
     """De genormaliseerde vindplaatsen uit `Uitspraak.parallel` (JSON-lijst)."""
-    return _parallellen(u.parallel)
+    return lees_parallel(u.parallel)
 
 
-def _sleutels(u: Uitspraak) -> set[str]:
+def sleutels(u: Uitspraak) -> set[str]:
+    """Alle genormaliseerde citaties waaronder een uitspraak bekend is: de eigen id en de parallelle vindplaatsen."""
     return {normaliseer(u.bron_id)} | set(parallellen(u))
 
 
@@ -208,7 +210,7 @@ def _vindplaatsen(db: Session, citaties_: set[str]) -> dict[str, int]:
                for k in range(0, len(vs), 100)]
     for vraag in vragen:
         for xid, bron_id, parallel in db.execute(vraag):
-            for c in ({normaliseer(bron_id).upper()} | {p.upper() for p in _parallellen(parallel)}) & gezocht:
+            for c in ({normaliseer(bron_id).upper()} | {p.upper() for p in lees_parallel(parallel)}) & gezocht:
                 ids.setdefault(c, xid)
     return ids
 
@@ -253,7 +255,7 @@ def koppel_alle(db: Session, portie: int = 20_000) -> int:
     for xid, bron_id, parallel in db.execute(select(Uitspraak.id, Uitspraak.bron_id, Uitspraak.parallel)
                                              .execution_options(yield_per=10_000)):
         eigen[normaliseer(bron_id).upper()] = xid
-        for c in {p.upper() for p in _parallellen(parallel)}:
+        for c in {p.upper() for p in lees_parallel(parallel)}:
             ook[c] = None if c in ook else xid
     aantal = laatste = 0
     while losse := db.execute(select(Verwijzing.id, Verwijzing.van_id, Verwijzing.naar_citatie).where(
@@ -275,7 +277,7 @@ def koppel_alle(db: Session, portie: int = 20_000) -> int:
 
 def koppel(db: Session, u: Uitspraak) -> int:
     """Bestaande verwijzingen naar de citatie (of een parallelle citatie) van `u` krijgen alsnog zijn id."""
-    doelen = _sleutels(u)
+    doelen = sleutels(u)
     # Citaties staan genormaliseerd in de tabel (`verwijzingen_van`), dus de index op naar_citatie volstaat. `coalesce` in
     # plaats van `IS NULL`: anders kiest SQLite de index op naar_uitspraak_id en leest hij alle losse verwijzingen.
     r = db.execute(update(Verwijzing).where(

@@ -13,7 +13,7 @@
     <h4>{{ vlag(code) }}{{ vt(namen.get(code, code)) }}</h4>
     {% for l in leden %}
       {{ m.lid(l) }}
-      <form method="post" action="/artikelen/thema/{{ c.id }}/artikel/{{ l.artikel.id }}/verwijderen" class="inline" data-bevestig="{{ _('{artikel} uit dit thema halen?', artikel=l.ref.citeer) }}"><button class="knop-tekst klein">× {{ _('uit thema') }}</button></form>
+      <form method="post" action="/artikelen/thema/{{ c.id }}/artikel/{{ l.artikel.id }}/verwijderen" class="inline" data-bevestig="{{ _('{artikel} uit dit thema halen?', artikel=l.naam) }}"><button class="knop-tekst klein">× {{ _('uit thema') }}</button></form>
     {% else %}<p class="stil leeg">{{ _('Nog niets.') }}</p>{% endfor %}
   </div>
 {% endfor %}
@@ -24,7 +24,7 @@
   <form method="post" action="/artikelen/thema/{{ c.id }}/artikel" class="formulier compact">
     <div class="rij">
       <label>{{ _('Stelsel') }} <select name="stelsel_code">{% call(s) st.opties(stelsels) %}<option value="{{ s.code }}">{{ s.code }}</option>{% endcall %}</select></label>
-      <label>{{ _('Artikel') }} <input name="verwijzing" required placeholder="6:162 · § 823 Abs. 1 · art. 1240 · art. 1132–1136 · § 1 ProdHaftG · —"></label>
+      <label>{{ _('Artikel') }} <input name="verwijzing" required placeholder="6:162 · § 823 Abs. 1 · art. 1240 · art. 1132–1136 · § 1 ProdHaftG · zaak:[1932] AC 562 · —"></label>
       <label>{{ _('Rol') }} <input name="rol" lang="nl" placeholder="hoofdregel · deels · faux ami · geen regeling"></label>
     </div>
     <label>{{ _('Opmerking') }} <span class="hint">{{ _('markdown; bij "—" waar het dan wel geregeld is') }}</span><input name="opmerking" lang="nl"></label>
