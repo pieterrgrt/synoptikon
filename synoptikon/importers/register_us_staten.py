@@ -10,7 +10,7 @@
 * US-OR, US-IL, US-OH en US-MA: geen bron (zie `importers/bronnen_wereld.py` voor de reden per staat).
 * US-NY: nysenate.gov zit achter een Cloudflare-controle (403) en de open legislation API vraagt een sleutel: geen bron.
 * US-WA: gepland; de open bestandsdienst achter de site staat in `importers/bronnen_wereld.py`.
-* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND en US-MO (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
+* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-MO en US-MT (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
   `services/gegevensbronnen.py`.
 """
 from __future__ import annotations
@@ -150,5 +150,16 @@ WETTEN: list[Wet] = [
         ("MO LLC", "MO:347", "Limited Liability Companies (RSMo ch. 347, Missouri Limited Liability Company Act)"),
         ("MO Frauds", "MO:432", "Statute of Frauds and Electronic Transactions (RSMo ch. 432)"),
         ("MO Lim.", "MO:516", "Statutes of Limitation (RSMo ch. 516)"),
+    ]],
+    *[Wet("US-MT", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("MT UCC 1", "MT:30-1", "Uniform Commercial Code: General Provisions (MCA title 30, ch. 1)"),
+        ("MT UCC 2", "MT:30-2", "Uniform Commercial Code: Sales (MCA title 30, ch. 2)"),
+        ("MT UCC 9A", "MT:30-9A", "Uniform Commercial Code: Secured Transactions (MCA title 30, ch. 9A)"),
+        ("MT Contr.", "MT:28-2", "Contracts (MCA title 28, ch. 2)"),
+        ("MT Interpr.", "MT:28-3", "Interpretation of Contracts (MCA title 28, ch. 3)"),
+        ("MT CPA", "MT:30-14.1", "Consumer Protection Act (MCA title 30, ch. 14, part 1)"),
+        ("MT Corp.", "MT:35-14", "Montana Business Corporation Act (MCA title 35, ch. 14)"),
+        ("MT LLC", "MT:35-8", "Montana Limited Liability Company Act (MCA title 35, ch. 8)"),
+        ("MT Lim.", "MT:27-2", "Statutes of Limitations (MCA title 27, ch. 2)"),
     ]],
 ]

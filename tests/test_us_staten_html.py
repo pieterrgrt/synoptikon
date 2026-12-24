@@ -1,4 +1,4 @@
-"""US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND en US-MO: één importer voor elf staten (#280), fixtures en inventaris."""
+"""US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-MO en US-MT: één importer voor twaalf staten (#280), fixtures en inventaris."""
 from datetime import date
 from pathlib import Path
 
@@ -14,7 +14,7 @@ from synoptikon.services import gegevensbronnen
 from synoptikon.services.artikelen import herken
 
 FIX = Path(__file__).parent / "fixtures"
-STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND", "US-MO")
+STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND", "US-MO", "US-MT")
 
 
 def _lees(naam: str) -> bytes:
@@ -352,7 +352,36 @@ def test_missouri_haalt_ook_de_inhoudsopgave(monkeypatch):
     assert len(g.artikelen) == 2 and g.artikelen[0].pad.startswith("Article 2. Sales")
 
 
-@pytest.mark.parametrize("fout", ["US:BC.2", "TX:2", "SC:36", "IN:26", "CT:742", "CO:4-2/../x", "BC.2", "MN:336/x", "SD:57A", "VT:9A.2", "UT:70A", "ND:09-01", "MO:400.2-201"])
+_MT = """<div class="mca-content mca-toc"><h1>Montana Code Annotated 2025</h1><h2 class="section-part-title">{deel}</h2>
+<h1 class="section-section-title">{kop}</h1><div class="section-content"><p class="line-indent">
+<span class="catchline"><span class="citation">{nr}</span>.&#8195;{kop}.</span> {tekst}</p></div>
+<div class="history-content"><p class="line-indent"><span class="header">History:</span>&#8195;En. Sec. 1, Ch. 264, L. 1963.</p></div></div>"""
+
+
+def test_montana_een_pagina_per_section(monkeypatch):
+    """Alleen part 1 van chapter 9A: de index, de lijst van dat deel en twee sections; menu en voettekst vallen weg."""
+    basis, gevraagd = "/bills/mca/title_0300/chapter_009A/", []
+    def sec(nr, kop, tekst):
+        return "<nav>MCA Contents</nav>" + _MT.format(deel="Part 1. General Provisions", nr=nr, kop=kop, tekst=tekst) + "<footer>Disclaimer</footer>"
+    paginas = {
+        "parts_index.html": '<div class="mca-content"><a href="./part_0010/sections_index.html">1</a><a href="./part_0100/sections_index.html">10</a></div>',
+        "part_0010/sections_index.html": '<div class="mca-content"><a href="./section_0010/0300-009A-0010-0010.html">a</a><a href="./section_0020/0300-009A-0010-0020.html">b</a></div>',
+        "part_0010/section_0010/0300-009A-0010-0010.html": sec("30-9A-101", "Short title", 'Zie <span class="citation">30-1-101</span>.</p><p class="line-indent">(2)\tLid.'),
+        "part_0010/section_0020/0300-009A-0010-0020.html": sec("30-9A-102", "Repealed", "")}
+
+    def antwoord(r):
+        gevraagd.append(r.url.path.removeprefix(basis))
+        return httpx.Response(200, text=paginas[gevraagd[-1]])
+    monkeypatch.setattr(us_staten, "client", lambda **kw: httpx.Client(transport=httpx.MockTransport(antwoord)))
+    g = us_staten.haal_op("MT:30-9A.1")
+    assert gevraagd == list(paginas) and g.bron_url == "https://mca.legmt.gov" + basis + "parts_index.html"
+    assert b"<nav>" not in g.ruw and b"<footer>" not in g.ruw
+    assert [(a.nummer, a.opschrift, a.pad, a.tekst) for a in g.artikelen] == [
+        ("30-9A-101", "Short title", "Part 1. General Provisions", "Zie 30-1-101.\n\n(2) Lid."),
+        ("30-9A-102", "Repealed", "Part 1. General Provisions", "(repealed)")]
+
+
+@pytest.mark.parametrize("fout", ["US:BC.2", "TX:2", "SC:36", "IN:26", "CT:742", "CO:4-2/../x", "BC.2", "MN:336/x", "SD:57A", "VT:9A.2", "UT:70A", "ND:09-01", "MO:400.2-201", "MT:30"])
 def test_ongeldig_id(fout):
     with pytest.raises(ValueError):
         us_staten.parse(b"", fout)
@@ -382,7 +411,7 @@ def test_lokale_import():
 
 def test_register_bronnen_en_inventaris():
     wetten = [w for w in register.WETTEN if w.importer == "us_staten"]
-    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 86
+    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 95
     per = bronnen_wereld.per_code()
     for w in wetten:
         staat, deel = us_staten._splits(w.id)
@@ -414,6 +443,8 @@ def test_register_bronnen_en_inventaris():
     ("§ 400.2-201 MO UCC 2", "US-MO", "400.2-201", "MO UCC 2"),
     ("§ 407.1610 MMPA", "US-MO", "407.1610", "MMPA"),
     ("§ 516.120 MO Lim.", "US-MO", "516.120", "MO Lim."),
+    ("§ 30-9A-102 MT UCC 9A", "US-MT", "30-9A-102", "MT UCC 9A"),
+    ("§ 27-2-202 MT Lim.", "US-MT", "27-2-202", "MT Lim."),
     ("§ 2451a VT Cons.", "US-VT", "2451a", "VT Cons.")])
 def test_verwijzingen(bron, stelsel, nummer, wet):
     assert [(r.stelsel, r.nummer, r.wet) for r in herken(bron)] == [(stelsel, nummer, wet)]

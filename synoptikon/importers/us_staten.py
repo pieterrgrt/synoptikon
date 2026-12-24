@@ -1,5 +1,5 @@
 """Amerikaanse staten met één bestand per titel of hoofdstuk (#280): Texas, South Carolina, Indiana, Connecticut, Colorado,
-Minnesota, South Dakota, Vermont, Utah, North Dakota en Missouri.
+Minnesota, South Dakota, Vermont, Utah, North Dakota, Missouri en Montana.
 
 Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 
@@ -16,6 +16,8 @@ Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 * `ND:41-02`: chapter 41-02; pdf met tekstlaag.
 * `MO:351` of `MO:400.2`: chapter 351, of van chapter 400 (UCC) alleen article 2; de inhoudsopgave is een eigen pagina en
   staat in het opgeslagen bestand vóór de tekst.
+* `MT:30-2` of `MT:30-14.1`: Title 30, chapter 2, of van chapter 14 alleen part 1; één pagina per section, dus een verzoek
+  per artikel. In het opgeslagen bestand staan ze achter elkaar, zonder menu's.
 
 Overgenomen wordt alleen de wettekst: per section het nummer, het opschrift en de alinea's. Vindplaatsen in het
 staatsblad, annotaties, noten van de redactie en verwijzingen naar rechtspraak vallen weg; op die toelichting kan
@@ -99,7 +101,7 @@ class _Lezer(HTMLParser):
             else:
                 self._stukken.append((" ", False, False))
         else:
-            vet = tag in ("b", "strong") or a.get("class") == "bold" or bool(_VET.search(a.get("style") or ""))
+            vet = tag in ("b", "strong") or a.get("class") in ("bold", "catchline") or bool(_VET.search(a.get("style") or ""))
             if tag == "span" and a.get("class") == "catchln":  # Connecticut: nummer en opschrift, vet via de stylesheet
                 self._kop["klas"], self._kop["id"], vet = "catchln", a.get("id") or "", True
             if tag == "td" and "text-align:center;font-weight:700" in (a.get("style") or ""):  # Missouri: een kop in de inhoudsopgave
@@ -667,6 +669,28 @@ def missouri(bron: list[Blok], deel: str) -> list[Artikel]:
     return b.artikelen
 
 
+_MT_SEC = re.compile(r"^(\d+-\d+[A-Z]?-\d+[A-Z]?)\s?\.?\s*(.*)$")
+
+
+def montana(bron: list[Blok], deel: str) -> list[Artikel]:
+    """Eén pagina per section, achter elkaar gezet door `_montana`; elke pagina herhaalt de kop van haar deel."""
+    b = _Bouw()
+    for k in bron:
+        if k.klas == "section-part-title":
+            b.sluit()
+            b.kop(0, k.tekst)
+        elif k.klas.startswith("section-") or k.tekst.startswith("Montana Code Annotated"):
+            b.sluit()
+        elif not b._nr and (m := _MT_SEC.match(k.vet)):
+            b.begin(m[1], m[2], k.tekst[len(k.vet):])
+        elif k.vet.startswith("History:") or k.tekst.startswith("History:"):
+            b.stop()
+        else:
+            b.alinea(k.tekst)
+    b.sluit()
+    return b.artikelen
+
+
 # --- adressen ----------------------------------------------------------------------------------------------------------
 
 
@@ -679,6 +703,13 @@ class Staat:
     merk: bytes = b""  # staat in elke echte pagina; Indiana geeft voor een jaar dat er nog niet is een lege app-pagina
     jaarlijks: bool = False  # het jaar staat in het adres: dit jaar proberen, anders het vorige
     extensie: str = "html"  # bij xml en pdf krijgt `lees` het bestand zelf in plaats van de alinea's
+
+
+def _mt_hoofdstuk(deel: str) -> str:
+    """`30-9A` staat onder `title_0300/chapter_009A/`: drie cijfers en de letter, of een nul."""
+    titel, hoofdstuk = deel.partition(".")[0].split("-")
+    m = re.fullmatch(r"(\d+)([A-Z]?)", hoofdstuk)
+    return f"https://mca.legmt.gov/bills/mca/title_{int(titel):03d}0/chapter_{int(m[1]):03d}{m[2] or 0}/"
 
 
 STATEN: dict[str, Staat] = {
@@ -704,6 +735,7 @@ STATEN: dict[str, Staat] = {
                 lambda d, j: "https://ndlegis.gov/cencode/t{:0>2}c{}.pdf".format(*d.replace(".", "-").split("-", 1)), extensie="pdf"),
     "MO": Staat("Missouri", re.compile(r"\d+(?:\.\d+[A-Z]?)?"), missouri,
                 lambda d, j: f"https://revisor.mo.gov/main/ViewChapter.aspx?chapter={d.split('.')[0]}", b"Footnotes follow"),
+    "MT": Staat("Montana", re.compile(r"\d+-\d+[A-Z]?(?:\.\d+)?"), montana, lambda d, j: _mt_hoofdstuk(d) + "parts_index.html", b"mca-content"),
 }
 _MO_INHOUDSOPGAVE = "https://revisor.mo.gov/main/OneChapter.aspx?chapter={}"
 _CT_TITELS = "https://www.cga.ct.gov/current/pub/titles.htm"
@@ -714,7 +746,7 @@ def _splits(wet_id: str) -> tuple[Staat, str]:
     code, _, deel = wet_id.partition(":")
     staat = STATEN.get(code)
     if staat is None or not staat.id.fullmatch(deel):
-        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2, VT:09A.002, UT:70A-2, ND:41-02 of MO:400.2)")
+        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2, VT:09A.002, UT:70A-2, ND:41-02, MO:400.2 of MT:30-2)")
     return staat, deel
 
 
@@ -791,6 +823,21 @@ def _supplement(c: httpx.Client, deel: str) -> tuple[str | None, bytes | None]:
     return jaar, r.content
 
 
+def _montana(c: httpx.Client, index: httpx.Response, deel: str) -> bytes:
+    """De sections van een hoofdstuk (of één deel ervan) achter elkaar: alleen het blok met de tekst."""
+    part, basis = deel.partition(".")[2], str(index.url).rpartition("/")[0]
+    delen = [d.decode() for d in re.findall(rb'href="\./(part_\w+)/sections_index\.html"', index.content)]
+    stukken = []
+    for d in delen:
+        if part and d != f"part_{int(part):03d}0":
+            continue
+        lijst = _haal(c, [f"{basis}/{d}/sections_index.html"], b"mca-content")
+        for pad in re.findall(rb'href="\./(section_\w+/[\w-]+\.html)"', lijst.content):
+            pagina = _haal(c, [f"{basis}/{d}/{pad.decode()}"], b"mca-content").content
+            stukken.append(pagina[pagina.index(b'<div class="mca-content'):].partition(b"<footer")[0])
+    return b"\n".join(stukken)
+
+
 def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     staat, deel = _splits(wet_id)
     jaar = date.today().year
@@ -809,4 +856,6 @@ def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
         ruw = r.content
         if staat.naam == "Missouri":
             ruw = _haal(c, [_MO_INHOUDSOPGAVE.format(deel.split(".")[0])], b"PageSelect.aspx?section=").content + b"\n" + ruw
+        elif staat.naam == "Montana":
+            ruw = _montana(c, r, deel)
     return parse(ruw, wet_id, str(r.url), titel, versie, supplement)
