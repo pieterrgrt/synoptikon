@@ -24,7 +24,7 @@ from .pdftekst import VET
 
 API = "https://apis.amategeko.gov.rw/v1/site/documents-files"
 # waar de middelste en de rechterkolom kunnen beginnen, als deel van de paginabreedte
-_LINKS, _RECHTS = (0.31, 0.42), (0.58, 0.70)
+_LINKS, _RECHTS = (0.31, 0.42), (0.58, 0.75)
 
 
 class Stuk(NamedTuple):
