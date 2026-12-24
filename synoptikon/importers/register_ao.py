@@ -7,6 +7,7 @@ _AN = "assembleia-nacional/"
 
 WETTEN: list[Wet] = [
     *[Wet("AO", afk, "lexao", _AN + i, t, systematiek=True) for afk, i, t in [
+        ("CRA", "2021/lei-n-o-18-21-de-16-de-agosto", "Constituição da República de Angola (herziening 2021)"),
         ("LGT", "2023/lei-n-o-12-23-de-27-de-dezembro", "Lei Geral do Trabalho (Lei n.º 12/23)"),
         ("CP", "2020/lei-n-o-38-20-de-11-de-novembro", "Código Penal (Lei n.º 38/20)"),
         ("CPP", "2020/lei-n-o-39-20-de-11-de-novembro", "Código do Processo Penal (Lei n.º 39/20)"),

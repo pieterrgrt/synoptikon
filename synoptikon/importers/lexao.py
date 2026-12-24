@@ -11,7 +11,7 @@ from . import Artikel, Geparseerd
 from .http import client
 
 BASIS = "https://lex.ao/docs"
-_KOP = re.compile(r"^(?:#{1,6}\s*)?\**\s*(?:Artigo|ARTIGO)\s+(\d{1,4})\.?\s*[º°o]?(\s*-\s*[A-Z])?\s*\.?\**\s*(?:\((.*?)\)\.?)?\**\s*$")
+_KOP = re.compile(r"^(?:#{1,6}\s*)?\**\s*(?:Artigo|ARTIGO)\s+(\d{1,4})\.?\s*[º°o]?(\s*-\s*[A-Z])?\s*\.?\**\s*(?:\((.*?)\)\.?)?(?:\(\d{1,3}\))?\**\s*$")
 # "### Artigo 176.º (Tomada de Reféns) 1. É punido…": kop en eerste lid op één regel
 _KOP_MET_TEKST = re.compile(r"^#{1,6}\s*Artigo\s+(\d{1,4})\.?\s*[º°o]?(\s*-\s*[A-Z])?\s*\((.*?)\)\s+(\S.*)$")
 _SITEKOP = re.compile(r"^#{1,6}\s+(?:LIVRO|PARTE|TÍTULO|CAPÍTULO|SECÇÃO|SUBSECÇÃO|LEI|CÓDIGO|ANEXO|Artigos com|Detalhes|Assunto|Conteúdo|Lei n|Descarregar|Download)", re.I)
@@ -68,6 +68,8 @@ def artikelen(tekst: str) -> list[Artikel]:
     beste = max(reeksen, key=lambda reeks: sum(len(x) for _, t in reeks for x in t))
     for artikel, regels in beste:
         artikel.tekst = "\n\n".join(regels)
+        if not artikel.tekst and (artikel.opschrift or "").lower() == "revogado":  # "Artigo 192.º (Revogado)(30)"
+            artikel.opschrift, artikel.tekst = None, "(Revogado)"
     # een artikel dat twee keer in de bron staat (eerst afgebroken): het volledigste telt
     uniek: dict[str, Artikel] = {}
     for a, _ in beste:
