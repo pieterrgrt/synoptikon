@@ -1,4 +1,4 @@
-"""US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-VA, US-WV, US-MO en US-DC: één importer voor veertien staten en D.C. (#280), fixtures en inventaris."""
+"""US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-VA, US-WV, US-MO en US-DC: één importer voor vijftien staten en D.C. (#280), fixtures en inventaris."""
 from datetime import date
 from pathlib import Path
 
