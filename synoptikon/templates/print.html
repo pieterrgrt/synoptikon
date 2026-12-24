@@ -62,7 +62,7 @@
     {% for n in vraag.notities %}<div class="annotatie notitie"><span class="label">{{ n.aangemaakt.strftime('%d-%m-%Y') }}{% if n.stelsel_code %} · {{ n.stelsel_code }}{% endif %}</span>{{ vt(n.tekst) | md }}</div>{% endfor %}
   </section>
   {% endif %}
-  <footer class="print-voet">Synoptikon · {{ vraag.gewijzigd.strftime('%d-%m-%Y') }}{% if vraag.antwoord_voor('CH') and vraag.antwoord_voor('CH').bronnen %} · {{ _('Zwitserse wettekst (Fedlex):') }} {{ FEDLEX_VOORBEHOUD }}{% endif %}</footer>
+  <footer class="print-voet">Synoptikon · {{ vraag.gewijzigd.strftime('%d-%m-%Y') }}{% if vraag.antwoord_voor('CH') and vraag.antwoord_voor('CH').bronnen %} · {{ _('Zwitserse wettekst (Fedlex):') }} {{ FEDLEX_VOORBEHOUD }}{% endif %}{% for v in vermeldingen(vraag, vraag.antwoorden | selectattr('bronnen') | map(attribute='stelsel_code') | list) %} · <span lang="en">{{ v }}</span>{% endfor %}</footer>
 </article>
 </body>
 </html>

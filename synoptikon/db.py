@@ -230,6 +230,7 @@ _NIEUWE_KOLOMMEN = [
     ("wettekst", "taal", "VARCHAR(5)"),
     ("wettekst", "kern", "BOOLEAN NOT NULL DEFAULT 1"),
     ("wettekst", "stijl", "VARCHAR(8)"),
+    ("wettekst", "voorbehoud", "TEXT"),
     ("kaart", "status", "VARCHAR(10)"),
     ("kaart", "herkomst", "VARCHAR(300)"),
     ("profiel", "wunderkammer", "BOOLEAN NOT NULL DEFAULT 0"),

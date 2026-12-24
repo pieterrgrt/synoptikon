@@ -439,6 +439,7 @@ class Wettekst(Base):
     taal: Mapped[str | None] = mapped_column(String(5))  # taal van de tekst als het stelsel er meer heeft (EU); None = de taal van het stelsel
     kern: Mapped[bool] = mapped_column(default=True)  # uit het register (systematiek, overzicht); False = bulkimport (alle wetten)
     stijl: Mapped[str | None] = mapped_column(String(8))  # citeerwijze als die afwijkt van het stelsel: "Art" (GG, EGBGB)
+    voorbehoud: Mapped[str | None] = mapped_column(Text)  # vermelding die de bron bij de tekst eist, letterlijk (Maine)
     # Voor `synoptikon bijwerken`: sha256 over de artikelen (store.inhoud_hash), wanneer laatst met de bron vergeleken,
     # en aantal artikelen en tekens (zodat /wetteksten de opslag per stelsel toont zonder alle teksten te tellen).
     hash: Mapped[str | None] = mapped_column(String(64))

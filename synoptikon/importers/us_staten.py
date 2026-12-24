@@ -978,6 +978,66 @@ def montana(bron: list[Blok], deel: str) -> list[Artikel]:
     return b.artikelen
 
 
+_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+_ME_SEC = re.compile(r"^§\s*(\d+(?:-\d+)?(?:-[A-Z]+)?)\.\s*(.*)$")
+_ME_HERKOMST = re.compile(r"\s*\[[^\[\]]*\((?:NEW|AMD|RPR|RP|AFF|COR|REV|RAL|RNU|REEN|TEXT|NFF|SAF)\)[^\[\]]*\]$")
+
+
+def _me_alineas(data: bytes) -> list[Blok]:
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        boom = ET.fromstring(z.read("word/document.xml"))
+    uit = []
+    for p in boom.iter(_W + "p"):
+        jc = p.find(f"{_W}pPr/{_W}jc")
+        if tekst := _plat("".join(t.text or "" for t in p.iter(_W + "t"))):
+            uit.append(Blok(tekst, midden=jc is not None and jc.get(_W + "val") == "center"))
+    return uit
+
+
+def maine(data: bytes, deel: str) -> list[Artikel]:
+    """Word-bestand per hoofdstuk. Koppen staan gecentreerd, nummer en naam in twee alinea's; na `SECTION HISTORY` volgt
+    alleen geschiedenis en achter elk lid staat tussen haken de wet waar het vandaan komt. Onderaan staat de vermelding
+    die de staat eist (`me_vermelding`)."""
+    b, kop = _Bouw(), ""
+    for k in _me_alineas(data):
+        if k.tekst.startswith("The State of Maine claims a copyright"):
+            break
+        if k.midden:
+            if k.tekst == "(REPEALED)":
+                if not kop:
+                    b.alinea("(repealed)")
+            elif m := re.match(r"(?:(ARTICLE|CHAPTER)|(PART|SUBCHAPTER)|SUBPART) \S+$", k.tekst):
+                b.sluit()
+                kop, niveau = ("" if m[1] else k.tekst), 0 if m[2] else 1
+            elif kop:
+                b.kop(niveau, f"{kop}. {k.tekst}")
+                kop = ""
+        elif m := _ME_SEC.match(k.tekst):
+            b.begin(m[1], m[2], "")
+        elif k.tekst == "SECTION HISTORY":
+            b.stop()
+        else:
+            tekst = k.tekst
+            while (kort := _ME_HERKOMST.sub("", tekst)) != tekst:
+                tekst = kort
+            if re.fullmatch(r"\(?\w{1,4}\)?\.?", tekst) and tekst != k.tekst:  # alleen nog het lidnummer: ingetrokken
+                tekst += " (repealed)"
+            b.alinea(re.sub(r"^(\(\w+\))\. ", r"\1 ", tekst))
+    b.sluit()
+    return b.artikelen
+
+
+def me_vermelding(data: bytes) -> tuple[str, str]:
+    """(de vermelding die de staat bij hergebruik eist, letterlijk; de datum tot wanneer de tekst is bijgewerkt)."""
+    regels = [k.tekst for k in _me_alineas(data)]
+    v = next((r for r in regels if r.startswith("All copyrights and other rights to statutory text are reserved by the State of Maine")), "")
+    v = v.replace(" . ", ". ")
+    m = re.search(r"current through ([A-Z][a-z]+ \d{1,2}, \d{4})", v)
+    if not m:  # zonder deze vermelding mag de tekst niet getoond worden
+        raise RuntimeError("Maine: de verplichte vermelding staat niet in het bestand")
+    return v, datetime.strptime(m[1], "%B %d, %Y").date().isoformat()
+
+
 _DC_REPO = "github.com/DCCouncil/law-xml-codified"  # `law-xml` zelf is de code zoals die in 2016 was, zonder de wijzigingen
 _DC = "https://raw.githubusercontent.com/DCCouncil/law-xml-codified/{sha}/us/dc/council/code/titles/{title}/index.xml"
 _DC_PUBLICATIE = re.compile(rb"([0-9a-f]{40}) refs/heads/publication/(\d{4}-\d\d-\d\d)(?:\.(\d{4}-\d\d-\d\d)(?:-(\d+))?)?\n")
@@ -1441,6 +1501,8 @@ STATEN: dict[str, Staat] = {
                 lambda d, j: "https://law.lis.virginia.gov/vacodefull/title" + d.replace("/", "/chapter") + "/", b"id='va_code'"),
     "WV": Staat("West Virginia", re.compile(r"\d+[A-Z]?(?:-\d+[A-Z]?)?"), west_virginia,
                 lambda d, j: f"https://code.wvlegislature.gov/pdf/{d}/", b"%PDF", extensie="pdf"),
+    "ME": Staat("Maine", re.compile(r"\d+(?:-[A-Z])?/\d+(?:-[A-Z])?"), maine,
+                lambda d, j: "https://legislature.maine.gov/statutes/{0}/title{0}ch{1}.docx".format(*d.split("/")), b"PK", extensie="docx"),
     "MT": Staat("Montana", re.compile(r"\d+-\d+[A-Z]?(?:\.\d+)?"), montana, lambda d, j: _mt_hoofdstuk(d) + "parts_index.html", b"mca-content"),
 }
 _CT_TITELS = "https://www.cga.ct.gov/current/pub/titles.htm"
@@ -1451,7 +1513,7 @@ def _splits(wet_id: str) -> tuple[Staat, str]:
     code, _, deel = wet_id.partition(":")
     staat = STATEN.get(code)
     if staat is None or not staat.id.fullmatch(deel):
-        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2, VT:09A.002, UT:70A-2, ND:41-02, IA:554.2, WY:34.1-2, VA:8.2, WV:46-2, MO:400.2, MD:gcl.2, WA:62A.2, HI:490:2, KS:84-2, KY:355.2, MT:30-2 of DC:28:2)")
+        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2, VT:09A.002, UT:70A-2, ND:41-02, IA:554.2, WY:34.1-2, VA:8.2, WV:46-2, MO:400.2, MD:gcl.2, WA:62A.2, HI:490:2, KS:84-2, KY:355.2, MT:30-2, ME:11/2 of DC:28:2)")
     return staat, deel
 
 
@@ -1494,8 +1556,10 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
         data = data + b"\n<!-- supplement -->\n" + supplement
     if not artikelen:
         raise RuntimeError(f"{staat.naam} {deel}: geen sections gevonden")
-    vandaag = date.today()
-    return Geparseerd(wet_id=wet_id, titel=titel or f"{staat.naam} {deel}", versie=versie or vandaag.isoformat(),
+    vandaag, voorbehoud = date.today(), None
+    if staat.naam == "Maine":
+        voorbehoud, versie = me_vermelding(data)
+    return Geparseerd(voorbehoud=voorbehoud, wet_id=wet_id, titel=titel or f"{staat.naam} {deel}", versie=versie or vandaag.isoformat(),
                       bron_url=bron_url or staat.urls(deel, vandaag.year), artikelen=artikelen, ruw=data, ruw_extensie=staat.extensie)
 
 
@@ -1576,6 +1640,8 @@ def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
             bij, supplement = _supplement(c, deel)
             versie = f"{bij}-01-01" if bij else None
         ruw = r.content
+        if staat.naam == "Maine":  # link naar de leesbare pagina, niet naar het Word-bestand
+            return parse(ruw, wet_id, str(r.url).removesuffix(".docx") + "sec0.html", titel)
         if staat.naam == "Montana":
             ruw = _montana(c, r, deel)
     return parse(ruw, wet_id, str(r.url), titel, versie, supplement)

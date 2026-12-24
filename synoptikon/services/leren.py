@@ -21,7 +21,7 @@ from . import correspondentie as corr
 from . import markeringen as mk
 from . import wk  # noqa: F401  (seint Wunderkammer na een wijziging in de kaarten)
 from .artikelen import Ref
-from .wetboek import FEDLEX_VOORBEHOUD
+from .wetboek import FEDLEX_VOORBEHOUD, vermeldingen
 
 
 KERN_MAX = 500  # tekens van de kerntekst die als samenhang onder de rechtsregel komen
@@ -295,6 +295,7 @@ class Bouwer:
     def __init__(self, db: Session) -> None:
         self.db = db
         self.ctx = corr.Context(db)
+        self._vermeld: dict[tuple, list[str]] = {}
         self.namen = {s.code: s.naam for s in db.scalars(select(Stelsel)).all()}
         self._thema_s: dict[tuple, list] = {}
         self._mk: dict[int, list] = {}
@@ -381,7 +382,15 @@ class Bouwer:
             achter += f"\n\n---\n\n{k.notitie}"
         if fedlex_tekst(k):  # de kaart gaat ook naar Wunderkammer en in exports, dus de vermelding moet erin staan
             achter += f"\n\n*{FEDLEX_VOORBEHOUD}*"
+        if k.soort in ARTIKELSOORTEN:
+            achter += "".join(f"\n\n*{v}*" for v in self._vermeldingen(k))
         return Zijden(voor, achter, url)
+
+    def _vermeldingen(self, k: Kaart) -> list[str]:
+        codes = (k.stelsel_code, k.doel_stelsel)
+        if codes not in self._vermeld:
+            self._vermeld[codes] = vermeldingen(k, codes)
+        return self._vermeld[codes]
 
     def _cloze_delen(self, k: Kaart, ref: Ref) -> tuple[str, str, str] | None:
         """(ervoor, gat, erna) binnen het lid waarin de voorwaarde staat (één feit, niet het hele artikel)."""

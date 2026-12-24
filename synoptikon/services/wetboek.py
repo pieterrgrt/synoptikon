@@ -16,7 +16,7 @@ from dataclasses import dataclass, field, replace
 from functools import lru_cache
 
 from sqlalchemy import String, and_, func, or_, select, text
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from ..i18n import taal
 from ..importers import normasleg
@@ -428,8 +428,23 @@ def peil(w: Wettekst | None) -> str:
     return " · ".join(delen)
 
 
+def vermeldingen(rij, codes) -> list[str]:
+    """Wat de bron van deze stelsels letterlijk bij de tekst eist (Maine), voor wat de app verlaat: export, afdruk en kaarten.
+
+    `rij` is een opgeslagen object; de sessie daarvan wordt gebruikt. Per stelsel alleen de laatst opgehaalde vermelding."""
+    db, uit = object_session(rij), []
+    for code in dict.fromkeys(c for c in codes if c and db):
+        v = db.scalars(select(Wettekst.voorbehoud).where(Wettekst.stelsel_code == code, Wettekst.voorbehoud.is_not(None))
+                       .order_by(Wettekst.opgehaald.desc(), Wettekst.id.desc())).first()
+        if v:
+            uit.append(v)
+    return uit
+
+
 def voorbehoud(w: Wettekst) -> str | None:
     """De vermelding die bij deze tekst hoort. Zwitserse tekst zonder adres komt uit een lokaal Fedlex-bestand."""
+    if w.voorbehoud:
+        return w.voorbehoud
     fedlex = w.bron_url.startswith("https://www.fedlex.admin.ch/") if w.bron_url else w.stelsel_code == "CH"
     if fedlex:
         return FEDLEX_VOORBEHOUD

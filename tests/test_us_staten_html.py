@@ -1,4 +1,6 @@
-"""US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-VA, US-WV, US-MO, US-MD, US-WA, US-HI, US-KS, US-KY, US-MT en US-DC: één importer voor eenentwintig staten en D.C. (#280), fixtures en inventaris."""
+"""US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-VA, US-WV, US-MO, US-MD, US-WA, US-HI, US-KS, US-KY, US-ME, US-MT en US-DC: één importer voor tweeëntwintig staten en D.C. (#280), fixtures en inventaris."""
+import io
+import zipfile
 from datetime import date
 from pathlib import Path
 
@@ -10,12 +12,12 @@ from synoptikon import db as database
 from synoptikon.importers import Artikel, bronnen_wereld, register, store, us_staten
 from synoptikon.importers.http import HOST_TUSSENTIJD
 from synoptikon.importers.register_us_staten import WACHT
-from synoptikon.models import Wettekst
+from synoptikon.models import Leerlijst, Wettekst
 from synoptikon.services import gegevensbronnen
 from synoptikon.services.artikelen import herken
 
 FIX = Path(__file__).parent / "fixtures"
-STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND", "US-IA", "US-WY", "US-MO", "US-DC", "US-VA", "US-WV", "US-MD", "US-WA", "US-HI", "US-KS", "US-KY", "US-MT")
+STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND", "US-IA", "US-WY", "US-MO", "US-DC", "US-VA", "US-WV", "US-MD", "US-WA", "US-HI", "US-KS", "US-KY", "US-ME", "US-MT")
 
 
 def _lees(naam: str) -> bytes:
@@ -623,7 +625,7 @@ def test_kentucky_alineas_uit_een_echte_pdf():
     assert a[1].startswith("(1) For any") and a[1].endswith("thereby credit, money, or goods;") and a[10].startswith("unless the promise") and a[10].endswith("other evidence.")
 
 
-@pytest.mark.parametrize("fout", ["US:BC.2", "TX:2", "SC:36", "IN:26", "CT:742", "CO:4-2/../x", "BC.2", "MN:336/x", "SD:57A", "VT:9A.2", "UT:70A", "ND:09-01", "IA:554.2309", "WY:34.1", "MO:4000", "MD:gcl", "WA:x", "HI:x", "KS:84", "KY:x", "MT:30", "DC:28"])
+@pytest.mark.parametrize("fout", ["US:BC.2", "TX:2", "SC:36", "IN:26", "CT:742", "CO:4-2/../x", "BC.2", "MN:336/x", "SD:57A", "VT:9A.2", "UT:70A", "ND:09-01", "IA:554.2309", "WY:34.1", "MO:4000", "MD:gcl", "WA:x", "HI:x", "KS:84", "KY:x", "MT:30", "ME:11", "DC:28"])
 def test_ongeldig_id(fout):
     with pytest.raises(ValueError):
         us_staten.parse(b"", fout)
@@ -710,7 +712,7 @@ def test_lokale_import():
 
 def test_register_bronnen_en_inventaris():
     wetten = [w for w in register.WETTEN if w.importer == "us_staten"]
-    assert {w.stelsel for w in wetten} == set(STATEN) - WACHT and len(wetten) == 164
+    assert {w.stelsel for w in wetten} == set(STATEN) - WACHT and len(wetten) == 171
     per = bronnen_wereld.per_code()
     for w in wetten:
         staat, deel = us_staten._splits(w.id)
@@ -719,6 +721,73 @@ def test_register_bronnen_en_inventaris():
         assert bronnen_wereld.status(per[w.stelsel]) == "importer"
     assert HOST_TUSSENTIJD["iga.in.gov"] == 5.0 and HOST_TUSSENTIJD["legislature.vermont.gov"] == 30.0
     assert HOST_TUSSENTIJD["le.utah.gov"] == HOST_TUSSENTIJD["law.lis.virginia.gov"] == 10.0
+
+
+def _me_docx(*alineas: str, sluit: bool = True) -> bytes:
+    """Een Word-bestand zoals de site het geeft; `^` vooraan betekent gecentreerd."""
+    if sluit:
+        alineas += ("The State of Maine claims a copyright in its codified statutes.", _ME_EIS.replace("2026. The", "2026\n      . The"), "PLEASE NOTE: x")
+    p = "".join(f'<w:p><w:pPr><w:jc w:val="{"center" if a[0] == "^" else "both"}"/></w:pPr><w:r><w:t>{a.lstrip("^")}</w:t></w:r></w:p>' for a in alineas)
+    uit = io.BytesIO()
+    with zipfile.ZipFile(uit, "w") as z:
+        z.writestr("word/document.xml", f'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>{p}</w:body></w:document>')
+    return uit.getvalue()
+
+
+_ME_EIS = ("All copyrights and other rights to statutory text are reserved by the State of Maine. The text included in this publication reflects "
+           "changes made through the Second Regular Session of the 132nd Maine Legislature and is current through October 1, 2026. The text is subject to change without notice.")
+_ME_WET = _me_docx("^ARTICLE 2", "^SALES", "^PART 1", "^SHORT TITLE", "§2-103.  Definitions", "(1).   In this Article:", '(a).  Buyer. "Buyer" means a person.',
+                   "(b).    [PL 2009, c. 325, Pt. B, §4 (RP); PL 2009, c. 325, Pt. B, §27 (AFF).]", "[PL 2009, c. 325, Pt. B, §4 (AMD).]", "SECTION HISTORY",
+                   "PL 2009, c. 325, Pt. B, §4 (AMD).", "§2-104.  Merchant", "Tekst.  [PL 1987, c. 1, §1 (NEW).]")
+
+
+def test_maine_word_bestand_en_vermelding():
+    g = us_staten.parse(_ME_WET, "ME:11/2")
+    assert [(a.nummer, a.opschrift, a.pad) for a in g.artikelen] == [("2-103", "Definitions", "Part 1. Short Title"), ("2-104", "Merchant", "Part 1. Short Title")]
+    assert g.artikelen[0].tekst == '(1) In this Article:\n\n(a) Buyer. "Buyer" means a person.\n\n(b) (repealed)'
+    assert g.artikelen[1].tekst == "Tekst."
+    assert (g.voorbehoud, g.versie) == (_ME_EIS, "2026-10-01")
+    with pytest.raises(RuntimeError, match="verplichte vermelding"):
+        us_staten.parse(_me_docx("§1.  Kop", "Tekst.", sluit=False), "ME:11/2")
+
+
+def test_maine_vermelding_bij_de_tekst_en_in_wat_de_app_verlaat(client):
+    from synoptikon.importers.bijwerken import vergelijk
+    from synoptikon.models import Antwoord, AntwoordBron, Bron, Vraag
+
+    with database.session() as s:
+        w = store.sla_op(s, "US-ME", us_staten.parse(_ME_WET, "ME:11/2"), wet="ME UCC 2")
+        later = us_staten.parse(_ME_WET, "ME:11/2")
+        later.voorbehoud = _ME_EIS.replace("October 1", "October 2")
+        assert vergelijk(s, "US-ME", later, "ME UCC 2", w, kern=True, historie=True)[0] == "ongewijzigd" and "October 2" in w.voorbehoud
+        w.voorbehoud = _ME_EIS
+        v = s.query(Vraag).filter_by(slug="eigendomsoverdracht-roerende-zaken").one()
+        a = Antwoord(vraag_id=v.id, stelsel_code="US-ME", kern="UCC")
+        b = Bron(stelsel_code="US-ME", soort="wet", taal="en", titel="UCC", citeertitel="§ 2-104 ME UCC 2", tekst="Tekst.")
+        s.add_all([a, b])
+        s.flush()
+        s.add(AntwoordBron(antwoord_id=a.id, bron_id=b.id))
+        wid, aid, bid = w.id, a.id, b.id
+        s.commit()
+    try:
+        slug = "/vragen/eigendomsoverdracht-roerende-zaken"
+        for pad in (f"/stelsels/US-ME/wet/{wid}", slug + "/export.md", slug + "/print", slug + "/synopsisblad?stelsels=NL,US-ME"):
+            r = client.get(pad)
+            assert r.status_code == 200 and _ME_EIS in r.text, pad
+        assert _ME_EIS not in client.get(slug + "/synopsisblad?stelsels=NL,DE").text
+        client.post("/leren/nieuw", data={"lijst": "nieuw", "nieuwe_lijst": "Maine-proef", "stelsel": "US-ME", "nummer": "2-104", "wet": "ME UCC 2", "soort": "artikel"})
+        with database.session() as s:
+            lijst = s.query(Leerlijst).filter_by(naam="Maine-proef").one().id
+        assert client.get(f"/leren/{lijst}/export.md").text.count(_ME_EIS) == 1
+    finally:
+        with database.session() as s:
+            if lijst := s.query(Leerlijst).filter_by(naam="Maine-proef").first():
+                s.delete(lijst)
+            s.delete(s.get(Antwoord, aid))
+            s.flush()
+            s.delete(s.get(Bron, bid))
+            s.delete(s.get(Wettekst, wid))
+            s.commit()
 
 
 def test_virginia_wacht_op_de_voorwaarden():
@@ -772,6 +841,8 @@ def test_virginia_wacht_op_de_voorwaarden():
     ("§ 46-2-201 WV UCC 2", "US-WV", "46-2-201", "WV UCC 2"),
     ("§ 31D-14-1422 WV Corp.", "US-WV", "31D-14-1422", "WV Corp."),
     ("§ 55-2-6a WV Lim.", "US-WV", "55-2-6a", "WV Lim."),
+    ("§ 2-725 ME UCC 2", "US-ME", "2-725", "ME UCC 2"),
+    ("§ 752-A ME Lim.", "US-ME", "752-A", "ME Lim."),
     ("§ 30-9A-102 MT UCC 9A", "US-MT", "30-9A-102", "MT UCC 9A"),
     ("§ 27-2-202 MT Lim.", "US-MT", "27-2-202", "MT Lim."),
     ("§ 2451a VT Cons.", "US-VT", "2451a", "VT Cons.")])

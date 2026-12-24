@@ -111,6 +111,11 @@ def vraag_naar_markdown(vraag: Vraag, stelsels: list[str] | None = None, vertaal
         from .wetboek import FEDLEX_VOORBEHOUD
 
         regels += [f"*{_('Zwitserse wettekst (Fedlex):')} {FEDLEX_VOORBEHOUD}*", ""]
+    from .wetboek import vermeldingen
+
+    codes = [a.stelsel_code for a in vraag.antwoorden if (not stelsels or a.stelsel_code in stelsels) and any(ab.bron.soort == "wet" for ab in a.bronnen)]
+    for v in vermeldingen(vraag, codes):
+        regels += [f"*{v}*", ""]
     regels += ["---", f"*Synoptikon, {_('geëxporteerd')} {date.today().isoformat()}*", ""]
     return "\n".join(regels)
 
