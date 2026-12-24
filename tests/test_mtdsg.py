@@ -94,6 +94,18 @@ def test_lees_xml_opgezegd_en_andere_kolommen_zijn_geen_partij():
     assert v.deelnemers[0].handeling is None
 
 
+def test_lees_xml_voorlopige_toepassing_is_geen_slotakte():
+    v = mtdsg.lees_xml(_xml(
+        ["Participant", "Signature", "Provisional application(n)", "Ratification, Consent to be bound(P)"],
+        ["France", "29 Jul 1994", "16 Nov 1994 n", "11 Apr 1996"], ["Togo", "3 Aug 1994", "16 Nov 1994 n", ""],
+        ["Tonga", "", "", "2 Aug 1995 P"]))
+    assert [(d.geratificeerd, d.handeling) for d in v.deelnemers] == [
+        (date(1996, 4, 11), "ratificatie"), (None, None), (date(1995, 8, 2), "instemming")]
+    v = mtdsg.lees_xml(_xml(["Participant", "Undertaking of provisional application", "Definitive acceptance"],
+                            ["Togo", "3 Aug 1994", ""], ["France", "3 Aug 1994", "7 Aug 1996"]))
+    assert [(d.geratificeerd, d.handeling) for d in v.deelnemers] == [(None, None), (date(1996, 8, 7), "aanvaarding")]
+
+
 def test_lees_xml_titel_zonder_voetnoot():
     v = mtdsg.lees_xml(_xml(["Participant"], titel="Statute of the Court&lt;superscript&gt;1&lt;/superscript&gt;"))
     assert v.titel == "Statute of the Court"

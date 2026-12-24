@@ -152,47 +152,55 @@ def _getal(tekst: str | None) -> int | None:
         return None
 
 
+# Begin van de omschrijving in de kolomkop → de handeling in het Nederlands.
 _HANDELINGEN = {
-    "": "ratificatie",
-    "a": "toetreding",
-    "A": "aanvaarding",
-    "AA": "goedkeuring",
-    "d": "opvolging",
-    "s": "definitieve ondertekening",
-    "c": "formele bevestiging",
-    "P": "deelneming",
+    "Ratification": "ratificatie",
+    "Accession": "toetreding",
+    "Acceptance": "aanvaarding",
+    "Definitive acceptance": "aanvaarding",
+    "Approval": "goedkeuring",
+    "Succession": "opvolging",
+    "Definitive signature": "definitieve ondertekening",
+    "Formal confirmation": "formele bevestiging",
+    "Participation": "deelneming",
+    "Consent to be bound": "instemming",
+    "Simplified procedure": "vereenvoudigde procedure",
 }
+# De letters voor als de kop een letter niet uitlegt.
+_LETTERS = {"a": "toetreding", "A": "aanvaarding", "AA": "goedkeuring", "d": "opvolging",
+            "s": "definitieve ondertekening"}
+# Kolommen die een staat nog geen partij maken: voorlopige toepassing of aanvaarding, en alles wat geen slotakte is.
+_GEEN_AKTE = ("Notification", "Extension", "Application", "Confirmation of signature", "Provisional", "Undertaking")
 _VOETNOOT = re.compile(r"\s*<superscript>.*?</superscript>")
 
 
-def _onbenoemd(kop: str) -> str:
-    """De handeling bij een datum zonder letter: de eerste handeling in de kolomkop die daar geen letter heeft."""
+def _handeling(letter: str, kop: str) -> str:
+    """De handeling bij de letter achter een datum (leeg = geen letter), volgens de kolomkop: "Ratification, Accession(a)"."""
     for deel in kop.split(", "):
-        if re.search(r"\(\w{1,2}\)$", deel):
+        m = re.search(r"\((\w{1,2})\)$", deel)
+        if (m.group(1) if m else "") != letter:
             continue
-        for begin, handeling in (("Ratification", "ratificatie"), ("Acceptance", "aanvaarding"),
-                                 ("Definitive signature", "definitieve ondertekening"), ("Succession", "opvolging"),
-                                 ("Participation", "deelneming")):
+        for begin, handeling in _HANDELINGEN.items():
             if deel.startswith(begin):
                 return handeling
-    return "ratificatie"
+    return _LETTERS.get(letter, "ratificatie")
 
 
-def _slotakte(tekst: str | None, kop: str = "") -> tuple[date | None, str | None]:
+def _slotakte(tekst: str | None, kop: str) -> tuple[date | None, str | None]:
     """Datum en Nederlandse benaming van de ratificatie of andere slotakte; `(None, None)` zonder (geldende) akte."""
     datum = None if not tekst or tekst.startswith("[") else _datum(tekst)
     if datum is None:
         return None, None
-    m = re.search(r"\d\s*(AA|A|a|d|s|c|P)\s*$", _VOETNOOT.sub("", tekst))
-    return datum, _HANDELINGEN[m.group(1)] if m else _onbenoemd(kop)
+    m = re.search(r"\d\s*([A-Za-z]{1,2})\s*$", _VOETNOOT.sub("", tekst))
+    return datum, _handeling(m.group(1) if m else "", kop)
 
 
 def _kolommen(koppen: list[str]) -> tuple[list[int], list[int]]:
-    """De kolommen (ondertekening, slotakte) volgens de tabelkop. Kolommen over iets anders, zoals een kennisgeving, een
-    uitbreiding of de toepassing op een gespecialiseerde organisatie, tellen niet mee."""
+    """De kolommen (ondertekening, slotakte) volgens de tabelkop. Kolommen over iets anders (`_GEEN_AKTE`), zoals een
+    kennisgeving, voorlopige toepassing of de toepassing op een gespecialiseerde organisatie, tellen niet mee."""
     ondertekening, slotakte = [], []
     for i, kop in enumerate(koppen):
-        if i == 0 or kop.startswith(("Notification", "Extension", "Application", "Confirmation of signature")):
+        if i == 0 or kop.startswith(_GEEN_AKTE):
             continue
         (ondertekening if kop.startswith("Signature") else slotakte).append(i)
     return ondertekening, slotakte
