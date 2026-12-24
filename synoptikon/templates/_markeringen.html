@@ -1,6 +1,15 @@
 {# Markeren: `attrs` zet de tekst klaar voor static/js/markeren.js; `lijst` toont wat is aangewezen, met een weg-knop zonder JavaScript. #}
 {% macro attrs(doel) -%}
-data-markeerbaar{% if doel.bron %} data-bron="{{ doel.bron }}"{% else %} data-stelsel="{{ doel.stelsel }}" data-wet="{{ doel.wet }}" data-nummer="{{ doel.nummer }}"{% endif %} data-vak="{{ doel.vak }}" data-vakken="{{ vakken_keuze | join(',') }}" data-l-kern="{{ _('Kern') }}" data-l-voorwaarde="{{ _('Voorwaarde') }}" data-l-let_op="{{ _('Let op') }}" data-l-notitie="{{ _('Notitie') }}" data-l-vak="{{ _('Vak') }}"
+data-markeerbaar{% if doel.bron %} data-bron="{{ doel.bron }}"{% elif doel.uitspraak %} data-uitspraak="{{ doel.uitspraak }}"{% else %} data-stelsel="{{ doel.stelsel }}" data-wet="{{ doel.wet }}" data-nummer="{{ doel.nummer }}"{% endif %} {{ labels(doel.vak) }}
+{%- endmacro %}
+
+{# Eén artikel op een pagina met veel artikelen: de labels staan op een omhullend element, en bewaren herlaadt de pagina niet. #}
+{% macro artikel(r) -%}
+data-markeerbaar data-inplaats data-stelsel="{{ r.stelsel }}" data-wet="{{ r.wet or '' }}" data-nummer="{{ r.nummer }}"
+{%- endmacro %}
+
+{% macro labels(vak) -%}
+data-vak="{{ vak }}" data-vakken="{{ vakken_keuze | join(',') }}" data-l-kern="{{ _('Kern') }}" data-l-voorwaarde="{{ _('Voorwaarde') }}" data-l-let_op="{{ _('Let op') }}" data-l-notitie="{{ _('Notitie') }}" data-l-vak="{{ _('Vak') }}" data-l-bewaar="{{ _('Bewaren') }}" data-l-weg="{{ _('Verwijderen') }}" data-l-fout="{{ _('Niet bewaard. Een markering mag hooguit 2000 tekens lang zijn.') }}"
 {%- endmacro %}
 
 {% macro lijst(markeringen, html, terug) %}

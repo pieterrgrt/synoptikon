@@ -20,7 +20,7 @@ from markupsafe import Markup
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import MARKERINGSOORTEN, Markering
+from ..models import MARKERINGSOORTEN, Markering, Uitspraak
 
 CONTEXT = 40  # tekens ervoor en erna die bewaard worden
 MAX_QUOTE = 2000
@@ -103,6 +103,7 @@ def markeer_html(html: str, ms: list[Markering]) -> Markup:
             if a < vanaf:  # overlap met een eerdere markering: die wint
                 continue
             titel = f' title="{htmllib.escape(m.notitie, quote=True)}"' if m.notitie else ""
+            titel += f' data-vak="{htmllib.escape(m.vak or "", quote=True)}" tabindex="0"'
             uit.append(htmllib.escape(tekst[vanaf:a], quote=False))
             uit.append(f'<mark class="markering m-{m.soort}" data-id="{m.id}"{titel}>{htmllib.escape(tekst[a:b], quote=False)}</mark>')
             vanaf = b
@@ -135,13 +136,15 @@ def markeer_md(tekst: str, ms: list[Markering]) -> str:
 
 def maak(db: Session, profiel_id: int, quote: str, voor: str = "", na: str = "", soort: str = "kern", vak: str | None = None,
          notitie: str | None = None, bron_id: int | None = None, stelsel: str | None = None, wet: str | None = None,
-         nummer: str | None = None) -> Markering | None:
-    """Een markering van een bron of een artikel; None bij een lege of te lange quote of zonder doel."""
+         nummer: str | None = None, uitspraak_id: int | None = None) -> Markering | None:
+    """Een markering van een bron, een uitspraak of een artikel; None bij een lege of te lange quote of zonder doel."""
     quote = (quote or "").strip()
-    if not quote or len(quote) > MAX_QUOTE or not (bron_id or (stelsel and nummer)):
+    if not quote or len(quote) > MAX_QUOTE or not (bron_id or uitspraak_id or (stelsel and nummer)):
         return None
-    artikel = not bron_id  # een markering hoort bij een bron of bij een artikel, niet bij allebei
-    m = Markering(profiel_id=profiel_id, bron_id=bron_id or None, stelsel_code=(stelsel.upper() if artikel and stelsel else None),
+    if uitspraak_id and db.get(Uitspraak, uitspraak_id) is None:
+        return None
+    artikel = not (bron_id or uitspraak_id)  # een markering hoort bij één ding: een bron, een uitspraak of een artikel
+    m = Markering(profiel_id=profiel_id, bron_id=bron_id or None, uitspraak_id=None if bron_id else uitspraak_id or None, stelsel_code=(stelsel.upper() if artikel and stelsel else None),
                   wet=(wet or None) if artikel else None, nummer=(nummer or None) if artikel else None, quote=quote,
                   voor=(voor or "")[-CONTEXT:], na=(na or "")[:CONTEXT], vak=(vak or "").strip() or None,
                   soort=soort if soort in MARKERINGSOORTEN else "kern", notitie=(notitie or "").strip() or None)
@@ -158,6 +161,20 @@ def van_bron(db: Session, profiel_id: int, bron_id: int) -> list[Markering]:
 def van_artikel(db: Session, profiel_id: int, stelsel: str, wet: str | None, nummer: str) -> list[Markering]:
     q = select(Markering).where(Markering.profiel_id == profiel_id, Markering.stelsel_code == stelsel, Markering.nummer == nummer)
     return [m for m in db.scalars(q.order_by(Markering.id)).all() if (m.wet or None) == (wet or None)]
+
+
+def van_uitspraak(db: Session, profiel_id: int, uitspraak_id: int) -> list[Markering]:
+    return list(db.scalars(select(Markering).where(Markering.profiel_id == profiel_id, Markering.uitspraak_id == uitspraak_id)
+                           .order_by(Markering.id)).all())
+
+
+def per_artikel(db: Session, profiel_id: int, stelsel: str) -> dict[tuple[str | None, str], list[Markering]]:
+    """Alle markeringen in artikelen van dit stelsel, per (wet, nummer): voor een pagina met veel artikelen (lezen, wetboek)."""
+    uit: dict[tuple[str | None, str], list[Markering]] = defaultdict(list)
+    for m in db.scalars(select(Markering).where(Markering.profiel_id == profiel_id, Markering.stelsel_code == stelsel,
+                                                Markering.nummer.is_not(None)).order_by(Markering.id)):
+        uit[(m.wet or None, m.nummer)].append(m)
+    return dict(uit)
 
 
 def voor_vak(ms: list[Markering], vak: str | None) -> list[Markering]:

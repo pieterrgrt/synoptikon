@@ -160,3 +160,38 @@ def test_opzoeking_vult_rechtsregel_uit_markering_voor(client):
         oid = o.id
     html = client.get(f"/opzoeken/{oid}").text
     assert ">vestigingsvrijheid niet wordt beperkt</textarea>" in html
+
+
+# --- uitspraken en de doorlopende wetsweergave ---------------------------------------------------------------------------
+
+
+def test_markeren_in_een_uitspraak(client):
+    from synoptikon.models import Uitspraak
+
+    with database.session() as s:
+        u = Uitspraak(stelsel_code="NL", bron_id="ECLI:NL:HR:2031:7", citatie="HR Mark/Uitspraak", taal="nl",
+                      tekst="ARREST\n\n3 Beoordeling van het middel\n\n3.1 Het middel <faalt>.[1]\n\n4 Beslissing\n\nVerwerpt.\n\n[1] Vgl. art. 81 RO.")
+        s.add(u)
+        s.flush()
+        uid = u.id
+    html = client.get(f"/uitspraken/{uid}").text
+    assert f'data-uitspraak="{uid}"' in html and '<a href="#r-3">3 Beoordeling van het middel</a>' in html
+    assert '<p class="overweging" id="r-3.1"><span class="overweging-nr">3.1</span> Het middel &lt;faalt&gt;.[1]</p>' in html
+    assert '<p class="voetnoot">[1] Vgl.' in html
+    r = client.post("/markeringen", data=dict(quote="Het middel <faalt>", soort="kern", vak="Cassatie", notitie="kern", uitspraak_id=uid))
+    mid = r.json()["id"]
+    html = client.get(f"/uitspraken/{uid}").text
+    assert f'data-id="{mid}"' in html and "1 markering" in html
+    assert f'href="/uitspraken/{uid}"' in client.get("/bewaard").text
+    assert client.post("/markeringen", data=dict(quote="iets", uitspraak_id=999999)).status_code == 422
+
+
+def test_markering_in_de_doorlopende_wet(client, artikel823):
+    with database.session() as s:
+        w = s.scalar(select(Wettekst).where(Wettekst.wet_id == "test-markeren"))
+        url = f"/stelsels/DE/wet/{w.id}"
+    html = client.get(url).text
+    assert 'data-inplaats data-stelsel="DE" data-wet="MARKG" data-nummer="823"' in html and "data-l-kern" in html
+    mid = client.post("/markeringen", data=dict(quote="zum Ersatz des", stelsel="DE", wet="MARKG", nummer="823")).json()["id"]
+    assert f'data-id="{mid}"' in client.get(url).text
+    assert f'data-id="{mid}"' in client.get("/artikelen/DE/823?wet=MARKG").text  # dezelfde markering op de artikelpagina

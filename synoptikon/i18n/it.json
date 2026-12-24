@@ -1188,7 +1188,6 @@
  "Rechtspraak": "Giurisprudenza",
  "Verwijst naar": "Rinvia a",
  "Volgende": "Successivo",
- "Volledige tekst": "Testo integrale",
  "Vorige": "Precedente",
  "nog niet ingelezen": "non ancora presente",
  "{n} keer geciteerd": "citata {n} volte",
@@ -1317,5 +1316,6 @@
  "Je bericht is niet verstuurd. Probeer het later opnieuw of mail naar {adres}.": "Il tuo messaggio non è stato inviato. Riprova più tardi o scrivi a {adres}.",
  "Samenvatting van Synoptikon": "Riassunto di Synoptikon",
  "{n} van de {totaal} koppelingen zijn nagekeken. Bij de andere staat in het thema “niet geverifieerd”.": "{n} delle {totaal} corrispondenze sono state controllate. Le altre riportano nel tema la dicitura «non verificato».",
- "Door Claude gekoppeld of door een ander profiel toegevoegd, nog niet nagekeken": "Collegato da Claude o aggiunto da un altro profilo, non ancora controllato"
+ "Door Claude gekoppeld of door een ander profiel toegevoegd, nog niet nagekeken": "Collegato da Claude o aggiunto da un altro profilo, non ancora controllato",
+ "Niet bewaard. Een markering mag hooguit 2000 tekens lang zijn.": "Non salvato. Un'evidenziazione può avere al massimo 2000 caratteri."
 }

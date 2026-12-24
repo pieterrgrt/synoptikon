@@ -7,7 +7,7 @@ plekken en stond nergens bij elkaar:
 * een **kaart** die naar een artikel wijst (`Kaart.stelsel_code/wet/nummer`), met het vak van zijn leerlijst;
 * een zelf bewaarde **wetsbron** (`Bron` met soort 'wet'), bijvoorbeeld uit een opzoeking — die hangt niet aan
   een profiel (zo zit `Bron` in Synoptikon: één gedeelde verzameling) en komt daarom onder 'Zonder vak';
-* een **markering** die je in een artikel zette (`Markering`), met het vak waarvoor je hem maakte.
+* een **markering** die je in een artikel of een ingelezen uitspraak zette (`Markering`), met het vak waarvoor je hem maakte.
 
 Hetzelfde artikel kan uit alle drie komen en in meer dan één vak zitten; het wordt één regel, die zegt waar het
 vandaan komt. Groeperen gaat op vak, want zo studeer je; wat geen vak heeft komt onderaan.
@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..i18n import _
 from ..models import Bron, Kaart, Leerlijst, Markering
+from ..models import Uitspraak as Ingelezen
 from .artikelen import Ref, ref_uit_bron
 from .correspondentie import thema_s_voor, wettekst_artikel
 
@@ -71,18 +72,20 @@ class Artikel:
 class Uitspraak:
     """Een bewaarde uitspraak; hoort bij punt 6 van de backlog: artikelen en rechtspraak naast elkaar."""
 
-    bron_id: int
+    bron_id: int | None
     stelsel: str
     citeertitel: str
     vindplaats: str | None
     kaarten: int = 0
     vakken: set[str] = field(default_factory=set)
     tekst: str = ""
+    uitspraak_id: int | None = None  # een ingelezen uitspraak (/uitspraken) in plaats van een eigen bron
+    markeringen: int = 0
     over: list[Artikel] = field(default_factory=list)  # bewaarde artikelen (uit dit vak) die de uitspraak noemt
 
     @property
     def url(self) -> str:
-        return f"/bronnen/{self.bron_id}"
+        return f"/uitspraken/{self.uitspraak_id}" if self.uitspraak_id else f"/bronnen/{self.bron_id}"
 
 
 @dataclass
@@ -116,7 +119,7 @@ class Overzicht:
 def overzicht(db: Session, profiel_id: int, vak: str | None = None) -> Overzicht:
     """Alles wat dit profiel aan artikelen en uitspraken bewaarde, per vak. `vak` filtert op één vak."""
     artikelen: dict[tuple[str, str | None, str], Artikel] = {}
-    uitspraken: dict[int, Uitspraak] = {}
+    uitspraken: dict[int | str, Uitspraak] = {}  # sleutel: bron-id, of "u<id>" voor een ingelezen uitspraak
 
     def haal(stelsel: str, wet: str | None, nummer: str) -> Artikel:
         sleutel = (stelsel, wet or None, nummer)
@@ -160,6 +163,14 @@ def overzicht(db: Session, profiel_id: int, vak: str | None = None) -> Overzicht
         a = haal(m.stelsel_code, m.wet, m.nummer)
         a.markeringen += 1
         a.vakken.add(m.vak or ZONDER_VAK)
+
+    # 4. markeringen in een ingelezen uitspraak
+    for m, u in db.execute(select(Markering, Ingelezen).join(Ingelezen, Markering.uitspraak_id == Ingelezen.id)
+                           .where(Markering.profiel_id == profiel_id)).all():
+        b = uitspraken.setdefault(f"u{u.id}", Uitspraak(
+            bron_id=None, uitspraak_id=u.id, stelsel=u.stelsel_code, citeertitel=u.citatie, vindplaats=None, tekst=u.tekst or ""))
+        b.markeringen += 1
+        b.vakken.add(m.vak or ZONDER_VAK)
 
     # De wettekst erbij zoeken: staat het artikel in de kast, of heb je alleen de verwijzing?
     for a in artikelen.values():

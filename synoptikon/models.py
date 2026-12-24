@@ -1171,6 +1171,7 @@ class Markering(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     profiel_id: Mapped[int] = mapped_column(ForeignKey("profiel.id", ondelete="CASCADE"), index=True)
     bron_id: Mapped[int | None] = mapped_column(ForeignKey("bron.id", ondelete="CASCADE"), index=True)
+    uitspraak_id: Mapped[int | None] = mapped_column(ForeignKey("uitspraak.id", ondelete="CASCADE"), index=True)
     stelsel_code: Mapped[str | None] = mapped_column(String(8))
     wet: Mapped[str | None] = mapped_column(String(40))
     nummer: Mapped[str | None] = mapped_column(String(40))

@@ -25,12 +25,29 @@ def _pid(request: Request) -> int:
 
 
 def context_artikel(db: Session, pid: int, ref: Ref, tekst) -> dict:
-    """Voor artikel.html: de markeringen bij de getoonde tekst (een bron of de wettekst) en waar nieuwe aan gehangen worden."""
+    """Voor artikel.html: de markeringen bij het artikel. Nieuwe hangen altijd aan het artikel, zodat je ze ook in de doorlopende
+    wetsweergave ziet; staat er een eigen bron op de pagina, dan horen de markeringen van die bron erbij."""
+    ms = markeringen.van_artikel(db, pid, ref.stelsel, ref.wet, ref.nummer)
     m = re.fullmatch(r"/bronnen/(\d+)", getattr(tekst, "url", "") or "") if tekst is not None else None
     if m:
-        return context_bron(db, pid, int(m.group(1)), ref.stelsel, ref.wet, ref.nummer)
-    return dict(markeringen=markeringen.van_artikel(db, pid, ref.stelsel, ref.wet, ref.nummer),
+        ms = markeringen.van_bron(db, pid, int(m.group(1))) + ms
+    return dict(markeringen=ms,
                 markeer=dict(stelsel=ref.stelsel, wet=ref.wet or "", nummer=ref.nummer, vak=vakken.kies(db, pid, "", ref.stelsel, ref.wet, ref.nummer) or ""))
+
+
+def context_wet(request: Request, db: Session, stelsel: str, artikelen: list, ws: dict) -> dict:
+    """Voor een pagina met veel artikelen: de markeringen per (wet, nummer) en het vak dat klaarstaat."""
+    pid = _pid(request)
+    eerste = artikelen[0] if artikelen else None
+    w = ws.get(eerste.wettekst_id) if eerste else None
+    return dict(per_artikel=markeringen.per_artikel(db, pid, stelsel),
+                markeervak=vakken.kies(db, pid, "", stelsel, w.wet if w else None, eerste.nummer if eerste else None) or "")
+
+
+def context_uitspraak(request: Request, db: Session, u) -> dict:
+    pid = _pid(request)
+    return dict(markeringen=markeringen.van_uitspraak(db, pid, u.id),
+                markeer=dict(uitspraak=u.id, vak=vakken.kies(db, pid, "", u.stelsel_code) or ""))
 
 
 def context_bron(db: Session, pid: int, bron_id: int, stelsel: str | None = None, wet: str | None = None, nummer: str | None = None) -> dict:
@@ -43,10 +60,11 @@ def context_bron(db: Session, pid: int, bron_id: int, stelsel: str | None = None
 
 @router.post("/markeringen")
 def nieuw(request: Request, quote: str = Form(...), voor: str = Form(""), na: str = Form(""), soort: str = Form("kern"),
-          notitie: str = Form(""), vak: str = Form(""), bron_id: int | None = Form(None), stelsel: str = Form(""), wet: str = Form(""),
+          notitie: str = Form(""), vak: str = Form(""), bron_id: int | None = Form(None),
+          uitspraak_id: int | None = Form(None), stelsel: str = Form(""), wet: str = Form(""),
           nummer: str = Form(""), db: Session = Depends(get_session)):
     pid = _pid(request)
-    m = markeringen.maak(db, pid, quote, voor, na, soort, vak, notitie, bron_id, stelsel, wet, nummer)
+    m = markeringen.maak(db, pid, quote, voor, na, soort, vak, notitie, bron_id, stelsel, wet, nummer, uitspraak_id)
     if m is None:
         raise HTTPException(422)
     vakken.onthoud(db, pid, m.vak)

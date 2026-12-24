@@ -33,6 +33,10 @@ def test_lees_uitspraak_hoge_raad():
     assert g.datum.isoformat() == "2026-12-11"
     assert "ECLI:NL:GHSHE:2023:2778" in g.relaties and "ECLI:NL:PHR:2025:1336" in g.relaties
     assert g.samenvatting and g.tekst and len(g.tekst) > 2000
+    # nummers van overwegingen, regelovergangen en voetnoten blijven staan
+    assert "\n\n1.1 Belanghebbende, vertegenwoordigd" in g.tekst and "deel uit.\nDe Staatssecretaris" in g.tekst
+    assert "nr. 22/00305,[1] op het hoger beroep" in g.tekst and "\n\n[1] ECLI:NL:GHSHE:2023:2778." in g.tekst
+    assert "\n\n1 Geding in cassatie\n\n" in g.tekst and "\ue000" not in g.tekst + (g.samenvatting or "")
     assert rechtspraak_nl.citatie(g, "NL-HR") == "HR 11 december 2026, ECLI:NL:HR:2026:2109"
 
 

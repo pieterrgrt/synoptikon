@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "_markeringen.html" as mk with context %}
 {% block titel %}{{ vt(stelsel.naam) }} · {{ _('systematiek') }} · Synoptikon{% endblock %}
 {% block inhoud %}
 <div class="paginakop">
@@ -39,7 +40,7 @@
 {% endmacro %}
 
 {% if wortels %}
-<ul class="sys-lijst wortel" data-lees="/stelsels/{{ stelsel.code }}/lees/">{% for w in wortels %}{{ knoop(w, 0) }}{% endfor %}</ul>
+<ul class="sys-lijst wortel" data-lees="/stelsels/{{ stelsel.code }}/lees/" {{ mk.labels(markeervak) }}>{% for w in wortels %}{{ knoop(w, 0) }}{% endfor %}</ul>
 {% else %}<p class="stil">{{ _('Nog geen systematiek ingevoerd voor dit stelsel.') }}</p>{% endif %}
 
 {% set los_wetten = ws.values() | selectattr('id', 'in', pl.los) | list %}
@@ -82,3 +83,4 @@
 {% endif %}
 </div>
 {% endblock %}
+{% block scripts %}<script src="/static/js/markeren.js?v={{ sv }}"></script>{% endblock %}
