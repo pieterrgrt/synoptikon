@@ -25,7 +25,8 @@
     var f = new FormData();
     Object.keys(velden).forEach(function (k) { f.append(k, velden[k]); });
     return fetch(url, { method: 'POST', body: f, credentials: 'same-origin' }).then(function (r) {
-      if (!r.ok) throw new Error(r.status);
+      // Een verlopen sessie stuurt door naar de loginpagina: ook dat is niet bewaard.
+      if (!r.ok || r.redirected) throw new Error(r.status);
       return r.json();
     });
   }
@@ -49,7 +50,7 @@
     while ((t = loper.nextNode())) {
       if (!range.intersectsNode(t)) continue;
       var a = t === range.startContainer ? range.startOffset : 0, b = t === range.endContainer ? range.endOffset : t.length;
-      if (t.data.slice(a, b).trim()) stukken.push([t, a, b]);
+      if (t.data.slice(a, b).trim() && !t.parentElement.closest('mark')) stukken.push([t, a, b]);
     }
     stukken.forEach(function (s) {
       var stuk = s[0].splitText(s[1]);
@@ -81,10 +82,10 @@
     });
     if (nu) notitie.value = nu.notitie;
     function doe(belofte) {
-      belofte.catch(function () {
+      belofte.catch(function (e) {
         if (!menu || menu.querySelector('.fout')) return;
         var p = document.createElement('p');
-        p.className = 'fout klein'; p.setAttribute('role', 'alert'); p.textContent = l.lFout;
+        p.className = 'fout klein'; p.setAttribute('role', 'alert'); p.textContent = e.message === '422' ? l.lLang : l.lFout;
         menu.appendChild(p);
       });
     }
@@ -121,6 +122,7 @@
       var velden = { quote: quote, voor: ctx.voor, na: ctx.na, soort: soort, notitie: notitie, vak: vak };
       if (d.bron) velden.bron_id = d.bron;
       else if (d.uitspraak) velden.uitspraak_id = d.uitspraak;
+      else if (d.wetId) { velden.wet_id = d.wetId; velden.nummer = d.nummer; }
       else { velden.stelsel = d.stelsel; velden.wet = d.wet || ''; velden.nummer = d.nummer; }
       return stuur('/markeringen', velden).then(function (r) {
         klaar(doel, function () { kleur(doel, range, r.id, soort, notitie.trim(), vak); });
@@ -154,7 +156,9 @@
     var range = sel.getRangeAt(0).cloneRange(), doel = doelVan(range.commonAncestorContainer);
     if (!doel || range.toString().trim().length < 3) return;
     if (menu && menu.dataset.quote === range.toString().trim()) return;
-    nieuw(doel, range);
+    var in_ = range.commonAncestorContainer, binnen = (in_.nodeType === 1 ? in_ : in_.parentElement).closest('mark.markering[data-id]');
+    if (binnen) { if (!menu) bestaand(doel, binnen); }  // binnen een markering: die wijzigen, niet een onzichtbare erbij
+    else nieuw(doel, range);
   }
 
   document.addEventListener('mouseup', function (e) { if (doelVan(e.target)) setTimeout(bekijk, 0); });

@@ -40,9 +40,10 @@ def test_markeer_html_over_tags_heen_en_met_entiteiten():
     assert markeringen.verweesd(html, [_m("bestaat niet", id=3), _m("fahrlässig", id=4)]) == {3}
 
 
-def test_overlap_eerste_wint():
+def test_overlap_oudste_wint():
     uit = str(markeringen.markeer_html("<p>abcdefgh</p>", [_m("abcd", id=1), _m("cdef", id=2, soort="let_op")]))
-    assert 'data-id="1"' in uit and 'data-id="2"' not in uit
+    assert 'data-id="1"' data-vak="" tabindex="0">abcd</mark>' in uit
+    assert '>ef</mark>' in uit  # de nieuwe kleurt wat overblijft, zodat je haar kunt aantikken
 
 
 def test_markeer_md_vet_kern_en_voorwaarde_niet_let_op():
@@ -195,3 +196,31 @@ def test_markering_in_de_doorlopende_wet(client, artikel823):
     mid = client.post("/markeringen", data=dict(quote="zum Ersatz des", stelsel="DE", wet="MARKG", nummer="823")).json()["id"]
     assert f'data-id="{mid}"' in client.get(url).text
     assert f'data-id="{mid}"' in client.get("/artikelen/DE/823?wet=MARKG").text  # dezelfde markering op de artikelpagina
+
+
+def test_markering_in_een_wet_zonder_afkorting_blijft_bij_die_wet(client):
+    with database.session() as s:
+        ids = []
+        for n in "ab":
+            w = Wettekst(stelsel_code="NL", wet_id=f"BWBR-los-{n}", kern=False, versie="2026-01-01", titel=f"Losse wet {n}")
+            s.add(w)
+            s.flush()
+            s.add(WettekstArtikel(wettekst_id=w.id, nummer="1", tekst="In deze wet wordt verstaan onder Onze Minister iets.", volgorde=0))
+            ids.append(w.id)
+    a, b = (f"/stelsels/NL/wet/{i}" for i in ids)
+    assert 'data-wet-id="NL|BWBR-los-a" data-nummer="1"' in client.get(a).text
+    mid = client.post("/markeringen", data=dict(quote="Onze Minister", wet_id="NL|BWBR-los-a", nummer="1", soort="voorwaarde")).json()["id"]
+    assert f'data-id="{mid}"' in client.get(a).text
+    assert "data-id=" not in client.get(b).text and f'data-id="{mid}"' not in client.get("/artikelen/NL/1").text
+    assert "Losse wet a" in client.get("/bewaard").text
+    assert client.post("/markeringen", data=dict(quote="x y z", wet_id="bestaat-niet", nummer="1")).status_code == 422
+
+
+def test_notitie_en_vak_wissen(client, artikel823):
+    mid = client.post("/markeringen", data=dict(quote="den Körper", notitie="weg ermee", vak="ZR Ia", stelsel="DE", wet="MARKG", nummer="823")).json()["id"]
+    client.post(f"/markeringen/{mid}", data={"soort": "let_op"})
+    with database.session() as s:
+        assert (s.get(Markering, mid).notitie, s.get(Markering, mid).vak) == ("weg ermee", "ZR Ia")  # weggelaten = ongemoeid
+    client.post(f"/markeringen/{mid}", data={"soort": "kern", "notitie": "", "vak": ""})
+    with database.session() as s:
+        assert (s.get(Markering, mid).notitie, s.get(Markering, mid).vak) == (None, None)

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from urllib.parse import quote
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -25,6 +26,7 @@ from ..models import Bron, Kaart, Leerlijst, Markering
 from ..models import Uitspraak as Ingelezen
 from .artikelen import Ref, ref_uit_bron
 from .correspondentie import thema_s_voor, wettekst_artikel
+from .markeringen import losse_wet
 
 ZONDER_VAK = ""
 
@@ -40,6 +42,7 @@ class Artikel:
     bron_id: int | None = None       # zelf bewaard als Bron (dan is er eigen tekst)
     markeringen: int = 0
     opschrift: str | None = None
+    wettekst: tuple[int, str] | None = None  # (id, titel): een wet zonder afkorting, alleen zo aan te wijzen
     heeft_tekst: bool = False        # staat de wettekst erbij, of alleen de verwijzing
     vakken: set[str] = field(default_factory=set)
 
@@ -49,10 +52,12 @@ class Artikel:
 
     @property
     def citeer(self) -> str:
-        return self.ref.citeer
+        return f"{self.ref.citeer} · {self.wettekst[1]}" if self.wettekst else self.ref.citeer
 
     @property
     def url(self) -> str:
+        if self.wettekst:
+            return f"/stelsels/{self.stelsel}/wet/{self.wettekst[0]}?artikel={quote(self.nummer)}"
         return f"/artikelen/{self.stelsel}/{self.nummer}"
 
     @property
@@ -164,6 +169,14 @@ def overzicht(db: Session, profiel_id: int, vak: str | None = None) -> Overzicht
         a.markeringen += 1
         a.vakken.add(m.vak or ZONDER_VAK)
 
+    for m in db.scalars(select(Markering).where(Markering.profiel_id == profiel_id, Markering.wet_id.is_not(None))).all():
+        if (w := losse_wet(db, m.wet_id)) is None:
+            continue
+        a = artikelen.setdefault((w.stelsel_code, f"#{m.wet_id}", m.nummer), Artikel(
+            stelsel=w.stelsel_code, wet=None, nummer=m.nummer, wettekst=(w.id, w.titel), heeft_tekst=True))
+        a.markeringen += 1
+        a.vakken.add(m.vak or ZONDER_VAK)
+
     # 4. markeringen in een ingelezen uitspraak
     for m, u in db.execute(select(Markering, Ingelezen).join(Ingelezen, Markering.uitspraak_id == Ingelezen.id)
                            .where(Markering.profiel_id == profiel_id)).all():
@@ -174,7 +187,7 @@ def overzicht(db: Session, profiel_id: int, vak: str | None = None) -> Overzicht
 
     # De wettekst erbij zoeken: staat het artikel in de kast, of heb je alleen de verwijzing?
     for a in artikelen.values():
-        if wa := wettekst_artikel(db, a.ref):
+        if not a.wettekst and (wa := wettekst_artikel(db, a.ref)):
             a.heeft_tekst = True
             a.opschrift = a.opschrift or wa.opschrift
 
@@ -210,9 +223,11 @@ def _samenhang(db: Session, g: Groep) -> None:
     """Welke bewaarde uitspraak noemt welk bewaard artikel, en welke artikelen staan samen in een thema van de
     correspondentietabel. Alleen binnen het vak: daar studeer je ze samen."""
     for u in g.uitspraken:
-        u.over = [a for a in g.artikelen if a.stelsel == u.stelsel and noemt(u.tekst, a)]
+        u.over = [a for a in g.artikelen if a.stelsel == u.stelsel and not a.wettekst and noemt(u.tekst, a)]
     per_thema: dict[str, list[Artikel]] = {}
     for a in g.artikelen:
+        if a.wettekst:
+            continue
         for c, _leden in thema_s_voor(db, a.stelsel, a.nummer, a.wet):
             per_thema.setdefault(c.titel, []).append(a)
     g.themas = sorted(((t, xs) for t, xs in per_thema.items() if len(xs) >= 2), key=lambda x: (-len(x[1]), x[0]))

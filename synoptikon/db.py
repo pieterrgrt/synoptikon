@@ -262,6 +262,7 @@ _NIEUWE_KOLOMMEN = [
     ("dekking", "reden", "TEXT"),
     ("verwijzing", "behandeling", "VARCHAR(20)"),
     ("markering", "uitspraak_id", "INTEGER REFERENCES uitspraak(id) ON DELETE CASCADE"),
+    ("markering", "wet_id", "VARCHAR(120)"),
 ]
 
 
@@ -291,6 +292,7 @@ _NA_KOLOM = {
     ("profiel", "stelsels"): _mijn_stelsels_sql,
     ("llm_gebruik", "profiel_id"): "CREATE INDEX IF NOT EXISTS ix_llm_gebruik_profiel_id ON llm_gebruik(profiel_id)",
     ("markering", "uitspraak_id"): "CREATE INDEX IF NOT EXISTS ix_markering_uitspraak_id ON markering(uitspraak_id)",
+    ("markering", "wet_id"): "CREATE INDEX IF NOT EXISTS ix_markering_wet_id ON markering(wet_id)",
     ("profiel", "vakken"): _vakken_profiel_1_sql,
     # Wat tot 22-11-2026 vast in de prompts stond, was over profiel 1.
     ("profiel", "achtergrond"): "UPDATE profiel SET achtergrond = 'Rechtenstudent aan de Humboldt-Universität zu Berlin "

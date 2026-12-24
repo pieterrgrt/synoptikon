@@ -1317,5 +1317,6 @@
  "Samenvatting van Synoptikon": "Resumen de Synoptikon",
  "{n} van de {totaal} koppelingen zijn nagekeken. Bij de andere staat in het thema “niet geverifieerd”.": "{n} de las {totaal} correspondencias están revisadas. Las demás llevan en el tema la indicación «no verificado».",
  "Door Claude gekoppeld of door een ander profiel toegevoegd, nog niet nagekeken": "Vinculado por Claude o añadido por otro perfil, aún sin revisar",
- "Niet bewaard. Een markering mag hooguit 2000 tekens lang zijn.": "No guardado. Un resaltado puede tener como máximo 2000 caracteres."
+ "Niet bewaard. Een markering mag hooguit 2000 tekens lang zijn.": "No guardado. Un resaltado puede tener como máximo 2000 caracteres.",
+ "Niet bewaard.": "No guardado."
 }

@@ -15,12 +15,13 @@ from __future__ import annotations
 import html as htmllib
 import re
 from collections import defaultdict
+from itertools import groupby
 
 from markupsafe import Markup
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import MARKERINGSOORTEN, Markering, Uitspraak
+from ..models import MARKERINGSOORTEN, Markering, Uitspraak, Wettekst
 
 CONTEXT = 40  # tekens ervoor en erna die bewaard worden
 MAX_QUOTE = 2000
@@ -98,16 +99,21 @@ def markeer_html(html: str, ms: list[Markering]) -> Markup:
             bereiken[i].append((min(js), max(js) + 1, m))
     for i, lijst in bereiken.items():
         tekst = dict(knopen)[i]
-        uit, vanaf = [], 0
-        for a, b, m in sorted(lijst, key=lambda x: x[0]):
-            if a < vanaf:  # overlap met een eerdere markering: die wint
+        # Per teken de markering; bij overlap wint de oudste en kleurt de nieuwe wat overblijft, zodat je elke kunt aantikken.
+        verf: list[Markering | None] = [None] * len(tekst)
+        for a, b, m in sorted(lijst, key=lambda x: x[2].id):
+            for j in range(a, b):
+                verf[j] = verf[j] or m
+        uit = []
+        for m, groep in groupby(range(len(tekst)), key=lambda j: verf[j]):
+            js = list(groep)
+            stuk = htmllib.escape(tekst[js[0]:js[-1] + 1], quote=False)
+            if m is None:
+                uit.append(stuk)
                 continue
             titel = f' title="{htmllib.escape(m.notitie, quote=True)}"' if m.notitie else ""
             titel += f' data-vak="{htmllib.escape(m.vak or "", quote=True)}" tabindex="0"'
-            uit.append(htmllib.escape(tekst[vanaf:a], quote=False))
-            uit.append(f'<mark class="markering m-{m.soort}" data-id="{m.id}"{titel}>{htmllib.escape(tekst[a:b], quote=False)}</mark>')
-            vanaf = b
-        uit.append(htmllib.escape(tekst[vanaf:], quote=False))
+            uit.append(f'<mark class="markering m-{m.soort}" data-id="{m.id}"{titel}>{stuk}</mark>')
         delen[i] = "".join(uit)
     return Markup("".join(delen))
 
@@ -136,15 +142,22 @@ def markeer_md(tekst: str, ms: list[Markering]) -> str:
 
 def maak(db: Session, profiel_id: int, quote: str, voor: str = "", na: str = "", soort: str = "kern", vak: str | None = None,
          notitie: str | None = None, bron_id: int | None = None, stelsel: str | None = None, wet: str | None = None,
-         nummer: str | None = None, uitspraak_id: int | None = None) -> Markering | None:
+         nummer: str | None = None, uitspraak_id: int | None = None,
+         wet_id: str | None = None) -> Markering | None:
     """Een markering van een bron, een uitspraak of een artikel; None bij een lege of te lange quote of zonder doel."""
     quote = (quote or "").strip()
-    if not quote or len(quote) > MAX_QUOTE or not (bron_id or uitspraak_id or (stelsel and nummer)):
+    if not quote or len(quote) > MAX_QUOTE or not (bron_id or uitspraak_id or ((stelsel or wet_id) and nummer)):
         return None
     if uitspraak_id and db.get(Uitspraak, uitspraak_id) is None:
         return None
+    if wet_id and losse_wet(db, wet_id) is None:
+        return None
+    los = bool(wet_id) and not (bron_id or uitspraak_id)
     artikel = not (bron_id or uitspraak_id)  # een markering hoort bij één ding: een bron, een uitspraak of een artikel
-    m = Markering(profiel_id=profiel_id, bron_id=bron_id or None, uitspraak_id=None if bron_id else uitspraak_id or None, stelsel_code=(stelsel.upper() if artikel and stelsel else None),
+    if los:
+        stelsel = wet = None  # zie Markering.wet_id
+    m = Markering(profiel_id=profiel_id, bron_id=bron_id or None, uitspraak_id=None if bron_id else uitspraak_id or None, wet_id=wet_id if los else None,
+                  stelsel_code=(stelsel.upper() if artikel and stelsel else None),
                   wet=(wet or None) if artikel else None, nummer=(nummer or None) if artikel else None, quote=quote,
                   voor=(voor or "")[-CONTEXT:], na=(na or "")[:CONTEXT], vak=(vak or "").strip() or None,
                   soort=soort if soort in MARKERINGSOORTEN else "kern", notitie=(notitie or "").strip() or None)
@@ -174,6 +187,32 @@ def per_artikel(db: Session, profiel_id: int, stelsel: str) -> dict[tuple[str | 
     for m in db.scalars(select(Markering).where(Markering.profiel_id == profiel_id, Markering.stelsel_code == stelsel,
                                                 Markering.nummer.is_not(None)).order_by(Markering.id)):
         uit[(m.wet or None, m.nummer)].append(m)
+    return dict(uit)
+
+
+def is_los(w: Wettekst) -> bool:
+    """Een wet zonder afkorting buiten de kern: haar artikelen zijn alleen met de wet zelf aan te wijzen (Markering.wet_id)."""
+    return not (w.wet or w.kern)
+
+
+def los_sleutel(w: Wettekst) -> str:
+    return f"{w.stelsel_code}|{w.wet_id}"
+
+
+def losse_wet(db: Session, sleutel: str) -> Wettekst | None:
+    """De nieuwste versie van de wet bij een sleutel van `los_sleutel`."""
+    stelsel, _s, wet_id = sleutel.partition("|")
+    return db.scalar(select(Wettekst).where(Wettekst.stelsel_code == stelsel, Wettekst.wet_id == wet_id)
+                     .order_by(Wettekst.versie.desc()).limit(1))
+
+
+def per_losse_wet(db: Session, profiel_id: int, wetten: list[Wettekst]) -> dict[tuple[str, str], list[Markering]]:
+    """De markeringen in losse wetten, per (los_sleutel, nummer)."""
+    uit: dict[tuple[str, str], list[Markering]] = defaultdict(list)
+    ids = [los_sleutel(w) for w in wetten if is_los(w)]
+    if ids:
+        for m in db.scalars(select(Markering).where(Markering.profiel_id == profiel_id, Markering.wet_id.in_(ids)).order_by(Markering.id)):
+            uit[(m.wet_id, m.nummer)].append(m)
     return dict(uit)
 
 
