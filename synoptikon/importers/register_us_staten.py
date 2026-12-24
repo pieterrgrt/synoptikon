@@ -9,7 +9,7 @@
   and Unincorporated Associations) en Title 42 (Judiciary and Judicial Procedure, met de verjaringstermijnen in ch. 55).
 * US-OR, US-IL, US-OH en US-MA: geen bron (zie `importers/bronnen_wereld.py` voor de reden per staat).
 * US-NY: nysenate.gov zit achter een Cloudflare-controle (403) en de open legislation API vraagt een sleutel: geen bron.
-* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-MO, US-DC, US-VA, US-WV, US-MD, US-WA, US-HI en US-KS (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
+* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-MO, US-DC, US-VA, US-WV, US-MD, US-WA, US-HI, US-KS en US-KY (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
   `services/gegevensbronnen.py`.
 """
 from __future__ import annotations
@@ -236,5 +236,15 @@ WETTEN: list[Wet] = [
         ("KS Corp.", "KS:17-60/74", "General Corporation Code (K.S.A. ch. 17, art. 60-74)"),
         ("KS LLC", "KS:17-76", "Limited Liability Companies (K.S.A. ch. 17, art. 76)"),
         ("KS Lim.", "KS:60-5", "Limitations of Actions (K.S.A. ch. 60, art. 5)"),
+    ]],
+    *[Wet("US-KY", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("KY UCC 1", "KY:355.1", "Uniform Commercial Code: General Provisions (KRS ch. 355, art. 1)"),
+        ("KY UCC 2", "KY:355.2", "Uniform Commercial Code: Sales (KRS ch. 355, art. 2)"),
+        ("KY UCC 9", "KY:355.9", "Uniform Commercial Code: Secured Transactions (KRS ch. 355, art. 9)"),
+        ("KY Form", "KY:371", "Formality and Assignability of Contracts (KRS ch. 371)"),
+        ("KY CPA", "KY:367.110-300", "Consumer Protection Act (KRS 367.110-367.300)"),
+        ("KY Corp.", "KY:271B", "Business Corporations (KRS ch. 271B)"),
+        ("KY LLC", "KY:275", "Limited Liability Companies (KRS ch. 275)"),
+        ("KY Lim.", "KY:413", "Limitation of Actions (KRS ch. 413)"),
     ]],
 ]

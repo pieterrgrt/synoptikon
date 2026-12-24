@@ -1,6 +1,6 @@
 """Amerikaanse staten met één bestand per titel of hoofdstuk (#280): Texas, South Carolina, Indiana, Connecticut, Colorado,
 Minnesota, South Dakota, Vermont, Utah, North Dakota, Iowa, Wyoming, Virginia, West Virginia, Missouri, Maryland,
-Washington, Hawaii, Kansas en het District of Columbia.
+Washington, Hawaii, Kansas, Kentucky en het District of Columbia.
 
 Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 
@@ -23,6 +23,8 @@ Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 * `MD:gcl.2` of `MD:gca.1-3`: van Commercial Law title 2, of van Corporations and Associations titles 1 tot en met 3; pdf.
 * `HI:490:2` of `HI:414`: chapter 490 (UCC), alleen article 2, of heel chapter 414; HTML per section.
 * `KS:84-2` of `KS:17-60/74`: chapter 84, article 2, of chapter 17, articles 60 tot en met 74; HTML per section.
+* `KY:355.2`, `KY:271B` of `KY:367.110-300`: chapter 355 (UCC), article 2, heel chapter 271B, of van chapter 367 de sections
+  .110 tot en met .300; een zip met de lijst en een pdf per section.
 * `WA:62A.2` of `WA:23B`: chapter 62A.2, of heel title 23B; HTML per section uit de bestandsdienst van de wetgever.
 * `WV:46-2`: chapter 46, article 2; `WV:31D`: heel chapter 31D; pdf met tekstlaag.
 
@@ -35,9 +37,11 @@ wetten die los van elkaar dezelfde section wijzigden, dan staan beide versies in
 """
 from __future__ import annotations
 
+import html
 import io
 import re
 import xml.etree.ElementTree as ET
+import zipfile
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -1203,7 +1207,8 @@ def ks_bundel(index: bytes, deel: str, haal: Callable[[str], bytes]) -> bytes:
     uit: list[str] = []
     for kop, nummers, pad, opschrift in _KS_INDEX.findall(index.decode("utf-8", "replace")):
         if kop:
-            hoort = int(eerste) <= int(re.search(r"\d+", kop)[0]) <= int(laatste or eerste)
+            nr = re.match(r"Article (\w+)", kop)[1]  # article 2a is een ander dan article 2
+            hoort = int(eerste) <= int(nr.rstrip("abcdefg")) <= int(laatste) if laatste else nr == eerste
             uit += [f"<h2>{kop}</h2>"] * hoort
         elif not hoort or opschrift.startswith("Revisor"):
             continue
@@ -1211,7 +1216,10 @@ def ks_bundel(index: bytes, deel: str, haal: Callable[[str], bytes]) -> bytes:
             uit += [f'<p class="ksa_stat"><span class="stat_number">{n}.</span> <span class="stat_caption">Repealed.</span></p>'
                     for n in re.findall(r"\d+[a-z]?-[^ ]*\w", nummers)]
         else:
-            uit.append(haal(pad).decode("utf-8", "replace"))
+            m = re.search(r'<div id="print">.*?</div>\s*</div>', haal(pad).decode("utf-8", "replace"), re.S)  # zonder menu en Kansas Comments
+            if not m:
+                raise RuntimeError(f"K.S.A. {nummers}: de pagina is anders opgebouwd")
+            uit.append(m[0])
     if not uit:
         raise RuntimeError(f"K.S.A. {deel} staat niet in de index")
     return "\n".join(uit).encode()
@@ -1226,10 +1234,108 @@ def kansas(bron: list[Blok], deel: str) -> list[Artikel]:
             b.begin(m[1], m[2], k.tekst[len(k.vet):])
             if m[2] == "Repealed.":
                 b.stop()
-        elif k.klas.startswith(("ksa_stat_hist", "ksa_8pt")):
+        elif k.klas.startswith("ksa_stat_hist"):
             b.stop()
         else:
             b.alinea(k.tekst)
+    b.sluit()
+    return b.artikelen
+
+
+_KY = "https://apps.legislature.ky.gov/law/statutes/"
+_KY_INDEX = re.compile(r'class="heading_text">([^<]*)|href="statute\.aspx\?id=(\d+)"[^>]*>\s*\.([\dA-Z-]+)\s([^<]*)')
+_KY_GELDT = re.compile(r"\s*\((?:Effective|Expires)\b(?: (until))?(?: ([A-Z][a-z]+ \d+, \d{4}))?[^)]*\)", re.I)
+_KY_DEEL = re.compile(r"(\d+[A-Z]?)(?:\.(\d+[A-Z]?)(?:-(\d+))?)?")
+
+
+def _ky_index(pagina: str, deel: str) -> Iterator[tuple[str, str, str, str]]:
+    """Per kop of section uit de lijst van een hoofdstuk: de kop, of het id van de pdf, het nummer en het opschrift. Van een
+    section met een oude en een nieuwe versie staat alleen de geldende erin."""
+    hoofdstuk, van, tot = _KY_DEEL.fullmatch(deel).groups()
+    for kop, id_, nummer, opschrift in _KY_INDEX.findall(pagina):
+        opschrift = _plat(html.unescape(opschrift))
+        if kop:
+            yield _plat(html.unescape(kop)), "", "", ""
+        elif opschrift.startswith("Not yet utilized") or tot and not van <= nummer <= tot:  # `.3611` staat tussen `.360` en `.362`
+            continue
+        elif (m := _KY_GELDT.search(opschrift)) and (
+                not m[2] or (datetime.strptime(m[2], "%B %d, %Y").date() <= date.today()) == bool(m[1])):
+            continue
+        else:
+            yield "", id_, f"{hoofdstuk}.{nummer}", _KY_GELDT.sub("", opschrift)
+
+
+def ky_bundel(index: bytes, deel: str, haal: Callable[[str], bytes]) -> bytes:
+    """Een zip met de lijst van het hoofdstuk (bij 271B een lijst per subtitle, bij de UCC die van het article) en de pdf van elke
+    section. De datum in de zip staat vast, zodat hetzelfde hoofdstuk hetzelfde bestand geeft."""
+    hoofdstuk, article, tot = _KY_DEEL.fullmatch(deel).groups()
+    voor, gevonden, rest = _plat(index.decode("utf-8", "replace")).partition(f">CHAPTER {hoofdstuk} ")
+    eigen = re.search(r'chapter\.aspx\?id=\d+"$', voor)
+    onder = re.findall(r'href="(chapter\.aspx\?id=\d+)">\s*((?:Article|Subtitle) (\w+) [^<]*)', rest.partition(">CHAPTER ")[0])
+    if article and not tot:
+        onder = [o for o in onder if o[2] == article]
+    if not gevonden or not eigen or article and not tot and not onder:
+        raise RuntimeError(f"KRS {deel} staat niet in de index")
+    uit = io.BytesIO()
+    with zipfile.ZipFile(uit, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, (pad, kop, _) in enumerate(onder or [(eigen[0].rstrip('"'), "", "")]):
+            pagina = haal(pad)
+            z.writestr(zipfile.ZipInfo(f"{n:02d}.html"), pagina if article or not kop else f'<div class="heading_text">{kop}</div>'.encode() + pagina)
+            for _, id_, _, opschrift in _ky_index(_plat(pagina.decode("utf-8", "replace")), deel):
+                if id_ and not opschrift.startswith("Repealed"):
+                    z.writestr(zipfile.ZipInfo(f"{id_}.pdf"), haal(f"statute.aspx?id={id_}"))
+    return uit.getvalue()
+
+
+def _ky_alineas(data: bytes) -> Iterator[str]:
+    """De alinea's tussen het vette opschrift en de vette regel `Effective:` of `History:`. Tussen alinea's is de regelafstand
+    groter; bovenaan een pagina begint een nieuwe alinea met een lidteken of na een punt of ander leesteken."""
+    alinea: list[str] = []
+    begonnen = False
+    for pagina in PdfReader(io.BytesIO(data)).pages:
+        stukken: list[tuple[float, bool, str]] = []
+        pagina.extract_text(visitor_text=lambda t, cm, tm, f, _m: stukken.append((round(cm[5] + tm[5], 1), "Bold" in str((f or {}).get("/BaseFont")), t))
+                            if t.strip("\n") else None)
+        vorige = None
+        for y, groep in groupby(stukken, key=lambda k: k[0]):
+            rij = list(groep)
+            tekst, vet = _plat("".join(k[2] for k in rij)), next((k[1] for k in rij if k[2].strip()), False)
+            if not tekst:
+                continue
+            if vet and begonnen and re.match(r"(Effective|History|Legislative Research Commission Notes?)\b", tekst):
+                yield _koppel(" ".join(alinea))
+                return
+            if vet and not begonnen:
+                continue
+            begonnen = True
+            nieuw = vorige - y > 16 if vorige is not None else bool(re.match(r"\(\w{1,5}\)", tekst) or alinea and re.search(r"[.:;]$|; (?:and|or)$", alinea[-1]))
+            if nieuw and alinea:
+                yield _koppel(" ".join(alinea))
+                alinea.clear()
+            alinea.append(tekst)
+            vorige = y
+    yield _koppel(" ".join(alinea))
+
+
+def kentucky(data: bytes, deel: str) -> list[Artikel]:
+    b = _Bouw()
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        for naam in z.namelist():
+            if not naam.endswith(".html"):
+                continue
+            for kop, id_, nummer, opschrift in _ky_index(_plat(z.read(naam).decode("utf-8", "replace")), deel):
+                if kop.startswith("CHAPTER "):
+                    continue
+                for k in re.split(r" (?=Subpart )", kop) if kop else ():
+                    b.kop(0 if k.startswith("Subtitle ") else 2 if k.startswith("Subpart ") else 1, re.sub(r"^((?:Part|Subpart|Subtitle) \w+)\.? ", r"\1. ", k).replace(" -- ", "; "))
+                if not id_:
+                    continue
+                if opschrift.startswith("Repealed"):
+                    b.begin(nummer, "Repealed", "")
+                    continue
+                b.begin(nummer, opschrift, "")
+                for alinea in _ky_alineas(z.read(f"{id_}.pdf")):
+                    b.alinea(alinea)
     b.sluit()
     return b.artikelen
 
@@ -1280,6 +1386,7 @@ STATEN: dict[str, Staat] = {
                     r"(\w+)([:-])(\w+)", lambda m: f"{m[1]}/{'subtitles/I/articles' if m[2] == ':' else 'chapters'}/{m[3]}", d), extensie="xml"),
     "HI": Staat("Hawaii", re.compile(r"\d+[A-Z]?(?::\d+[A-Z]?)?"), hawaii, lambda d, j: _HI),
     "KS": Staat("Kansas", re.compile(r"\d+[a-z]?-\d+(?:/\d+)?"), kansas, lambda d, j: _KS.format(d.split("-")[0])),
+    "KY": Staat("Kentucky", _KY_DEEL, kentucky, lambda d, j: _KY, extensie="zip"),
     "MD": Staat("Maryland", re.compile(r"g[a-z]{2}\.(?:\d+[A-Z]?|\d+-\d+)"), maryland,
                 lambda d, j: "https://mgaleg.maryland.gov/{1}RS/Statute_Web/{0}/{0}.pdf".format(d.split(".")[0], j + 1), b"%PDF",
                 jaarlijks=True, extensie="pdf"),
@@ -1298,7 +1405,7 @@ def _splits(wet_id: str) -> tuple[Staat, str]:
     code, _, deel = wet_id.partition(":")
     staat = STATEN.get(code)
     if staat is None or not staat.id.fullmatch(deel):
-        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2, VT:09A.002, UT:70A-2, ND:41-02, IA:554.2, WY:34.1-2, VA:8.2, WV:46-2, MO:400.2, MD:gcl.2, WA:62A.2, HI:490:2, KS:84-2 of DC:28:2)")
+        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2, VT:09A.002, UT:70A-2, ND:41-02, IA:554.2, WY:34.1-2, VA:8.2, WV:46-2, MO:400.2, MD:gcl.2, WA:62A.2, HI:490:2, KS:84-2, KY:355.2 of DC:28:2)")
     return staat, deel
 
 
@@ -1391,6 +1498,9 @@ def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
             index = _haal(c, [staat.urls(deel, jaar)], b"ksa_ch")
             ruw = ks_bundel(index.content, deel, lambda pad: _haal(c, [str(index.url.join(pad))], b"ksa_stat").content)
             return parse(ruw, wet_id, str(index.url), titel)
+        if staat.naam == "Kentucky":
+            index = _haal(c, [_KY], b"chapter.aspx").content
+            return parse(ky_bundel(index, deel, lambda pad: _haal(c, [_KY + pad]).content), wet_id, None, titel)
         if staat.naam == "Washington":  # een map per hoofdstuk, met een bestand per section
             return parse(wa_bundel(deel, lambda pad: _haal(c, [str(httpx.URL(_WA).join(pad))]).content), wet_id, None, titel)
         r = _haal(c, (staat.urls(deel, j) for j in ((jaar, jaar - 1, jaar - 2) if staat.jaarlijks else (jaar,))), staat.merk)

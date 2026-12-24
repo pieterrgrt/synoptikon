@@ -1,7 +1,7 @@
 """Citeerregels voor Amerikaanse staten (#214): Delaware, Florida, Pennsylvania (13, 15 en 42 Pa.C.S.),
 Texas, South Carolina, Indiana, Connecticut, Colorado, Minnesota, South Dakota, Vermont, Utah,
 North Dakota, Iowa, Wyoming, Virginia, West Virginia, Missouri, Maryland, Washington, Hawaii,
-Kansas en het District of Columbia.
+Kansas, Kentucky en het District of Columbia.
 
 Common law, geen codificatie met een hoofdwet: een section van een onderdeel van de staatscode. Delaware citeert
 `8 Del. C. § 102`, Florida `Fla. Stat. § 605.0102`; hier staat het onderdeel (`DGCL`, `FRLLCA`) erachter, omdat
@@ -322,5 +322,19 @@ REGELS: dict[str, Regels] = {
                "KS Corp.": "Kansas General Corporation Code (K.S.A. ch. 17, art. 60-74)",
                "KS LLC": "Kansas Limited Liability Companies (K.S.A. ch. 17, art. 76)",
                "KS Lim.": "Kansas Limitations of Actions (K.S.A. ch. 60, art. 5)"},
+    ),
+    "US-KY": Regels(
+        None,
+        ("KY UCC 1", "KY UCC 2", "KY UCC 9", "KY Form", "KY CPA", "KY Corp.", "KY LLC", "KY Lim."),
+        stijl="§",
+        nummer=r"\d+[A-Z]?\.\d+[A-Z]?(?:-\d+[A-Z]?)?",
+        namen={"KY UCC 1": "Kentucky Uniform Commercial Code: General Provisions (KRS ch. 355, art. 1)",
+               "KY UCC 2": "Kentucky Uniform Commercial Code: Sales (KRS ch. 355, art. 2)",
+               "KY UCC 9": "Kentucky Uniform Commercial Code: Secured Transactions (KRS ch. 355, art. 9)",
+               "KY Form": "Kentucky Formality and Assignability of Contracts (KRS ch. 371)",
+               "KY CPA": "Kentucky Consumer Protection Act (KRS 367.110-367.300)",
+               "KY Corp.": "Kentucky Business Corporations (KRS ch. 271B)",
+               "KY LLC": "Kentucky Limited Liability Companies (KRS ch. 275)",
+               "KY Lim.": "Kentucky Limitation of Actions (KRS ch. 413)"},
     ),
 }
