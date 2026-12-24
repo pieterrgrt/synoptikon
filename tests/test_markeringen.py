@@ -42,7 +42,7 @@ def test_markeer_html_over_tags_heen_en_met_entiteiten():
 
 def test_overlap_oudste_wint():
     uit = str(markeringen.markeer_html("<p>abcdefgh</p>", [_m("abcd", id=1), _m("cdef", id=2, soort="let_op")]))
-    assert 'data-id="1"' data-vak="" tabindex="0">abcd</mark>' in uit
+    assert 'data-id="1" data-vak="" tabindex="0">abcd</mark>' in uit
     assert '>ef</mark>' in uit  # de nieuwe kleurt wat overblijft, zodat je haar kunt aantikken
 
 
