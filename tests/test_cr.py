@@ -78,3 +78,4 @@ def test_sinalevi_redactionele_opmerkingen_horen_niet_bij_de_wettekst():
     assert "no se subsanare el defecto. La vigencia de las anotaciones contempladas en los incisos 1), 2), 3) y 4)" in per["468"]
     assert "de que murió.\n\n4) Del cónyuge adúltero" in per["592"] and per["592"].endswith("herederos legítimos del testador.")
     assert per["984"].endswith("cuando éste se hubiere efectuado a plazo.")
+    assert sinalevi._ANNOTATIE.sub("", "El impuesto (por ley nacional) se paga. (Por Ley N° 1 se reformó)") == "El impuesto (por ley nacional) se paga. "
