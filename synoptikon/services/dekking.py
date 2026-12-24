@@ -43,7 +43,8 @@ Per stelsel één methode:
     Council (nisi); de feed geeft geen extent, dus UK Public General Acts voor Noord-Ierland ontbreken en
     ingetrokken wetten staan erin;
   - DK: de geldende love (LOV) en lovbekendtgørelser (LBK) uit de zoek-API van Retsinformation (zonder historische LBK's en wijzigingswetten);
-  - CL: de geldende Ley, Código, Decreto con Fuerza de Ley en Decreto Ley in de zoekdienst van LeyChile (BCN), zonder de derogadas;
+  - CL: de geldende Ley, Código, Decreto con Fuerza de Ley en Decreto Ley in de zoekdienst van LeyChile (BCN), zonder de derogadas en
+    met de afbakening van `importers/afbakening.py` (#372);
   - BR: de geldende federale leis, leis complementares en decretos-leis uit de catalogus van Normas.leg.br (SIGEN), zonder de ingetrokken;
   - QC: de geldende wetten (status J, à jour) uit `Statutes_FR_Status.txt` in de zip van Données Québec;
   - TR: de geldende kanunlar uit de Kanunlar-tab van mevzuat.gov.tr (zonder de mülga);
@@ -184,12 +185,15 @@ def _pl(db: Session) -> Meting:
 
 
 def _cl(db: Session) -> Meting:
-    from ..importers import leychile_register
+    from ..importers import afbakening, leychile_register
 
+    sel = leychile_register.afgebakend()
     return Meting("register",
-                  "LeyChile (BCN, zoekdienst): geldende Ley, Código, Decreto con Fuerza de Ley en "
-                  "Decreto Ley, zonder derogadas",
-                  leychile_register.geldende_wetten())
+                  "LeyChile (BCN, zoekdienst): geldende Ley, Código, Decreto con Fuerza de Ley en Decreto Ley, zonder "
+                  "derogadas, begrotings- en wijzigingswetten, verdragen, regelingen voor één persoon, plaats of goed, "
+                  "overheidspersoneel en wetten van vóór 1925 buiten de kernonderwerpen "
+                  f"({afbakening.getal(sel.aantal_buiten)} buiten de telling)",
+                  sel.binnen)
 
 
 def _br(db: Session) -> Meting:

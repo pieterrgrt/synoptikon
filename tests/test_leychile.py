@@ -5,7 +5,7 @@ import logging
 import httpx
 import pytest
 
-from synoptikon.importers import http, leychile
+from synoptikon.importers import BronVol, http, leychile
 from synoptikon.services.artikelen import herken
 
 SLEUTEL = "geheim-123"
@@ -102,3 +102,11 @@ def test_api_daglimiet(api, monkeypatch):
     with pytest.raises(leychile.ApiFout, match="429"):  # een 429 maakt het venster op
         leychile._api("1", SLEUTEL, _transport(429, gezien))
     assert json.loads(api.read_text())["n"] == 2
+    assert issubclass(leychile.DaglimietBereikt, BronVol)
+
+
+@pytest.mark.parametrize("status, fout, aan_de_bron", [(401, leychile.BronWeigert, True), (503, leychile.BronWeigert, True), (404, leychile.ApiFout, False)])
+def test_api_weigering_ligt_aan_de_bron(api, status, fout, aan_de_bron):
+    with pytest.raises(fout) as e:
+        leychile._api("1", SLEUTEL, _transport(status, []))
+    assert isinstance(e.value, httpx.TransportError) is aan_de_bron and SLEUTEL not in str(e.value)

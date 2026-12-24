@@ -32,5 +32,9 @@ class Geparseerd:
     verdragnummer: str | None = None  # BWBV-verdragen: nummer in de Verdragenbank (005132)
 
 
+class BronVol(Exception):
+    """De bron laat vandaag geen verzoeken meer toe (daglimiet). Dit zegt niets over de wet die aan de beurt was."""
+
+
 class ImportOvergeslagen(Exception):
     """De importer kan niet draaien (bijv. geen API-sleutel) en slaat netjes over."""

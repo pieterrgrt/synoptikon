@@ -67,13 +67,14 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from ..config import settings
 from ..models import Bijwerking, Uitspraak, Wettekst, ZonderTekst, now
-from . import Geparseerd, ImportOvergeslagen, http, register, ruimte, store
+from . import BronVol, Geparseerd, ImportOvergeslagen, http, register, ruimte, store
 from .ruimte import Stop
 
 Melder = Callable[[str], None]
 BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "partijen", "pl", "eu-catalogus", "eu", "find-case-law", "insc", "zacc", "nzsc", "aanvullen")
-AANVULLEN_STELSELS = ("AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE", "JP", "AU", "CZ",
+AANVULLEN_STELSELS = ("CL", "AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE", "JP", "AU", "CZ",
                       "ES-CT", "ES-AR", "ES-NC", "ES-PV", "ES-GA", "ES-IB", "IT", "BR", "EN")  # volgorde van aanvullen; zie `_aanvullen`
+# CL staat vooraan: daar zijn hoogstens 500 verzoeken per dag, dus het kost per nacht weinig tijd maar wel meerdere nachten (#372).
 # ID staat er niet in (#278): in de proef van 22-12-2026 gaven 15 van 20 pdf's bruikbare tekst (75 %, grens 80 %);
 # bij vier ontbraken Pasal-nummers in de tekstlaag en één had geen Pasal 1 (er is geen OCR).
 AANVULLEN_POGINGEN = 3  # nachten dat een wet mag mislukken voor ze in ZonderTekst komt
@@ -1093,6 +1094,11 @@ def _aanvullen_bron(stelsel: str) -> tuple[Callable[[], Iterable[str]], Callable
         from . import normasleg, normasleg_register
 
         return lambda: sorted(normasleg_register.afgebakend().binnen), normasleg.haal_op
+    if stelsel == "CL":
+        from . import leychile, leychile_register
+
+        # zonder de API geeft de oude dienst voor de meeste wetten 401; dan niets proberen
+        return lambda: sorted(leychile_register.afgebakend().binnen) if leychile._sleutel() else [], leychile.haal_op
     if stelsel == "EN":
         from . import legislation_uk, legislation_uk_register
 
@@ -1146,13 +1152,17 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
         r.meld(f"aanvullen {stelsel}: {len(ids)} te gaan ({len(al)} aanwezig, {len(zonder)} zonder tekst)")
 
         netfouten = gelukt = 0
+        vol: str | None = None
 
         def ophalen(i: str, stelsel=stelsel, haal=haal, vastgelopen=vastgelopen, verouderd=verouderd) -> Geparseerd | None:
-            nonlocal netfouten, gelukt
+            nonlocal netfouten, gelukt, vol
             try:
                 g = haal(i)
                 if g is None or not g.artikelen:
                     raise ImportOvergeslagen("de bron geeft geen tekst")
+            except BronVol as e:  # geen poging en geen plek achteraan: deze wet is niet eens gevraagd
+                vol = _kort(e)
+                raise
             except httpx.TransportError as e:
                 netfouten += 1
                 _aanvullen_vastgelopen(r, stelsel, i, _vandaag())
@@ -1172,6 +1182,9 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
             return g
 
         for i in ids:
+            if vol:
+                r.meld(f"aanvullen {stelsel}: {vol} (nog {r.rest[stelsel]} te gaan)")
+                break
             if netfouten >= AANVULLEN_NETFOUTEN:
                 r.meld(f"aanvullen {stelsel}: {netfouten} netwerkfouten op rij, morgen verder")
                 break
