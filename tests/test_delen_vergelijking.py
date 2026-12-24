@@ -32,7 +32,7 @@ def vraag():
     yield "delen-test"
     with database.session() as s:
         s.delete(s.query(Vraag).filter_by(slug="delen-test").one())
-        for b in s.query(Bron).filter(Bron.citeertitel.in_(["art. 3:84 BW", "Asser 3-IV"])):
+        for b in s.query(Bron).filter(Bron.tekst.in_([OPEN, GESLOTEN])):
             s.delete(b)
 
 
