@@ -449,13 +449,14 @@ def test_maryland_uit_een_echte_pdf():
 
 def test_maryland_versies(monkeypatch):
     regels = [(72, "§1-999."), (72, "Ander."), None, (72, "§2-101. IN EFFECT"), None, (108, "Oud"), (72, "en door."), None,
-              (72, "§2-101. ** TAKES EFFECT OCTOBER 1, 2025 PER CHAPTER 1"), (72, "OF 2025 **"), None, (108, "(a) Nieuw:"), None, (72, "slot."),
+              (72, "§2-101. ** TAKES EFFECT OCTOBER 1, 2025 PER CHAPTER 1"), (72, "OF 2025 **"), None, (108, "(a) Nieuw, § 2–"), (72, "612 en purchase-"), (72, "money, one-"), (72, "to four-family:"), None, (72, "slot."),
               (72, "§2-101. // EFFECTIVE JUNE 30, 2199 PER CHAPTER 2 OF 2025 //"), (108, "Later."), None,
+              (72, "§2-101. // EFFECTIVE JUNE 30, 2025 PER CHAPTER 2 //"), None, (108, "// EFFECTIVE UNTIL JUNE 30, 2029 PER CHAPTER 2 AND"), (72, "CHAPTER 3 //"), None, (108, "Tussen."), None,
               (72, "§2-102. NOT IN EFFECT"), None, (108, "** TAKES EFFECT JUNE 1, 2026 PER CHAPTER 3 **"), None, (108, "Geldt."), None,
               (72, "§2-103. ** CONTINGENCY - NOT IN EFFECT - CHAPTER 4 **"), (108, "Geldt niet."), (72, "§3-101."), (108, "Title 3.")]
     monkeypatch.setattr(us_staten, "_md_regels", lambda data: iter(regels))
     assert [(a.nummer, a.opschrift, a.pad, a.tekst) for a in us_staten.parse(b"", "MD:gcl.2").artikelen] == [
-        ("2-101", None, None, "(a) Nieuw:\n\nslot."), ("2-102", None, None, "Geldt.")]
+        ("2-101", None, None, "(a) Nieuw, § 2-612 en purchase-money, one- to four-family:\n\nslot."), ("2-102", None, None, "Geldt.")]
     assert [a.pad for a in us_staten.parse(b"", "MD:gcl.2-3").artikelen] == ["Title 2", "Title 2", "Title 3"]
 
 

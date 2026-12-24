@@ -651,7 +651,7 @@ _WY_KOP = re.compile(r"(?:REVISED )?(?:ARTICLE|(PART|Subarticle|[A-Z]\.)|(SUBPAR
 
 def _koppel(tekst: str) -> str:
     """`health-care-` aan het eind van een regel hoort vast aan de volgende; `pre- and postnatal` niet."""
-    return re.sub(r"(?<=\w)- (?!and\b|or\b)(?=\w)", "-", tekst)
+    return re.sub(r"(?<=\w)- (?!(?:and|or|to)\b(?!-))(?=\w)", "-", tekst)
 
 
 def wyoming(data: bytes, deel: str) -> list[Artikel]:
@@ -1059,7 +1059,7 @@ def maryland(data: bytes, deel: str) -> list[Artikel]:
             m = _MD_VANAF.search(stand)
             vanaf = datetime.strptime(m[1].title(), "%B %d, %Y").date() if m else date.max if "NOT IN EFFECT" in stand else date.min
             if vanaf <= date.today() and vanaf >= versies.get(nummer, (date.min,))[0]:
-                versies[nummer] = vanaf, "\n\n".join(alineas)
+                versies[nummer] = vanaf, "\n\n".join(_koppel(re.sub(r"(?<=\w)– (?=\w)", "- ", a)) for a in alineas)
         alineas.clear()
 
     for r in _md_regels(data):
@@ -1074,7 +1074,7 @@ def maryland(data: bytes, deel: str) -> list[Artikel]:
                 nummer = ""
                 if versies:  # de titles staan op volgorde
                     break
-        elif boven and (re.match(r"\*\*|//", tekst) or len(re.findall(r"\*\*|//", stand)) == 1):
+        elif boven and (re.match(r"\*\*|//", tekst) or len(re.findall(r"\*\*|//", stand)) % 2):
             stand += f" {tekst}"
         elif nummer:
             boven = False
