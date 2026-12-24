@@ -10,7 +10,7 @@
 * US-OR, US-IL, US-OH en US-MA: geen bron (zie `importers/bronnen_wereld.py` voor de reden per staat).
 * US-NY: nysenate.gov zit achter een Cloudflare-controle (403) en de open legislation API vraagt een sleutel: geen bron.
 * US-WA: gepland; de open bestandsdienst achter de site staat in `importers/bronnen_wereld.py`.
-* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-VA en US-WV (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
+* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-MO, US-DC, US-VA en US-WV (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
   `services/gegevensbronnen.py`.
 """
 from __future__ import annotations
@@ -159,6 +159,26 @@ WETTEN: list[Wet] = [
         ("WY Corp.", "WY:17-16", "Wyoming Business Corporation Act (Wyo. Stat. title 17, ch. 16)"),
         ("WY LLC", "WY:17-29", "Wyoming Limited Liability Company Act (Wyo. Stat. title 17, ch. 29)"),
         ("WY Lim.", "WY:1-3", "Limitations (Wyo. Stat. title 1, ch. 3)"),
+    ]],
+    *[Wet("US-MO", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("MO UCC 1", "MO:400.1", "Uniform Commercial Code: General Provisions (RSMo ch. 400, art. 1)"),
+        ("MO UCC 2", "MO:400.2", "Uniform Commercial Code: Sales (RSMo ch. 400, art. 2)"),
+        ("MO UCC 9", "MO:400.9", "Uniform Commercial Code: Secured Transactions (RSMo ch. 400, art. 9)"),
+        ("MO Merch.", "MO:407", "Merchandising Practices (RSMo ch. 407)"),
+        ("MO Form", "MO:432", "Contracts Required to Be in Writing (RSMo ch. 432)"),
+        ("MO Corp.", "MO:351", "General and Business Corporations (RSMo ch. 351)"),
+        ("MO LLC", "MO:347", "Limited Liability Companies (RSMo ch. 347)"),
+        ("MO Lim.", "MO:516", "Statutes of Limitation (RSMo ch. 516)"),
+    ]],
+    *[Wet("US-DC", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("DC UCC 1", "DC:28:1", "Uniform Commercial Code: General Provisions (D.C. Code title 28, art. 1)"),
+        ("DC UCC 2", "DC:28:2", "Uniform Commercial Code: Sales (D.C. Code title 28, art. 2)"),
+        ("DC UCC 9", "DC:28:9", "Uniform Commercial Code: Secured Transactions (D.C. Code title 28, art. 9)"),
+        ("DC Form", "DC:28-35", "Statute of Frauds (D.C. Code title 28, ch. 35)"),
+        ("DC CPPA", "DC:28-39", "Consumer Protection Procedures (D.C. Code title 28, ch. 39)"),
+        ("DC Corp.", "DC:29-3", "Business Corporations (D.C. Code title 29, ch. 3)"),
+        ("DC LLC", "DC:29-8", "Limited Liability Companies (D.C. Code title 29, ch. 8)"),
+        ("DC Lim.", "DC:12-3", "Limitation of Actions (D.C. Code title 12, ch. 3)"),
     ]],
     *[Wet("US-VA", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
         ("VA UCC 1", "VA:8.1A", "Uniform Commercial Code: General Provisions (Va. Code tit. 8.1A)"),

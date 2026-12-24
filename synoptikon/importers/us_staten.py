@@ -1,5 +1,5 @@
 """Amerikaanse staten met één bestand per titel of hoofdstuk (#280): Texas, South Carolina, Indiana, Connecticut, Colorado,
-Minnesota, South Dakota, Vermont, Utah, North Dakota, Iowa, Wyoming, Virginia en West Virginia.
+Minnesota, South Dakota, Vermont, Utah, North Dakota, Iowa, Wyoming, Virginia, West Virginia, Missouri en het District of Columbia.
 
 Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 
@@ -16,6 +16,8 @@ Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 * `ND:41-02`: chapter 41-02; pdf met tekstlaag.
 * `IA:554.2` of `IA:714H`: chapter 554 (UCC), alleen article 2, of heel chapter 714H; rtf per hoofdstuk.
 * `WY:34.1-2`: Title 34.1, article 2 (`WY:17-16`: Title 17, chapter 16); de pdf is de hele title.
+* `MO:400.2` of `MO:407`: chapter 400 (UCC), alleen article 2, of heel chapter 407; de pagina is het hele hoofdstuk.
+* `DC:28:2` of `DC:28-39`: Title 28, article 2 van de UCC, of chapter 39; XML per section uit de laatste publicatie.
 * `VA:8.2`: Title 8.2; `VA:59.1/17`: Title 59.1, chapter 17.
 * `WV:46-2`: chapter 46, article 2; `WV:31D`: heel chapter 31D; pdf met tekstlaag.
 
@@ -102,6 +104,8 @@ class _Lezer(HTMLParser):
                 self._stukken.append((" ", False, False))
         else:
             vet = tag in ("b", "strong") or bool(_VET.search(a.get("style") or ""))
+            if tag == "span" and a.get("class") == "bold":  # Missouri, ook via de stylesheet
+                vet = True
             if tag == "span" and a.get("class") == "catchln":  # Connecticut: nummer en opschrift, vet via de stylesheet
                 self._kop["klas"], self._kop["id"], vet = "catchln", a.get("id") or "", True
             self._open.append((tag, vet, tag in ("i", "em")))
@@ -126,7 +130,7 @@ class _Lezer(HTMLParser):
 
 
 def _plat(tekst: str) -> str:
-    return re.sub(r"\s+", " ", tekst.replace("\xa0", " ").replace("\u200b", "")).strip()
+    return re.sub(r"\s+", " ", tekst.replace("\xa0", " ").replace("\u200b", "").replace("\xad", "")).strip()
 
 
 def blokken(data: bytes) -> list[Blok]:
@@ -914,6 +918,107 @@ def west_virginia(data: bytes, deel: str) -> list[Artikel]:
     return b.artikelen
 
 
+_MO_SEC = re.compile(r"^\**(\d+[A-Z]?\.[\dA-Z-]+)\. ?(.*?)[ —]*$")
+
+
+def missouri(bron: list[Blok], deel: str) -> list[Artikel]:
+    """Na elke section staat de geschiedenis onder een streepjeslijn, en dan een regel met de datum waarop deze tekst inging."""
+    b, voor = _Bouw(), re.compile(re.escape(deel) + (r"-" if "." in deel else r"\."))
+    for k in bron:
+        if (m := _MO_SEC.match(k.vet)) and k.tekst.startswith(k.vet):
+            b.begin(m[1], m[2], k.tekst[len(k.vet):])
+            if not voor.match(m[1]):
+                b.vergeet()
+        elif m := re.match(r"-{9,} [\dA-Z.-]+ (\d+)/(\d+)/(\d{4})", k.tekst):
+            if date(int(m[3]), int(m[1]), int(m[2])) > date.today():
+                b.vergeet()
+            b.sluit()
+        elif re.fullmatch(r"-{5,}", k.tekst):
+            b.stop()
+        elif re.match(r"\*.*unconstitutional|\*?(Contingent expiration|Expires \d)", k.tekst) and not b._tekst:  # noten over de geldigheid
+            b.naschrift(re.sub(r", see \d{4} annotation below", "", k.tekst.lstrip("*")).rstrip("."))
+        else:
+            b.alinea(k.tekst)
+    b.sluit()
+    return b.artikelen
+
+
+_DC_REPO = "github.com/DCCouncil/law-xml-codified"  # `law-xml` zelf is de code zoals die in 2016 was, zonder de wijzigingen
+_DC = "https://raw.githubusercontent.com/DCCouncil/law-xml-codified/{sha}/us/dc/council/code/titles/{title}/index.xml"
+_DC_PUBLICATIE = re.compile(rb"([0-9a-f]{40}) refs/heads/publication/(\d{4}-\d\d-\d\d)(?:\.(\d{4}-\d\d-\d\d)(?:-(\d+))?)?\n")
+_DC_NS = "{https://code.dccouncil.us/schemas/dc-library}"
+_DC_NOOT = "{https://code.dccouncil.us/schemas/codify}annotation"
+_DC_INCLUDE = "{http://www.w3.org/2001/XInclude}include"
+
+
+def dc_publicatie(refs: bytes) -> tuple[str, str]:
+    """Commit en datum van de laatste publicatie; elke publicatie is een eigen tak `publication/<basis>.<datum>` (een nieuwe basis heeft
+    nog geen tweede datum)."""
+    takken = [(m[3] or m[2], int(m[4] or 0), m[2], m[1]) for m in _DC_PUBLICATIE.finditer(refs)]
+    if not takken:
+        raise RuntimeError(f"{_DC_REPO} heeft geen publicaties")
+    datum, _, _, sha = max(takken)
+    return sha.decode(), datum.decode()
+
+
+def dc_bundel(index: bytes, deel: str, haal: Callable[[str], bytes]) -> bytes:
+    """Het artikel of hoofdstuk uit de index van de title, met elke section op de plaats van haar `xi:include`."""
+    title, soort, nummer = re.fullmatch(r"(\d+)([:-])(\w+)", deel).groups()
+    prefix = "Article" if soort == ":" else "Chapter"
+    stuk = next((c for c in ET.fromstring(index).iter(_DC_NS + "container")
+                 if (c.findtext(_DC_NS + "prefix"), c.findtext(_DC_NS + "num")) == (prefix, nummer)), None)
+    if stuk is None:
+        raise RuntimeError(f"D.C. Code title {title}: {prefix} {nummer} staat niet in de index")
+    for ouder in list(stuk.iter(_DC_NS + "container")):
+        for n, k in enumerate(list(ouder)):
+            if k.tag == _DC_INCLUDE:
+                ouder[n] = ET.fromstring(haal(k.get("href") or ""))
+    return ET.tostring(stuk, encoding="utf-8")
+
+
+def district_of_columbia(data: bytes, deel: str) -> list[Artikel]:
+    b = _Bouw()
+
+    def tekst(e: ET.Element) -> str:
+        return _plat("".join(e.itertext()))
+
+    def lees(e: ET.Element) -> None:
+        kop: list[str] = []  # nummer en opschrift van een lid staan voor zijn eerste tekst
+        for k in e:
+            tag = k.tag.removeprefix(_DC_NS)
+            if tag in ("num", "heading") and e.tag == _DC_NS + "para":
+                kop.append(tekst(k))
+            elif tag in ("text", "aftertext"):
+                # `*NOTE: …*` staat boven een section uit een noodwet, die na negentig dagen vervalt
+                b.alinea(re.sub(r"^\*NOTE: (.*)\*$", r"[\1]", " ".join([*kop, tekst(k)])))
+                kop = []
+            elif tag in ("para", "include"):
+                if kop:
+                    b.alinea(" ".join(kop))
+                    kop = []
+                lees(k)
+        b.alinea(" ".join(kop))
+
+    def loop(e: ET.Element, niveau: int) -> None:
+        for k in e:
+            if k.tag == _DC_NS + "container":
+                prefix, nummer, naam = (_plat(k.findtext(_DC_NS + t) or "") for t in ("prefix", "num", "heading"))
+                b.kop(niveau, f"{prefix} {nummer}. {naam}".rstrip(". "))
+                loop(k, niveau + 1)
+                b.sluit()
+                b.koppen.pop(niveau, None)
+            elif k.tag == _DC_NS + "section":
+                b.begin(k.findtext(_DC_NS + "num") or "", _plat(k.findtext(_DC_NS + "heading") or ""), "")
+                for noot in k.iter(_DC_NOOT):  # een nieuwe section of wijziging die nog niet is ingevoerd staat wel in de code
+                    if noot.get("type") == "Applicability":
+                        b.alinea(f"[{tekst(noot)}]")
+                lees(k)
+                b.sluit()
+
+    loop(ET.fromstring(data), 0)
+    return b.artikelen
+
+
 # --- adressen ----------------------------------------------------------------------------------------------------------
 
 
@@ -953,6 +1058,11 @@ STATEN: dict[str, Staat] = {
                 lambda d, j: f"https://www.legis.iowa.gov/docs/code/{d.split('.')[0]}.rtf", b"{\\rtf", extensie="rtf"),
     "WY": Staat("Wyoming", re.compile(r"\d{1,2}(?:\.\d)?-\d+(?:\.[A-Z])?"), wyoming,
                 lambda d, j: "https://wyoleg.gov/statutes/compress/title{:0>2}.pdf".format(d.split("-")[0]), b"%PDF", extensie="pdf"),
+    "MO": Staat("Missouri", re.compile(r"\d{3}[A-Z]?(?:\.\d{1,2}[A-Z]?)?"), missouri,
+                lambda d, j: f"https://revisor.mo.gov/main/ViewChapter.aspx?chapter={d.split('.')[0]}", b"-----------------"),
+    "DC": Staat("District of Columbia", re.compile(r"\d{1,2}[:-]\d{1,2}[A-Z]?"), district_of_columbia,
+                lambda d, j: "https://code.dccouncil.gov/us/dc/council/code/titles/" + re.sub(
+                    r"(\w+)([:-])(\w+)", lambda m: f"{m[1]}/{'subtitles/I/articles' if m[2] == ':' else 'chapters'}/{m[3]}", d), extensie="xml"),
     "VA": Staat("Virginia", re.compile(r"\d+(?:\.\d+)?[A-Z]?(?:/\d+(?:\.\d+)?)?"), virginia,
                 lambda d, j: "https://law.lis.virginia.gov/vacodefull/title" + d.replace("/", "/chapter") + "/", b"id='va_code'"),
     "WV": Staat("West Virginia", re.compile(r"\d+[A-Z]?(?:-\d+[A-Z]?)?"), west_virginia,
@@ -966,7 +1076,7 @@ def _splits(wet_id: str) -> tuple[Staat, str]:
     code, _, deel = wet_id.partition(":")
     staat = STATEN.get(code)
     if staat is None or not staat.id.fullmatch(deel):
-        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2, VT:09A.002, UT:70A-2, ND:41-02, IA:554.2, WY:34.1-2, VA:8.2 of WV:46-2)")
+        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2, VT:09A.002, UT:70A-2, ND:41-02, IA:554.2, WY:34.1-2, VA:8.2, WV:46-2, MO:400.2 of DC:28:2)")
     return staat, deel
 
 
@@ -1047,6 +1157,11 @@ def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     staat, deel = _splits(wet_id)
     jaar = date.today().year
     with client(timeout=180.0) as c:
+        if staat.naam == "District of Columbia":  # de index van de title verwijst per section naar een eigen bestand
+            sha, versie = dc_publicatie(_haal(c, [f"https://{_DC_REPO}.git/info/refs?service=git-upload-pack"]).content)
+            index = _haal(c, [_DC.format(sha=sha, title=re.split("[:-]", deel)[0])], b"<container")
+            ruw = dc_bundel(index.content, deel, lambda pad: _haal(c, [str(index.url.join(pad))], b"<section").content)
+            return parse(ruw, wet_id, None, titel, versie)
         r = _haal(c, (staat.urls(deel, j) for j in ((jaar, jaar - 1, jaar - 2) if staat.jaarlijks else (jaar,))), staat.merk)
         versie = m[1] + "-01-01" if staat.jaarlijks and (m := re.search(r"(?:/|crs)(\d{4})(?:/|-)", str(r.url))) else None
         supplement = None

@@ -1,4 +1,4 @@
-"""US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA en US-WY: één importer voor twaalf staten (#280), fixtures en inventaris."""
+"""US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-VA, US-WV, US-MO en US-DC: één importer voor vijftien staten en D.C. (#280), fixtures en inventaris."""
 from datetime import date
 from pathlib import Path
 
@@ -14,7 +14,7 @@ from synoptikon.services import gegevensbronnen
 from synoptikon.services.artikelen import herken
 
 FIX = Path(__file__).parent / "fixtures"
-STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND", "US-IA", "US-WY", "US-VA", "US-WV")
+STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND", "US-IA", "US-WY", "US-MO", "US-DC", "US-VA", "US-WV")
 
 
 def _lees(naam: str) -> bytes:
@@ -390,7 +390,54 @@ def test_wyoming_alineas_en_koppen(monkeypatch):
     assert us_staten._splits("WY:1-3")[0].urls("1-3", 2026).endswith("/title01.pdf")
 
 
-@pytest.mark.parametrize("fout", ["US:BC.2", "TX:2", "SC:36", "IN:26", "CT:742", "CO:4-2/../x", "BC.2", "MN:336/x", "SD:57A", "VT:9A.2", "UT:70A", "ND:09-01", "IA:554.2309", "WY:34.1"])
+def test_missouri():
+    def s(nr, tekst, datum="8/28/2014", noot=""):
+        return (f'<div class="norm"><p class="norm"><span class="bold">{nr}.<span>  </span>Kop \u2014 meer. \u2014 </span>{tekst}</p>'
+                f'<div class="foot"><p>\xad\xad--------</p><p class="norm">(L. 1963 p. 503)</p><p>{noot}</p></div></div>'
+                f"<p>----------------- {nr.strip('*')} {datum} -----------------</p>")
+    data = ("<p>Menu 400.2-999</p>" + s("400.1-201", "Ander artikel.") + s("*400.2-101", '1. <span class="bold">"Goods"</span>, alles:</p>'
+            '<p>(1) een; <p class="tiny">\xad\xad<p>\xad</p>of anders.</p>', noot="*Declared unconstitutional in X v. Y, see 2016 annotation below.</p><p>Contingent expiration date, see § 400.2-9 ")
+            + s("400.2-102", "Later.", "8/28/2199") + s("400.2A-101", "Lease.")).encode()
+    a, = us_staten.parse(data, "MO:400.2").artikelen
+    assert (a.nummer, a.opschrift, a.pad) == ("400.2-101", "Kop — meer", None)
+    assert a.tekst.split("\n\n") == ['1. "Goods", alles:', "(1) een;", "of anders.", "[Declared unconstitutional in X v. Y]",
+                                       "[Contingent expiration date, see § 400.2-9]"]
+
+
+_DC_XML = """<container xmlns="https://code.dccouncil.us/schemas/dc-library" xmlns:xi="http://www.w3.org/2001/XInclude"><num>28</num>
+<container><prefix>Article</prefix><num>2</num><heading>Sales.</heading><container><prefix>Part</prefix><num>I</num><heading>General.</heading>
+<xi:include href="./sections/28~2-101.xml"/></container><xi:include href="./sections/28~2-102.xml"/></container>
+<container><prefix>Chapter</prefix><num>2</num><heading>Ander.</heading><xi:include href="./sections/28-201.xml"/></container></container>"""
+_DC_SECTIONS = {
+    "28~2-101": """<num>28:2-101</num><heading>Short title.</heading><text>*NOTE: This section will expire.*</text>
+<para><num>(a)</num><heading>Kop.</heading><text>Zie <cite path="x">§ 28:2-102</cite>:</text><para><num>(1)</num><para><num>(A)</num><text>een;</text></para></para>
+<aftertext>slot.</aftertext></para><include><text>Bord.</text></include><annotations><text>Commentaar.</text></annotations>""",
+    "28~2-102": "<num>28:2-102</num><reason>Repealed</reason><heading>Oud.</heading><text>Repealed.</text>"
+    '<c:annotation xmlns:c="https://code.dccouncil.us/schemas/codify" type="Applicability">Not <cite>implemented</cite>.</c:annotation>'
+    '<c:annotation xmlns:c="https://code.dccouncil.us/schemas/codify" type="Emergency Legislation">Zie elders.</c:annotation>'}
+
+
+def test_district_of_columbia_uit_de_laatste_publicatie(monkeypatch):
+    refs = (f"003f{'a' * 40} refs/heads/main\n" + "".join(f"005a{c * 40} refs/heads/publication/{t}\n" for c, t in (
+        ("b", "2026-05-23.2026-11-30-01"), ("d", "2026-05-23.2026-12-20"), ("c", "2026-05-23.2026-12-17"))) + "0000")
+    basis = f"/DCCouncil/law-xml-codified/{'d' * 40}/us/dc/council/code/titles/28/"
+    paginas = {"/DCCouncil/law-xml-codified.git/info/refs": refs, basis + "index.xml": _DC_XML,
+               **{f"{basis}sections/{n}.xml": f'<section xmlns="https://code.dccouncil.us/schemas/dc-library">{x}</section>' for n, x in _DC_SECTIONS.items()}}
+    monkeypatch.setattr(us_staten, "client", lambda **kw: httpx.Client(
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, text=paginas[r.url.path]))))
+    g = us_staten.haal_op("DC:28:2")
+    assert (g.versie, g.bron_url) == ("2026-12-20", "https://code.dccouncil.gov/us/dc/council/code/titles/28/subtitles/I/articles/2")
+    a, b = g.artikelen
+    assert (a.nummer, a.opschrift, a.pad) == ("28:2-101", "Short title", "Part I. General")
+    assert a.tekst.split("\n\n") == ["[This section will expire.]", "(a) Kop. Zie § 28:2-102:", "(1)", "(A) een;", "slot.", "Bord."]
+    assert (b.nummer, b.pad, b.tekst) == ("28:2-102", None, "[Not implemented.]\n\nRepealed.")
+    assert us_staten.parse(g.ruw, "DC:28:2").artikelen == g.artikelen
+    assert us_staten.dc_publicatie(f"005a{'e' * 40} refs/heads/publication/2027-01-09\n{refs}".encode()) == ("e" * 40, "2027-01-09")
+    with pytest.raises(RuntimeError, match="Chapter 3"):
+        us_staten.dc_bundel(_DC_XML.encode(), "28-3", lambda pad: b"")
+
+
+@pytest.mark.parametrize("fout", ["US:BC.2", "TX:2", "SC:36", "IN:26", "CT:742", "CO:4-2/../x", "BC.2", "MN:336/x", "SD:57A", "VT:9A.2", "UT:70A", "ND:09-01", "IA:554.2309", "WY:34.1", "MO:4000", "DC:28"])
 def test_ongeldig_id(fout):
     with pytest.raises(ValueError):
         us_staten.parse(b"", fout)
@@ -477,7 +524,7 @@ def test_lokale_import():
 
 def test_register_bronnen_en_inventaris():
     wetten = [w for w in register.WETTEN if w.importer == "us_staten"]
-    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 108
+    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 124
     per = bronnen_wereld.per_code()
     for w in wetten:
         staat, deel = us_staten._splits(w.id)
@@ -510,6 +557,11 @@ def test_register_bronnen_en_inventaris():
     ("§ 714H.5 IA Cons.", "US-IA", "714H.5", "IA Cons."),
     ("§ 34.1-9-103A WY UCC 9", "US-WY", "34.1-9-103A", "WY UCC 9"),
     ("§ 1-3-105 WY Lim.", "US-WY", "1-3-105", "WY Lim."),
+    ("§ 400.2-201 MO UCC 2", "US-MO", "400.2-201", "MO UCC 2"),
+    ("§ 407.020 MO Merch.", "US-MO", "407.020", "MO Merch."),
+    ("§ 28:2-201 DC UCC 2", "US-DC", "28:2-201", "DC UCC 2"),
+    ("§ 28:9-105A DC UCC 9", "US-DC", "28:9-105A", "DC UCC 9"),
+    ("§ 28-3904 DC CPPA", "US-DC", "28-3904", "DC CPPA"),
     ("§ 8.2-201 VA UCC 2", "US-VA", "8.2-201", "VA UCC 2"),
     ("§ 8.9A-102 VA UCC 9", "US-VA", "8.9A-102", "VA UCC 9"),
     ("§ 13.1-722.12 VA Corp.", "US-VA", "13.1-722.12", "VA Corp."),
