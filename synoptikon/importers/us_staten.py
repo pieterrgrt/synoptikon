@@ -1,5 +1,5 @@
 """Amerikaanse staten met één bestand per titel of hoofdstuk (#280): Texas, South Carolina, Indiana, Connecticut, Colorado,
-Minnesota, South Dakota, Vermont, Utah, North Dakota, Virginia, West Virginia en het District of Columbia.
+Minnesota, South Dakota, Vermont, Utah, North Dakota, Iowa, Wyoming, Virginia en West Virginia.
 
 Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 
@@ -14,9 +14,10 @@ Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 * `VT:09A.002`: Title 9A, article 2 (`VT:12.023`: Title 12, chapter 23).
 * `UT:70A-2`: Title 70A, chapter 2; XML, waarvan de naam op de pagina van het hoofdstuk staat.
 * `ND:41-02`: chapter 41-02; pdf met tekstlaag.
+* `IA:554.2` of `IA:714H`: chapter 554 (UCC), alleen article 2, of heel chapter 714H; rtf per hoofdstuk.
+* `WY:34.1-2`: Title 34.1, article 2 (`WY:17-16`: Title 17, chapter 16); de pdf is de hele title.
 * `VA:8.2`: Title 8.2; `VA:59.1/17`: Title 59.1, chapter 17.
 * `WV:46-2`: chapter 46, article 2; `WV:31D`: heel chapter 31D; pdf met tekstlaag.
-* `DC:28/I/2`: Title 28, subtitle I, article 2 (`DC:12/3`: Title 12, chapter 3); XML per section uit de GitHub-opslag van de Council.
 
 Overgenomen wordt alleen de wettekst: per section het nummer, het opschrift en de alinea's. Vindplaatsen in het
 staatsblad, annotaties, noten van de redactie en verwijzingen naar rechtspraak vallen weg; op die toelichting kan
@@ -34,7 +35,7 @@ from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import date
 from html.parser import HTMLParser
-from itertools import groupby
+from itertools import groupby, takewhile
 
 import httpx
 from pypdf import PdfReader
@@ -205,7 +206,7 @@ def _naam(kop: str) -> str:
         w = m.group(0)
         if re.fullmatch(r"[IVX]+|[A-Z]", w) and m.start() and kop[:m.start()].rstrip().upper().endswith(("PART", "CHAPTER", "ARTICLE", "SUBCHAPTER", "SUBPART")):
             return w
-        return w.lower() if w.lower() in _KLEIN and m.start() and not kop[:m.start()].endswith(". ") else w.capitalize()
+        return w.lower() if w.lower() in _KLEIN and re.search(r"[^.:\s]\s*$", kop[:m.start()]) else w.capitalize()
     return re.sub(r"[A-Z][A-Z'’]*", woord, kop)
 
 
@@ -583,13 +584,14 @@ class _Regel:
     lid: bool
 
 
-def _nd_regels(data: bytes) -> list[_Regel]:
+def _pdf_regels(data: bytes, leeg: bool = False) -> list[_Regel]:
+    """`leeg`: ook de lege regels, waar die tussen de alinea's staan (Wyoming)."""
     uit: list[_Regel] = []
     for pagina in PdfReader(io.BytesIO(data)).pages:
         stukken: list[tuple[float, float, bool, str]] = []
 
         def bezoek(tekst, cm, tm, font, _maat) -> None:
-            if tekst.strip() or stukken and tekst and "\n" not in tekst:  # ook een losse spatie
+            if tekst.strip() or stukken and tekst and (leeg and tekst != "\n" or "\n" not in tekst):  # ook een losse spatie
                 stukken.append((round(cm[5] + tm[5]), cm[4] + tm[4], "Bold" in str((font or {}).get("/BaseFont", "")), tekst))
         pagina.extract_text(visitor_text=bezoek)
         for _, groep in groupby(stukken, key=lambda k: k[0]):
@@ -605,7 +607,7 @@ def north_dakota(data: bytes, deel: str) -> list[Artikel]:
     """Een vette regel is een opschrift; een lid heeft zijn teken los voor de tekst staan; een alinea zonder teken springt in
     en loopt aan de kantlijn door."""
     b, alinea, kop, vorige = _Bouw(), [], "", None  # `vorige`: de eerste regel van de lopende alinea
-    regels = _nd_regels(data)
+    regels = _pdf_regels(data)
     kantlijn = min((r.x for r in regels), default=0)
 
     def klaar() -> None:
@@ -635,6 +637,181 @@ def north_dakota(data: bytes, deel: str) -> list[Artikel]:
     return b.artikelen
 
 
+_WY_SEC = re.compile(r"^(\d+(?:\.\d+)?-\d+(?:\.[A-Z\d]+)?-\d+[A-Z]?)\. (.*)$")
+_WY_KOP = re.compile(r"(?:REVISED )?(?:ARTICLE|(PART|Subarticle|[A-Z]\.)|(SUBPART)) ")
+
+
+def _koppel(tekst: str) -> str:
+    """`health-care-` aan het eind van een regel hoort vast aan de volgende; `pre- and postnatal` niet."""
+    return re.sub(r"(?<=\w)- (?!and\b|or\b)(?=\w)", "-", tekst)
+
+
+def wyoming(data: bytes, deel: str) -> list[Artikel]:
+    """De pdf is een hele title. Een vette regel is een opschrift, een kop staat gecentreerd, en een alinea springt in of
+    volgt op een lege regel."""
+    b, alinea, kop, koptekst = _Bouw(), [], "", []  # `kop`: het opschrift; `koptekst`: ARTICLE of PART met de regels eronder
+
+    def klaar() -> None:
+        nonlocal kop
+        if koptekst:
+            tekst = re.sub(r"^(?:REVISED )?(\w+)(?: -)? ([\dA-Z.]+?)\.?(?: -)? ", r"\1 \2. ", _plat(" ".join(koptekst))).rstrip(".")
+            m = _WY_KOP.match(tekst)
+            b.kop(2 if m[2] else 1 if m[1] else 0, tekst if tekst.isupper() else re.sub(r"^[A-Z]+", lambda w: w[0].capitalize(), tekst))
+            koptekst.clear()
+        if kop:
+            m = _WY_SEC.match(_koppel(kop))
+            kop = ""
+            if m[1].startswith(deel + "-"):
+                b.begin(m[1], m[2], "")
+            else:
+                b.sluit()
+        b.alinea(_koppel(" ".join(alinea)))
+        alinea.clear()
+
+    for r in _pdf_regels(data, leeg=True):
+        midden = r.x > 80 and abs(r.x + len(r.tekst) * 3.6 - 306) < 8  # Courier: elke letter is 7,2 breed
+        if not r.tekst:
+            klaar()
+        elif r.vet and _WY_SEC.match(r.tekst):
+            klaar()
+            kop = r.tekst
+        elif r.vet and kop:
+            kop += f" {r.tekst}"
+        elif midden and r.tekst.startswith("CHAPTER "):
+            klaar()
+            b.sluit()
+            b.koppen.clear()
+        elif midden and _WY_KOP.match(r.tekst + " "):
+            klaar()
+            koptekst.append(r.tekst)
+        elif koptekst and (midden or r.tekst.isupper()):  # een lange kop begint aan de kantlijn
+            koptekst.append(r.tekst)
+        else:
+            if r.x > 80 or kop or koptekst:
+                klaar()
+            alinea.append(r.tekst)
+    klaar()
+    b.sluit()
+    return b.artikelen
+
+
+_RTF = re.compile(rb"\\([a-z]+)(-?\d+)? ?|\\'([0-9a-f]{2})|\\([^a-z])|([{}])|[\r\n]+|([^\\{}\r\n]+)", re.I)
+_RTF_WEG = {"fonttbl", "colortbl", "stylesheet", "info", "fldinst", "listtable", "listoverridetable", "header", "footer", "pict"}
+
+
+@dataclass
+class _Rtf:
+    """Eén alinea uit een rtf; `vet` is het vette begin. Een vaste spatie blijft staan: daaraan begint een lid."""
+
+    tekst: str
+    vet: str
+    midden: bool
+    marge: int  # `li`: een formulier of tabel springt in
+    noot: bool  # geschiedenis (eerste regel springt in) of een verwijzing in kleine letters
+
+
+def _rtf(data: bytes) -> list[_Rtf]:
+    uit: list[_Rtf] = []
+    stukken: list[tuple[bool, str]] = []
+    leeg = {"weg": False, "b": False, "qc": False, "li": 0, "fi": 0, "fs": 0}
+    stapel, nu, sla_over = [], dict(leeg), False
+    for m in _RTF.finditer(data):
+        woord, getal, hexa, teken, haak, tekst = m.groups()
+        erbij = ""
+        if haak == b"{":
+            stapel.append(dict(nu))
+        elif haak and stapel:
+            nu = stapel.pop()
+        elif woord:
+            w, g = woord.decode(), int(getal) if getal else None
+            if w in _RTF_WEG:
+                nu["weg"] = True
+            elif w == "pard":
+                nu.update(qc=False, li=0, fi=0)
+            elif w in ("b", "qc"):
+                nu[w] = g != 0
+            elif w == "plain":
+                nu["b"] = False
+            elif w in ("li", "fi", "fs"):
+                nu[w] = g or 0
+            elif w == "par" and not nu["weg"]:
+                vet = "".join(t for v, t in takewhile(lambda s: s[0] or not s[1].strip(), stukken))
+                uit.append(_Rtf("".join(t for _, t in stukken), vet, nu["qc"], nu["li"], nu["fi"] > 0 or 0 < nu["fs"] < 16))
+                stukken = []
+            elif w in ("tab", "line"):
+                erbij = " "
+            elif w == "u" and g is not None:
+                erbij, sla_over = chr(g % 65536), True  # daarna staat het teken voor lezers zonder Unicode
+        elif hexa:
+            erbij = "" if sla_over else bytes([int(hexa, 16)]).decode("cp1252", "replace")
+            sla_over = False
+        elif teken == b"*":
+            nu["weg"] = True
+        elif teken:
+            erbij = {b"~": "\xa0", b"_": "-", b"\\": "\\", b"{": "{", b"}": "}"}.get(teken, "")
+        elif tekst:
+            erbij = tekst.decode("cp1252", "replace")
+        if erbij and not nu["weg"]:
+            stukken.append((nu["b"], erbij))
+    return uit
+
+
+_IA_SEC = re.compile(r"^(\d+[A-Z]?\.\d+[A-Z]?)\s+(.*)$", re.S)
+
+
+def iowa(data: bytes, deel: str) -> list[Artikel]:
+    """Een lid begint met een vaste spatie. Een verwijzing naar een wet staat in de rtf als eigen alinea midden in de zin:
+    wat geen vaste spatie heeft, loopt door, behalve de regels van een formulier."""
+    hoofdstuk, _, art = deel.partition(".")
+    eigen = re.compile(re.escape(hoofdstuk) + r"\." + (rf"{art}\d{{3}}" if art else r"\d+") + "[A-Z]?")
+    b, alinea, kop, in_tekst = _Bouw(), "", "", False
+
+    def klaar() -> None:
+        nonlocal alinea, kop
+        if kop:
+            m = re.match(r"(SUBCHAPTER|ARTICLE|PART|SUBPART) (\w+)\s*(.*)$", _plat(kop))
+            b.kop({"PART": 1, "SUBPART": 2}.get(m[1], 0), f"{m[1]} {m[2]}. {m[3]}".rstrip(". "))
+            kop = ""
+        b.alinea(re.sub(r"\$ (?=\d)", "$", re.sub(r"(?<=[\w”)])(?=Section \d)", " ", _plat(alinea))))  # kolommen van een tabel
+        alinea = ""
+
+    for k in _rtf(data):
+        if not k.tekst.strip():
+            continue
+        if re.match(r"\d+[A-Z]?\.\d+[A-Z]? (?:through|and) \d", k.vet):  # een reeks vervallen of gereserveerde nummers
+            klaar()
+            b.sluit()
+            in_tekst = False
+        elif k.vet and (m := _IA_SEC.match(k.vet.strip())) and not k.midden:
+            klaar()
+            in_tekst = bool(eigen.fullmatch(m[1]))
+            if in_tekst:
+                b.begin(m[1], _plat(m[2]), "")
+                alinea = k.tekst[len(k.vet):]  # `Repealed by …`
+            else:
+                b.sluit()
+        elif k.midden and not k.marge and not k.noot:
+            in_tekst = False
+            if re.match(r"(?:SUBCHAPTER|ARTICLE|PART|SUBPART) \w", k.tekst.strip()):
+                klaar()
+                kop = k.tekst
+            elif kop:
+                kop += f" {k.tekst}"
+        elif k.noot:
+            klaar()
+            in_tekst = False
+        elif in_tekst:
+            los = k.tekst.startswith("\xa0") or k.marge and re.match(r"[^\sa-z\d]", k.tekst)
+            if los:
+                klaar()
+            elif re.search(r"[\w,;:”’)]$", alinea) and re.match(r"[\w“($]", k.tekst):  # een afgebroken regel in een tabel
+                alinea += " "
+            alinea += k.tekst
+    klaar()
+    b.sluit()
+    return b.artikelen
+
+
 _VA_SEC = re.compile(r"^§ (\d[\dA-Z.:]*-\d+(?:\.\d+)*(?::\d+)?)\. (.*)$")
 _VA_NOOT = re.compile(r"^\(((?:Effective|Expires|Contingent)[^)]*)\) ", re.I)
 _VA_NA = re.compile(r"^(?:Code 1919, §|Code 1950\b|\d{4}(?:, [^,;]*Sess\.[^,;]*)?, cc?\. )")
@@ -645,12 +822,13 @@ def virginia(bron: list[Blok], deel: str) -> list[Artikel]:
     b = _Bouw()
     for k in bron:
         if m := _VA_SEC.match(k.vet):
-            noot = _VA_NOOT.match(m[2])
+            noot = n[1] if (n := _VA_NOOT.match(m[2])) else ""
+            geldt = re.sub("^expires", "effective until", noot, flags=re.I)
             b.begin(m[1], _VA_NOOT.sub("", m[2]), k.tekst[len(k.vet):])
-            if noot and not _geldt(noot[1], date.today()):
+            if not _geldt(geldt, date.today()):
                 b.vergeet()
-            elif noot and not _GELDT.search(noot[1]):
-                b.alinea(f"[{noot[1]}]")
+            elif noot and not _GELDT.search(geldt):
+                b.alinea(f"[{noot}]")
         elif not b._tekst and (m := re.match(r"(Part|Article) [\d.]+\. ", k.tekst)):
             b.kop(int(m[1] == "Article"), k.tekst.rstrip("."))
         elif _VA_NA.match(k.tekst):
@@ -736,65 +914,6 @@ def west_virginia(data: bytes, deel: str) -> list[Artikel]:
     return b.artikelen
 
 
-_DC = "{https://code.dccouncil.us/schemas/dc-library}"
-_DC_INCLUDE = "{http://www.w3.org/2001/XInclude}include"
-
-
-def _dc_deel(titel: ET.Element, deel: str) -> ET.Element:
-    """Het deel van een title: `28/I/2` is daarin subtitle I, article 2."""
-    for nummer in deel.split("/")[1:]:
-        titel = next((k for k in titel.findall(f"{_DC}container") if k.findtext(f"{_DC}num") == nummer), None)
-        if titel is None:
-            raise RuntimeError(f"District of Columbia: {deel} staat niet in de inhoudsopgave")
-    return titel
-
-
-def district_of_columbia(data: bytes, deel: str) -> list[Artikel]:
-    """Onder `annotations` staan de geschiedenis en de Official Comments bij de UCC, waarop auteursrecht rust: die vallen weg.
-    Alleen de noot dat een wijziging nog niet is ingevoerd blijft staan, want die staat dan al wel in de tekst."""
-    b = _Bouw()
-
-    def plat(e: ET.Element | None) -> str:
-        return _plat("".join(e.itertext())) if e is not None else ""
-
-    def lid(e: ET.Element, voor: str) -> None:
-        """Eén alinea per lid; een lid zonder eigen tekst zet zijn teken voor het eerste onderdeel."""
-        for k in e:
-            if k.tag in (f"{_DC}num", f"{_DC}heading"):
-                voor = f"{voor} {plat(k)}".strip()
-            elif k.tag == f"{_DC}para":
-                lid(k, voor)
-                voor = ""
-            elif k.tag in (f"{_DC}text", f"{_DC}aftertext"):
-                b.alinea(f"{voor} {plat(k).strip('*')}")
-                voor = ""
-            elif k.tag != f"{_DC}prefix":
-                raise RuntimeError(f"District of Columbia: onbekend element {k.tag} in {b._nr}")
-        b.alinea(voor)
-
-    def section(s: ET.Element) -> None:
-        b.begin(plat(s.find(f"{_DC}num")), plat(s.find(f"{_DC}heading")), "")
-        kern = ET.Element("kern")
-        kern.extend(k for k in s if k.tag.startswith(_DC) and k.tag.removeprefix(_DC) not in ("num", "heading", "reason", "prefix", "annotations"))
-        lid(kern, "")
-        for k in s.iter():
-            if k.tag.endswith("}annotation") and k.get("type") == "Applicability" and "not been implemented" in (noot := plat(k)):
-                b.naschrift(noot)
-        b.sluit()
-
-    def loop(e: ET.Element, niveau: int) -> None:
-        for k in e:
-            if k.tag == f"{_DC}section":
-                section(k)
-            elif k.tag == f"{_DC}container":
-                b.kop(niveau, " ".join(filter(None, (plat(k.find(f"{_DC}prefix")), plat(k.find(f"{_DC}num")) + ".", plat(k.find(f"{_DC}heading"))))).rstrip("."))
-                loop(k, niveau + 1)
-                b.koppen = {n: v for n, v in b.koppen.items() if n < niveau}
-
-    loop(ET.fromstring(data), 0)
-    return b.artikelen
-
-
 # --- adressen ----------------------------------------------------------------------------------------------------------
 
 
@@ -806,14 +925,7 @@ class Staat:
     urls: Callable[[str, int], str]
     merk: bytes = b""  # staat in elke echte pagina; Indiana geeft voor een jaar dat er nog niet is een lege app-pagina
     jaarlijks: bool = False  # het jaar staat in het adres: dit jaar proberen, anders het vorige
-    extensie: str = "html"  # bij xml en pdf krijgt `lees` het bestand zelf in plaats van de alinea's
-
-
-def _dc_pagina(deel: str) -> str:
-    """De leesbare pagina bij de tekst; opgehaald wordt de XML (`_dc_haal`)."""
-    titel, *rest = deel.split("/")
-    pad = f"subtitles/{rest[0]}/articles/{rest[1]}" if len(rest) == 2 else f"chapters/{rest[0]}"
-    return f"https://code.dccouncil.gov/us/dc/council/code/titles/{titel}/{pad}"
+    extensie: str = "html"  # bij xml, pdf en rtf krijgt `lees` het bestand zelf in plaats van de alinea's
 
 
 STATEN: dict[str, Staat] = {
@@ -837,12 +949,14 @@ STATEN: dict[str, Staat] = {
                 lambda d, j: "https://le.utah.gov/xcode/Title{0}/Chapter{1}/{0}-{1}.html".format(*d.split("-")), extensie="xml"),
     "ND": Staat("North Dakota", re.compile(r"[1-9]\d?(?:\.\d+)?-\d{2}(?:\.\d+)?"), north_dakota,
                 lambda d, j: "https://ndlegis.gov/cencode/t{:0>2}c{}.pdf".format(*d.replace(".", "-").split("-", 1)), extensie="pdf"),
+    "IA": Staat("Iowa", re.compile(r"\d{2,3}[A-Z]?(?:\.\d{1,2})?"), iowa,
+                lambda d, j: f"https://www.legis.iowa.gov/docs/code/{d.split('.')[0]}.rtf", b"{\\rtf", extensie="rtf"),
+    "WY": Staat("Wyoming", re.compile(r"\d{1,2}(?:\.\d)?-\d+(?:\.[A-Z])?"), wyoming,
+                lambda d, j: "https://wyoleg.gov/statutes/compress/title{:0>2}.pdf".format(d.split("-")[0]), b"%PDF", extensie="pdf"),
     "VA": Staat("Virginia", re.compile(r"\d+(?:\.\d+)?[A-Z]?(?:/\d+(?:\.\d+)?)?"), virginia,
                 lambda d, j: "https://law.lis.virginia.gov/vacodefull/title" + d.replace("/", "/chapter") + "/", b"id='va_code'"),
     "WV": Staat("West Virginia", re.compile(r"\d+[A-Z]?(?:-\d+[A-Z]?)?"), west_virginia,
                 lambda d, j: f"https://code.wvlegislature.gov/pdf/{d}/", b"%PDF", extensie="pdf"),
-    "DC": Staat("District of Columbia", re.compile(r"\d+[A-Z]?(?:/[IVX]+)?/\d+[A-Z]?"), district_of_columbia,
-                lambda d, j: _dc_pagina(d), extensie="xml"),
 }
 _CT_TITELS = "https://www.cga.ct.gov/current/pub/titles.htm"
 _CT_SUPPLEMENT = "https://www.cga.ct.gov/{jaar}/sup/{deel}.htm"
@@ -852,7 +966,7 @@ def _splits(wet_id: str) -> tuple[Staat, str]:
     code, _, deel = wet_id.partition(":")
     staat = STATEN.get(code)
     if staat is None or not staat.id.fullmatch(deel):
-        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2, VT:09A.002, UT:70A-2, ND:41-02, VA:8.2, WV:46-2 of DC:28/I/2)")
+        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2, VT:09A.002, UT:70A-2, ND:41-02, IA:554.2, WY:34.1-2, VA:8.2 of WV:46-2)")
     return staat, deel
 
 
@@ -929,36 +1043,10 @@ def _supplement(c: httpx.Client, deel: str) -> tuple[str | None, bytes | None]:
     return jaar, r.content
 
 
-_DC_TAKKEN = "https://api.github.com/repos/DCCouncil/law-xml-codified/git/matching-refs/heads/publication/"
-_DC_XML = "https://raw.githubusercontent.com/DCCouncil/law-xml-codified/{tak}/us/dc/council/code/titles/{titel}/"
-
-
-def _dc_haal(c: httpx.Client, deel: str) -> tuple[bytes, str]:
-    """District of Columbia: het deel met alle sections erin, en de datum van de publicatie.
-
-    De Council zet elke publicatie van de code in een eigen tak (`publication/2026-05-23.2026-12-20`; de laatste datum is die
-    van de publicatie). Een title is daar een inhoudsopgave die naar één bestand per section verwijst."""
-    takken = [r["ref"].removeprefix("refs/heads/") for r in _haal(c, [_DC_TAKKEN]).json()]
-    takken = [t for t in takken if re.fullmatch(r"publication/(?:[\d-]+\.)?\d{4}-\d\d-\d\d(?:-\d\d)?", t)]
-    if not takken:
-        raise RuntimeError("District of Columbia: geen publicatie gevonden")
-    tak = max(takken, key=lambda t: re.split(r"[/.]", t)[-1])
-    basis = _DC_XML.format(tak=tak, titel=deel.split("/")[0])
-    wortel = _dc_deel(ET.fromstring(_haal(c, [basis + "index.xml"]).content), deel)
-    for ouder in list(wortel.iter(f"{_DC}container")):
-        for n, k in enumerate(ouder):
-            if k.tag == _DC_INCLUDE:
-                ouder[n] = ET.fromstring(_haal(c, [basis + k.get("href", "").removeprefix("./")]).content)
-    return ET.tostring(wortel, encoding="utf-8"), re.split(r"[/.]", tak)[-1][:10]
-
-
 def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     staat, deel = _splits(wet_id)
     jaar = date.today().year
     with client(timeout=180.0) as c:
-        if staat.lees is district_of_columbia:
-            data, versie = _dc_haal(c, deel)
-            return parse(data, wet_id, None, titel, versie)
         r = _haal(c, (staat.urls(deel, j) for j in ((jaar, jaar - 1, jaar - 2) if staat.jaarlijks else (jaar,))), staat.merk)
         versie = m[1] + "-01-01" if staat.jaarlijks and (m := re.search(r"(?:/|crs)(\d{4})(?:/|-)", str(r.url))) else None
         supplement = None

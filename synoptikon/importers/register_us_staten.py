@@ -10,7 +10,7 @@
 * US-OR, US-IL, US-OH en US-MA: geen bron (zie `importers/bronnen_wereld.py` voor de reden per staat).
 * US-NY: nysenate.gov zit achter een Cloudflare-controle (403) en de open legislation API vraagt een sleutel: geen bron.
 * US-WA: gepland; de open bestandsdienst achter de site staat in `importers/bronnen_wereld.py`.
-* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-VA, US-WV en US-DC (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
+* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-VA en US-WV (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
   `services/gegevensbronnen.py`.
 """
 from __future__ import annotations
@@ -141,6 +141,25 @@ WETTEN: list[Wet] = [
         ("ND LLC", "ND:10-32.1", "Uniform Limited Liability Company Act (N.D.C.C. ch. 10-32.1)"),
         ("ND Lim.", "ND:28-01", "Time for Commencing Actions (N.D.C.C. ch. 28-01)"),
     ]],
+    *[Wet("US-IA", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("IA UCC 1", "IA:554.1", "Uniform Commercial Code: General Provisions (Iowa Code ch. 554, art. 1)"),
+        ("IA UCC 2", "IA:554.2", "Uniform Commercial Code: Sales (Iowa Code ch. 554, art. 2)"),
+        ("IA UCC 9", "IA:554.9", "Uniform Commercial Code: Secured Transactions (Iowa Code ch. 554, art. 9)"),
+        ("IA Credit", "IA:537", "Consumer Credit Code (Iowa Code ch. 537)"),
+        ("IA Cons.", "IA:714H", "Private Right of Action for Consumer Frauds Act (Iowa Code ch. 714H)"),
+        ("IA Corp.", "IA:490", "Iowa Business Corporation Act (Iowa Code ch. 490)"),
+        ("IA LLC", "IA:489", "Uniform Limited Liability Company Act (Iowa Code ch. 489)"),
+        ("IA Lim.", "IA:614", "Limitations of Actions (Iowa Code ch. 614)"),
+    ]],
+    *[Wet("US-WY", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("WY UCC 1", "WY:34.1-1", "Uniform Commercial Code: General Provisions (Wyo. Stat. title 34.1, art. 1)"),
+        ("WY UCC 2", "WY:34.1-2", "Uniform Commercial Code: Sales (Wyo. Stat. title 34.1, art. 2)"),
+        ("WY UCC 9", "WY:34.1-9", "Uniform Commercial Code: Secured Transactions (Wyo. Stat. title 34.1, art. 9)"),
+        ("WY Cons.", "WY:40-12", "Consumer Protection (Wyo. Stat. title 40, ch. 12)"),
+        ("WY Corp.", "WY:17-16", "Wyoming Business Corporation Act (Wyo. Stat. title 17, ch. 16)"),
+        ("WY LLC", "WY:17-29", "Wyoming Limited Liability Company Act (Wyo. Stat. title 17, ch. 29)"),
+        ("WY Lim.", "WY:1-3", "Limitations (Wyo. Stat. title 1, ch. 3)"),
+    ]],
     *[Wet("US-VA", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
         ("VA UCC 1", "VA:8.1A", "Uniform Commercial Code: General Provisions (Va. Code tit. 8.1A)"),
         ("VA UCC 2", "VA:8.2", "Uniform Commercial Code: Sales (Va. Code tit. 8.2)"),
@@ -159,15 +178,5 @@ WETTEN: list[Wet] = [
         ("WV Corp.", "WV:31D", "West Virginia Business Corporation Act (W. Va. Code ch. 31D)"),
         ("WV LLC", "WV:31B", "Uniform Limited Liability Company Act (W. Va. Code ch. 31B)"),
         ("WV Lim.", "WV:55-2", "Limitation of Actions and Suits (W. Va. Code ch. 55, art. 2)"),
-    ]],
-    *[Wet("US-DC", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
-        ("DC UCC 1", "DC:28/I/1", "Uniform Commercial Code: General Provisions (D.C. Code tit. 28, art. 1)"),
-        ("DC UCC 2", "DC:28/I/2", "Uniform Commercial Code: Sales (D.C. Code tit. 28, art. 2)"),
-        ("DC UCC 9", "DC:28/I/9", "Uniform Commercial Code: Secured Transactions (D.C. Code tit. 28, art. 9)"),
-        ("DC Contr.", "DC:28/35", "Statute of Frauds (D.C. Code tit. 28, ch. 35)"),
-        ("DC CPPA", "DC:28/39", "Consumer Protection Procedures (D.C. Code tit. 28, ch. 39)"),
-        ("DC Corp.", "DC:29/3", "Business Corporations (D.C. Code tit. 29, ch. 3)"),
-        ("DC LLC", "DC:29/8", "Limited Liability Companies (D.C. Code tit. 29, ch. 8)"),
-        ("DC Lim.", "DC:12/3", "Limitation of Actions (D.C. Code tit. 12, ch. 3)"),
     ]],
 ]

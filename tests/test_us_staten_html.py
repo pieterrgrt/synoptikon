@@ -1,4 +1,4 @@
-"""US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT en US-ND: één importer voor tien staten (#280), fixtures en inventaris."""
+"""US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA en US-WY: één importer voor twaalf staten (#280), fixtures en inventaris."""
 from datetime import date
 from pathlib import Path
 
@@ -14,7 +14,7 @@ from synoptikon.services import gegevensbronnen
 from synoptikon.services.artikelen import herken
 
 FIX = Path(__file__).parent / "fixtures"
-STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND", "US-VA", "US-WV", "US-DC")
+STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND", "US-IA", "US-WY", "US-VA", "US-WV")
 
 
 def _lees(naam: str) -> bytes:
@@ -291,7 +291,7 @@ def test_north_dakota_alineas_uit_de_plaats_op_de_regel(monkeypatch):
     def r(x, tekst, vet=False, lid=False):
         return us_staten._Regel(x, vet, tekst, lid)
 
-    monkeypatch.setattr(us_staten, "_nd_regels", lambda data: [
+    monkeypatch.setattr(us_staten, "_pdf_regels", lambda data: [
         r(260, "CHAPTER 9-03", True), r(290, "CONSENT", True),
         r(92, "9-03-01. (2-101) Requisites of consent of the", True), r(72, "parties.", True),
         r(92, "The consent must be free, and given under section"), r(72, "9-03-02. It is not free when:"),
@@ -326,7 +326,71 @@ def test_north_dakota_uit_de_pdf_zelf():
     assert [p[:2] for p in a.tekst.split("\n\n")][1:] == ["1.", "2.", "3.", "4.", "5."]
 
 
-@pytest.mark.parametrize("fout", ["US:BC.2", "TX:2", "SC:36", "IN:26", "CT:742", "CO:4-2/../x", "BC.2", "MN:336/x", "SD:57A", "VT:9A.2", "UT:70A", "ND:09-01"])
+def _rtf_alinea(tekst, opmaak=""):
+    return r"{\pard\plain\fs18" + opmaak + "{" + tekst + r"}\par}"
+
+
+def test_iowa_uit_rtf():
+    lid = r"{\~\~}"
+    data = (r"{\rtf1{\fonttbl{\f1 arial;}}" + "".join([
+        _rtf_alinea("CHAPTER 554", r"\qc"), _rtf_alinea("ARTICLE 2", r"\qc"), _rtf_alinea("SALES IN GENERAL", r"\qc"),
+        _rtf_alinea("SUBPART A", r"\qc"), _rtf_alinea("FORM", r"\qc"), _rtf_alinea("Referred to in 554.1", r"\fs12\qc"),
+        _rtf_alinea(r"{\b 554.2201}{\*\bkmkstart x}{\b\~\~}{\b Terms \u8212\'3f notice.}"),
+        _rtf_alinea(lid + r"1." + lid + r"Buyer\u8217\'3fs duty under"),
+        _rtf_alinea(r'{\field{\*\fldinst HYPERLINK "https://x.test" }{\fldrslt  2024 Acts, ch. 1023}}', r"\cf5"),
+        _rtf_alinea(", has not ended for"), _rtf_alinea("each:"),
+        _rtf_alinea("NOTICE", r"\qc\li1084"), _rtf_alinea("(Date)", r"\li1084"), _rtf_alinea(r"\{1\} Restatement of", r"\li1084"),
+        _rtf_alinea(r"articles" + lid + "$" + lid + "50", r"\li1084"),
+        _rtf_alinea("2024 Acts, ch 1023, 126", r"\fi180"), _rtf_alinea("Former 554.2201 transferred"),
+        _rtf_alinea(r"{\b 554.2202\~\~Old.}" + lid + "Repealed by "), _rtf_alinea("2007 Acts, ch 41"), _rtf_alinea("."),
+        _rtf_alinea(r"{\b 554.2203 through 554.2300}Reserved."),
+        _rtf_alinea(r"{\b 554.12201\~\~Ander artikel.}"), _rtf_alinea(lid + "Niet van artikel 2."),
+    ]) + "}").encode("ascii")
+    g = us_staten.parse(data, "IA:554.2")
+    assert (g.bron_url, g.ruw_extensie) == ("https://www.legis.iowa.gov/docs/code/554.rtf", "rtf")
+    assert [(a.nummer, a.opschrift, a.tekst.split("\n\n")) for a in g.artikelen] == [
+        ("554.2201", "Terms — notice", ["1. Buyer’s duty under 2024 Acts, ch. 1023, has not ended for each:", "NOTICE", "(Date)",
+                                        "{1} Restatement of articles $50"]),
+        ("554.2202", "Old", ["Repealed by 2007 Acts, ch 41."])]
+    assert g.artikelen[0].pad == "Article 2. Sales in General › Subpart A. Form"
+
+
+def test_iowa_en_wyoming_uit_het_bestand_zelf():
+    g = us_staten.parse((FIX / "us_ia_714h.rtf").read_bytes(), "IA:714H")
+    assert [a.nummer for a in g.artikelen] == [f"714H.{n}" for n in range(1, 9)]
+    a = _per(g)["714H.3"]
+    assert (a.opschrift, a.tekst.split("\n\n")[2:4]) == ("Prohibited practices and acts", ["a. Section 321.69.", "b. Section 321.71A."])
+    assert "2009 Acts" not in "".join(a.tekst for a in g.artikelen)
+    g = us_staten.parse((FIX / "us_wy_1_3.pdf").read_bytes(), "WY:1-3")
+    assert (len(g.artikelen), g.artikelen[0].nummer, g.artikelen[-1].nummer) == (19, "1-3-101", "1-3-119")
+    assert _per(g)["1-3-105"].tekst.split("\n\n")[1] == "(i) Within ten (10) years, an action upon a specialty or any contract, agreement or promise in writing;"
+
+
+def test_wyoming_alineas_en_koppen(monkeypatch):
+    def r(x, tekst="", vet=False):
+        return us_staten._Regel(x, vet, tekst, False)
+
+    def kop(tekst):
+        return r(306 - len(tekst) * 3.6, tekst)
+
+    monkeypatch.setattr(us_staten, "_pdf_regels", lambda data, leeg=False: [
+        kop("REVISED ARTICLE - 2 - SALES"), r(72), kop("PART 1"), r(72, "FORM AND"), kop("FORMATION"),
+        r(108, "34.1-2-101. Short title; other", True), r(72, "matters.", True), r(72),
+        r(72, "This article applies to transactions under W.S."), r(72, "34.1-2-102. It does not apply:"),
+        r(108, "(a) To non-"), r(72, "profit gifts, pre- and"), r(72, "postnatal, under W.S. 40-"), r(72, "12-106; or"), r(144, "(i) To land."), r(72), r(72, "Unless agreed."), r(72),
+        r(108, "34.1-2-103. Repealed by Laws 2015, ch. 124, § 3.", True), r(72),
+        kop("ARTICLE 2.A - LEASES"), r(72), r(108, "34.1-2.A-101. Short title.", True), r(72), r(72, "Lease.")])
+    g = us_staten.parse(b"%PDF", "WY:34.1-2")
+    assert g.bron_url == "https://wyoleg.gov/statutes/compress/title34.1.pdf"
+    a, b = g.artikelen
+    assert (a.nummer, a.opschrift, a.pad) == ("34.1-2-101", "Short title; other matters", "Article 2. Sales › Part 1. Form and Formation")
+    assert a.tekst.split("\n\n") == ["This article applies to transactions under W.S. 34.1-2-102. It does not apply:",
+                                     "(a) To non-profit gifts, pre- and postnatal, under W.S. 40-12-106; or", "(i) To land.", "Unless agreed."]
+    assert (b.nummer, b.tekst) == ("34.1-2-103", "(repealed)")
+    assert us_staten._splits("WY:1-3")[0].urls("1-3", 2026).endswith("/title01.pdf")
+
+
+@pytest.mark.parametrize("fout", ["US:BC.2", "TX:2", "SC:36", "IN:26", "CT:742", "CO:4-2/../x", "BC.2", "MN:336/x", "SD:57A", "VT:9A.2", "UT:70A", "ND:09-01", "IA:554.2309", "WY:34.1"])
 def test_ongeldig_id(fout):
     with pytest.raises(ValueError):
         us_staten.parse(b"", fout)
@@ -369,6 +433,14 @@ def test_virginia(monkeypatch, vandaag, versie):
     assert us_staten.STATEN["VA"].urls("8.2", 2026) == "https://law.lis.virginia.gov/vacodefull/title8.2/"
 
 
+def test_virginia_verlopen_versie(monkeypatch):
+    pagina = b"<b>\xc2\xa7 11-1. (Expires July 1, 2027) Tijdelijk.</b><p>Tekst.</p><b>\xc2\xa7 11-2. Vast.</b><p>Tekst.</p>"
+    _op(monkeypatch, date(2027, 6, 30))
+    assert [(a.nummer, a.tekst) for a in us_staten.parse(pagina, "VA:11/1").artikelen] == [("11-1", "Tekst."), ("11-2", "Tekst.")]
+    _op(monkeypatch, date(2027, 7, 1))
+    assert [a.nummer for a in us_staten.parse(pagina, "VA:11/1").artikelen] == ["11-2"]
+
+
 def test_west_virginia_uit_een_echte_pdf():
     """Bladzijden 1 tot en met 5 van chapter 46, article 1."""
     g = us_staten.parse((FIX / "us_wv_46_1.pdf").read_bytes(), "WV:46-1")
@@ -395,49 +467,6 @@ def test_west_virginia_koppen_en_paginas(monkeypatch):
         ("31D-2-202", None, "Article 2 › Part 2. Fees › Subpart 1. In General", "Repealed.")]
 
 
-_DC_NS = 'xmlns="https://code.dccouncil.us/schemas/dc-library" xmlns:xi="http://www.w3.org/2001/XInclude" xmlns:codify="https://code.dccouncil.us/schemas/codify"'
-_DC_INDEX = f"""<container {_DC_NS}><prefix>Title</prefix><num>28</num><heading>Commercial.</heading>
-<container><prefix>Subtitle</prefix><num>I</num><heading>UCC.</heading>
-<container><prefix>Article</prefix><num>1</num><heading>General.</heading><xi:include href="./sections/28~1-101.xml"/></container>
-<container><prefix>Article</prefix><num>2</num><heading>Sales.</heading>
-<container><prefix>Part</prefix><num>I</num><heading>Short Title.</heading><xi:include href="./sections/28~2-101.xml"/></container>
-<container><prefix>Part</prefix><num>II</num><heading>Form.</heading><xi:include href="./sections/28~2-201.xml"/><xi:include href="./sections/28~2-208.xml"/></container>
-</container></container></container>"""
-_DC_SECTIONS = {
-    "28~2-101": f"""<section {_DC_NS}><num>28:2-101</num><heading>Short title.</heading><text>Dit is <cite path="x">Sales</cite>.</text>
-<annotations><text type="Uniform Commercial Code Comment">Toelichting met auteursrecht.</text><annotation type="History">1963</annotation></annotations></section>""",
-    "28~2-201": f"""<section {_DC_NS}><prefix>§</prefix><num>28:2-201</num><heading>Statute of frauds.</heading>
-<para><num>(a)</num><text>Aanhef:</text><para><num>(1)</num><text>een; of</text></para><aftertext>slot van lid a.</aftertext></para>
-<para><num>(b)</num><para><num>(1)</num><heading>Kopje.</heading><text>Tekst.</text></para></para>
-<codify:annotation type="Applicability">Therefore that amendment has not been implemented.</codify:annotation>
-<annotations><annotation type="Applicability">Applicable as of 2021.</annotation></annotations></section>""",
-    "28~2-208": f"<section {_DC_NS}><num>28:2-208</num><reason>Repealed</reason><heading>Course of performance.</heading><text>Repealed.</text></section>"}
-
-
-def test_district_of_columbia_uit_de_laatste_publicatie(monkeypatch):
-    takken = ["publication/2021-10-18", "publication/2026-05-23.2026-12-20", "publication/2026-05-23.2026-11-30-01", "publication/proef"]
-
-    def antwoord(r):
-        if r.url.host == "api.github.com":
-            return httpx.Response(200, json=[{"ref": f"refs/heads/{t}"} for t in takken])
-        assert "/publication/2026-05-23.2026-12-20/us/dc/council/code/titles/28/" in r.url.path
-        naam = r.url.path.rpartition("/")[2].removesuffix(".xml")
-        return httpx.Response(200, text=_DC_INDEX if naam == "index" else _DC_SECTIONS[naam])  # article 1 wordt niet opgehaald
-
-    monkeypatch.setattr(us_staten, "client", lambda **_: httpx.Client(transport=httpx.MockTransport(antwoord)))
-    g = us_staten.haal_op("DC:28/I/2")
-    assert (g.versie, g.ruw_extensie) == ("2026-12-20", "xml")
-    assert g.bron_url == "https://code.dccouncil.gov/us/dc/council/code/titles/28/subtitles/I/articles/2"
-    assert us_staten.STATEN["DC"].urls("12/3", 2026) == "https://code.dccouncil.gov/us/dc/council/code/titles/12/chapters/3"
-    assert [(a.nummer, a.opschrift, a.pad, a.tekst) for a in g.artikelen] == [
-        ("28:2-101", "Short title", "Part I. Short Title", "Dit is Sales."),
-        ("28:2-201", "Statute of frauds", "Part II. Form",
-         "(a) Aanhef:\n\n(1) een; of\n\nslot van lid a.\n\n(b) (1) Kopje. Tekst.\n\n[Therefore that amendment has not been implemented.]"),
-        ("28:2-208", "Course of performance", "Part II. Form", "Repealed.")]
-    with pytest.raises(RuntimeError, match="inhoudsopgave"):
-        us_staten.haal_op("DC:28/I/99")
-
-
 def test_lokale_import():
     with database.session() as s:
         w = store.sla_op(s, "US-CO", us_staten.parse(_lees("us_co_4_2"), "CO:4-2"), wet="CO UCC 2")
@@ -448,7 +477,7 @@ def test_lokale_import():
 
 def test_register_bronnen_en_inventaris():
     wetten = [w for w in register.WETTEN if w.importer == "us_staten"]
-    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 101
+    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 108
     per = bronnen_wereld.per_code()
     for w in wetten:
         staat, deel = us_staten._splits(w.id)
@@ -477,15 +506,16 @@ def test_register_bronnen_en_inventaris():
     ("§ 78B-2-307.5 UT Lim.", "US-UT", "78B-2-307.5", "UT Lim."),
     ("§ 10-19.1-00.1 ND Corp.", "US-ND", "10-19.1-00.1", "ND Corp."),
     ("§ 9-03-07 ND Contr. 3", "US-ND", "9-03-07", "ND Contr. 3"),
+    ("§ 554.2309 IA UCC 2", "US-IA", "554.2309", "IA UCC 2"),
+    ("§ 714H.5 IA Cons.", "US-IA", "714H.5", "IA Cons."),
+    ("§ 34.1-9-103A WY UCC 9", "US-WY", "34.1-9-103A", "WY UCC 9"),
+    ("§ 1-3-105 WY Lim.", "US-WY", "1-3-105", "WY Lim."),
     ("§ 8.2-201 VA UCC 2", "US-VA", "8.2-201", "VA UCC 2"),
     ("§ 8.9A-102 VA UCC 9", "US-VA", "8.9A-102", "VA UCC 9"),
     ("§ 13.1-722.12 VA Corp.", "US-VA", "13.1-722.12", "VA Corp."),
     ("§ 46-2-201 WV UCC 2", "US-WV", "46-2-201", "WV UCC 2"),
     ("§ 31D-14-1422 WV Corp.", "US-WV", "31D-14-1422", "WV Corp."),
     ("§ 55-2-6a WV Lim.", "US-WV", "55-2-6a", "WV Lim."),
-    ("§ 28:2-201 DC UCC 2", "US-DC", "28:2-201", "DC UCC 2"),
-    ("§ 28-3903a DC CPPA", "US-DC", "28-3903a", "DC CPPA"),
-    ("§ 29-301.02 DC Corp.", "US-DC", "29-301.02", "DC Corp."),
     ("§ 2451a VT Cons.", "US-VT", "2451a", "VT Cons.")])
 def test_verwijzingen(bron, stelsel, nummer, wet):
     assert [(r.stelsel, r.nummer, r.wet) for r in herken(bron)] == [(stelsel, nummer, wet)]
