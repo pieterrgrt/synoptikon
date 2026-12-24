@@ -1,4 +1,4 @@
-"""US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-VA, US-WV, US-MO, US-DC en US-MT: één importer voor zestien staten en D.C. (#280), fixtures en inventaris."""
+"""US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-VA, US-WV, US-MO, US-MD, US-WA, US-MT en US-DC: één importer voor achttien staten en D.C. (#280), fixtures en inventaris."""
 from datetime import date
 from pathlib import Path
 
@@ -14,7 +14,7 @@ from synoptikon.services import gegevensbronnen
 from synoptikon.services.artikelen import herken
 
 FIX = Path(__file__).parent / "fixtures"
-STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND", "US-IA", "US-WY", "US-MO", "US-DC", "US-VA", "US-WV", "US-MT")
+STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND", "US-IA", "US-WY", "US-MO", "US-DC", "US-VA", "US-WV", "US-MD", "US-WA", "US-MT")
 
 
 def _lees(naam: str) -> bytes:
@@ -470,7 +470,62 @@ def test_district_of_columbia_uit_de_laatste_publicatie(monkeypatch):
         us_staten.dc_bundel(_DC_XML.encode(), "28-3", lambda pad: b"")
 
 
-@pytest.mark.parametrize("fout", ["US:BC.2", "TX:2", "SC:36", "IN:26", "CT:742", "CO:4-2/../x", "BC.2", "MN:336/x", "SD:57A", "VT:9A.2", "UT:70A", "ND:09-01", "IA:554.2309", "WY:34.1", "MO:4000", "DC:28", "MT:30"])
+def test_maryland_uit_een_echte_pdf():
+    """Bladzijden 35 tot en met 37 van Corporations and Associations; van § 1-401 staat er een oude en een nieuwe versie."""
+    g = us_staten.parse((FIX / "us_md_gca_1.pdf").read_bytes(), "MD:gca.1-3")
+    assert [a.nummer for a in g.artikelen] == ["1-303", "1-304", "1-401", "1-402", "1-403"]
+    a = _per(g)["1-401"]
+    assert a.pad == "Title 1" and "limited worker cooperative association" in a.tekst.split("\n\n")[0] and "TAKES EFFECT" not in a.tekst
+    assert [p[:3] for p in _per(g)["1-403"].tekst.split("\n\n")] == ["(a)", "(b)", "(2)", "(3)", "(c)"]
+    assert not any("- 3" in b.tekst for b in g.artikelen)
+
+
+def test_maryland_versies(monkeypatch):
+    regels = [(72, "§1-999."), (72, "Ander."), None, (72, "§2-101. IN EFFECT"), None, (108, "Oud"), (72, "en door."), None,
+              (72, "§2-101. ** TAKES EFFECT OCTOBER 1, 2025 PER CHAPTER 1"), (72, "OF 2025 **"), None, (108, "(a) Nieuw, § 2–"), (72, "612 en purchase-"), (72, "money, one-"), (72, "to four-family:"), None, (72, "slot."),
+              (72, "§2-101. // EFFECTIVE JUNE 30, 2199 PER CHAPTER 2 OF 2025 //"), (108, "Later."), None,
+              (72, "§2-101. // EFFECTIVE JUNE 30, 2025 PER CHAPTER 2 //"), None, (108, "// EFFECTIVE UNTIL JUNE 30, 2029 PER CHAPTER 2 AND"), (72, "CHAPTER 3 //"), None, (108, "Tussen."), None,
+              (72, "§2-102. NOT IN EFFECT"), None, (108, "** TAKES EFFECT JUNE 1, 2026 PER CHAPTER 3 **"), None, (108, "Geldt."), None,
+              (72, "§2-103. ** CONTINGENCY - NOT IN EFFECT - CHAPTER 4 **"), (108, "Geldt niet."), (72, "§3-101."), (108, "Title 3.")]
+    monkeypatch.setattr(us_staten, "_md_regels", lambda data: iter(regels))
+    assert [(a.nummer, a.opschrift, a.pad, a.tekst) for a in us_staten.parse(b"", "MD:gcl.2").artikelen] == [
+        ("2-101", None, None, "(a) Nieuw, § 2-612 en purchase-money, one- to four-family:\n\nslot."), ("2-102", None, None, "Geldt.")]
+    assert [a.pad for a in us_staten.parse(b"", "MD:gcl.2-3").artikelen] == ["Title 2", "Title 2", "Title 3"]
+
+
+def test_washington_uit_de_mappen(monkeypatch):
+    def lijst(*namen):
+        return "".join(f'<A HREF="{n}">x</A>' for n in ("/law/", *namen))
+
+    def veld(naam, tekst):
+        return f"<h3><!-- field: {naam} -->{tekst}<!-- field: --></h3>"
+
+    def s(nr, kop, tekst):
+        return "\ufeff<html><body><div>" + veld("Citations", f"RCW  <a href='x'>{nr}</a>") + veld("CaptionsTitles", kop) + veld(
+            "Text", tekst + "<!-- TextEnd -->") + veld("History", "<div>[ 1965 c 1.]</div>") + veld("Notes", "<div>Noot</div>") + "</body></html>"
+    t = "/law/RCW/RCW%20%2062A%20TITLE/"
+    h = t + "RCW%20%2062A.%20%202%20%20CHAPTER/"
+    paginas = {"/law/RCW/": lijst("/law/RCW/RCW%20%20%202%20%20TITLE/", t), t: lijst(t + "RCW%20%2062A%20%20TITLE/", h, t + "RCW%20%2062A.%20%202A%20CHAPTER/"),
+               h: lijst(*(f"{h}RCW%20%2062A.%20%202%20{n}.htm" for n in ("%20CHAPTER", "-100999", "-101", "-102"))),
+               "%20CHAPTER": "<html><body>" + veld("Citations", "Chapter 62A.2 RCW") + veld("CaptionsTitles", "SALES") + "</body></html>",
+               "-100999": "<html><body><div>PART 1</div><div>SHORT TITLE</div><div>SUBPART 1</div><div>SCOPE</div></body></html>",
+               "-101": s("62A.2-101", "Short title.", "<div>(1) Een:</div><table><tr><td><div>Goods.</div></td><td><div>RCW 62A.2-105.</div></td></tr></table>"),
+               "-102": s("62A.2-102", "Scope.", "<div>Twee.</div>")}
+
+    def antwoord(r):
+        pad = r.url.raw_path.decode()
+        return httpx.Response(200, text=paginas[pad] if pad in paginas else paginas[pad.removesuffix(".htm").removeprefix(h + "RCW%20%2062A.%20%202%20")])
+    monkeypatch.setattr(us_staten, "client", lambda **kw: httpx.Client(transport=httpx.MockTransport(antwoord)))
+    g = us_staten.haal_op("WA:62A.2")
+    assert g.bron_url == "https://app.leg.wa.gov/RCW/default.aspx?cite=62A.2"
+    assert [(a.nummer, a.opschrift, a.pad, a.tekst) for a in g.artikelen] == [
+        ("62A.2-101", "Short title", "Part 1. Short Title › Subpart 1. Scope", "(1) Een:\n\nGoods. RCW 62A.2-105."), ("62A.2-102", "Scope", "Part 1. Short Title › Subpart 1. Scope", "Twee.")]
+    assert us_staten.parse(g.ruw, "WA:62A").artikelen[0].pad == "Chapter 62A.2. Sales › Part 1. Short Title › Subpart 1. Scope"
+    with pytest.raises(RuntimeError, match="62A.3"):
+        us_staten.haal_op("WA:62A.3")
+
+
+@pytest.mark.parametrize("fout", ["US:BC.2", "TX:2", "SC:36", "IN:26", "CT:742", "CO:4-2/../x", "BC.2", "MN:336/x", "SD:57A", "VT:9A.2", "UT:70A", "ND:09-01", "IA:554.2309", "WY:34.1", "MO:4000", "MD:gcl", "WA:x", "DC:28", "MT:30"])
 def test_ongeldig_id(fout):
     with pytest.raises(ValueError):
         us_staten.parse(b"", fout)
@@ -557,7 +612,7 @@ def test_lokale_import():
 
 def test_register_bronnen_en_inventaris():
     wetten = [w for w in register.WETTEN if w.importer == "us_staten"]
-    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 133
+    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 148
     per = bronnen_wereld.per_code()
     for w in wetten:
         staat, deel = us_staten._splits(w.id)
@@ -590,6 +645,12 @@ def test_register_bronnen_en_inventaris():
     ("§ 714H.5 IA Cons.", "US-IA", "714H.5", "IA Cons."),
     ("§ 34.1-9-103A WY UCC 9", "US-WY", "34.1-9-103A", "WY UCC 9"),
     ("§ 1-3-105 WY Lim.", "US-WY", "1-3-105", "WY Lim."),
+    ("§ 2-201 MD UCC 2", "US-MD", "2-201", "MD UCC 2"),
+    ("§ 4A-12A-01 MD LLC", "US-MD", "4A-12A-01", "MD LLC"),
+    ("§ 13-101.1 MD CPA", "US-MD", "13-101.1", "MD CPA"),
+    ("§ 62A.2-201 WA UCC 2", "US-WA", "62A.2-201", "WA UCC 2"),
+    ("§ 62A.9A-102 WA UCC 9A", "US-WA", "62A.9A-102", "WA UCC 9A"),
+    ("§ 23B.01.400 WA Corp.", "US-WA", "23B.01.400", "WA Corp."),
     ("§ 400.2-201 MO UCC 2", "US-MO", "400.2-201", "MO UCC 2"),
     ("§ 407.020 MO Merch.", "US-MO", "407.020", "MO Merch."),
     ("§ 28:2-201 DC UCC 2", "US-DC", "28:2-201", "DC UCC 2"),

@@ -1,6 +1,6 @@
 """Citeerregels voor Amerikaanse staten (#214): Delaware, Florida, Pennsylvania (13, 15 en 42 Pa.C.S.),
 Texas, South Carolina, Indiana, Connecticut, Colorado, Minnesota, South Dakota, Vermont, Utah,
-North Dakota, Iowa, Wyoming, Missouri, het District of Columbia en Montana.
+North Dakota, Iowa, Wyoming, Virginia, West Virginia, Missouri, Maryland, Washington, Montana en het District of Columbia.
 
 Common law, geen codificatie met een hoofdwet: een section van een onderdeel van de staatscode. Delaware citeert
 `8 Del. C. § 102`, Florida `Fla. Stat. § 605.0102`; hier staat het onderdeel (`DGCL`, `FRLLCA`) erachter, omdat
@@ -266,6 +266,33 @@ REGELS: dict[str, Regels] = {
                "WV Corp.": "West Virginia Business Corporation Act (W. Va. Code ch. 31D)",
                "WV LLC": "West Virginia Uniform Limited Liability Company Act (W. Va. Code ch. 31B)",
                "WV Lim.": "West Virginia Limitation of Actions and Suits (W. Va. Code ch. 55, art. 2)"},
+    ),
+    "US-MD": Regels(
+        None,
+        ("MD UCC 1", "MD UCC 2", "MD UCC 9", "MD CPA", "MD Corp.", "MD LLC", "MD Lim."),
+        stijl="§",
+        nummer=r"\d+[A-Z]?(?:-\d+[A-Z]?)?-\d+(?:\.\d+)?",
+        namen={"MD UCC 1": "Maryland Uniform Commercial Code: General Provisions (Md. Code, Com. Law title 1)",
+               "MD UCC 2": "Maryland Uniform Commercial Code: Sales (Md. Code, Com. Law title 2)",
+               "MD UCC 9": "Maryland Uniform Commercial Code: Secured Transactions (Md. Code, Com. Law title 9)",
+               "MD CPA": "Maryland Consumer Protection Act (Md. Code, Com. Law title 13)",
+               "MD Corp.": "Maryland General Corporation Law (Md. Code, Corps. & Ass'ns titles 1-3)",
+               "MD LLC": "Maryland Limited Liability Company Act (Md. Code, Corps. & Ass'ns title 4A)",
+               "MD Lim.": "Maryland Limitations, Prohibited Actions, and Immunities (Md. Code, Cts. & Jud. Proc. title 5)"},
+    ),
+    "US-WA": Regels(
+        None,
+        ("WA UCC 1", "WA UCC 2", "WA UCC 9A", "WA Form", "WA CPA", "WA Corp.", "WA LLC", "WA Lim."),
+        stijl="§",
+        nummer=r"\d+[A-Z]?\.\d+[A-Z]?(?:-\d+[A-Z]?|\.\d+)",
+        namen={"WA UCC 1": "Washington Uniform Commercial Code: General Provisions (RCW 62A.1)",
+               "WA UCC 2": "Washington Uniform Commercial Code: Sales (RCW 62A.2)",
+               "WA UCC 9A": "Washington Uniform Commercial Code: Secured Transactions (RCW 62A.9A)",
+               "WA Form": "Washington Contracts and Agreements Requiring Writings (RCW 19.36)",
+               "WA CPA": "Washington Unfair Business Practices: Consumer Protection (RCW 19.86)",
+               "WA Corp.": "Washington Business Corporation Act (RCW 23B)",
+               "WA LLC": "Washington Limited Liability Companies (RCW 25.15)",
+               "WA Lim.": "Washington Limitation of Actions (RCW 4.16)"},
     ),
     "US-MT": Regels(
         None,

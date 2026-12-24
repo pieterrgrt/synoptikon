@@ -1,5 +1,6 @@
 """Amerikaanse staten met één bestand per titel of hoofdstuk (#280): Texas, South Carolina, Indiana, Connecticut, Colorado,
-Minnesota, South Dakota, Vermont, Utah, North Dakota, Iowa, Wyoming, Virginia, West Virginia, Missouri, het District of Columbia en Montana.
+Minnesota, South Dakota, Vermont, Utah, North Dakota, Iowa, Wyoming, Virginia, West Virginia, Missouri, Maryland,
+Washington, Montana en het District of Columbia.
 
 Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 
@@ -19,6 +20,8 @@ Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 * `MO:400.2` of `MO:407`: chapter 400 (UCC), alleen article 2, of heel chapter 407; de pagina is het hele hoofdstuk.
 * `DC:28:2` of `DC:28-39`: Title 28, article 2 van de UCC, of chapter 39; XML per section uit de laatste publicatie.
 * `VA:8.2`: Title 8.2; `VA:59.1/17`: Title 59.1, chapter 17.
+* `MD:gcl.2` of `MD:gca.1-3`: van Commercial Law title 2, of van Corporations and Associations titles 1 tot en met 3; pdf.
+* `WA:62A.2` of `WA:23B`: chapter 62A.2, of heel title 23B; HTML per section uit de bestandsdienst van de wetgever.
 * `WV:46-2`: chapter 46, article 2; `WV:31D`: heel chapter 31D; pdf met tekstlaag.
 * `MT:30-2` of `MT:30-14.1`: Title 30, chapter 2, of van chapter 14 alleen part 1; één pagina per section, dus een verzoek
   per artikel. In het opgeslagen bestand staan ze achter elkaar, zonder menu's.
@@ -37,9 +40,10 @@ import re
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from html.parser import HTMLParser
 from itertools import groupby, takewhile
+from urllib.parse import unquote
 
 import httpx
 from pypdf import PdfReader
@@ -649,7 +653,7 @@ _WY_KOP = re.compile(r"(?:REVISED )?(?:ARTICLE|(PART|Subarticle|[A-Z]\.)|(SUBPAR
 
 def _koppel(tekst: str) -> str:
     """`health-care-` aan het eind van een regel hoort vast aan de volgende; `pre- and postnatal` niet."""
-    return re.sub(r"(?<=\w)- (?!and\b|or\b)(?=\w)", "-", tekst)
+    return re.sub(r"(?<=\w)- (?!(?:and|or|to)\b(?!-))(?=\w)", "-", tekst)
 
 
 def wyoming(data: bytes, deel: str) -> list[Artikel]:
@@ -1044,6 +1048,110 @@ def district_of_columbia(data: bytes, deel: str) -> list[Artikel]:
     return b.artikelen
 
 
+_MD_SEC = re.compile(r"^§([\dA-Z]+(?:–[\dA-Z]+)?–\d+(?:\.\d+)?)\.(?: (.+))?$")
+_MD_VANAF = re.compile(r"(?:TAKES EFFECT|EFFECTIVE) ([A-Z]+ \d+, \d{4})")
+
+
+def _md_regels(data: bytes) -> Iterator[tuple[float, str] | None]:
+    """Per regel waar de eerste letter staat en de tekst; None is een lege regel. Een nieuwe pagina telt niet als lege regel."""
+    for pagina in PdfReader(io.BytesIO(data)).pages:
+        stukken: list[tuple[float, float, str]] = []
+        pagina.extract_text(visitor_text=lambda t, cm, tm, _f, _m: stukken.append((round(cm[5] + tm[5]), cm[4] + tm[4], t)) if t.strip("\n") else None)
+        begonnen = False
+        for y, groep in groupby(stukken, key=lambda k: k[0]):
+            rij = list(groep)
+            if y < 50:  # het paginanummer
+                continue
+            tekst = re.sub(r"(?<=\w)–(?=\w)", "-", _plat("".join(k[2] for k in rij)))  # `common–law`, `§ 8–101`
+            if tekst:
+                begonnen = True
+                yield next(x for _, x, s in rij if s.strip()), tekst
+            elif begonnen:
+                yield None
+
+
+def maryland(data: bytes, deel: str) -> list[Artikel]:
+    """De pdf is een heel article, zonder opschriften. Een alinea springt in of volgt op een lege regel. Achter het nummer kan
+    staan vanaf wanneer een versie geldt; van elk nummer telt de laatste die is ingegaan."""
+    eerste, _, laatste = deel.split(".")[1].partition("-")
+    titles = [str(n) for n in range(int(eerste), int(laatste) + 1)] if laatste else [eerste]
+    versies: dict[str, tuple[date, str]] = {}
+    alineas: list[str] = []
+    nummer, stand, boven, leeg = "", "", False, True  # `boven`: nog in de regels over de geldigheid
+
+    def klaar() -> None:
+        if nummer:
+            m = _MD_VANAF.search(stand)
+            vanaf = datetime.strptime(m[1].title(), "%B %d, %Y").date() if m else date.max if "NOT IN EFFECT" in stand else date.min
+            if vanaf <= date.today() and vanaf >= versies.get(nummer, (date.min,))[0]:
+                versies[nummer] = vanaf, "\n\n".join(_koppel(re.sub(r"(?<=\w)– (?=\w)", "- ", a)) for a in alineas)
+        alineas.clear()
+
+    for r in _md_regels(data):
+        if r is None:
+            leeg = True
+            continue
+        x, tekst = r
+        if m := _MD_SEC.match(tekst.replace("-", "–")):
+            klaar()
+            nummer, stand, boven = m[1].replace("–", "-"), m[2] or "", bool(m[2])
+            if nummer.split("-")[0] not in titles:
+                nummer = ""
+                if versies:  # de titles staan op volgorde
+                    break
+        elif boven and (re.match(r"\*\*|//", tekst) or len(re.findall(r"\*\*|//", stand)) % 2):
+            stand += f" {tekst}"
+        elif nummer:
+            boven = False
+            if leeg or x > 80 or not alineas:
+                alineas.append(tekst)
+            else:
+                alineas[-1] += f" {tekst}"
+        leeg = False
+    klaar()
+    return [Artikel(nummer=n, tekst=t or "(repealed)", pad=f"Title {n.split('-')[0]}" if laatste else None) for n, (_, t) in versies.items()]
+
+
+_WA = "https://lawfilesext.leg.wa.gov/law/RCW/"
+_WA_VELD = re.compile(r"<!-- field: (\w+) -->(.*?)<!-- field: -->", re.S)
+
+
+def wa_bundel(deel: str, haal: Callable[[str], bytes]) -> bytes:
+    """Alle bestanden van een hoofdstuk, of van elk hoofdstuk van een title, op volgorde van de map. De namen in de map zijn
+    met spaties uitgelijnd (`RCW  62A.  2 -105.htm`); zonder spaties zijn ze te herkennen."""
+    def lijst(pad: str) -> list[tuple[str, str]]:
+        hrefs = re.findall(r'href="([^"]+)"', haal(pad).decode("utf-8", "replace"), re.I)
+        return [(re.sub(r"\s", "", unquote(h.rstrip("/").rpartition("/")[2])), h) for h in hrefs]
+
+    title, _, hoofdstuk = deel.partition(".")
+    mappen = [h for n, h in lijst(_WA) if n == f"RCW{title}TITLE"]
+    mappen = [h for m in mappen for n, h in lijst(m) if re.fullmatch(rf"RCW{title}\.{hoofdstuk or '[0-9A-Z]+'}CHAPTER", n)]
+    paginas = [haal(h) for m in mappen for n, h in lijst(m) if n.lower().endswith(".htm")]
+    if not paginas:
+        raise RuntimeError(f"RCW {deel} staat niet in de map")
+    return b"\n".join(paginas)
+
+
+def washington(data: bytes, deel: str) -> list[Artikel]:
+    b = _Bouw()
+    for pagina in data.decode("utf-8", "replace").replace("\ufeff", "").split("<body>")[1:]:
+        pagina = re.sub(r"<tr.*?</tr>", lambda m: f"<p>{re.sub('</?(?:div|p|t[drh])[^>]*>', ' ', m[0])}</p>", pagina, flags=re.S)  # een rij is één alinea
+        veld = {n: blokken(t.encode()) for n, t in _WA_VELD.findall(pagina)}
+        regels = {n: " ".join(k.tekst for k in v) for n, v in veld.items()}
+        if m := re.fullmatch(r"RCW ([\dA-Z.-]+)", regels.get("Citations", "")):
+            b.begin(m[1], regels.get("CaptionsTitles", ""), "")
+            for k in veld.get("Text", []):
+                b.alinea(k.tekst)
+            b.sluit()
+        elif m := re.fullmatch(r"Chapter ([\dA-Z.]+) RCW", regels.get("Citations", "")):
+            if "." not in deel:
+                b.kop(0, f"Chapter {m[1]}. {_naam(regels['CaptionsTitles'])}")
+        elif not veld and (kop := [k.tekst for k in blokken(pagina.partition(">")[2].encode())]):  # `PART 1`, met de naam eronder
+            for deelkop in re.split(r" (?=SUBPART )", " ".join(kop)):
+                b.kop(1 + deelkop.startswith("SUBPART"), re.sub(r"^(\w+ [\dIVXA-Z]+)\.? (?=\w)", r"\1. ", deelkop))
+    return b.artikelen
+
+
 # --- adressen ----------------------------------------------------------------------------------------------------------
 
 
@@ -1095,6 +1203,11 @@ STATEN: dict[str, Staat] = {
     "DC": Staat("District of Columbia", re.compile(r"\d{1,2}[:-]\d{1,2}[A-Z]?"), district_of_columbia,
                 lambda d, j: "https://code.dccouncil.gov/us/dc/council/code/titles/" + re.sub(
                     r"(\w+)([:-])(\w+)", lambda m: f"{m[1]}/{'subtitles/I/articles' if m[2] == ':' else 'chapters'}/{m[3]}", d), extensie="xml"),
+    "MD": Staat("Maryland", re.compile(r"g[a-z]{2}\.(?:\d+[A-Z]?|\d+-\d+)"), maryland,
+                lambda d, j: "https://mgaleg.maryland.gov/{1}RS/Statute_Web/{0}/{0}.pdf".format(d.split(".")[0], j + 1), b"%PDF",
+                jaarlijks=True, extensie="pdf"),
+    "WA": Staat("Washington", re.compile(r"\d+[A-Z]?(?:\.\d+[A-Z]?)?"), washington,
+                lambda d, j: f"https://app.leg.wa.gov/RCW/default.aspx?cite={d}", extensie="htm"),
     "VA": Staat("Virginia", re.compile(r"\d+(?:\.\d+)?[A-Z]?(?:/\d+(?:\.\d+)?)?"), virginia,
                 lambda d, j: "https://law.lis.virginia.gov/vacodefull/title" + d.replace("/", "/chapter") + "/", b"id='va_code'"),
     "WV": Staat("West Virginia", re.compile(r"\d+[A-Z]?(?:-\d+[A-Z]?)?"), west_virginia,
@@ -1109,7 +1222,7 @@ def _splits(wet_id: str) -> tuple[Staat, str]:
     code, _, deel = wet_id.partition(":")
     staat = STATEN.get(code)
     if staat is None or not staat.id.fullmatch(deel):
-        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2, VT:09A.002, UT:70A-2, ND:41-02, IA:554.2, WY:34.1-2, VA:8.2, WV:46-2, MO:400.2, DC:28:2 of MT:30-2)")
+        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2, VT:09A.002, UT:70A-2, ND:41-02, IA:554.2, WY:34.1-2, VA:8.2, WV:46-2, MO:400.2, MD:gcl.2, WA:62A.2, MT:30-2 of DC:28:2)")
     return staat, deel
 
 
@@ -1210,6 +1323,8 @@ def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
             index = _haal(c, [_DC.format(sha=sha, title=re.split("[:-]", deel)[0])], b"<container")
             ruw = dc_bundel(index.content, deel, lambda pad: _haal(c, [str(index.url.join(pad))], b"<section").content)
             return parse(ruw, wet_id, None, titel, versie)
+        if staat.naam == "Washington":  # een map per hoofdstuk, met een bestand per section
+            return parse(wa_bundel(deel, lambda pad: _haal(c, [str(httpx.URL(_WA).join(pad))]).content), wet_id, None, titel)
         r = _haal(c, (staat.urls(deel, j) for j in ((jaar, jaar - 1, jaar - 2) if staat.jaarlijks else (jaar,))), staat.merk)
         versie = m[1] + "-01-01" if staat.jaarlijks and (m := re.search(r"(?:/|crs)(\d{4})(?:/|-)", str(r.url))) else None
         supplement = None

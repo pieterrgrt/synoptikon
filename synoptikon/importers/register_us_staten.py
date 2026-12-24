@@ -9,8 +9,7 @@
   and Unincorporated Associations) en Title 42 (Judiciary and Judicial Procedure, met de verjaringstermijnen in ch. 55).
 * US-OR, US-IL, US-OH en US-MA: geen bron (zie `importers/bronnen_wereld.py` voor de reden per staat).
 * US-NY: nysenate.gov zit achter een Cloudflare-controle (403) en de open legislation API vraagt een sleutel: geen bron.
-* US-WA: gepland; de open bestandsdienst achter de site staat in `importers/bronnen_wereld.py`.
-* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-MO, US-DC, US-VA, US-WV en US-MT (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
+* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-MO, US-DC, US-VA, US-WV, US-MD, US-WA en US-MT (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
   `services/gegevensbronnen.py`.
 """
 from __future__ import annotations
@@ -198,6 +197,25 @@ WETTEN: list[Wet] = [
         ("WV Corp.", "WV:31D", "West Virginia Business Corporation Act (W. Va. Code ch. 31D)"),
         ("WV LLC", "WV:31B", "Uniform Limited Liability Company Act (W. Va. Code ch. 31B)"),
         ("WV Lim.", "WV:55-2", "Limitation of Actions and Suits (W. Va. Code ch. 55, art. 2)"),
+    ]],
+    *[Wet("US-MD", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("MD UCC 1", "MD:gcl.1", "Uniform Commercial Code: General Provisions (Md. Code, Com. Law title 1)"),
+        ("MD UCC 2", "MD:gcl.2", "Uniform Commercial Code: Sales (Md. Code, Com. Law title 2)"),
+        ("MD UCC 9", "MD:gcl.9", "Uniform Commercial Code: Secured Transactions (Md. Code, Com. Law title 9)"),
+        ("MD CPA", "MD:gcl.13", "Maryland Consumer Protection Act (Md. Code, Com. Law title 13)"),
+        ("MD Corp.", "MD:gca.1-3", "Maryland General Corporation Law (Md. Code, Corps. & Ass'ns titles 1-3)"),
+        ("MD LLC", "MD:gca.4A", "Maryland Limited Liability Company Act (Md. Code, Corps. & Ass'ns title 4A)"),
+        ("MD Lim.", "MD:gcj.5", "Limitations, Prohibited Actions, and Immunities (Md. Code, Cts. & Jud. Proc. title 5)"),
+    ]],
+    *[Wet("US-WA", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("WA UCC 1", "WA:62A.1", "Uniform Commercial Code: General Provisions (RCW 62A.1)"),
+        ("WA UCC 2", "WA:62A.2", "Uniform Commercial Code: Sales (RCW 62A.2)"),
+        ("WA UCC 9A", "WA:62A.9A", "Uniform Commercial Code: Secured Transactions (RCW 62A.9A)"),
+        ("WA Form", "WA:19.36", "Contracts and Agreements Requiring Writings (RCW 19.36)"),
+        ("WA CPA", "WA:19.86", "Unfair Business Practices: Consumer Protection (RCW 19.86)"),
+        ("WA Corp.", "WA:23B", "Washington Business Corporation Act (RCW 23B)"),
+        ("WA LLC", "WA:25.15", "Limited Liability Companies (RCW 25.15)"),
+        ("WA Lim.", "WA:4.16", "Limitation of Actions (RCW 4.16)"),
     ]],
     *[Wet("US-MT", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
         ("MT UCC 1", "MT:30-1", "Uniform Commercial Code: General Provisions (MCA title 30, ch. 1)"),
