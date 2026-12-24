@@ -80,6 +80,7 @@ def test_label_op_de_systematiekpagina(client):
     nagekeken = [r for r in regels if "· Overdracht tot zekerheid en fiducie" in r]
     assert any("§ 930 BGB" in r and "niet geverifieerd" not in r for r in nagekeken)
     assert any("§ 929 BGB" in r and "niet geverifieerd" in r for r in regels)
+    assert "</a> ," not in "".join(regels)  # geen spatie vóór de komma bij wat is nagekeken
 
 
 def test_wunderkammer_krijgt_het_vinkje(anoniem, monkeypatch):
