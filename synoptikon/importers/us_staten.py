@@ -1140,7 +1140,7 @@ def washington(data: bytes, deel: str) -> list[Artikel]:
 
 _HI = "https://data.capitol.hawaii.gov/hrscurrent/"
 _HI_NR = r"\d+[A-Z]*(?::\d+[A-Z]?)?-[\dA-Z.]*[\dA-Z]"
-_HI_SEC = re.compile(rf"^\[?§+ ?({_HI_NR})\]?(?: and ({_HI_NR})|, [\d., ]*\d)? (.*)$")
+_HI_SEC = re.compile(rf"^\[?§+ ?({_HI_NR})\]?(?: and ({_HI_NR})|((?:, [\d.]*\d)+))? (.*)$")
 _HI_KOP = re.compile(r"^\[?(PART|SUBPART|ARTICLE|[A-Z]\.) ?")
 _HI_BRON = re.compile(r" ?\[(?:L|am|gen|ree|imp|CC|PC|RL|HRS|Repeal)\b[^\[\]]*(?:\[[^\]]*\][^\[\]]*)*\]?$")
 
@@ -1180,9 +1180,10 @@ def hawaii(bron: list[Blok], deel: str) -> list[Artikel]:
             b.stop()
         elif (m := _HI_SEC.match(k.tekst)) and k.vet[:2] in (k.tekst[:2], "§", "["):
             klaar()
-            if re.match(r"(?:to \S+ )?REPEALED", m[3]):
-                for nummer in filter(None, m.group(1, 2)):
-                    b.begin(nummer, "Repealed", k.tekst if " to " in m[3] else "")
+            if re.match(r"(?:to \S+ )?REPEALED", m[4]):
+                rest = [m[1].rpartition("-")[0] + "-" + n for n in re.findall(r"[\d.]*\d", m[3] or "")]  # `490:2-313.1, 313.2`
+                for nummer in filter(None, [m[1], m[2], *rest]):
+                    b.begin(nummer, "Repealed", k.tekst if " to " in m[4] else "")
                     b.stop()
                 continue
             opschrift = re.sub(r"^\S+ ", "", k.vet)
@@ -1205,6 +1206,13 @@ _KS_INDEX = re.compile(r"""role="button">\s*(Article \d+[a-z]?\.[^<]*?)\s*</a>|<
 _KS_SEC = re.compile(r"^(\d+[a-z]?-[\da-z]+(?:[,-][\da-z]+)?)\. ?(.*)$")
 
 
+def _ks_nummers(nummers: str) -> list[str]:
+    """`17-7626 through 17-7628` zijn drie nummers."""
+    if m := re.fullmatch(r"(\d+[a-z]?-(?:\d+[,-])?)(\d+) (?:through|to) \1(\d+)", nummers):
+        return [f"{m[1]}{n}" for n in range(int(m[2]), int(m[3]) + 1)]
+    return re.findall(r"\d+[a-z]?-[^ ]*\w", nummers)
+
+
 def ks_bundel(index: bytes, deel: str, haal: Callable[[str], bytes]) -> bytes:
     """De articles uit de index van het hoofdstuk, elke section op haar plaats. Een ingetrokken section heeft een pagina zonder
     tekst; daarvan is het nummer in de index genoeg."""
@@ -1217,9 +1225,9 @@ def ks_bundel(index: bytes, deel: str, haal: Callable[[str], bytes]) -> bytes:
             uit += [f"<h2>{kop}</h2>"] * hoort
         elif not hoort or opschrift.startswith("Revisor"):
             continue
-        elif re.match(r"Repealed|Reserved", opschrift):
+        elif re.fullmatch(r"(?:Repealed|Reserved)\.?", opschrift):  # `Reserved power of state to …` is geldende wet
             uit += [f'<p class="ksa_stat"><span class="stat_number">{n}.</span> <span class="stat_caption">{opschrift[:8]}.</span></p>'
-                    for n in re.findall(r"\d+[a-z]?-[^ ]*\w", nummers)]
+                    for n in _ks_nummers(nummers)]
         else:
             m = re.search(r'<div id="print">.*?</div>\s*</div>', haal(pad).decode("utf-8", "replace"), re.S)  # zonder menu en Kansas Comments
             if not m:
@@ -1285,10 +1293,10 @@ def ky_bundel(index: bytes, deel: str, haal: Callable[[str], bytes]) -> bytes:
     with zipfile.ZipFile(uit, "w", zipfile.ZIP_DEFLATED) as z:
         for n, (pad, kop, _) in enumerate(onder or [(eigen[0].rstrip('"'), "", "")]):
             pagina = haal(pad)
-            z.writestr(zipfile.ZipInfo(f"{n:02d}.html"), pagina if article or not kop else f'<div class="heading_text">{kop}</div>'.encode() + pagina)
+            z.writestr(zipfile.ZipInfo(f"{n:02d}.html"), pagina if article or not kop else f'<div class="heading_text">{kop}</div>'.encode() + pagina, zipfile.ZIP_DEFLATED)
             for _, id_, _, opschrift in _ky_index(_plat(pagina.decode("utf-8", "replace")), deel):
                 if id_ and not opschrift.startswith("Repealed"):
-                    z.writestr(zipfile.ZipInfo(f"{id_}.pdf"), haal(f"statute.aspx?id={id_}"))
+                    z.writestr(zipfile.ZipInfo(f"{id_}.pdf"), haal(f"statute.aspx?id={id_}"), zipfile.ZIP_DEFLATED)
     return uit.getvalue()
 
 

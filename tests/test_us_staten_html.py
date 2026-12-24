@@ -517,7 +517,7 @@ def test_hawaii_uit_de_mappen(monkeypatch):
     assert g.bron_url == f"https://data.capitol.hawaii.gov{h}.htm"
     assert [(a.nummer, a.opschrift, a.tekst) for a in g.artikelen] == [
         ("490:2-101", "Short title", "(a) Een [sic]:\n\n(1) twee."), ("490:2-208", "Repealed", "(repealed)"), ("490:2-209", "Repealed", "(repealed)"),
-        ("490:2-313.1", "Repealed", "(repealed)")]
+        ("490:2-313.1", "Repealed", "(repealed)"), ("490:2-313.2", "Repealed", "(repealed)")]
     assert g.artikelen[0].pad == "Article 2. Sales › Part 1. Short Title"
     with pytest.raises(RuntimeError, match="414"):
         us_staten.haal_op("HI:414")
@@ -532,18 +532,20 @@ def test_kansas_uit_de_index(monkeypatch):
                 '<p class="ksa_stat">(2) Twee.</p><p class="ksa_stat_hist"><span class="history">History:</span> L. 1965.</p>\n</div>\n</div>'
                 '<p class="ksa_8pt_ca">KANSAS COMMENT, 1996</p><p class="ksa_8pt_body">Uitleg.</p><div>Next</div>')
     paginas = {"/statutes/ksa_ch17.html": '<a href="/statutes/ksa_ch17.html">17</a>' + "".join((
-                   '<a role="button">\n Article 60.\u2014FORMATION OF CORPORATIONS\n </a>', li("17-6001", "ch17/017_060_0001", "Een."), li("17-6002, 17-6003a", "ch17/x", "Repealed."),
-                   '<a role="button">Article 76.\u2014LIMITED LIABILITY COMPANIES</a>', li("17-7600", "ch17/y", "Revisor's Note"), li("17-76,100", "ch17/017_076_0100", "Twee."),
+                   '<a role="button">\n Article 60.\u2014FORMATION OF CORPORATIONS\n </a>', li("17-6001", "ch17/017_060_0001", "Een."), li("17-6002, 17-6003a", "ch17/x", "Repealed."), li("17-6004 through 17-6006", "ch17/x", "Repealed."),
+                   '<a role="button">Article 76.\u2014LIMITED LIABILITY COMPANIES</a>', li("17-7600", "ch17/y", "Revisor's Note"), li("17-76,100", "ch17/017_076_0100", "Twee."), li("17-76,137", "ch17/017_076_0137", "Reserved power of state to alter or repeal act."),
                    '<a role="button">Article 76a.\u2014ANDERS</a>', li("17-76a01", "ch17/z", "Drie."))),
                "/statutes/chapters/ch17/017_060_0001.html": pagina("17-6001", "Een.", "(1) Tekst."),
-               "/statutes/chapters/ch17/017_076_0100.html": pagina("17-76,100", "Twee.", "Zie Article 60.")}
+               "/statutes/chapters/ch17/017_076_0100.html": pagina("17-76,100", "Twee.", "Zie Article 60."),
+               "/statutes/chapters/ch17/017_076_0137.html": pagina("17-76,137", "Reserved power of state to alter or repeal act.", "De wet.")}
     _op_pad(monkeypatch, paginas)
     g = us_staten.haal_op("KS:17-60/75")
     assert g.bron_url == "https://ksrevisor.gov/statutes/ksa_ch17.html"
     assert [(a.nummer, a.opschrift, a.pad, a.tekst) for a in g.artikelen] == [
         ("17-6001", "Een", "Article 60. Formation of Corporations", "(1) Tekst.\n\n(2) Twee.")] + [
-        (n, "Repealed", "Article 60. Formation of Corporations", "(repealed)") for n in ("17-6002", "17-6003a")]
-    a, = us_staten.haal_op("KS:17-76").artikelen
+        (n, "Repealed", "Article 60. Formation of Corporations", "(repealed)") for n in ("17-6002", "17-6003a", "17-6004", "17-6005", "17-6006")]
+    a, macht = us_staten.haal_op("KS:17-76").artikelen
+    assert (macht.nummer, macht.opschrift, macht.tekst) == ("17-76,137", "Reserved power of state to alter or repeal act", "De wet.\n\n(2) Twee.")
     assert (a.nummer, a.pad, a.tekst) == ("17-76,100", None, "Zie Article 60.\n\n(2) Twee.")
     with pytest.raises(RuntimeError, match="17-9"):
         us_staten.haal_op("KS:17-9")
