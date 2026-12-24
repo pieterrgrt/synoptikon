@@ -212,4 +212,18 @@ REGELS: dict[str, Regels] = {
                "WV LLC": "West Virginia Uniform Limited Liability Company Act (W. Va. Code ch. 31B)",
                "WV Lim.": "West Virginia Limitation of Actions and Suits (W. Va. Code ch. 55, art. 2)"},
     ),
+    "US-DC": Regels(
+        None,
+        ("DC UCC 1", "DC UCC 2", "DC UCC 9", "DC Contr.", "DC CPPA", "DC Corp.", "DC LLC", "DC Lim."),
+        stijl="§",
+        nummer=r"\d+(?::\d+[A-Z]?)?-\d+(?:\.\d+)?[a-z]?",
+        namen={"DC UCC 1": "District of Columbia Uniform Commercial Code: General Provisions (D.C. Code tit. 28, art. 1)",
+               "DC UCC 2": "District of Columbia Uniform Commercial Code: Sales (D.C. Code tit. 28, art. 2)",
+               "DC UCC 9": "District of Columbia Uniform Commercial Code: Secured Transactions (D.C. Code tit. 28, art. 9)",
+               "DC Contr.": "District of Columbia Statute of Frauds (D.C. Code tit. 28, ch. 35)",
+               "DC CPPA": "District of Columbia Consumer Protection Procedures (D.C. Code tit. 28, ch. 39)",
+               "DC Corp.": "District of Columbia Business Corporations (D.C. Code tit. 29, ch. 3)",
+               "DC LLC": "District of Columbia Limited Liability Companies (D.C. Code tit. 29, ch. 8)",
+               "DC Lim.": "District of Columbia Limitation of Actions (D.C. Code tit. 12, ch. 3)"},
+    ),
 }

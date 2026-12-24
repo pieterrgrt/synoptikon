@@ -10,7 +10,7 @@
 * US-OR, US-IL, US-OH en US-MA: geen bron (zie `importers/bronnen_wereld.py` voor de reden per staat).
 * US-NY: nysenate.gov zit achter een Cloudflare-controle (403) en de open legislation API vraagt een sleutel: geen bron.
 * US-WA: gepland; de open bestandsdienst achter de site staat in `importers/bronnen_wereld.py`.
-* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-VA en US-WV (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
+* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-VA, US-WV en US-DC (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
   `services/gegevensbronnen.py`.
 """
 from __future__ import annotations
@@ -159,5 +159,15 @@ WETTEN: list[Wet] = [
         ("WV Corp.", "WV:31D", "West Virginia Business Corporation Act (W. Va. Code ch. 31D)"),
         ("WV LLC", "WV:31B", "Uniform Limited Liability Company Act (W. Va. Code ch. 31B)"),
         ("WV Lim.", "WV:55-2", "Limitation of Actions and Suits (W. Va. Code ch. 55, art. 2)"),
+    ]],
+    *[Wet("US-DC", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("DC UCC 1", "DC:28/I/1", "Uniform Commercial Code: General Provisions (D.C. Code tit. 28, art. 1)"),
+        ("DC UCC 2", "DC:28/I/2", "Uniform Commercial Code: Sales (D.C. Code tit. 28, art. 2)"),
+        ("DC UCC 9", "DC:28/I/9", "Uniform Commercial Code: Secured Transactions (D.C. Code tit. 28, art. 9)"),
+        ("DC Contr.", "DC:28/35", "Statute of Frauds (D.C. Code tit. 28, ch. 35)"),
+        ("DC CPPA", "DC:28/39", "Consumer Protection Procedures (D.C. Code tit. 28, ch. 39)"),
+        ("DC Corp.", "DC:29/3", "Business Corporations (D.C. Code tit. 29, ch. 3)"),
+        ("DC LLC", "DC:29/8", "Limited Liability Companies (D.C. Code tit. 29, ch. 8)"),
+        ("DC Lim.", "DC:12/3", "Limitation of Actions (D.C. Code tit. 12, ch. 3)"),
     ]],
 ]

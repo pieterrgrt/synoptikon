@@ -1,5 +1,5 @@
 """Amerikaanse staten met één bestand per titel of hoofdstuk (#280): Texas, South Carolina, Indiana, Connecticut, Colorado,
-Minnesota, South Dakota, Vermont, Utah, North Dakota, Virginia en West Virginia.
+Minnesota, South Dakota, Vermont, Utah, North Dakota, Virginia, West Virginia en het District of Columbia.
 
 Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 
@@ -16,6 +16,7 @@ Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 * `ND:41-02`: chapter 41-02; pdf met tekstlaag.
 * `VA:8.2`: Title 8.2; `VA:59.1/17`: Title 59.1, chapter 17.
 * `WV:46-2`: chapter 46, article 2; `WV:31D`: heel chapter 31D; pdf met tekstlaag.
+* `DC:28/I/2`: Title 28, subtitle I, article 2 (`DC:12/3`: Title 12, chapter 3); XML per section uit de GitHub-opslag van de Council.
 
 Overgenomen wordt alleen de wettekst: per section het nummer, het opschrift en de alinea's. Vindplaatsen in het
 staatsblad, annotaties, noten van de redactie en verwijzingen naar rechtspraak vallen weg; op die toelichting kan
@@ -735,6 +736,65 @@ def west_virginia(data: bytes, deel: str) -> list[Artikel]:
     return b.artikelen
 
 
+_DC = "{https://code.dccouncil.us/schemas/dc-library}"
+_DC_INCLUDE = "{http://www.w3.org/2001/XInclude}include"
+
+
+def _dc_deel(titel: ET.Element, deel: str) -> ET.Element:
+    """Het deel van een title: `28/I/2` is daarin subtitle I, article 2."""
+    for nummer in deel.split("/")[1:]:
+        titel = next((k for k in titel.findall(f"{_DC}container") if k.findtext(f"{_DC}num") == nummer), None)
+        if titel is None:
+            raise RuntimeError(f"District of Columbia: {deel} staat niet in de inhoudsopgave")
+    return titel
+
+
+def district_of_columbia(data: bytes, deel: str) -> list[Artikel]:
+    """Onder `annotations` staan de geschiedenis en de Official Comments bij de UCC, waarop auteursrecht rust: die vallen weg.
+    Alleen de noot dat een wijziging nog niet is ingevoerd blijft staan, want die staat dan al wel in de tekst."""
+    b = _Bouw()
+
+    def plat(e: ET.Element | None) -> str:
+        return _plat("".join(e.itertext())) if e is not None else ""
+
+    def lid(e: ET.Element, voor: str) -> None:
+        """Eén alinea per lid; een lid zonder eigen tekst zet zijn teken voor het eerste onderdeel."""
+        for k in e:
+            if k.tag in (f"{_DC}num", f"{_DC}heading"):
+                voor = f"{voor} {plat(k)}".strip()
+            elif k.tag == f"{_DC}para":
+                lid(k, voor)
+                voor = ""
+            elif k.tag in (f"{_DC}text", f"{_DC}aftertext"):
+                b.alinea(f"{voor} {plat(k).strip('*')}")
+                voor = ""
+            elif k.tag != f"{_DC}prefix":
+                raise RuntimeError(f"District of Columbia: onbekend element {k.tag} in {b._nr}")
+        b.alinea(voor)
+
+    def section(s: ET.Element) -> None:
+        b.begin(plat(s.find(f"{_DC}num")), plat(s.find(f"{_DC}heading")), "")
+        kern = ET.Element("kern")
+        kern.extend(k for k in s if k.tag.startswith(_DC) and k.tag.removeprefix(_DC) not in ("num", "heading", "reason", "prefix", "annotations"))
+        lid(kern, "")
+        for k in s.iter():
+            if k.tag.endswith("}annotation") and k.get("type") == "Applicability" and "not been implemented" in (noot := plat(k)):
+                b.naschrift(noot)
+        b.sluit()
+
+    def loop(e: ET.Element, niveau: int) -> None:
+        for k in e:
+            if k.tag == f"{_DC}section":
+                section(k)
+            elif k.tag == f"{_DC}container":
+                b.kop(niveau, " ".join(filter(None, (plat(k.find(f"{_DC}prefix")), plat(k.find(f"{_DC}num")) + ".", plat(k.find(f"{_DC}heading"))))).rstrip("."))
+                loop(k, niveau + 1)
+                b.koppen = {n: v for n, v in b.koppen.items() if n < niveau}
+
+    loop(ET.fromstring(data), 0)
+    return b.artikelen
+
+
 # --- adressen ----------------------------------------------------------------------------------------------------------
 
 
@@ -747,6 +807,13 @@ class Staat:
     merk: bytes = b""  # staat in elke echte pagina; Indiana geeft voor een jaar dat er nog niet is een lege app-pagina
     jaarlijks: bool = False  # het jaar staat in het adres: dit jaar proberen, anders het vorige
     extensie: str = "html"  # bij xml en pdf krijgt `lees` het bestand zelf in plaats van de alinea's
+
+
+def _dc_pagina(deel: str) -> str:
+    """De leesbare pagina bij de tekst; opgehaald wordt de XML (`_dc_haal`)."""
+    titel, *rest = deel.split("/")
+    pad = f"subtitles/{rest[0]}/articles/{rest[1]}" if len(rest) == 2 else f"chapters/{rest[0]}"
+    return f"https://code.dccouncil.gov/us/dc/council/code/titles/{titel}/{pad}"
 
 
 STATEN: dict[str, Staat] = {
@@ -774,6 +841,8 @@ STATEN: dict[str, Staat] = {
                 lambda d, j: "https://law.lis.virginia.gov/vacodefull/title" + d.replace("/", "/chapter") + "/", b"id='va_code'"),
     "WV": Staat("West Virginia", re.compile(r"\d+[A-Z]?(?:-\d+[A-Z]?)?"), west_virginia,
                 lambda d, j: f"https://code.wvlegislature.gov/pdf/{d}/", b"%PDF", extensie="pdf"),
+    "DC": Staat("District of Columbia", re.compile(r"\d+[A-Z]?(?:/[IVX]+)?/\d+[A-Z]?"), district_of_columbia,
+                lambda d, j: _dc_pagina(d), extensie="xml"),
 }
 _CT_TITELS = "https://www.cga.ct.gov/current/pub/titles.htm"
 _CT_SUPPLEMENT = "https://www.cga.ct.gov/{jaar}/sup/{deel}.htm"
@@ -783,7 +852,7 @@ def _splits(wet_id: str) -> tuple[Staat, str]:
     code, _, deel = wet_id.partition(":")
     staat = STATEN.get(code)
     if staat is None or not staat.id.fullmatch(deel):
-        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2, VT:09A.002, UT:70A-2, ND:41-02, VA:8.2 of WV:46-2)")
+        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2, VT:09A.002, UT:70A-2, ND:41-02, VA:8.2, WV:46-2 of DC:28/I/2)")
     return staat, deel
 
 
@@ -860,10 +929,36 @@ def _supplement(c: httpx.Client, deel: str) -> tuple[str | None, bytes | None]:
     return jaar, r.content
 
 
+_DC_TAKKEN = "https://api.github.com/repos/DCCouncil/law-xml-codified/git/matching-refs/heads/publication/"
+_DC_XML = "https://raw.githubusercontent.com/DCCouncil/law-xml-codified/{tak}/us/dc/council/code/titles/{titel}/"
+
+
+def _dc_haal(c: httpx.Client, deel: str) -> tuple[bytes, str]:
+    """District of Columbia: het deel met alle sections erin, en de datum van de publicatie.
+
+    De Council zet elke publicatie van de code in een eigen tak (`publication/2026-05-23.2026-12-20`; de laatste datum is die
+    van de publicatie). Een title is daar een inhoudsopgave die naar één bestand per section verwijst."""
+    takken = [r["ref"].removeprefix("refs/heads/") for r in _haal(c, [_DC_TAKKEN]).json()]
+    takken = [t for t in takken if re.fullmatch(r"publication/(?:[\d-]+\.)?\d{4}-\d\d-\d\d(?:-\d\d)?", t)]
+    if not takken:
+        raise RuntimeError("District of Columbia: geen publicatie gevonden")
+    tak = max(takken, key=lambda t: re.split(r"[/.]", t)[-1])
+    basis = _DC_XML.format(tak=tak, titel=deel.split("/")[0])
+    wortel = _dc_deel(ET.fromstring(_haal(c, [basis + "index.xml"]).content), deel)
+    for ouder in list(wortel.iter(f"{_DC}container")):
+        for n, k in enumerate(ouder):
+            if k.tag == _DC_INCLUDE:
+                ouder[n] = ET.fromstring(_haal(c, [basis + k.get("href", "").removeprefix("./")]).content)
+    return ET.tostring(wortel, encoding="utf-8"), re.split(r"[/.]", tak)[-1][:10]
+
+
 def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     staat, deel = _splits(wet_id)
     jaar = date.today().year
     with client(timeout=180.0) as c:
+        if staat.lees is district_of_columbia:
+            data, versie = _dc_haal(c, deel)
+            return parse(data, wet_id, None, titel, versie)
         r = _haal(c, (staat.urls(deel, j) for j in ((jaar, jaar - 1, jaar - 2) if staat.jaarlijks else (jaar,))), staat.merk)
         versie = m[1] + "-01-01" if staat.jaarlijks and (m := re.search(r"(?:/|crs)(\d{4})(?:/|-)", str(r.url))) else None
         supplement = None

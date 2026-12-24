@@ -14,7 +14,7 @@ from synoptikon.services import gegevensbronnen
 from synoptikon.services.artikelen import herken
 
 FIX = Path(__file__).parent / "fixtures"
-STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND", "US-VA", "US-WV")
+STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND", "US-VA", "US-WV", "US-DC")
 
 
 def _lees(naam: str) -> bytes:
@@ -395,6 +395,49 @@ def test_west_virginia_koppen_en_paginas(monkeypatch):
         ("31D-2-202", None, "Article 2 › Part 2. Fees › Subpart 1. In General", "Repealed.")]
 
 
+_DC_NS = 'xmlns="https://code.dccouncil.us/schemas/dc-library" xmlns:xi="http://www.w3.org/2001/XInclude" xmlns:codify="https://code.dccouncil.us/schemas/codify"'
+_DC_INDEX = f"""<container {_DC_NS}><prefix>Title</prefix><num>28</num><heading>Commercial.</heading>
+<container><prefix>Subtitle</prefix><num>I</num><heading>UCC.</heading>
+<container><prefix>Article</prefix><num>1</num><heading>General.</heading><xi:include href="./sections/28~1-101.xml"/></container>
+<container><prefix>Article</prefix><num>2</num><heading>Sales.</heading>
+<container><prefix>Part</prefix><num>I</num><heading>Short Title.</heading><xi:include href="./sections/28~2-101.xml"/></container>
+<container><prefix>Part</prefix><num>II</num><heading>Form.</heading><xi:include href="./sections/28~2-201.xml"/><xi:include href="./sections/28~2-208.xml"/></container>
+</container></container></container>"""
+_DC_SECTIONS = {
+    "28~2-101": f"""<section {_DC_NS}><num>28:2-101</num><heading>Short title.</heading><text>Dit is <cite path="x">Sales</cite>.</text>
+<annotations><text type="Uniform Commercial Code Comment">Toelichting met auteursrecht.</text><annotation type="History">1963</annotation></annotations></section>""",
+    "28~2-201": f"""<section {_DC_NS}><prefix>§</prefix><num>28:2-201</num><heading>Statute of frauds.</heading>
+<para><num>(a)</num><text>Aanhef:</text><para><num>(1)</num><text>een; of</text></para><aftertext>slot van lid a.</aftertext></para>
+<para><num>(b)</num><para><num>(1)</num><heading>Kopje.</heading><text>Tekst.</text></para></para>
+<codify:annotation type="Applicability">Therefore that amendment has not been implemented.</codify:annotation>
+<annotations><annotation type="Applicability">Applicable as of 2021.</annotation></annotations></section>""",
+    "28~2-208": f"<section {_DC_NS}><num>28:2-208</num><reason>Repealed</reason><heading>Course of performance.</heading><text>Repealed.</text></section>"}
+
+
+def test_district_of_columbia_uit_de_laatste_publicatie(monkeypatch):
+    takken = ["publication/2021-10-18", "publication/2026-05-23.2026-12-20", "publication/2026-05-23.2026-11-30-01", "publication/proef"]
+
+    def antwoord(r):
+        if r.url.host == "api.github.com":
+            return httpx.Response(200, json=[{"ref": f"refs/heads/{t}"} for t in takken])
+        assert "/publication/2026-05-23.2026-12-20/us/dc/council/code/titles/28/" in r.url.path
+        naam = r.url.path.rpartition("/")[2].removesuffix(".xml")
+        return httpx.Response(200, text=_DC_INDEX if naam == "index" else _DC_SECTIONS[naam])  # article 1 wordt niet opgehaald
+
+    monkeypatch.setattr(us_staten, "client", lambda **_: httpx.Client(transport=httpx.MockTransport(antwoord)))
+    g = us_staten.haal_op("DC:28/I/2")
+    assert (g.versie, g.ruw_extensie) == ("2026-12-20", "xml")
+    assert g.bron_url == "https://code.dccouncil.gov/us/dc/council/code/titles/28/subtitles/I/articles/2"
+    assert us_staten.STATEN["DC"].urls("12/3", 2026) == "https://code.dccouncil.gov/us/dc/council/code/titles/12/chapters/3"
+    assert [(a.nummer, a.opschrift, a.pad, a.tekst) for a in g.artikelen] == [
+        ("28:2-101", "Short title", "Part I. Short Title", "Dit is Sales."),
+        ("28:2-201", "Statute of frauds", "Part II. Form",
+         "(a) Aanhef:\n\n(1) een; of\n\nslot van lid a.\n\n(b) (1) Kopje. Tekst.\n\n[Therefore that amendment has not been implemented.]"),
+        ("28:2-208", "Course of performance", "Part II. Form", "Repealed.")]
+    with pytest.raises(RuntimeError, match="inhoudsopgave"):
+        us_staten.haal_op("DC:28/I/99")
+
+
 def test_lokale_import():
     with database.session() as s:
         w = store.sla_op(s, "US-CO", us_staten.parse(_lees("us_co_4_2"), "CO:4-2"), wet="CO UCC 2")
@@ -405,7 +448,7 @@ def test_lokale_import():
 
 def test_register_bronnen_en_inventaris():
     wetten = [w for w in register.WETTEN if w.importer == "us_staten"]
-    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 93
+    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 101
     per = bronnen_wereld.per_code()
     for w in wetten:
         staat, deel = us_staten._splits(w.id)
@@ -440,6 +483,9 @@ def test_register_bronnen_en_inventaris():
     ("§ 46-2-201 WV UCC 2", "US-WV", "46-2-201", "WV UCC 2"),
     ("§ 31D-14-1422 WV Corp.", "US-WV", "31D-14-1422", "WV Corp."),
     ("§ 55-2-6a WV Lim.", "US-WV", "55-2-6a", "WV Lim."),
+    ("§ 28:2-201 DC UCC 2", "US-DC", "28:2-201", "DC UCC 2"),
+    ("§ 28-3903a DC CPPA", "US-DC", "28-3903a", "DC CPPA"),
+    ("§ 29-301.02 DC Corp.", "US-DC", "29-301.02", "DC Corp."),
     ("§ 2451a VT Cons.", "US-VT", "2451a", "VT Cons.")])
 def test_verwijzingen(bron, stelsel, nummer, wet):
     assert [(r.stelsel, r.nummer, r.wet) for r in herken(bron)] == [(stelsel, nummer, wet)]
