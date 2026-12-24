@@ -1,4 +1,4 @@
-"""US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-VA, US-WV, US-MO, US-MD, US-WA, US-HI, US-KS, US-KY en US-DC: één importer voor twintig staten en D.C. (#280), fixtures en inventaris."""
+"""US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-VA, US-WV, US-MO, US-MD, US-WA, US-HI, US-KS, US-KY, US-MT en US-DC: één importer voor eenentwintig staten en D.C. (#280), fixtures en inventaris."""
 from datetime import date
 from pathlib import Path
 
@@ -14,7 +14,7 @@ from synoptikon.services import gegevensbronnen
 from synoptikon.services.artikelen import herken
 
 FIX = Path(__file__).parent / "fixtures"
-STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND", "US-IA", "US-WY", "US-MO", "US-DC", "US-VA", "US-WV", "US-MD", "US-WA", "US-HI", "US-KS", "US-KY")
+STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND", "US-IA", "US-WY", "US-MO", "US-DC", "US-VA", "US-WV", "US-MD", "US-WA", "US-HI", "US-KS", "US-KY", "US-MT")
 
 
 def _lees(naam: str) -> bytes:
@@ -326,6 +326,39 @@ def test_north_dakota_uit_de_pdf_zelf():
     assert [p[:2] for p in a.tekst.split("\n\n")][1:] == ["1.", "2.", "3.", "4.", "5."]
 
 
+_MT = """<div class="mca-content mca-toc"><h1>Montana Code Annotated 2025</h1><h2 class="section-part-title">{deel}</h2>
+<h1 class="section-section-title">{kop}</h1><div class="section-content"><p class="line-indent">
+<span class="catchline"><span class="citation">{nr}</span>.&#8195;{kop}.</span> {tekst}</p></div>
+<div class="history-content"><p class="line-indent"><span class="header">History:</span>&#8195;En. Sec. 1, Ch. 264, L. 1963.</p></div></div>"""
+
+
+def test_montana_een_pagina_per_section(monkeypatch):
+    """Alleen part 1 van chapter 9A: de index, de lijst van dat deel en vier sections; menu en voettekst vallen weg."""
+    basis, gevraagd = "/bills/mca/title_0300/chapter_009A/", []
+    def sec(nr, kop, tekst):
+        return "<nav>MCA Contents</nav>" + _MT.format(deel="Part 1. General Provisions", nr=nr, kop=kop, tekst=tekst) + "<footer>Disclaimer</footer>"
+    paginas = {
+        "parts_index.html": '<div class="mca-content"><a href="./part_0010/sections_index.html">1</a><a href="./part_0100/sections_index.html">10</a></div>',
+        "part_0010/sections_index.html": '<div class="mca-content"><a href="./section_0010/0300-009A-0010-0010.html">a</a><a href="./section_0020/0300-009A-0010-0020.html">b</a>'
+                                         '<a href="./section_0030/0300-009A-0010-0030.html">c</a><a href="./section_0040/0300-009A-0010-0040.html">d</a></div>',
+        "part_0010/section_0010/0300-009A-0010-0010.html": sec("30-9A-101", "Short title", 'Zie <span class="citation">30-1-101</span>.</p><p class="line-indent">(2)\tLid.'),
+        "part_0010/section_0020/0300-009A-0010-0020.html": sec("30-9A-102", "Repealed", "Sec. 90, Ch. 575, L. 2005."),
+        "part_0010/section_0030/0300-009A-0010-0030.html": sec("30-9A-103", "Renumbered 30-9A-201", "Code Commissioner, 2017."),
+        "part_0010/section_0040/0300-009A-0010-0040.html": sec("30-9A-104", "x", "").replace("</span>.&#8195;x.", '</span> through <span class="citation">30-9A-110</span> reserved.')}
+
+    def antwoord(r):
+        gevraagd.append(r.url.path.removeprefix(basis))
+        return httpx.Response(200, text=paginas[gevraagd[-1]])
+    monkeypatch.setattr(us_staten, "client", lambda **kw: httpx.Client(transport=httpx.MockTransport(antwoord)))
+    g = us_staten.haal_op("MT:30-9A.1")
+    assert gevraagd == list(paginas) and g.bron_url == "https://mca.legmt.gov" + basis + "parts_index.html"
+    assert b"<nav>" not in g.ruw and b"<footer>" not in g.ruw
+    assert [(a.nummer, a.opschrift, a.pad, a.tekst) for a in g.artikelen] == [
+        ("30-9A-101", "Short title", "Part 1. General Provisions", "Zie 30-1-101.\n\n(2) Lid."),
+        ("30-9A-102", "Repealed", "Part 1. General Provisions", "(repealed)"),
+        ("30-9A-103", "Renumbered 30-9A-201", "Part 1. General Provisions", "Renumbered 30-9A-201")]
+
+
 def _rtf_alinea(tekst, opmaak=""):
     return r"{\pard\plain\fs18" + opmaak + "{" + tekst + r"}\par}"
 
@@ -589,7 +622,7 @@ def test_kentucky_alineas_uit_een_echte_pdf():
     assert a[1].startswith("(1) For any") and a[1].endswith("thereby credit, money, or goods;") and a[10].startswith("unless the promise") and a[10].endswith("other evidence.")
 
 
-@pytest.mark.parametrize("fout", ["US:BC.2", "TX:2", "SC:36", "IN:26", "CT:742", "CO:4-2/../x", "BC.2", "MN:336/x", "SD:57A", "VT:9A.2", "UT:70A", "ND:09-01", "IA:554.2309", "WY:34.1", "MO:4000", "MD:gcl", "WA:x", "HI:x", "KS:84", "KY:x", "DC:28"])
+@pytest.mark.parametrize("fout", ["US:BC.2", "TX:2", "SC:36", "IN:26", "CT:742", "CO:4-2/../x", "BC.2", "MN:336/x", "SD:57A", "VT:9A.2", "UT:70A", "ND:09-01", "IA:554.2309", "WY:34.1", "MO:4000", "MD:gcl", "WA:x", "HI:x", "KS:84", "KY:x", "MT:30", "DC:28"])
 def test_ongeldig_id(fout):
     with pytest.raises(ValueError):
         us_staten.parse(b"", fout)
@@ -676,7 +709,7 @@ def test_lokale_import():
 
 def test_register_bronnen_en_inventaris():
     wetten = [w for w in register.WETTEN if w.importer == "us_staten"]
-    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 163
+    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 172
     per = bronnen_wereld.per_code()
     for w in wetten:
         staat, deel = us_staten._splits(w.id)
@@ -733,6 +766,8 @@ def test_register_bronnen_en_inventaris():
     ("§ 46-2-201 WV UCC 2", "US-WV", "46-2-201", "WV UCC 2"),
     ("§ 31D-14-1422 WV Corp.", "US-WV", "31D-14-1422", "WV Corp."),
     ("§ 55-2-6a WV Lim.", "US-WV", "55-2-6a", "WV Lim."),
+    ("§ 30-9A-102 MT UCC 9A", "US-MT", "30-9A-102", "MT UCC 9A"),
+    ("§ 27-2-202 MT Lim.", "US-MT", "27-2-202", "MT Lim."),
     ("§ 2451a VT Cons.", "US-VT", "2451a", "VT Cons.")])
 def test_verwijzingen(bron, stelsel, nummer, wet):
     assert [(r.stelsel, r.nummer, r.wet) for r in herken(bron)] == [(stelsel, nummer, wet)]

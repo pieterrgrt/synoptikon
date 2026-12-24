@@ -1,7 +1,7 @@
 """Citeerregels voor Amerikaanse staten (#214): Delaware, Florida, Pennsylvania (13, 15 en 42 Pa.C.S.),
 Texas, South Carolina, Indiana, Connecticut, Colorado, Minnesota, South Dakota, Vermont, Utah,
 North Dakota, Iowa, Wyoming, Virginia, West Virginia, Missouri, Maryland, Washington, Hawaii,
-Kansas, Kentucky en het District of Columbia.
+Kansas, Kentucky, Montana en het District of Columbia.
 
 Common law, geen codificatie met een hoofdwet: een section van een onderdeel van de staatscode. Delaware citeert
 `8 Del. C. § 102`, Florida `Fla. Stat. § 605.0102`; hier staat het onderdeel (`DGCL`, `FRLLCA`) erachter, omdat
@@ -336,5 +336,20 @@ REGELS: dict[str, Regels] = {
                "KY Corp.": "Kentucky Business Corporations (KRS ch. 271B)",
                "KY LLC": "Kentucky Limited Liability Companies (KRS ch. 275)",
                "KY Lim.": "Kentucky Limitation of Actions (KRS ch. 413)"},
+    ),
+    "US-MT": Regels(
+        None,
+        ("MT UCC 1", "MT UCC 2", "MT UCC 9A", "MT Contr.", "MT Interpr.", "MT CPA", "MT Corp.", "MT LLC", "MT Lim."),
+        stijl="§",
+        nummer=r"\d+-\d+[A-Z]?-\d+[A-Z]?",
+        namen={"MT UCC 1": "Montana Uniform Commercial Code: General Provisions (MCA title 30, ch. 1)",
+               "MT UCC 2": "Montana Uniform Commercial Code: Sales (MCA title 30, ch. 2)",
+               "MT UCC 9A": "Montana Uniform Commercial Code: Secured Transactions (MCA title 30, ch. 9A)",
+               "MT Contr.": "Montana Contracts (MCA title 28, ch. 2)",
+               "MT Interpr.": "Montana Interpretation of Contracts (MCA title 28, ch. 3)",
+               "MT CPA": "Montana Consumer Protection Act (MCA title 30, ch. 14, part 1)",
+               "MT Corp.": "Montana Business Corporation Act (MCA title 35, ch. 14)",
+               "MT LLC": "Montana Limited Liability Company Act (MCA title 35, ch. 8)",
+               "MT Lim.": "Montana Statutes of Limitations (MCA title 27, ch. 2)"},
     ),
 }
