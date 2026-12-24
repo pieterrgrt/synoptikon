@@ -1,4 +1,4 @@
-"""US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY en US-MT: één importer voor dertien staten (#280), fixtures en inventaris."""
+"""US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-VA, US-WV, US-MO, US-DC en US-MT: één importer voor zestien staten en D.C. (#280), fixtures en inventaris."""
 from datetime import date
 from pathlib import Path
 
@@ -14,7 +14,7 @@ from synoptikon.services import gegevensbronnen
 from synoptikon.services.artikelen import herken
 
 FIX = Path(__file__).parent / "fixtures"
-STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND", "US-IA", "US-WY", "US-MT")
+STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND", "US-IA", "US-WY", "US-MO", "US-DC", "US-VA", "US-WV", "US-MT")
 
 
 def _lees(naam: str) -> bytes:
@@ -333,15 +333,18 @@ _MT = """<div class="mca-content mca-toc"><h1>Montana Code Annotated 2025</h1><h
 
 
 def test_montana_een_pagina_per_section(monkeypatch):
-    """Alleen part 1 van chapter 9A: de index, de lijst van dat deel en twee sections; menu en voettekst vallen weg."""
+    """Alleen part 1 van chapter 9A: de index, de lijst van dat deel en vier sections; menu en voettekst vallen weg."""
     basis, gevraagd = "/bills/mca/title_0300/chapter_009A/", []
     def sec(nr, kop, tekst):
         return "<nav>MCA Contents</nav>" + _MT.format(deel="Part 1. General Provisions", nr=nr, kop=kop, tekst=tekst) + "<footer>Disclaimer</footer>"
     paginas = {
         "parts_index.html": '<div class="mca-content"><a href="./part_0010/sections_index.html">1</a><a href="./part_0100/sections_index.html">10</a></div>',
-        "part_0010/sections_index.html": '<div class="mca-content"><a href="./section_0010/0300-009A-0010-0010.html">a</a><a href="./section_0020/0300-009A-0010-0020.html">b</a></div>',
+        "part_0010/sections_index.html": '<div class="mca-content"><a href="./section_0010/0300-009A-0010-0010.html">a</a><a href="./section_0020/0300-009A-0010-0020.html">b</a>'
+                                         '<a href="./section_0030/0300-009A-0010-0030.html">c</a><a href="./section_0040/0300-009A-0010-0040.html">d</a></div>',
         "part_0010/section_0010/0300-009A-0010-0010.html": sec("30-9A-101", "Short title", 'Zie <span class="citation">30-1-101</span>.</p><p class="line-indent">(2)\tLid.'),
-        "part_0010/section_0020/0300-009A-0010-0020.html": sec("30-9A-102", "Repealed", "")}
+        "part_0010/section_0020/0300-009A-0010-0020.html": sec("30-9A-102", "Repealed", "Sec. 90, Ch. 575, L. 2005."),
+        "part_0010/section_0030/0300-009A-0010-0030.html": sec("30-9A-103", "Renumbered 30-9A-201", "Code Commissioner, 2017."),
+        "part_0010/section_0040/0300-009A-0010-0040.html": sec("30-9A-104", "x", "").replace("</span>.&#8195;x.", '</span> through <span class="citation">30-9A-110</span> reserved.')}
 
     def antwoord(r):
         gevraagd.append(r.url.path.removeprefix(basis))
@@ -352,7 +355,8 @@ def test_montana_een_pagina_per_section(monkeypatch):
     assert b"<nav>" not in g.ruw and b"<footer>" not in g.ruw
     assert [(a.nummer, a.opschrift, a.pad, a.tekst) for a in g.artikelen] == [
         ("30-9A-101", "Short title", "Part 1. General Provisions", "Zie 30-1-101.\n\n(2) Lid."),
-        ("30-9A-102", "Repealed", "Part 1. General Provisions", "(repealed)")]
+        ("30-9A-102", "Repealed", "Part 1. General Provisions", "(repealed)"),
+        ("30-9A-103", "Renumbered 30-9A-201", "Part 1. General Provisions", "Renumbered 30-9A-201")]
 
 
 def _rtf_alinea(tekst, opmaak=""):
@@ -419,7 +423,54 @@ def test_wyoming_alineas_en_koppen(monkeypatch):
     assert us_staten._splits("WY:1-3")[0].urls("1-3", 2026).endswith("/title01.pdf")
 
 
-@pytest.mark.parametrize("fout", ["US:BC.2", "TX:2", "SC:36", "IN:26", "CT:742", "CO:4-2/../x", "BC.2", "MN:336/x", "SD:57A", "VT:9A.2", "UT:70A", "ND:09-01", "IA:554.2309", "WY:34.1", "MT:30"])
+def test_missouri():
+    def s(nr, tekst, datum="8/28/2014", noot=""):
+        return (f'<div class="norm"><p class="norm"><span class="bold">{nr}.<span>  </span>Kop \u2014 meer. \u2014 </span>{tekst}</p>'
+                f'<div class="foot"><p>\xad\xad--------</p><p class="norm">(L. 1963 p. 503)</p><p>{noot}</p></div></div>'
+                f"<p>----------------- {nr.strip('*')} {datum} -----------------</p>")
+    data = ("<p>Menu 400.2-999</p>" + s("400.1-201", "Ander artikel.") + s("*400.2-101", '1. <span class="bold">"Goods"</span>, alles:</p>'
+            '<p>(1) een; <p class="tiny">\xad\xad<p>\xad</p>of anders.</p>', noot="*Declared unconstitutional in X v. Y, see 2016 annotation below.</p><p>Contingent expiration date, see § 400.2-9 ")
+            + s("400.2-102", "Later.", "8/28/2199") + s("400.2A-101", "Lease.")).encode()
+    a, = us_staten.parse(data, "MO:400.2").artikelen
+    assert (a.nummer, a.opschrift, a.pad) == ("400.2-101", "Kop — meer", None)
+    assert a.tekst.split("\n\n") == ['1. "Goods", alles:', "(1) een;", "of anders.", "[Declared unconstitutional in X v. Y]",
+                                       "[Contingent expiration date, see § 400.2-9]"]
+
+
+_DC_XML = """<container xmlns="https://code.dccouncil.us/schemas/dc-library" xmlns:xi="http://www.w3.org/2001/XInclude"><num>28</num>
+<container><prefix>Article</prefix><num>2</num><heading>Sales.</heading><container><prefix>Part</prefix><num>I</num><heading>General.</heading>
+<xi:include href="./sections/28~2-101.xml"/></container><xi:include href="./sections/28~2-102.xml"/></container>
+<container><prefix>Chapter</prefix><num>2</num><heading>Ander.</heading><xi:include href="./sections/28-201.xml"/></container></container>"""
+_DC_SECTIONS = {
+    "28~2-101": """<num>28:2-101</num><heading>Short title.</heading><text>*NOTE: This section will expire.*</text>
+<para><num>(a)</num><heading>Kop.</heading><text>Zie <cite path="x">§ 28:2-102</cite>:</text><para><num>(1)</num><para><num>(A)</num><text>een;</text></para></para>
+<aftertext>slot.</aftertext></para><include><text>Bord.</text></include><annotations><text>Commentaar.</text></annotations>""",
+    "28~2-102": "<num>28:2-102</num><reason>Repealed</reason><heading>Oud.</heading><text>Repealed.</text>"
+    '<c:annotation xmlns:c="https://code.dccouncil.us/schemas/codify" type="Applicability">Not <cite>implemented</cite>.</c:annotation>'
+    '<c:annotation xmlns:c="https://code.dccouncil.us/schemas/codify" type="Emergency Legislation">Zie elders.</c:annotation>'}
+
+
+def test_district_of_columbia_uit_de_laatste_publicatie(monkeypatch):
+    refs = (f"003f{'a' * 40} refs/heads/main\n" + "".join(f"005a{c * 40} refs/heads/publication/{t}\n" for c, t in (
+        ("b", "2026-05-23.2026-11-30-01"), ("d", "2026-05-23.2026-12-20"), ("c", "2026-05-23.2026-12-17"))) + "0000")
+    basis = f"/DCCouncil/law-xml-codified/{'d' * 40}/us/dc/council/code/titles/28/"
+    paginas = {"/DCCouncil/law-xml-codified.git/info/refs": refs, basis + "index.xml": _DC_XML,
+               **{f"{basis}sections/{n}.xml": f'<section xmlns="https://code.dccouncil.us/schemas/dc-library">{x}</section>' for n, x in _DC_SECTIONS.items()}}
+    monkeypatch.setattr(us_staten, "client", lambda **kw: httpx.Client(
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, text=paginas[r.url.path]))))
+    g = us_staten.haal_op("DC:28:2")
+    assert (g.versie, g.bron_url) == ("2026-12-20", "https://code.dccouncil.gov/us/dc/council/code/titles/28/subtitles/I/articles/2")
+    a, b = g.artikelen
+    assert (a.nummer, a.opschrift, a.pad) == ("28:2-101", "Short title", "Part I. General")
+    assert a.tekst.split("\n\n") == ["[This section will expire.]", "(a) Kop. Zie § 28:2-102:", "(1)", "(A) een;", "slot.", "Bord."]
+    assert (b.nummer, b.pad, b.tekst) == ("28:2-102", None, "[Not implemented.]\n\nRepealed.")
+    assert us_staten.parse(g.ruw, "DC:28:2").artikelen == g.artikelen
+    assert us_staten.dc_publicatie(f"005a{'e' * 40} refs/heads/publication/2027-01-09\n{refs}".encode()) == ("e" * 40, "2027-01-09")
+    with pytest.raises(RuntimeError, match="Chapter 3"):
+        us_staten.dc_bundel(_DC_XML.encode(), "28-3", lambda pad: b"")
+
+
+@pytest.mark.parametrize("fout", ["US:BC.2", "TX:2", "SC:36", "IN:26", "CT:742", "CO:4-2/../x", "BC.2", "MN:336/x", "SD:57A", "VT:9A.2", "UT:70A", "ND:09-01", "IA:554.2309", "WY:34.1", "MO:4000", "DC:28", "MT:30"])
 def test_ongeldig_id(fout):
     with pytest.raises(ValueError):
         us_staten.parse(b"", fout)
@@ -439,6 +490,63 @@ def test_adres_van_vorig_jaar_en_controlepagina():
             us_staten._haal(c, iter(["https://x.test/2026"]))
 
 
+_VA = """<nav><b>Menu</b></nav><span id='va_code'><h2>Chapter 9. Virginia Stock Corporation Act.</h2><h2>Part 1. General Provisions.</h2>
+<h3>Article 1.1. Ratification.</h3><section><b>§ 13.1-601. Short title.</b><p>(1) Eerste lid.</p><p>1990 was a year, c. 5.</p>
+<p>Code 1950, § 13.1-1; 1985, c. <a href='x'>522</a>.</p></section>
+<b>§ 13.1-602. (Effective July 1, 2027) Nieuw.</b><p>Nieuwe tekst.</p><p>1985, c. 522; 2026, c. 7.</p>
+<b>§ 13.1-602. (Effective until July 1, 2027) Oud.</b><p>Oude tekst.</p><p>1985, c. 522.</p>
+<b>§ 13.1-603. (Effective upon certification) Later.</b><p>Tekst.</p><p>2020, Sp. Sess. I, c. 4.</p>
+<h2>Part 2. Fees.</h2><b>§ 13.1-617. Repealed.</b><p>Repealed by Acts 2007, c. 771, cl. 2.</p></span><nav><p>Voettekst</p></nav>""".encode()
+
+
+@pytest.mark.parametrize("vandaag, versie", [(date(2027, 6, 30), "Oud"), (date(2027, 7, 1), "Nieuw")])
+def test_virginia(monkeypatch, vandaag, versie):
+    _op(monkeypatch, vandaag)
+    g = us_staten.parse(_VA, "VA:13.1/9")
+    assert g.bron_url == "https://law.lis.virginia.gov/vacodefull/title13.1/chapter9/"
+    deel1 = "Part 1. General Provisions › Article 1.1. Ratification"
+    assert [(a.nummer, a.opschrift, a.pad, a.tekst) for a in g.artikelen] == [
+        ("13.1-601", "Short title", deel1, "(1) Eerste lid.\n\n1990 was a year, c. 5."),
+        ("13.1-602", versie, deel1, f"{versie}e tekst." if versie == "Oud" else "Nieuwe tekst."),
+        ("13.1-603", "Later", deel1, "[Effective upon certification]\n\nTekst."),
+        ("13.1-617", "Repealed", "Part 2. Fees", "Repealed by Acts 2007, c. 771, cl. 2.")]
+    assert us_staten.STATEN["VA"].urls("8.2", 2026) == "https://law.lis.virginia.gov/vacodefull/title8.2/"
+
+
+def test_virginia_verlopen_versie(monkeypatch):
+    pagina = b"<b>\xc2\xa7 11-1. (Expires July 1, 2027) Tijdelijk.</b><p>Tekst.</p><b>\xc2\xa7 11-2. Vast.</b><p>Tekst.</p>"
+    _op(monkeypatch, date(2027, 6, 30))
+    assert [(a.nummer, a.tekst) for a in us_staten.parse(pagina, "VA:11/1").artikelen] == [("11-1", "Tekst."), ("11-2", "Tekst.")]
+    _op(monkeypatch, date(2027, 7, 1))
+    assert [a.nummer for a in us_staten.parse(pagina, "VA:11/1").artikelen] == ["11-2"]
+
+
+def test_west_virginia_uit_een_echte_pdf():
+    """Bladzijden 1 tot en met 5 van chapter 46, article 1."""
+    g = us_staten.parse((FIX / "us_wv_46_1.pdf").read_bytes(), "WV:46-1")
+    assert (g.bron_url, g.ruw_extensie) == ("https://code.wvlegislature.gov/pdf/46-1/", "pdf")
+    assert [a.nummer for a in g.artikelen][:2] == ["46-1-101", "46-1-102"]
+    assert {a.pad for a in g.artikelen} == {"Part 1. General Provisions"}
+    assert not any("Legislature" in a.tekst or "Page " in a.tekst for a in g.artikelen)
+
+
+def test_west_virginia_koppen_en_paginas(monkeypatch):
+    k, t = True, False
+    paginas = [
+        [(708, k, "PART 1. SHORT TITLE, RESERVATION OF POWERS AND"), (680, k, "CONSTRUCTION OF CHAPTER."), (653, t, "§31D-1-101. Short title."),
+         (626, t, "(a) Perfection of a letter-"), (611, t, "of-credit right, and")],
+        [(710, t, "nog steeds lid a."), (683, t, "(b) Lid b:")],
+        [(710, t, "Een nieuwe alinea.")],
+        [(708, k, "Part 2. fees"), (680, k, "Subpart 1. In General"), (653, k, "§31D-2–201. Incorporators."), (626, t, "§31D-1-101. is een verwijzing"), (611, t, "in de tekst.")],
+        [(710, k, "§31D-2-202."), (683, t, "Repealed.")]]
+    monkeypatch.setattr(us_staten, "_wv_paginas", lambda data: iter(paginas))
+    assert [(a.nummer, a.opschrift, a.pad, a.tekst) for a in us_staten.west_virginia(b"", "31D")] == [
+        ("31D-1-101", "Short title", "Article 1 › Part 1. Short Title, Reservation of Powers and Construction of Chapter",
+         "(a) Perfection of a letter-of-credit right, and nog steeds lid a.\n\n(b) Lid b:\n\nEen nieuwe alinea."),
+        ("31D-2-201", "Incorporators", "Article 2 › Part 2. Fees › Subpart 1. In General", "§31D-1-101. is een verwijzing in de tekst."),
+        ("31D-2-202", None, "Article 2 › Part 2. Fees › Subpart 1. In General", "Repealed.")]
+
+
 def test_lokale_import():
     with database.session() as s:
         w = store.sla_op(s, "US-CO", us_staten.parse(_lees("us_co_4_2"), "CO:4-2"), wet="CO UCC 2")
@@ -449,7 +557,7 @@ def test_lokale_import():
 
 def test_register_bronnen_en_inventaris():
     wetten = [w for w in register.WETTEN if w.importer == "us_staten"]
-    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 102
+    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 133
     per = bronnen_wereld.per_code()
     for w in wetten:
         staat, deel = us_staten._splits(w.id)
@@ -457,7 +565,7 @@ def test_register_bronnen_en_inventaris():
         assert gegevensbronnen.van(staat.urls(deel, 2026)).stelsel == w.stelsel
         assert bronnen_wereld.status(per[w.stelsel]) == "importer"
     assert HOST_TUSSENTIJD["iga.in.gov"] == 5.0 and HOST_TUSSENTIJD["legislature.vermont.gov"] == 30.0
-    assert HOST_TUSSENTIJD["le.utah.gov"] == 10.0
+    assert HOST_TUSSENTIJD["le.utah.gov"] == HOST_TUSSENTIJD["law.lis.virginia.gov"] == 10.0
 
 
 @pytest.mark.parametrize("bron, stelsel, nummer, wet", [
@@ -482,6 +590,17 @@ def test_register_bronnen_en_inventaris():
     ("§ 714H.5 IA Cons.", "US-IA", "714H.5", "IA Cons."),
     ("§ 34.1-9-103A WY UCC 9", "US-WY", "34.1-9-103A", "WY UCC 9"),
     ("§ 1-3-105 WY Lim.", "US-WY", "1-3-105", "WY Lim."),
+    ("§ 400.2-201 MO UCC 2", "US-MO", "400.2-201", "MO UCC 2"),
+    ("§ 407.020 MO Merch.", "US-MO", "407.020", "MO Merch."),
+    ("§ 28:2-201 DC UCC 2", "US-DC", "28:2-201", "DC UCC 2"),
+    ("§ 28:9-105A DC UCC 9", "US-DC", "28:9-105A", "DC UCC 9"),
+    ("§ 28-3904 DC CPPA", "US-DC", "28-3904", "DC CPPA"),
+    ("§ 8.2-201 VA UCC 2", "US-VA", "8.2-201", "VA UCC 2"),
+    ("§ 8.9A-102 VA UCC 9", "US-VA", "8.9A-102", "VA UCC 9"),
+    ("§ 13.1-722.12 VA Corp.", "US-VA", "13.1-722.12", "VA Corp."),
+    ("§ 46-2-201 WV UCC 2", "US-WV", "46-2-201", "WV UCC 2"),
+    ("§ 31D-14-1422 WV Corp.", "US-WV", "31D-14-1422", "WV Corp."),
+    ("§ 55-2-6a WV Lim.", "US-WV", "55-2-6a", "WV Lim."),
     ("§ 30-9A-102 MT UCC 9A", "US-MT", "30-9A-102", "MT UCC 9A"),
     ("§ 27-2-202 MT Lim.", "US-MT", "27-2-202", "MT Lim."),
     ("§ 2451a VT Cons.", "US-VT", "2451a", "VT Cons.")])
