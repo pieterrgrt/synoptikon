@@ -207,6 +207,9 @@ class _Bereik(io.RawIOBase):
 
 _DELEN = ("leg_cap_1_cap_300", "leg_cap_301_cap_600", "leg_cap_601_cap_end")
 _NIET_GELDEND = {"Repealed", "Expired", "Omitted", "Spent"}
+# Ordinances van vóór 1997 die niet als recht van de HKSAR zijn overgenomen: docStatus "Not adopted as the Laws of the HKSAR".
+_NIET_OVERGENOMEN = "Not adopted"
+_KLEIN = 20000  # het grootste niet-overgenomen chapter (cap367) is 16 kB
 
 
 def _datum(info: zipfile.ZipInfo) -> str:
@@ -220,7 +223,7 @@ def geldende_ordinances(zips: dict[str, zipfile.ZipFile] | None = None) -> set[s
 
     Alleen mappen zonder letter achter het nummer (`cap_26_en_c`) zijn principal chapters; subsidiaire wetgeving
     (`cap_101A_en_c`) valt weg. Ingetrokken chapters staan er als klein bestand met een `<docStatus>` (Repealed,
-    Expired, Omitted of Spent) in, dus alleen die kleine leden lezen we. `zips` is voor tests: deel → ZipFile.
+    Expired, Omitted, Spent of Not adopted as the Laws of the HKSAR) in, dus alleen die kleine leden lezen we. `zips` is voor tests: deel → ZipFile.
     """
     if zips is None:
         with client(timeout=180.0) as c:
@@ -239,9 +242,9 @@ def geldende_ordinances(zips: dict[str, zipfile.ZipFile] | None = None) -> set[s
                 per_chapter.setdefault(m.group(1), []).append(info)
         for nr, leden in per_chapter.items():
             info = max(leden, key=lambda i: (_datum(i), i.filename))
-            if info.file_size < 4000:
-                m = re.search(rb"<docStatus>\s*([^<]+?)\s*</docStatus>", z.open(info).read(2000))
-                if m and m.group(1).decode() in _NIET_GELDEND:
+            if info.file_size < _KLEIN:
+                m = re.search(rb"<docStatus>\s*([^<]+?)\s*</docStatus>", z.open(info).read(4000))
+                if m and (m.group(1).decode() in _NIET_GELDEND or m.group(1).decode().startswith(_NIET_OVERGENOMEN)):
                     continue
             uit.add(f"cap{nr}")
     return uit

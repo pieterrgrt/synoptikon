@@ -704,6 +704,23 @@ def test_boe_uitgeschreven_artikelnummers_alleen_zonder_cijferartikelen():
     assert [a.nummer for a in boe.parse(xml("Artículo único.", "Artículo 2. Ámbito."), "X").artikelen] == ["2"]
 
 
+def test_boe_artikelkoppen_met_letter_accent_en_opschrift_zonder_punt():
+    """#417: "treinta y tres a)", "dieciocho quáter" en "primero Finalidad" (BOE-A-1980-22501, -1982-837, -1980-9323)."""
+    from synoptikon.importers import boe
+
+    def xml(*koppen):
+        blokken = "".join(f'<bloque tipo="precepto"><version fecha_vigencia="19820101"><p class="articulo">{k}</p>'
+                          f'<p class="parrafo">Texto {n}.</p></version></bloque>' for n, k in enumerate(koppen))
+        return f"<response><data><texto>{blokken}</texto></data></response>".encode()
+
+    g = boe.parse(xml("Artículo treinta y tres.", "Artículo treinta y tres a).", "Artículo dieciocho quáter",
+                      "Artículo ciento seis quáter.", "Artículo primero Finalidad.", "Artículo segundo Ámbito de aplicación"), "X")
+    assert [(a.nummer, a.opschrift) for a in g.artikelen] == [
+        ("33", None), ("33 a", None), ("18 quater", None), ("106 quater", None), ("1", "Finalidad"), ("2", "Ámbito de aplicación")]
+    with pytest.raises(ValueError):
+        boe.parse(xml("Artículo primero.", "Artículo sesenta y pico Objeto"), "X")
+
+
 def test_mevzuat_titel_over_meer_regels():
     from synoptikon.importers import mevzuat
 
