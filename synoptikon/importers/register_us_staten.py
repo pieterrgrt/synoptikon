@@ -10,7 +10,7 @@
 * US-OR, US-IL, US-OH en US-MA: geen bron (zie `importers/bronnen_wereld.py` voor de reden per staat).
 * US-NY: nysenate.gov zit achter een Cloudflare-controle (403) en de open legislation API vraagt een sleutel: geen bron.
 * US-WA: gepland; de open bestandsdienst achter de site staat in `importers/bronnen_wereld.py`.
-* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA en US-WY (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
+* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-VA en US-WV (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
   `services/gegevensbronnen.py`.
 """
 from __future__ import annotations
@@ -159,5 +159,24 @@ WETTEN: list[Wet] = [
         ("WY Corp.", "WY:17-16", "Wyoming Business Corporation Act (Wyo. Stat. title 17, ch. 16)"),
         ("WY LLC", "WY:17-29", "Wyoming Limited Liability Company Act (Wyo. Stat. title 17, ch. 29)"),
         ("WY Lim.", "WY:1-3", "Limitations (Wyo. Stat. title 1, ch. 3)"),
+    ]],
+    *[Wet("US-VA", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("VA UCC 1", "VA:8.1A", "Uniform Commercial Code: General Provisions (Va. Code tit. 8.1A)"),
+        ("VA UCC 2", "VA:8.2", "Uniform Commercial Code: Sales (Va. Code tit. 8.2)"),
+        ("VA UCC 9", "VA:8.9A", "Uniform Commercial Code: Secured Transactions (Va. Code tit. 8.9A)"),
+        ("VA Contr.", "VA:11/1", "Contracts: General Provisions (Va. Code tit. 11, ch. 1)"),
+        ("VCPA", "VA:59.1/17", "Virginia Consumer Protection Act (Va. Code tit. 59.1, ch. 17)"),
+        ("VA Corp.", "VA:13.1/9", "Virginia Stock Corporation Act (Va. Code tit. 13.1, ch. 9)"),
+        ("VA LLC", "VA:13.1/12", "Virginia Limited Liability Company Act (Va. Code tit. 13.1, ch. 12)"),
+        ("VA Lim.", "VA:8.01/4", "Limitations of Actions (Va. Code tit. 8.01, ch. 4)"),
+    ]],
+    *[Wet("US-WV", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("WV UCC 1", "WV:46-1", "Uniform Commercial Code: General Provisions (W. Va. Code ch. 46, art. 1)"),
+        ("WV UCC 2", "WV:46-2", "Uniform Commercial Code: Sales (W. Va. Code ch. 46, art. 2)"),
+        ("WV UCC 9", "WV:46-9", "Uniform Commercial Code: Secured Transactions (W. Va. Code ch. 46, art. 9)"),
+        ("WVCCPA", "WV:46A-6", "Consumer Credit and Protection Act: General Consumer Protection (W. Va. Code ch. 46A, art. 6)"),
+        ("WV Corp.", "WV:31D", "West Virginia Business Corporation Act (W. Va. Code ch. 31D)"),
+        ("WV LLC", "WV:31B", "Uniform Limited Liability Company Act (W. Va. Code ch. 31B)"),
+        ("WV Lim.", "WV:55-2", "Limitation of Actions and Suits (W. Va. Code ch. 55, art. 2)"),
     ]],
 ]

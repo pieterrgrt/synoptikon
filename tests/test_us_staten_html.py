@@ -14,7 +14,7 @@ from synoptikon.services import gegevensbronnen
 from synoptikon.services.artikelen import herken
 
 FIX = Path(__file__).parent / "fixtures"
-STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND", "US-IA", "US-WY")
+STATEN = ("US-TX", "US-SC", "US-IN", "US-CT", "US-CO", "US-MN", "US-SD", "US-VT", "US-UT", "US-ND", "US-IA", "US-WY", "US-VA", "US-WV")
 
 
 def _lees(naam: str) -> bytes:
@@ -410,6 +410,63 @@ def test_adres_van_vorig_jaar_en_controlepagina():
             us_staten._haal(c, iter(["https://x.test/2026"]))
 
 
+_VA = """<nav><b>Menu</b></nav><span id='va_code'><h2>Chapter 9. Virginia Stock Corporation Act.</h2><h2>Part 1. General Provisions.</h2>
+<h3>Article 1.1. Ratification.</h3><section><b>§ 13.1-601. Short title.</b><p>(1) Eerste lid.</p><p>1990 was a year, c. 5.</p>
+<p>Code 1950, § 13.1-1; 1985, c. <a href='x'>522</a>.</p></section>
+<b>§ 13.1-602. (Effective July 1, 2027) Nieuw.</b><p>Nieuwe tekst.</p><p>1985, c. 522; 2026, c. 7.</p>
+<b>§ 13.1-602. (Effective until July 1, 2027) Oud.</b><p>Oude tekst.</p><p>1985, c. 522.</p>
+<b>§ 13.1-603. (Effective upon certification) Later.</b><p>Tekst.</p><p>2020, Sp. Sess. I, c. 4.</p>
+<h2>Part 2. Fees.</h2><b>§ 13.1-617. Repealed.</b><p>Repealed by Acts 2007, c. 771, cl. 2.</p></span><nav><p>Voettekst</p></nav>""".encode()
+
+
+@pytest.mark.parametrize("vandaag, versie", [(date(2027, 6, 30), "Oud"), (date(2027, 7, 1), "Nieuw")])
+def test_virginia(monkeypatch, vandaag, versie):
+    _op(monkeypatch, vandaag)
+    g = us_staten.parse(_VA, "VA:13.1/9")
+    assert g.bron_url == "https://law.lis.virginia.gov/vacodefull/title13.1/chapter9/"
+    deel1 = "Part 1. General Provisions › Article 1.1. Ratification"
+    assert [(a.nummer, a.opschrift, a.pad, a.tekst) for a in g.artikelen] == [
+        ("13.1-601", "Short title", deel1, "(1) Eerste lid.\n\n1990 was a year, c. 5."),
+        ("13.1-602", versie, deel1, f"{versie}e tekst." if versie == "Oud" else "Nieuwe tekst."),
+        ("13.1-603", "Later", deel1, "[Effective upon certification]\n\nTekst."),
+        ("13.1-617", "Repealed", "Part 2. Fees", "Repealed by Acts 2007, c. 771, cl. 2.")]
+    assert us_staten.STATEN["VA"].urls("8.2", 2026) == "https://law.lis.virginia.gov/vacodefull/title8.2/"
+
+
+def test_virginia_verlopen_versie(monkeypatch):
+    pagina = b"<b>\xc2\xa7 11-1. (Expires July 1, 2027) Tijdelijk.</b><p>Tekst.</p><b>\xc2\xa7 11-2. Vast.</b><p>Tekst.</p>"
+    _op(monkeypatch, date(2027, 6, 30))
+    assert [(a.nummer, a.tekst) for a in us_staten.parse(pagina, "VA:11/1").artikelen] == [("11-1", "Tekst."), ("11-2", "Tekst.")]
+    _op(monkeypatch, date(2027, 7, 1))
+    assert [a.nummer for a in us_staten.parse(pagina, "VA:11/1").artikelen] == ["11-2"]
+
+
+def test_west_virginia_uit_een_echte_pdf():
+    """Bladzijden 1 tot en met 5 van chapter 46, article 1."""
+    g = us_staten.parse((FIX / "us_wv_46_1.pdf").read_bytes(), "WV:46-1")
+    assert (g.bron_url, g.ruw_extensie) == ("https://code.wvlegislature.gov/pdf/46-1/", "pdf")
+    assert [a.nummer for a in g.artikelen][:2] == ["46-1-101", "46-1-102"]
+    assert {a.pad for a in g.artikelen} == {"Part 1. General Provisions"}
+    assert not any("Legislature" in a.tekst or "Page " in a.tekst for a in g.artikelen)
+
+
+def test_west_virginia_koppen_en_paginas(monkeypatch):
+    k, t = True, False
+    paginas = [
+        [(708, k, "PART 1. SHORT TITLE, RESERVATION OF POWERS AND"), (680, k, "CONSTRUCTION OF CHAPTER."), (653, t, "§31D-1-101. Short title."),
+         (626, t, "(a) Perfection of a letter-"), (611, t, "of-credit right, and")],
+        [(710, t, "nog steeds lid a."), (683, t, "(b) Lid b:")],
+        [(710, t, "Een nieuwe alinea.")],
+        [(708, k, "Part 2. fees"), (680, k, "Subpart 1. In General"), (653, k, "§31D-2–201. Incorporators."), (626, t, "§31D-1-101. is een verwijzing"), (611, t, "in de tekst.")],
+        [(710, k, "§31D-2-202."), (683, t, "Repealed.")]]
+    monkeypatch.setattr(us_staten, "_wv_paginas", lambda data: iter(paginas))
+    assert [(a.nummer, a.opschrift, a.pad, a.tekst) for a in us_staten.west_virginia(b"", "31D")] == [
+        ("31D-1-101", "Short title", "Article 1 › Part 1. Short Title, Reservation of Powers and Construction of Chapter",
+         "(a) Perfection of a letter-of-credit right, and nog steeds lid a.\n\n(b) Lid b:\n\nEen nieuwe alinea."),
+        ("31D-2-201", "Incorporators", "Article 2 › Part 2. Fees › Subpart 1. In General", "§31D-1-101. is een verwijzing in de tekst."),
+        ("31D-2-202", None, "Article 2 › Part 2. Fees › Subpart 1. In General", "Repealed.")]
+
+
 def test_lokale_import():
     with database.session() as s:
         w = store.sla_op(s, "US-CO", us_staten.parse(_lees("us_co_4_2"), "CO:4-2"), wet="CO UCC 2")
@@ -420,7 +477,7 @@ def test_lokale_import():
 
 def test_register_bronnen_en_inventaris():
     wetten = [w for w in register.WETTEN if w.importer == "us_staten"]
-    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 93
+    assert {w.stelsel for w in wetten} == set(STATEN) and len(wetten) == 108
     per = bronnen_wereld.per_code()
     for w in wetten:
         staat, deel = us_staten._splits(w.id)
@@ -428,7 +485,7 @@ def test_register_bronnen_en_inventaris():
         assert gegevensbronnen.van(staat.urls(deel, 2026)).stelsel == w.stelsel
         assert bronnen_wereld.status(per[w.stelsel]) == "importer"
     assert HOST_TUSSENTIJD["iga.in.gov"] == 5.0 and HOST_TUSSENTIJD["legislature.vermont.gov"] == 30.0
-    assert HOST_TUSSENTIJD["le.utah.gov"] == 10.0
+    assert HOST_TUSSENTIJD["le.utah.gov"] == HOST_TUSSENTIJD["law.lis.virginia.gov"] == 10.0
 
 
 @pytest.mark.parametrize("bron, stelsel, nummer, wet", [
@@ -453,6 +510,12 @@ def test_register_bronnen_en_inventaris():
     ("§ 714H.5 IA Cons.", "US-IA", "714H.5", "IA Cons."),
     ("§ 34.1-9-103A WY UCC 9", "US-WY", "34.1-9-103A", "WY UCC 9"),
     ("§ 1-3-105 WY Lim.", "US-WY", "1-3-105", "WY Lim."),
+    ("§ 8.2-201 VA UCC 2", "US-VA", "8.2-201", "VA UCC 2"),
+    ("§ 8.9A-102 VA UCC 9", "US-VA", "8.9A-102", "VA UCC 9"),
+    ("§ 13.1-722.12 VA Corp.", "US-VA", "13.1-722.12", "VA Corp."),
+    ("§ 46-2-201 WV UCC 2", "US-WV", "46-2-201", "WV UCC 2"),
+    ("§ 31D-14-1422 WV Corp.", "US-WV", "31D-14-1422", "WV Corp."),
+    ("§ 55-2-6a WV Lim.", "US-WV", "55-2-6a", "WV Lim."),
     ("§ 2451a VT Cons.", "US-VT", "2451a", "VT Cons.")])
 def test_verwijzingen(bron, stelsel, nummer, wet):
     assert [(r.stelsel, r.nummer, r.wet) for r in herken(bron)] == [(stelsel, nummer, wet)]

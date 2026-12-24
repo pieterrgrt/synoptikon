@@ -1,5 +1,5 @@
 """Amerikaanse staten met één bestand per titel of hoofdstuk (#280): Texas, South Carolina, Indiana, Connecticut, Colorado,
-Minnesota, South Dakota, Vermont, Utah, North Dakota, Iowa en Wyoming.
+Minnesota, South Dakota, Vermont, Utah, North Dakota, Iowa, Wyoming, Virginia en West Virginia.
 
 Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 
@@ -16,12 +16,14 @@ Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 * `ND:41-02`: chapter 41-02; pdf met tekstlaag.
 * `IA:554.2` of `IA:714H`: chapter 554 (UCC), alleen article 2, of heel chapter 714H; rtf per hoofdstuk.
 * `WY:34.1-2`: Title 34.1, article 2 (`WY:17-16`: Title 17, chapter 16); de pdf is de hele title.
+* `VA:8.2`: Title 8.2; `VA:59.1/17`: Title 59.1, chapter 17.
+* `WV:46-2`: chapter 46, article 2; `WV:31D`: heel chapter 31D; pdf met tekstlaag.
 
 Overgenomen wordt alleen de wettekst: per section het nummer, het opschrift en de alinea's. Vindplaatsen in het
 staatsblad, annotaties, noten van de redactie en verwijzingen naar rechtspraak vallen weg; op die toelichting kan
 auteursrecht rusten, op de wettekst zelf niet.
 
-Staan er twee versies van een section in de bron, dan telt de versie die vandaag geldt (Indiana, Colorado, Vermont, Utah); zijn het twee
+Staan er twee versies van een section in de bron, dan telt de versie die vandaag geldt (Indiana, Colorado, Vermont, Utah, Virginia); zijn het twee
 wetten die los van elkaar dezelfde section wijzigden, dan staan beide versies in het artikel (Texas, Indiana).
 """
 from __future__ import annotations
@@ -29,7 +31,7 @@ from __future__ import annotations
 import io
 import re
 import xml.etree.ElementTree as ET
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import date
 from html.parser import HTMLParser
@@ -810,6 +812,108 @@ def iowa(data: bytes, deel: str) -> list[Artikel]:
     return b.artikelen
 
 
+_VA_SEC = re.compile(r"^§ (\d[\dA-Z.:]*-\d+(?:\.\d+)*(?::\d+)?)\. (.*)$")
+_VA_NOOT = re.compile(r"^\(((?:Effective|Expires|Contingent)[^)]*)\) ", re.I)
+_VA_NA = re.compile(r"^(?:Code 1919, §|Code 1950\b|\d{4}(?:, [^,;]*Sess\.[^,;]*)?, cc?\. )")
+
+
+def virginia(bron: list[Blok], deel: str) -> list[Artikel]:
+    """Onder elke section staat als laatste alinea de geschiedenis (`1964, c. 219; 2024, c. 652.`)."""
+    b = _Bouw()
+    for k in bron:
+        if m := _VA_SEC.match(k.vet):
+            noot = n[1] if (n := _VA_NOOT.match(m[2])) else ""
+            geldt = re.sub("^expires", "effective until", noot, flags=re.I)
+            b.begin(m[1], _VA_NOOT.sub("", m[2]), k.tekst[len(k.vet):])
+            if not _geldt(geldt, date.today()):
+                b.vergeet()
+            elif noot and not _GELDT.search(geldt):
+                b.alinea(f"[{noot}]")
+        elif not b._tekst and (m := re.match(r"(Part|Article) [\d.]+\. ", k.tekst)):
+            b.kop(int(m[1] == "Article"), k.tekst.rstrip("."))
+        elif _VA_NA.match(k.tekst):
+            b.stop()
+        else:
+            b.alinea(k.tekst)
+            if k.tekst.startswith("Repealed by Acts"):
+                b.stop()
+    b.sluit()
+    return b.artikelen
+
+
+_WV_SEC = re.compile(r"^§\s?(\d+[A-Z]?-\d+[A-Z]?-\d+[a-z]*)\.\s*(.*)$")
+_WV_KOP = re.compile(r"(Part|Subpart) [\dA-Z]+\b", re.I)
+_WV_LID = re.compile(r"\([\dA-Za-z]{1,5}\)")
+
+
+def _wv_paginas(data: bytes) -> Iterator[list[tuple[float, bool, str]]]:
+    """Per pagina de regels van de wettekst: hoogte, of hij vet is, en de tekst.
+
+    De tekens staan als UTF-16 in het bestand. `extract_text` van pypdf bouwt daar per pagina drie keer een tabel van
+    65.536 tekens voor op (ruim een seconde per pagina); rechtstreeks lezen kost bijna niets."""
+    for pagina in PdfReader(io.BytesIO(data)).pages:
+        fonts = {n: f.get_object() for n, f in pagina["/Resources"]["/Font"].items()}
+        if any(b"<0000> <FFFF> <0000>" not in f["/ToUnicode"].get_object().get_data() for f in fonts.values()):
+            raise RuntimeError("West Virginia: de tekens in de pdf staan niet meer als UTF-16")
+        regels, vet, maat, y = [], False, 0.0, 0.0
+        for waarden, teken in pagina.get_contents().operations:
+            if teken == b"Tf":
+                vet, maat = "Bold" in fonts[waarden[0]]["/BaseFont"], float(waarden[1])
+            elif teken == b"Td":
+                y = float(waarden[1])
+            elif teken in (b"Tj", b"TJ") and 10 < maat < 20:  # niet de kop- en voetregel, het titelblad en het watermerk
+                rauw = b"".join(w.original_bytes for w in (waarden[0] if teken == b"TJ" else waarden) if hasattr(w, "original_bytes"))
+                if (tekst := rauw.decode("utf-16-be")).strip():
+                    regels.append((y, vet, tekst))
+        yield regels
+
+
+def west_virginia(data: bytes, deel: str) -> list[Artikel]:
+    """Elke section begint op een nieuwe pagina; opschriften zijn vet en tussen alinea's zit een lege regel. Loopt een section
+    door op de volgende pagina, dan is de eerste regel daar een nieuwe alinea als de vorige pagina met een punt of een
+    ander leesteken eindigt."""
+    b, alinea, soort, koppen, article, boven = _Bouw(), [], "", [], None, False
+
+    def klaar() -> None:
+        nonlocal article
+        tekst = _plat(re.sub(r"(?<=\w)-\n(?!(?:and|or|to)\b)", "-", "\n".join(alinea)))  # `letter-` + `of-credit`
+        alinea.clear()
+        m = _WV_SEC.match(re.sub("[–—‑]", "-", tekst[:25]) + tekst[25:])
+        if m and m[1].startswith(deel + "-") and (soort == "kop" or boven):  # een enkel opschrift is niet vet
+            if "-" not in deel and (nieuw := m[1].split("-")[1]) != article:  # het bestand is een heel hoofdstuk
+                article = nieuw
+                b.kop(0, f"Article {article}")
+            for niveau, naam in koppen:
+                b.kop(niveau, naam)
+            koppen.clear()
+            b.begin(m[1], m[2], "")
+        elif soort == "kop" and (m := _WV_KOP.match(tekst)):  # staat boven de section, ook boven de eerste van een article
+            koppen.append((1 + (m[1].lower() == "subpart"), _naam(tekst.upper()).rstrip(".")))
+        elif tekst:
+            b.alinea(tekst)
+
+    for stukken in _wv_paginas(data):
+        vorige = None
+        for y, groep in groupby(stukken, key=lambda k: k[0]):
+            rij = list(groep)
+            tekst, nu = _plat("".join(k[2] for k in rij)), "kop" if all(k[1] for k in rij) else "tekst"
+            if vorige is None:
+                af = r"[;:—]$|; (?:and|or)$" if tekst[0].islower() else r"[.;:?!)\"”—]$|[;,] (?:and|or)$"
+                nieuw = nu != soort or nu == "kop" or not alinea or bool(re.search(af, alinea[-1])) or bool(_WV_LID.match(tekst))
+            else:
+                nieuw = nu != soort or vorige - y > 20
+            if nu == soort == "kop" and alinea and _WV_KOP.match(alinea[0]) and not (_WV_KOP.match(tekst) or tekst.startswith("§")):
+                nieuw = False  # de naam van een deel loopt door op de volgende regel
+            if nieuw:
+                klaar()
+                boven = vorige is None or bool(koppen)  # bovenaan de pagina of onder de kop van een deel
+            soort, vorige = nu, y
+            alinea.append(tekst)
+    klaar()
+    b.sluit()
+    return b.artikelen
+
+
 # --- adressen ----------------------------------------------------------------------------------------------------------
 
 
@@ -849,6 +953,10 @@ STATEN: dict[str, Staat] = {
                 lambda d, j: f"https://www.legis.iowa.gov/docs/code/{d.split('.')[0]}.rtf", b"{\\rtf", extensie="rtf"),
     "WY": Staat("Wyoming", re.compile(r"\d{1,2}(?:\.\d)?-\d+(?:\.[A-Z])?"), wyoming,
                 lambda d, j: "https://wyoleg.gov/statutes/compress/title{:0>2}.pdf".format(d.split("-")[0]), b"%PDF", extensie="pdf"),
+    "VA": Staat("Virginia", re.compile(r"\d+(?:\.\d+)?[A-Z]?(?:/\d+(?:\.\d+)?)?"), virginia,
+                lambda d, j: "https://law.lis.virginia.gov/vacodefull/title" + d.replace("/", "/chapter") + "/", b"id='va_code'"),
+    "WV": Staat("West Virginia", re.compile(r"\d+[A-Z]?(?:-\d+[A-Z]?)?"), west_virginia,
+                lambda d, j: f"https://code.wvlegislature.gov/pdf/{d}/", b"%PDF", extensie="pdf"),
 }
 _CT_TITELS = "https://www.cga.ct.gov/current/pub/titles.htm"
 _CT_SUPPLEMENT = "https://www.cga.ct.gov/{jaar}/sup/{deel}.htm"
@@ -858,7 +966,7 @@ def _splits(wet_id: str) -> tuple[Staat, str]:
     code, _, deel = wet_id.partition(":")
     staat = STATEN.get(code)
     if staat is None or not staat.id.fullmatch(deel):
-        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2, VT:09A.002, UT:70A-2, ND:41-02, IA:554.2 of WY:34.1-2)")
+        raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TX:BC.2, SC:36.2, IN:26-1, CT:chap_742, CO:4-2, MN:336.2, SD:57A-2, VT:09A.002, UT:70A-2, ND:41-02, IA:554.2, WY:34.1-2, VA:8.2 of WV:46-2)")
     return staat, deel
 
 
