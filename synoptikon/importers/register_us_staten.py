@@ -9,7 +9,7 @@
   and Unincorporated Associations) en Title 42 (Judiciary and Judicial Procedure, met de verjaringstermijnen in ch. 55).
 * US-OR, US-IL, US-OH en US-MA: geen bron (zie `importers/bronnen_wereld.py` voor de reden per staat).
 * US-NY: nysenate.gov zit achter een Cloudflare-controle (403) en de open legislation API vraagt een sleutel: geen bron.
-* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-MO, US-DC, US-VA, US-WV, US-MD, US-WA, US-HI, US-KS, US-KY en US-MT (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
+* US-TX, US-SC, US-IN, US-CT, US-CO, US-MN, US-SD, US-VT, US-UT, US-ND, US-IA, US-WY, US-MO, US-DC, US-VA, US-WV, US-MD, US-WA, US-HI, US-KS, US-KY, US-ME en US-MT (#280): één importer, `us_staten.py`; robots.txt en vorm per staat in
   `services/gegevensbronnen.py`.
 """
 from __future__ import annotations
@@ -246,6 +246,15 @@ WETTEN: list[Wet] = [
         ("KY Corp.", "KY:271B", "Business Corporations (KRS ch. 271B)"),
         ("KY LLC", "KY:275", "Limited Liability Companies (KRS ch. 275)"),
         ("KY Lim.", "KY:413", "Limitation of Actions (KRS ch. 413)"),
+    ]],
+    *[Wet("US-ME", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
+        ("ME UCC 1", "ME:11/1-A", "Uniform Commercial Code: General Provisions (Me. Rev. Stat. tit. 11, art. 1-A)"),
+        ("ME UCC 2", "ME:11/2", "Uniform Commercial Code: Sales (Me. Rev. Stat. tit. 11, art. 2)"),
+        ("ME UCC 9", "ME:11/9-A", "Uniform Commercial Code: Secured Transactions (Me. Rev. Stat. tit. 11, art. 9-A)"),
+        ("ME Form", "ME:33/3", "Statute of Frauds (Me. Rev. Stat. tit. 33, ch. 3)"),
+        ("ME UTPA", "ME:5/10", "Unfair Trade Practices Act (Me. Rev. Stat. tit. 5, ch. 10)"),
+        ("ME LLC", "ME:31/21", "Limited Liability Company Act (Me. Rev. Stat. tit. 31, ch. 21)"),
+        ("ME Lim.", "ME:14/205", "Limitation of Actions (Me. Rev. Stat. tit. 14, ch. 205)"),
     ]],
     *[Wet("US-MT", afk, "us_staten", i, t, systematiek=True) for afk, i, t in [
         ("MT UCC 1", "MT:30-1", "Uniform Commercial Code: General Provisions (MCA title 30, ch. 1)"),

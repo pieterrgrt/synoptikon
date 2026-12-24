@@ -1,7 +1,7 @@
 """Citeerregels voor Amerikaanse staten (#214): Delaware, Florida, Pennsylvania (13, 15 en 42 Pa.C.S.),
 Texas, South Carolina, Indiana, Connecticut, Colorado, Minnesota, South Dakota, Vermont, Utah,
 North Dakota, Iowa, Wyoming, Virginia, West Virginia, Missouri, Maryland, Washington, Hawaii,
-Kansas, Kentucky, Montana en het District of Columbia.
+Kansas, Kentucky, Maine, Montana en het District of Columbia.
 
 Common law, geen codificatie met een hoofdwet: een section van een onderdeel van de staatscode. Delaware citeert
 `8 Del. C. § 102`, Florida `Fla. Stat. § 605.0102`; hier staat het onderdeel (`DGCL`, `FRLLCA`) erachter, omdat
@@ -336,6 +336,19 @@ REGELS: dict[str, Regels] = {
                "KY Corp.": "Kentucky Business Corporations (KRS ch. 271B)",
                "KY LLC": "Kentucky Limited Liability Companies (KRS ch. 275)",
                "KY Lim.": "Kentucky Limitation of Actions (KRS ch. 413)"},
+    ),
+    "US-ME": Regels(
+        None,
+        ("ME UCC 1", "ME UCC 2", "ME UCC 9", "ME Form", "ME UTPA", "ME LLC", "ME Lim."),
+        stijl="§",
+        nummer=r"\d+(?:-\d+)?(?:-[A-Z]+)?",
+        namen={"ME UCC 1": "Maine Uniform Commercial Code: General Provisions (Me. Rev. Stat. tit. 11, art. 1-A)",
+               "ME UCC 2": "Maine Uniform Commercial Code: Sales (Me. Rev. Stat. tit. 11, art. 2)",
+               "ME UCC 9": "Maine Uniform Commercial Code: Secured Transactions (Me. Rev. Stat. tit. 11, art. 9-A)",
+               "ME Form": "Maine Statute of Frauds (Me. Rev. Stat. tit. 33, ch. 3)",
+               "ME UTPA": "Maine Unfair Trade Practices Act (Me. Rev. Stat. tit. 5, ch. 10)",
+               "ME LLC": "Maine Limited Liability Company Act (Me. Rev. Stat. tit. 31, ch. 21)",
+               "ME Lim.": "Maine Limitation of Actions (Me. Rev. Stat. tit. 14, ch. 205)"},
     ),
     "US-MT": Regels(
         None,

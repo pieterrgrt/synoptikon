@@ -28,6 +28,7 @@ STELSELS = [
     ("US-HI", "Hawaii", "en", "Statelijk common law; Hawaii Revised Statutes: UCC (chapter 490), vormvereisten, consumentenbescherming, vennootschappen en verjaring", True, "common_law"),
     ("US-KS", "Kansas", "en", "Statelijk common law; Kansas Statutes Annotated: UCC (chapter 84), vormvereisten, consumentenbescherming, vennootschappen en verjaring", True, "common_law"),
     ("US-KY", "Kentucky", "en", "Statelijk common law; Kentucky Revised Statutes: UCC (chapter 355), vormvereisten, consumentenbescherming, vennootschappen en verjaring", True, "common_law"),
+    ("US-ME", "Maine", "en", "Statelijk common law; Maine Revised Statutes: UCC (Title 11), vormvereisten, oneerlijke handelspraktijken, LLC en verjaring", True, "common_law"),
     ("US-MT", "Montana", "en", "Statelijk common law, met een deels gecodificeerd contractenrecht; Montana Code Annotated: contracten (Title 28), UCC en consumentenbescherming (Title 30), vennootschappen en verjaring", True, "common_law"),
     ("US-LA", "Louisiana", "en", "Louisiana Civil Code: civil law uit de Franse en Spaanse codificaties, met common-law-invloed; gemengd stelsel binnen de Verenigde Staten", True, "gemengd"),
     ("US-CA", "Californië", "en", "California Civil Code (1872, Field Code), Commercial Code en Code of Civil Procedure uit de publieke PUBINFO-bulkdownload", True, "common_law"),
