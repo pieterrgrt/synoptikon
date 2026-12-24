@@ -1040,3 +1040,33 @@ def test_au_acts_zonder_tekst_door_een_doc_worden_vrijgegeven(schoon, monkeypatc
         assert s.get(ZonderTekst, ("AU", "TEST-AU-DOC")) is None
         assert s.get(ZonderTekst, ("AU", "TEST-AU-DOC2")) is None
         assert s.get(ZonderTekst, ("AU", "TEST-AU-ANDERS")) is not None
+
+
+def test_mtdsg_bron_in_de_nachtronde_volgt_deel_en_droog(schoon, monkeypatch):
+    """`mtdsg` draait op één dag van de --deel-cyclus, niet in --droog, en telt wat de importer teruggeeft (geen netwerk)."""
+    from synoptikon.importers import mtdsg
+
+    aanroepen: list[int | None] = []
+
+    def nep(db, limiet=None, melding=print, c=None, teksten=False):
+        aanroepen.append(limiet)
+        return mtdsg.Resultaat(bekeken=5, nieuw=2, bijgewerkt=3, partijen=40)
+
+    monkeypatch.setattr(mtdsg, "importeer", nep)
+    monkeypatch.setattr(ruimte, "controleer", lambda: None)
+    assert "mtdsg" in bijwerken.BRONNEN and "mtdsg" in bijwerken.BRON_TAKEN
+    assert bijwerken.BRONNEN.index("mtdsg") < bijwerken.BRONNEN.index("aanvullen")
+    k = bijwerken.deel_van("UN:mtdsg", 7)
+
+    def ronde(**kw):
+        return bijwerken.Ronde(database.session_factory(), bronnen=["mtdsg"], melder=lambda t: None, **kw).draai()
+
+    t = ronde(deel=(k, 7), limiet=9)[0]
+    assert (t.bron, t.stelsel, t.gecontroleerd, t.nieuw, t.gewijzigd, t.fouten) == ("mtdsg", "UN", 5, 2, 3, 0)
+    assert aanroepen == [9]
+    ronde(deel=(k % 7 + 1, 7))  # ander deel: niet aan de beurt
+    ronde(droog=True)  # droog: bron getoond, importer niet aangeroepen
+    assert aanroepen == [9]
+    with database.session() as s:
+        log = s.scalars(select(Bijwerking).where(Bijwerking.bron == "mtdsg")).all()
+    assert [(b.stelsel, b.nieuw) for b in log] == [("UN", 2)]
