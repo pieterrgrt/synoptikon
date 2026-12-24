@@ -1317,5 +1317,12 @@
  "Je bericht is niet verstuurd. Probeer het later opnieuw of mail naar {adres}.": "Your message was not sent. Try again later or email {adres}.",
  "Samenvatting van Synoptikon": "Summary by Synoptikon",
  "{n} van de {totaal} koppelingen zijn nagekeken. Bij de andere staat in het thema “niet geverifieerd”.": "{n} of the {totaal} links have been checked. The others are marked “not verified” in the topic.",
- "Door Claude gekoppeld of door een ander profiel toegevoegd, nog niet nagekeken": "Linked by Claude or added by another profile, not yet checked"
+ "Door Claude gekoppeld of door een ander profiel toegevoegd, nog niet nagekeken": "Linked by Claude or added by another profile, not yet checked",
+ "Alleen lezen. Wie dit adres heeft, kan deze pagina zien; de afzender kan het adres intrekken.": "Read-only. Anyone with this address can see the page; the sender can revoke the address.",
+ "De link werkt dan niet meer. Intrekken?": "The link will stop working. Revoke it?",
+ "De tekst staat bij de bron.": "The text is at the source.",
+ "Link intrekken": "Revoke link",
+ "Link maken": "Create link",
+ "Link zonder account": "Link without an account",
+ "aan": "on"
 }

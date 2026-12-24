@@ -45,6 +45,8 @@ class Settings:
     # Demo (/demo): wie geen account heeft, kijkt rond als het profiel `demo` (rol lezer, alleen lezen, geen Claude).
     # SYNOPTIKON_DEMO=0 zet het uit.
     demo: bool = field(default_factory=lambda: _env("SYNOPTIKON_DEMO", "1") != "0")
+    # Een vraag met een openbare link, zonder account te openen (services/vergelijking_delen.py). Standaard uit.
+    delen_vergelijking: bool = field(default_factory=lambda: _env("SYNOPTIKON_DELEN_VERGELIJKING", "0") == "1")
 
     # Wordt Synoptikon commercieel gebruikt? Dan slaan importers die ernaar vragen (nu ZA) bronnen over die alleen
     # niet-commercieel hergebruik toestaan (services/gegevensbronnen.py, `mag_importeren`). Zet SYNOPTIKON_COMMERCIEEL=1 vóór zo'n stap.

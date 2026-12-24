@@ -11,7 +11,7 @@ from ..db import get_session
 from ..i18n import _, vt
 from ..models import Antwoord, AntwoordBron, Begrip, Bron, Concordantie, Notitie, Stelsel, Vraag, VraagBegrip
 from ..auth import huidig_profiel
-from ..services import bibliotheek, claude, doorsnede, export, gelezen, onderzoek, synopsisblad, wijzigingen
+from ..services import bibliotheek, claude, vergelijking_delen, doorsnede, export, gelezen, onderzoek, synopsisblad, wijzigingen
 from ..services.helpers import actieve_stelsels, leeg_naar_none, unieke_slug
 from ..services.stelselkeuze import ook_uit, stelselkeuze
 from . import render
@@ -136,6 +136,7 @@ def onderzoek_stand(request: Request, slug: str, db: Session = Depends(get_sessi
 @router.get("/vragen/{slug}")
 def synopse(request: Request, slug: str, vertaling: str | None = None, db: Session = Depends(get_session)):
     vraag = _laad_vraag(db, slug)
+    profiel = huidig_profiel(request)
     # Kolommen: mijn stelsels, de stelsels waar deze vraag al iets heeft, en wat via 'meer stelsels…' (?ook=) erbij kwam.
     gevuld = [a.stelsel_code for a in vraag.antwoorden if a.kern or a.analyse or a.bronnen]
     ook = ook_uit(request)
@@ -183,6 +184,7 @@ def synopse(request: Request, slug: str, vertaling: str | None = None, db: Sessi
         alle_stelsels=keuze.alle,
         ook=ook,
         vertaal_taal=vertaling,
+        delen_aan=vergelijking_delen.aan() and (profiel is None or profiel.mag_bewerken),
         alle_bronnen=[b for b in alle_bronnen if b.id not in gekoppeld],
         alle_begrippen=[g for g in alle_begrippen if g.id not in gekoppelde_begrippen],
         begrippen_synopsis=begrippen_synopsis,

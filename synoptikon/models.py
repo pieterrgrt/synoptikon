@@ -134,6 +134,9 @@ class Vraag(Base):
     omschrijving: Mapped[str | None] = mapped_column(Text)  # markdown
     rechtsgebied: Mapped[str | None] = mapped_column(String(120))
     tags: Mapped[str | None] = mapped_column(String(300))  # kommagescheiden
+    # Openbare link /delen/<deelcode> (services/vergelijking_delen.py); leeg = niet gedeeld, intrekken wist de code.
+    deelcode: Mapped[str | None] = mapped_column(String(24), unique=True)
+    gedeeld_op: Mapped[datetime | None] = mapped_column(DateTime)
     aangemaakt: Mapped[datetime] = mapped_column(DateTime, default=now)
     gewijzigd: Mapped[datetime] = mapped_column(DateTime, default=now, onupdate=now)
 

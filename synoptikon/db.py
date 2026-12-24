@@ -241,6 +241,8 @@ _NIEUWE_KOLOMMEN = [
     ("leerlijst", "zichtbaar", "VARCHAR(10) NOT NULL DEFAULT 'prive'"),
     ("leerlijst", "deelcode", "VARCHAR(16)"),
     ("leerlijst", "gedeeld_op", "DATETIME"),
+    ("vraag", "deelcode", "VARCHAR(24)"),
+    ("vraag", "gedeeld_op", "DATETIME"),
     ("leerlijst", "overgenomen_van", "INTEGER REFERENCES leerlijst(id) ON DELETE SET NULL"),
     ("wettekst", "hash", "VARCHAR(64)"),
     ("wettekst", "gecontroleerd", "DATETIME"),
@@ -287,6 +289,7 @@ def _vakken_profiel_1_sql() -> str:
 _NA_KOLOM = {
     ("profiel", "wunderkammer"): "UPDATE profiel SET wunderkammer = 1 WHERE id IN (SELECT profiel_id FROM leerlijst WHERE naar_wk = 1)",
     ("leerlijst", "deelcode"): "CREATE UNIQUE INDEX IF NOT EXISTS ix_leerlijst_deelcode ON leerlijst(deelcode)",
+    ("vraag", "deelcode"): "CREATE UNIQUE INDEX IF NOT EXISTS ix_vraag_deelcode ON vraag(deelcode)",
     ("profiel", "stelsels"): _mijn_stelsels_sql,
     ("llm_gebruik", "profiel_id"): "CREATE INDEX IF NOT EXISTS ix_llm_gebruik_profiel_id ON llm_gebruik(profiel_id)",
     ("profiel", "vakken"): _vakken_profiel_1_sql,
