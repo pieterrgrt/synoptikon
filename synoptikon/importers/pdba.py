@@ -36,6 +36,10 @@ GRONDWETTEN = {
     "Haiti/haiti1987fr": ("Constitution de la République d'Haïti (1987, sans l'amendement de 2011)", "1987-03-29"),
     "Belize/belize81": ("Belize Constitution (1981, as amended up to 1988)", "1988-12-31"),
     "Dominica/dominica78": ("Constitution of the Commonwealth of Dominica (1978)", "1984-12-31"),
+    "Antigua/antigua-barbuda": ("Constitution of Antigua and Barbuda (1981)", "2011-07-15"),
+    "Kitts/kitts83": ("Constitution of Saint Christopher and Nevis (1983)", "1983-06-22"),
+    "Guyana/guyana96": ("Constitution of the Co-operative Republic of Guyana (1980, with the reforms of 1996)",
+                        "1996-12-31"),
     "Colombia/vigente": ("Constitución Política de la República de Colombia (1991, reformas hasta 2009)",
                          "2009-07-14"),
     "Grenada/gren73eng": ("Grenada Constitution (1973)", "1974-02-07"),
@@ -47,13 +51,18 @@ _ENGELS = {
     "Dominica/dominica78": ("SCHEDULE 1 TO THE ORDER", "SCHEDULE 1 TO THE CONSTITUTION"),
     # De eerste "SCHEDULE 2 TO THE ORDER" sluit de inhoudsopgave; de grondwet zelf komt daarna.
     "Grenada/gren73eng": ("SCHEDULE 2 TO THE ORDER", "SCHEDULE 1 TO THE CONSTITUTION"),
+    "Antigua/antigua-barbuda": ("SCHEDULE 2 TO THE ORDER", "SCHEDULE 1 TO THE CONSTITUTION"),
+    "Guyana/guyana96": ("CONSTITUTION OF THE CO-OPERATIVE REPUBLIC OF GUYANA", "SCHEDULE"),
+    "Kitts/kitts83": ("NOW THEREFORE, the following provisions shall have effect as the Constitution of Saint Christopher and Nevis:-", "SCHEDULE 1"),
 }
 
 # stelselcode, citeerafkorting, id
 STATEN = (("GT", "CPRG", "Guate/guate93"), ("PY", "CNPY", "Paraguay/para1992"), ("VE", "CRBV", "Venezuela/vigente"),
           ("SR", "GwSr", "Suriname/dutch"), ("HT", "CHt", "Haiti/haiti1987fr"),
           ("BZ", "CoBZ", "Belize/belize81"), ("DM", "CoDM", "Dominica/dominica78"),
-          ("CO", "CPCo", "Colombia/vigente"), ("GD", "CoGD", "Grenada/gren73eng"))
+          ("CO", "CPCo", "Colombia/vigente"), ("GD", "CoGD", "Grenada/gren73eng"),
+          ("AG", "CoAG", "Antigua/antigua-barbuda"), ("KN", "CoKN", "Kitts/kitts83"),
+          ("GY", "CoGY", "Guyana/guyana96"))
 
 # De Surinaamse pagina heeft tikfouten in enkele kopjes: Atikel, Artkel, Artike, Arrtikel.
 _ARTIKEL = re.compile(
@@ -88,7 +97,11 @@ def _sleutel(nummer: str) -> tuple[int, ...]:
 
 
 _SECTIE = re.compile(r"^(\d{1,3}[A-Z]?)(?:\.\s*(?:-+\s*)?|\s*-+\s*(?=\())(\(?\s*[A-Za-z0-9\"“].*)$")
-_DEEL = re.compile(r"^(?:CHAPTER|PART|Part)\s+[IVXL0-9]+(?:\s[^.;:]{0,100})?$")
+# Antigua en Barbuda zet het nummer alleen op de regel ("1.-"); de tekst staat in de lijst eronder.
+_SECTIE_LEEG = re.compile(r"^(\d{1,3}[A-Z]?)\.\s*-+\s*$")
+# Guyana zet het artikelnummer alleen op de regel ("8."), een sterretje als de bepaling later is ingevoegd ("*11.").
+_ARTIKEL_LEEG = re.compile(r"^\*?(\d{1,3}[A-Z]?)\.\s*$")
+_DEEL = re.compile(r"^(?:CHAPTER|PART|Part|TITLE)\s+[IVXL0-9]+(?:\s[^.;:]{0,100})?$")
 
 
 def _nummer_lijsten(tekst: str) -> str:
@@ -123,14 +136,16 @@ def _nummer_lijsten(tekst: str) -> str:
 
 def _merk_vet(tekst: str) -> str:
     """Kopjes staan in de bron vet (`<strong>`, `<b>`): elke regel daarbinnen krijgt een merkteken."""
-    return re.sub(r"(?is)(<(strong|b)\b[^>]*>)(.*?)(</\2>)",
+    return re.sub(r"(?is)(<(strong|b|h[1-3])\b[^>]*>)(.*?)(</\2>)",
                   lambda m: m[1] + "\x02" + re.sub(r"(<[^>]+>)", "\\1\x02", m[3]) + m[4], tekst)
 
 
 def _engels(data: bytes, wet_id: str) -> list[Artikel]:
     """Secties met de kantlijnkop op de regel ervoor (Dominica) en delen als `PART`/`CHAPTER`."""
     start, einde = _ENGELS[wet_id]
-    vet_kopjes = wet_id.startswith("Dominica")  # alleen daar zijn alle kopjes vet en hoort er een boven elke sectie
+    vet_kopjes = wet_id.startswith(("Dominica", "Antigua", "Kitts"))
+    leeg_getal = wet_id.startswith("Guyana")
+    punt = wet_id.startswith("Kitts")  # geen vet: de kantlijnkop is een korte zin met hoofdletter en punt
     regels: list[str] = []
     merk = ""
     for regel in _regels(_nummer_lijsten(_merk_vet(data.decode("cp1252", errors="replace"))).encode("cp1252", errors="replace")):
@@ -140,6 +155,9 @@ def _engels(data: bytes, wet_id: str) -> list[Artikel]:
             continue
         if re.fullmatch(r"\x01\(\w+\)", regel):
             merk = regel[1:] + " "
+            continue
+        if leeg_getal and re.fullmatch(r"\(\w{1,4}\)", regel):  # Guyana: het lidnummer staat op een eigen regel
+            merk = regel + " "
             continue
         # Belize: "66. -( I )" is sectie 66, lid 1.
         regels.append(vet + merk + re.sub(r"\(\s*[Il]\s*\)(?=[ A-Z])", "(1)", regel.replace("\x01", ""), count=1))
@@ -156,7 +174,7 @@ def _engels(data: bytes, wet_id: str) -> list[Artikel]:
     def kopblok() -> list[str]:
         """De kopjes onderaan de verzamelde regels: die horen bij wat volgt, niet bij de vorige sectie."""
         blok: list[str] = []
-        while len(alineas) > (huidige is not None) and _is_kop(alineas[-1], vet_vereist=vet_kopjes):  # de eerste regel van een sectie blijft
+        while len(alineas) > (huidige is not None) and _is_kop(alineas[-1], vet_vereist=vet_kopjes, punt=punt):  # de eerste regel van een sectie blijft
             blok.insert(0, alineas.pop().lstrip("\x02"))
         return blok
 
@@ -169,7 +187,7 @@ def _engels(data: bytes, wet_id: str) -> list[Artikel]:
         regel = ruw.lstrip("\x02")
         if regel == einde or regel == "Section I" or regel.startswith("Sponsor the Database"):
             break
-        if (m := _SECTIE.match(regel)) and vorige < int(re.match(r"\d+", m[1])[0]) <= vorige + 3:
+        if (m := _SECTIE.match(regel) or _SECTIE_LEEG.match(regel) or (leeg_getal and _ARTIKEL_LEEG.match(regel))) and vorige < int(re.match(r"\d+", m[1])[0]) <= vorige + 3:
             blok = kopblok()
             # Dominica zet boven elke sectie een kantlijnkop; Belize heeft alleen koppen van delen.
             opschrift = blok.pop().rstrip(".") if vet_kopjes and blok and not _DEEL.match(blok[-1]) else None
@@ -185,7 +203,7 @@ def _engels(data: bytes, wet_id: str) -> list[Artikel]:
             sluit()
             vorige = int(re.match(r"\d+", m[1])[0])
             huidige = Artikel(nummer=m[1], opschrift=opschrift, tekst="", pad=" › ".join(delen.values()) or None)
-            alineas = [m[2]]
+            alineas = [m[2]] if m.lastindex == 2 else []
         else:
             alineas.append(ruw)
     kopblok()
@@ -193,7 +211,7 @@ def _engels(data: bytes, wet_id: str) -> list[Artikel]:
     return artikelen
 
 
-def _is_kop(regel: str, vet_vereist: bool) -> bool:
+def _is_kop(regel: str, vet_vereist: bool, punt: bool = False) -> bool:
     """Een deelkop, of een kort kopje. In Dominica is een kopje vet (zo valt een korte regel wettekst zonder punt niet
     weg); Belize maakt niet alle kopjes vet, daar telt een korte regel met hoofdletter zonder zinseinde."""
     kaal = regel.lstrip("\x02")
@@ -201,6 +219,8 @@ def _is_kop(regel: str, vet_vereist: bool) -> bool:
         return True
     if len(kaal) >= 110 or _SECTIE.match(kaal):
         return False
+    if punt:
+        return len(kaal) <= 90 and kaal[:1].isupper() and kaal[-1] not in ";:,-"
     if vet_vereist:
         return regel.startswith("\x02")
     return kaal[:1].isupper() and kaal[-1] not in ".;:,-"

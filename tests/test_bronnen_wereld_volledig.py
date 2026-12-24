@@ -21,5 +21,5 @@ def test_gepland_zegt_of_er_tekst_gelezen_is():
 def test_onleesbare_of_voorbehouden_bronnen_zijn_geen_bron():
     """Een 5xx op robots.txt, een verbod of een Content-Signal use=reference: geen importer zonder besluit."""
     per = bw.per_code()
-    for c in ("TT", "ME", "US-AK", "US-OK", "US-PR", "KN", "MR", "TG"):
+    for c in ("TT", "ME", "US-AK", "US-OK", "US-PR", "MR", "TG"):
         assert bw.status(per[c]) == "geen_bron", c

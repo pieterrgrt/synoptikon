@@ -90,3 +90,57 @@ def test_suriname_hoofdstuk_zonder_nummer():
     g = pdba.parse(pagina, "Suriname/dutch")
     assert g.artikelen[1].pad == ("SOCIALE, CULTURELE EN ECONOMISCHE RECHTEN EN PLICHTEN › "
                                   "EERSTE AFDELING · RECHT OP ARBEID")
+
+
+def _pagina(*regels: str) -> bytes:
+    return "".join(regels).encode("cp1252")
+
+
+def test_antigua_nummer_op_eigen_regel_en_kopjes_in_h3():
+    pagina = _pagina(
+        "<p>SCHEDULE 2 TO THE ORDER</p>", "<h1>CHAPTER I<br>THE STATE AND THE CONSTITUTION</h1>",
+        "<h3>THE STATE AND ITS TERRITORY.</h3>", "<p><b>1.-</b></p>",
+        "<ol type=1><li>Antigua and Barbuda shall be a State.<li>The territory is the islands.</li></ol>",
+        "<h3>CONSTITUTION IS SUPREME LAW.</h3>", "<p><b>2.- </b>This Constitution is the supreme law.</p>",
+        "<p>SCHEDULE 1 TO THE CONSTITUTION</p>", "<p>3.- Hoort niet meer bij de tekst.</p>")
+    g = pdba.parse(pagina, "Antigua/antigua-barbuda")
+    assert [a.nummer for a in g.artikelen] == ["1", "2"]
+    een, twee = g.artikelen
+    assert een.opschrift == "THE STATE AND ITS TERRITORY"
+    assert een.pad == "CHAPTER I THE STATE AND THE CONSTITUTION"
+    assert een.tekst.startswith("(1) Antigua and Barbuda shall be a State.\n\n(2) The territory")
+    assert (twee.opschrift, twee.tekst) == ("CONSTITUTION IS SUPREME LAW", "This Constitution is the supreme law.")
+
+
+def test_kitts_kantlijnkop_zonder_vet():
+    pagina = _pagina(
+        "<p>NOW THEREFORE, the following provisions shall have effect as the Constitution of Saint Christopher and Nevis:-</p>",
+        "<p>CHAPTER I</p>", "<p>THE FEDERATION AND THE CONSTITUTION</p>", "<p>The Federation and its territory.</p>",
+        "<p>1.- (1) The island of Saint Christopher shall be a federal state.</p>", "<p>(2) The territory is the islands.</p>",
+        "<p>Constitution is supreme law.</p>", "<p>2.- This Constitution is the supreme law.</p>", "<p>SCHEDULE 1</p>")
+    g = pdba.parse(pagina, "Kitts/kitts83")
+    assert [a.nummer for a in g.artikelen] == ["1", "2"]
+    assert g.artikelen[0].opschrift == "The Federation and its territory"
+    assert g.artikelen[0].tekst == "(1) The island of Saint Christopher shall be a federal state.\n\n(2) The territory is the islands."
+    assert g.artikelen[1].opschrift == "Constitution is supreme law"
+    assert g.artikelen[1].pad == "CHAPTER I THE FEDERATION AND THE CONSTITUTION"
+
+
+def test_guyana_nummers_en_ledennummers_op_eigen_regel():
+    pagina = _pagina(
+        "<p>CONSTITUTION OF THE CO-OPERATIVE REPUBLIC OF GUYANA</p>", "<p>CHAPTER I</p>", "<p>THE STATE AND THE CONSTITUTION</p>",
+        "<p>1.</p>", "<p>Guyana is an indivisible state.</p>", "<p>2.</p>", "<p>(1)</p>", "<p>The territory is the areas.</p>",
+        "<p>(2)</p>", "<p>The capital is Georgetown.</p>", "<p>*3.</p>", "<p>Later ingevoegd.</p>", "<p>SCHEDULE</p>", "<p>4.</p>", "<p>Eed.</p>")
+    g = pdba.parse(pagina, "Guyana/guyana96")
+    assert [a.nummer for a in g.artikelen] == ["1", "2", "3"]
+    assert g.artikelen[1].tekst == "(1) The territory is the areas.\n\n(2) The capital is Georgetown."
+    assert g.artikelen[1].pad == "CHAPTER I THE STATE AND THE CONSTITUTION"
+
+
+def test_antigua_kitts_guyana_in_register_en_inventaris():
+    per = bronnen_wereld.per_code()
+    for c in ("AG", "KN", "GY"):
+        wetten = [w for w in register.WETTEN if w.stelsel == c]
+        assert len(wetten) == 1 and wetten[0].importer == "pdba"
+        assert bronnen_wereld.status(per[c]) == "importer" and "tweede bron" in per[c].bron
+    assert [(r.stelsel, r.nummer, r.wet) for r in herken("art. 2 CoKN")] == [("KN", "2", "CoKN")]
