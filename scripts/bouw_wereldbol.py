@@ -93,7 +93,7 @@ def main(argv=None) -> int:
         code = next((c for c, regio in SPAANSE_GEMEENSCHAPPEN.items() if e.get("region_cod") == regio), None)
         if code and (r := ringen(f.get("geometry") or {}, a.tol / 2, 0.05)):
             landen.setdefault(code, []).extend(r)
-    wil = {"EN": ("ENG", "WLS"), "SC": ("SCT",), "GB-NIR": ("NIR",), "HK": ("HKG",), "MT": ("MLT",), "JE": ("JEY",), "LI": ("LIE",), "MH": ("MHL",), "TO": ("TON",), "NR": ("NRU",), "VA": ("VAT",), "MC": ("MCO",), "MO": ("MAC",), "KM": ("COM",), "MV": ("MDV",), "MU": ("MUS",), "SYC": ("SYC",), "FM": ("FSM",), "LC": ("LCA",), "CV": ("CPV",), "DM": ("DMA",), "GD": ("GRD",)}   # LI, MH, TO, NR, VA, KM, MV, MU, SYC, FM, LC, CV, DM, GD vallen op 110m weg of hebben een eigen code
+    wil = {"EN": ("ENG", "WLS"), "SC": ("SCT",), "GB-NIR": ("NIR",), "HK": ("HKG",), "MT": ("MLT",), "JE": ("JEY",), "LI": ("LIE",), "MH": ("MHL",), "TO": ("TON",), "NR": ("NRU",), "VA": ("VAT",), "MC": ("MCO",), "MO": ("MAC",), "KM": ("COM",), "MV": ("MDV",), "MU": ("MUS",), "SYC": ("SYC",), "FM": ("FSM",), "LC": ("LCA",), "CV": ("CPV",), "DM": ("DMA",), "GD": ("GRD",), "AG": ("ACA", "ACB"), "KN": ("KNA",)}   # LI, MH, TO, NR, VA, KM, MV, MU, SYC, FM, LC, CV, DM, GD, AG, KN vallen op 110m weg of hebben een eigen code
     for f in haal(SUBUNITS, data)["features"]:
         su = (f.get("properties") or {}).get("SU_A3") or ""
         for code, units in wil.items():
