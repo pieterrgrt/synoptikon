@@ -145,6 +145,9 @@ class Ronde:
         self.deel = deel
         self.droog = droog
         self.einde = time.monotonic() + max_minuten * 60 if max_minuten else None
+        # `register` is de eerste bron; nieuwe wetten daaruit krijgen hooguit de helft van de tijd, anders komen de andere bronnen
+        # na een grote uitbreiding nachtenlang niet aan de beurt. Wat blijft liggen, gaat de volgende nacht weer voorop.
+        self.nieuw_tot = time.monotonic() + max_minuten * 30 if max_minuten and len(self.bronnen) > 1 else None
         self.limiet = limiet
         self.meld = melder
         self.tellingen: list[Telling] = []
@@ -267,6 +270,9 @@ class Ronde:
                     continue
                 if taak.ontbreekt and not taak.kern and self.boven_plafond:
                     t.meldingen.append(f"plafond: {taak.wet_id} niet opgehaald")
+                    continue
+                if taak.ontbreekt and naam == "register" and self.nieuw_tot and time.monotonic() > self.nieuw_tot:
+                    t.meldingen.append(f"volgende nacht: {taak.wet_id}")
                     continue
                 if self.limiet and n >= self.limiet:
                     break

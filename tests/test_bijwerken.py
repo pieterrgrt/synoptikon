@@ -244,6 +244,28 @@ def test_actuele_titel_wordt_zonder_download_gecontroleerd(schoon, monkeypatch):
     assert gehaald == [] and t.gecontroleerd == 1 and t.nieuw == t.gewijzigd == 0
 
 
+def test_nieuwe_wetten_uit_het_register_nemen_hooguit_de_helft_van_de_tijd(schoon, monkeypatch):
+    gehaald, klok = [], [0.0]
+
+    def taak(i, ontbreekt=True):
+        def ophalen():
+            klok[0] += 60 * 20  # elke wet kost twintig minuten
+            gehaald.append(i)
+            return _g(wet_id=f"TEST-{i}")
+        return bijwerken.Taak(sleutel=f"US:TEST-{i}", stelsel="US", wet_id=f"TEST-{i}", ophalen=ophalen, ontbreekt=ontbreekt)
+    monkeypatch.setitem(bijwerken.BRON_TAKEN, "register", lambda r: iter([*map(taak, range(4)), taak(4, False)]))
+    monkeypatch.setitem(bijwerken.BRON_TAKEN, "de", lambda r: iter([taak(5)]))
+    monkeypatch.setattr(ruimte, "controleer", lambda: None)
+    monkeypatch.setattr(bijwerken.time, "monotonic", lambda: klok[0])
+    r = bijwerken.Ronde(database.session_factory(), bronnen=["register", "de"], melder=lambda t: None, max_minuten=100)
+    t = r.draai()[0]
+    assert gehaald == [0, 1, 2, 4, 5] and r.gestopt is None and t.meldingen == ["volgende nacht: TEST-3"]
+    gehaald.clear()
+    klok[0] = 0.0
+    bijwerken.Ronde(database.session_factory(), bronnen=["register"], melder=lambda t: None, max_minuten=100).draai()
+    assert gehaald == [0, 1, 2, 3, 4]  # alleen deze bron: dan mag alle tijd naar nieuwe wetten
+
+
 def test_ontbrekende_wet_is_in_elk_deel_aan_de_beurt(schoon, monkeypatch):
     """Een wet die nog niet in de database staat, wacht niet op zijn eigen dag (NL-gat van 09-12-2026: deel 3 viel uit)."""
     gehaald = []
