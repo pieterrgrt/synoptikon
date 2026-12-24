@@ -474,7 +474,7 @@ def test_washington_uit_de_mappen(monkeypatch):
     paginas = {"/law/RCW/": lijst("/law/RCW/RCW%20%20%202%20%20TITLE/", t), t: lijst(t + "RCW%20%2062A%20%20TITLE/", h, t + "RCW%20%2062A.%20%202A%20CHAPTER/"),
                h: lijst(*(f"{h}RCW%20%2062A.%20%202%20{n}.htm" for n in ("%20CHAPTER", "-100999", "-101", "-102"))),
                "%20CHAPTER": "<html><body>" + veld("Citations", "Chapter 62A.2 RCW") + veld("CaptionsTitles", "SALES") + "</body></html>",
-               "-100999": "<html><body><div>PART 1</div><div>SHORT TITLE</div></body></html>",
+               "-100999": "<html><body><div>PART 1</div><div>SHORT TITLE</div><div>SUBPART 1</div><div>SCOPE</div></body></html>",
                "-101": s("62A.2-101", "Short title.", "<div>(1) Een:</div><table><tr><td><div>Goods.</div></td><td><div>RCW 62A.2-105.</div></td></tr></table>"),
                "-102": s("62A.2-102", "Scope.", "<div>Twee.</div>")}
 
@@ -485,8 +485,8 @@ def test_washington_uit_de_mappen(monkeypatch):
     g = us_staten.haal_op("WA:62A.2")
     assert g.bron_url == "https://app.leg.wa.gov/RCW/default.aspx?cite=62A.2"
     assert [(a.nummer, a.opschrift, a.pad, a.tekst) for a in g.artikelen] == [
-        ("62A.2-101", "Short title", "Part 1. Short Title", "(1) Een:\n\nGoods. RCW 62A.2-105."), ("62A.2-102", "Scope", "Part 1. Short Title", "Twee.")]
-    assert us_staten.parse(g.ruw, "WA:62A").artikelen[0].pad == "Chapter 62A.2. Sales › Part 1. Short Title"
+        ("62A.2-101", "Short title", "Part 1. Short Title › Subpart 1. Scope", "(1) Een:\n\nGoods. RCW 62A.2-105."), ("62A.2-102", "Scope", "Part 1. Short Title › Subpart 1. Scope", "Twee.")]
+    assert us_staten.parse(g.ruw, "WA:62A").artikelen[0].pad == "Chapter 62A.2. Sales › Part 1. Short Title › Subpart 1. Scope"
     with pytest.raises(RuntimeError, match="62A.3"):
         us_staten.haal_op("WA:62A.3")
 

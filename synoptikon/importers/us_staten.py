@@ -1122,7 +1122,8 @@ def washington(data: bytes, deel: str) -> list[Artikel]:
             if "." not in deel:
                 b.kop(0, f"Chapter {m[1]}. {_naam(regels['CaptionsTitles'])}")
         elif not veld and (kop := [k.tekst for k in blokken(pagina.partition(">")[2].encode())]):  # `PART 1`, met de naam eronder
-            b.kop(1, re.sub(r"^(\w+ [\dIVXA-Z]+)\.? (?=\w)", r"\1. ", " ".join(kop)))
+            for deelkop in re.split(r" (?=SUBPART )", " ".join(kop)):
+                b.kop(1 + deelkop.startswith("SUBPART"), re.sub(r"^(\w+ [\dIVXA-Z]+)\.? (?=\w)", r"\1. ", deelkop))
     return b.artikelen
 
 
