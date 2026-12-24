@@ -682,7 +682,8 @@ def montana(bron: list[Blok], deel: str) -> list[Artikel]:
         elif k.klas.startswith("section-") or k.tekst.startswith("Montana Code Annotated"):
             b.sluit()
         elif not b._nr and (m := _MT_SEC.match(k.vet)):
-            b.begin(m[1], m[2], k.tekst[len(k.vet):])
+            if not re.match(r"(?:through|and) \d", m[2]):  # `27-2-220 through 27-2-230 reserved`: geen wettekst
+                b.begin(m[1], m[2], "" if m[2] == "Repealed." else k.tekst[len(k.vet):])  # daarna alleen de wet die het introk
         elif k.vet.startswith("History:") or k.tekst.startswith("History:"):
             b.stop()
         else:
