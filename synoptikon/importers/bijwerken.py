@@ -27,7 +27,7 @@ Loopt de bronnen af en vergelijkt per wet de bron met wat er in de database staa
   `open` heeft (`mag_importeren`); zolang de bron op `vergunning` staat, wordt hij stil overgeslagen en doet hij geen
   enkel verzoek.
 * `aanvullen`: als laatste, met de tijd die over is: wetten die het officiële register als geldend geeft en die nog
-  ontbreken (de stelsels in `AANVULLEN_STELSELS`, in die volgorde), één voor één en per wet opgeslagen, tot 15 minuten vóór `--max-minuten`.
+  ontbreken (de stelsels in `AANVULLEN_STELSELS`, wat het verst achterloopt eerst), één voor één en per wet opgeslagen, tot 15 minuten vóór `--max-minuten`.
   CZ haalt ook opgeslagen wetten opnieuw op zodra er een andere versie geldt (#303).
   Een wet die drie nachten mislukt komt met de reden in `ZonderTekst` (#275).
 
@@ -68,14 +68,14 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from ..config import settings
-from ..models import Bijwerking, Uitspraak, Wettekst, ZonderTekst, now
+from ..models import Bijwerking, Dekking, Uitspraak, Wettekst, ZonderTekst, now
 from . import BronVol, Geparseerd, ImportOvergeslagen, http, register, ruimte, store
 from .ruimte import Stop
 
 Melder = Callable[[str], None]
 BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "partijen", "pl", "eu-catalogus", "eu", "find-case-law", "insc", "zacc", "nzsc", "mtdsg", "aanvullen")
 AANVULLEN_STELSELS = ("CL", "AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE", "JP", "AU", "CZ",
-                      "ES-CT", "ES-AR", "ES-NC", "ES-PV", "ES-GA", "ES-IB", "IT", "BR", "EN")  # volgorde van aanvullen; zie `_aanvullen`
+                      "ES-CT", "ES-AR", "ES-NC", "ES-PV", "ES-GA", "ES-IB", "IT", "BR", "EN")  # wat aangevuld wordt; de volgorde bepaalt `_aanvul_volgorde`
 # CL staat vooraan: daar zijn hoogstens 500 verzoeken per dag, dus het kost per nacht weinig tijd maar wel meerdere nachten (#372).
 # ID staat er niet in (#278): in de proef van 22-12-2026 gaven 15 van 20 pdf's bruikbare tekst (75 %, grens 80 %);
 # bij vier ontbraken Pasal-nummers in de tekstlaag en één had geen Pasal 1 (er is geen OCR).
@@ -1128,7 +1128,9 @@ def _aanvullen_bron(stelsel: str) -> tuple[Callable[[], Iterable[str]], Callable
     if stelsel == "IT":
         from . import normattiva, normattiva_register
 
-        return lambda: sorted(normattiva_register.afgebakend().binnen), normattiva.haal_op
+        # de nieuwste eerst: anders beginnen 6.700 wetten met decreten uit 1948
+        return (lambda: sorted(normattiva_register.afgebakend().binnen, key=lambda u: u.rsplit(":", 1)[-1], reverse=True),
+                normattiva.haal_op)
     if stelsel == "BR":
         from . import normasleg, normasleg_register
 
@@ -1145,8 +1147,16 @@ def _aanvullen_bron(stelsel: str) -> tuple[Callable[[], Iterable[str]], Callable
     raise ValueError(stelsel)
 
 
+def _aanvul_volgorde(r: Ronde) -> list[str]:
+    """Wat het verst achterloopt eerst, volgens de laatste dekkingsmeting. Met een vaste volgorde kwamen de stelsels achteraan
+    (IT, BR, EN) nooit aan de beurt. CL blijft voorop: hooguit 500 verzoeken per dag, dus kort."""
+    with r.fabriek() as s:
+        deel = {d.stelsel_code: d.aanwezig / d.totaal for d in s.scalars(select(Dekking).where(Dekking.totaal > 0))}
+    return sorted(AANVULLEN_STELSELS, key=lambda c: (c != "CL", deel.get(c, 1.0)))
+
+
 def _aanvullen(r: Ronde) -> Iterator[Taak]:
-    """Per stelsel (volgorde `AANVULLEN_STELSELS`) de wetten die het register geldend noemt en die nog niet in de
+    """Per stelsel (volgorde `_aanvul_volgorde`) de wetten die het register geldend noemt en die nog niet in de
     database staan, op volgorde van id, en daarna een deel van wat er al staat om het te verversen (`_oudste_eerst`).
     Wat in het register staat (kernwetten) loopt via `register`; wat in `ZonderTekst` staat niet meer. Een mislukte wet telt hooguit één poging per nacht; de derde keer wordt ze
     `ZonderTekst` met de reden. Stopt `AANVULLEN_MARGE_MIN` minuten vóór het einde van de ronde.
@@ -1158,7 +1168,7 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
     if r.boven_plafond:
         r.meld("aanvullen: plafond bereikt, geen nieuwe wetten")
         return
-    for stelsel in AANVULLEN_STELSELS:
+    for stelsel in _aanvul_volgorde(r):
         if not r.wil(stelsel):
             continue
         lijst, haal = _aanvullen_bron(stelsel)
