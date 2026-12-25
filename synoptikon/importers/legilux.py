@@ -25,7 +25,7 @@ import xml.etree.ElementTree as ET
 from datetime import date
 from urllib.parse import urlparse
 
-from . import Artikel, Geparseerd
+from . import Artikel, Geparseerd, ImportOvergeslagen
 from .http import client
 
 SPARQL = "https://data.legilux.public.lu/sparqlendpoint"
@@ -35,6 +35,10 @@ NS = "{http://docs.oasis-open.org/legaldocml/ns/akn/3.0/CSD13}"
 SCL = "{http://www.scl.lu}"
 _STRUCTUUR = {"book", "part", "title", "subtitle", "chapter", "subchapter", "section", "subsection"}
 _SKIP = {"noteRef", "img", "eop"}
+# Verzamelbundels zoals code/communal (108 MB XML, 25-12-2026) passen niet in de geheugengrens per bron; de wetten
+# erin staan ook los in het register.
+MAX_XML = 40 * 1024 * 1024
+_VERSIEKOP = re.compile(r"^Version \w+ applicable au \d{2}/\d{2}/\d{4}\s*:\s*", re.I)
 
 _LAATSTE = """PREFIX jolux: <http://data.legilux.public.lu/resource/ontology/jolux#>
 SELECT ?d ?f ?t WHERE {{
@@ -319,3 +323,19 @@ def haal_op(eli: str, titel: str | None = None) -> Geparseerd:
             eli = eli[len(voor):]
     datum, bron_titel, data = _zoek(eli, date.today())
     return parse(data, eli, bron_url=WEB.format(id=eli), titel=titel or bron_titel or None, versie=datum)
+
+
+def haal_stand(sleutel: str, stand) -> Geparseerd:
+    """Eén tekst met de gegevens uit `legilux_register.stand()`: één verzoek, geen SPARQL-vraag per wet."""
+    if "/eli/etat/adm/" in stand.uri:
+        raise ImportOvergeslagen("robots.txt sluit /eli/etat/adm/ uit")
+    if not stand.bestand:
+        raise ImportOvergeslagen("de bron geeft geen tekst: alleen een pdf, geen XML")
+    with client(timeout=180.0) as c, c.stream("GET", _bestand_url(stand.bestand)) as r:
+        r.raise_for_status()
+        data = bytearray()
+        for stuk in r.iter_bytes():
+            data += stuk
+            if len(data) > MAX_XML:
+                raise ImportOvergeslagen(f"verzamelbundel van meer dan {MAX_XML // 1024 // 1024} MB")
+    return parse(bytes(data), sleutel, titel=_VERSIEKOP.sub("", stand.titel or "").strip() or None, versie=stand.datum)
