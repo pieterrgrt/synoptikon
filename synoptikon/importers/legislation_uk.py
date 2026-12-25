@@ -21,8 +21,9 @@ from .http import client
 URL = "https://www.legislation.gov.uk/{id}/data.xml"
 WEB = "https://www.legislation.gov.uk/{id}"
 L = "{http://www.legislation.gov.uk/namespaces/legislation}"
+M = "{http://www.legislation.gov.uk/namespaces/metadata}"
+DC = "{http://purl.org/dc/elements/1.1/}"
 _WEG = {L + "Commentary", L + "CommentaryRef", L + "Commentaries", L + "Footnote", L + "FootnoteRef"}
-_BLOK = {L + "P2", L + "P3", L + "P4", L + "P2group", L + "ListItem", L + "Text"}
 
 
 def _tekst(el: ET.Element) -> str:
@@ -44,36 +45,76 @@ def _tekst(el: ET.Element) -> str:
     return re.sub(r"\s+", " ", "".join(delen)).strip()
 
 
+def _nummer(i: int, soort: str) -> str:
+    if soort.startswith("alpha"):
+        return chr(96 + i) if i <= 26 else chr(96 + (i - 1) // 26) + chr(97 + (i - 1) % 26)
+    if soort.startswith("roman"):
+        uit = ""
+        for waarde, teken in ((50, "l"), (40, "xl"), (10, "x"), (9, "ix"), (5, "v"), (4, "iv"), (1, "i")):
+            while i >= waarde:
+                uit, i = uit + teken, i - waarde
+        return uit
+    return str(i)
+
+
 def _alineas(p1: ET.Element) -> list[str]:
-    """Één alinea per subsection, met "(1)" voorop; dieper geneste paragrafen op eigen regels."""
+    """Eén alinea per subsection, met "(1)" voorop; dieper geneste paragrafen, definities en ingevoegde tekst op eigen regels.
+
+    Alles in de volgorde van de bron: slottekst na (a), (b) blijft erachter staan."""
     uit: list[str] = []
+    kop: list[str] = []  # nummers die nog op hun eerste tekst wachten
+
+    def regel(tekst: str, diepte: int) -> None:
+        if tekst or kop:
+            uit.append("    " * (diepte - 1) + " ".join([*kop, tekst]).strip())
+            kop.clear()
+
+    def genummerd(el: ET.Element, nummer: str, diepte: int, onder: int) -> None:
+        if kop and kop[-1].startswith("("):  # een lid zonder eigen tekst houdt zijn nummer op een eigen regel
+            regel("", diepte - 1)
+        if nummer:
+            kop.append(nummer)
+        loop(el, onder)
+        if kop:
+            regel("", onder)
 
     def loop(e: ET.Element, diepte: int) -> None:
-        for k in e:
-            if k.tag in (L + "P2", L + "P3", L + "P4"):
+        for i, k in enumerate(e, 1):
+            naam = k.tag.rsplit("}", 1)[-1]
+            if k.tag in _WEG or naam == "Pnumber":
+                continue
+            if re.fullmatch(r"P[1-7]", naam):
                 nr = k.find(L + "Pnumber")
-                kop = f"({_tekst(nr)}) " if nr is not None else ""
-                tekst = " ".join(_tekst(t) for t in k.iter(L + "Text") if _directe_tekst(t, k))
-                if tekst or kop:
-                    uit.append(("    " * (diepte - 1)) + kop + tekst)
-                loop(k, diepte + 1)
-            elif k.tag == L + "Text" and diepte == 1:
-                t = _tekst(k)
-                if t:
-                    uit.append(t)
-            elif k.tag not in _WEG and k.tag != L + "Pnumber":
+                t = _tekst(nr) if nr is not None else ""
+                # een P1 staat hier alleen in ingevoegde tekst en heeft daar een section-nummer
+                genummerd(k, "" if not t else t if naam == "P1" else f"({t})", diepte + 1, diepte + (naam != "P1"))
+            elif naam == "ListItem":
+                nummer = k.get("NumberOverride") or (_nummer(i, e.get("Type") or "") if e.tag == L + "OrderedList" else "")
+                if nummer.isalnum():
+                    nummer = {"parens": f"({nummer})", "period": f"{nummer}."}.get(e.get("Decoration") or "", nummer)
+                genummerd(k, nummer, diepte, diepte)
+            elif naam in ("OrderedList", "UnorderedList"):
+                loop(k, diepte + (e.tag != L + "BlockAmendment"))
+            elif naam == "BlockAmendment":
+                begin = len(uit)
+                loop(k, diepte)
+                if k.get("Format") in ("double", "default") and len(uit) > begin:
+                    inspring = len(uit[begin]) - len(uit[begin].lstrip())
+                    uit[begin] = uit[begin][:inspring] + "“" + uit[begin][inspring:]
+                    uit[-1] += "”"
+            elif naam == "AppendText":  # de punt of het voegwoord na ingevoegde tekst
+                if (t := _tekst(k)) and uit:
+                    uit[-1] += t if re.match(r"[.,;:)]", t) else " " + t
+            elif naam == "tr":
+                regel(" | ".join(t for c in k if (t := _tekst(c))), diepte)
+            elif naam in ("Text", "Title", "Number", "Reference", "Formula", "FragmentNumber", "FragmentTitle"):
+                if t := _tekst(k):
+                    regel(t, max(1, diepte - 1) if diepte > 1 else 1)
+            else:
                 loop(k, diepte)
 
     loop(p1, 1)
     return uit
-
-
-def _directe_tekst(t: ET.Element, ouder: ET.Element) -> bool:
-    """Hoort <Text> direct bij deze P2/P3 (en niet bij een geneste P3)?"""
-    for k in ouder:
-        if k.tag.endswith("para"):
-            return t in list(k)
-    return False
 
 
 def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None) -> Geparseerd:
@@ -101,11 +142,20 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
         loop(body, [], None)
     if titel is None:
         t = root.find(f".//{L}PrimaryPrelims/{L}Title")
-        titel = _tekst(t) if t is not None else wet_id
+        if t is None:  # Orders in Council hebben geen PrimaryPrelims
+            t = root.find(f".//{L}SecondaryPrelims/{L}Title")
+        if t is None:
+            t = root.find(f".//{DC}title")
+        titel = (_tekst(t) if t is not None else "") or wet_id
     versie = date.today().isoformat()
     m = re.search(rb'RestrictStartDate="(\d{4}-\d\d-\d\d)"', data[:3000])
     if m:
         versie = m.group(1).decode()
+    elif (status := root.find(f".//{M}DocumentStatus")) is not None and status.get("Value") == "final":
+        # alleen de tekst zoals vastgesteld; de site heeft er geen bijgewerkte versie van
+        d = root.find(f".//{M}EnactmentDate")
+        d = d if d is not None else root.find(f".//{M}Made")
+        versie = f"oorspronkelijke tekst ({d.get('Date')})" if d is not None and d.get("Date") else "oorspronkelijke tekst"
     return Geparseerd(wet_id=wet_id, titel=titel, versie=versie, bron_url=bron_url or WEB.format(id=wet_id), artikelen=artikelen, ruw=data, ruw_extensie="xml")
 
 
