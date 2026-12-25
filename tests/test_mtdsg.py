@@ -10,7 +10,7 @@ from sqlalchemy import select
 from synoptikon.db import session
 from synoptikon.importers import mtdsg
 from synoptikon.models import Partij, Wettekst
-from synoptikon.services import dekking
+from synoptikon.services import dekking, staten
 
 FIX = Path(__file__).parent / "fixtures"
 HOOFDSTUK_10 = FIX / "mtdsg_hoofdstuk_10.html"
@@ -55,6 +55,96 @@ def test_lees_xml_deelnemerstabel_met_elke_handeling():
     assert (bosnie.geratificeerd, bosnie.handeling) == (date(1994, 1, 12), "opvolging")
     ghana = deelnemers["Ghana"]
     assert (ghana.ondertekend, ghana.geratificeerd, ghana.handeling) == (date(1980, 4, 11), None, None)
+
+
+def _xml(koppen: list[str], *rijen: list[str], titel: str = "Testverdrag") -> bytes:
+    """Een MTDSG-XML met één deelnemerstabel, in de vorm van treaties.un.org."""
+    def cellen(waarden):
+        return "".join(f"<Entry>{w}</Entry>" for w in waarden)
+    return ("<Document><Treaty><Header><ExternalData>"
+            f"<Titlesect>{titel}</Titlesect></ExternalData></Header><Participants><Table><TGroup>"
+            f"<Thead><Row>{cellen(koppen)}</Row></Thead><Tbody><Rows>"
+            + "".join(f"<Row>{cellen(r)}</Row>" for r in rijen)
+            + "</Rows></Tbody></TGroup></Table></Participants></Treaty></Document>").encode()
+
+
+def test_lees_xml_tabel_zonder_kolom_voor_ondertekening():
+    v = mtdsg.lees_xml(_xml(["Participant", "Acceptance(A), Ratification"],
+                            ["Albania", "4 Oct 2007 A"], ["Algeria", "25 Mar 1964"]))
+    assert [(d.naam, d.ondertekend, d.geratificeerd, d.handeling) for d in v.deelnemers] == [
+        ("Albania", None, date(2007, 10, 4), "aanvaarding"), ("Algeria", None, date(1964, 3, 25), "ratificatie")]
+
+
+def test_lees_xml_handeling_uit_letter_of_kolomkop():
+    v = mtdsg.lees_xml(_xml(
+        ["Participant", "Definitive signature of the Protocol, Acceptance of the Protocol",
+         "Accession to the Convention as amended(a), Succession to the Convention as amended(d)"],
+        ["Albania", "", "2 Jul 1957 a"], ["Austria", "16 Aug 1954", ""], ["Belgium", "16 Aug 1954 s", ""],
+        ["China", "16 Aug 1954 &lt;superscript&gt;4&lt;/superscript&gt;", ""]))
+    assert [d.handeling for d in v.deelnemers] == [
+        "toetreding", "definitieve ondertekening", "definitieve ondertekening", "definitieve ondertekening"]
+
+
+def test_lees_xml_opgezegd_en_andere_kolommen_zijn_geen_partij():
+    v = mtdsg.lees_xml(_xml(["Participant", "Signature", "Ratification, Accession(a)", "Notification under article 25"],
+                            ["Albania", "", "[ 4 Oct 2007 a]", ""], ["Algeria", "1 Jan 1960", "", "25 Mar 1964"]))
+    assert [(d.ondertekend, d.geratificeerd, d.handeling) for d in v.deelnemers] == [
+        (None, None, None), (date(1960, 1, 1), None, None)]
+    v = mtdsg.lees_xml(_xml(["Participant", "Application"], ["Albania", "4 Oct 2007"]))
+    assert v.deelnemers[0].handeling is None
+
+
+def test_lees_xml_voorlopige_toepassing_is_geen_slotakte():
+    v = mtdsg.lees_xml(_xml(
+        ["Participant", "Signature", "Provisional application(n)", "Ratification, Consent to be bound(P)"],
+        ["France", "29 Jul 1994", "16 Nov 1994 n", "11 Apr 1996"], ["Togo", "3 Aug 1994", "16 Nov 1994 n", ""],
+        ["Tonga", "", "", "2 Aug 1995 P"]))
+    assert [(d.geratificeerd, d.handeling) for d in v.deelnemers] == [
+        (date(1996, 4, 11), "ratificatie"), (None, None), (date(1995, 8, 2), "instemming")]
+    v = mtdsg.lees_xml(_xml(["Participant", "Undertaking of provisional application", "Definitive acceptance"],
+                            ["Togo", "3 Aug 1994", ""], ["France", "3 Aug 1994", "7 Aug 1996"]))
+    assert [(d.geratificeerd, d.handeling) for d in v.deelnemers] == [(None, None), (date(1996, 8, 7), "aanvaarding")]
+
+
+def test_lees_xml_titel_zonder_voetnoot():
+    v = mtdsg.lees_xml(_xml(["Participant"], titel="Statute of the Court&lt;superscript&gt;1&lt;/superscript&gt;"))
+    assert v.titel == "Statute of the Court"
+
+
+@pytest.mark.parametrize(("nr", "hoofdstuk", "deel"), [("XI-A-1", 11, "Volume%20I/"), ("XII-1", 12, "Volume%20II/")])
+def test_xml_uit_het_deel_van_het_hoofdstuk(nr, hoofdstuk, deel):
+    urls = []
+
+    def h(req: httpx.Request):
+        urls.append(str(req.url))
+        return httpx.Response(404)
+    with httpx.Client(transport=httpx.MockTransport(h)) as c:
+        assert mtdsg._xml_verdrag(c, nr, hoofdstuk) is None
+    assert f"/MTDSG/{deel}Chapter" in urls[0]
+
+
+@pytest.mark.parametrize(("naam", "code"), [
+    ("Bahamas (The)", "BS"), ("St. Lucia", "LC"), ("St. Vincent and the Grenadines", "VC"),
+    ("St. Kitts and Nevis<superscript>6</superscript>", "KN"), ("Naoero", "NR")])
+def test_staatsnamen_van_de_vn(naam, code):
+    assert staten.code(naam) == code
+
+
+def test_partijen_zonder_inwerkingtreding_tonen_de_slotakte(client):
+    with session() as s:
+        w = Wettekst(stelsel_code="UN", wet_id="TEST-450", titel="Testverdrag VN", versie="1980-04-11", aantal=0,
+                     kern=False, taal="en", bron_url=mtdsg.WEB.format(nr="TEST-450", id=10))
+        w.partijen = [Partij(stelsel_code="NL", geratificeerd=date(1990, 12, 13), handeling="aanvaarding")]
+        s.add(w)
+        s.commit()
+        wid = w.id
+    try:
+        html = client.get(f"/wetteksten/{wid}").text
+        assert "Geratificeerd of toegetreden" in html and "13-12-1990" in html
+    finally:
+        with session() as s:
+            s.delete(s.get(Wettekst, wid))
+            s.commit()
 
 
 def _transport():
