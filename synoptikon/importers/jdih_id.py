@@ -13,25 +13,44 @@ horen niet bij de wettekst. De import stopt bij de slotformule of PENJELASAN.
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
+from difflib import SequenceMatcher
+from itertools import product
 from urllib.parse import urlencode
 
 from . import Artikel, Geparseerd, ImportOvergeslagen, pdftekst, setneg_register
 from .http import client
 
 PDF = "https://jdih.setneg.go.id/api/hukumproduk/pdf"
+_BIJLAGE = re.compile(r"lampiran|penjelasan|peta|konvensi|convention|agreement|treaty|protocol|english|inggris|terjemah", re.I)
 
 _PAGINANUMMER = re.compile(r"^(?:-\s*\d+\s*-?|\d+\s*-)$")
 _KOPREGEL = re.compile(r"^(?:PRESIDEN|REPUBLIK INDONESIA|PRESIDEN REPUBLIK INDONESIA),?$", re.I)
 _CONTROLECODE = re.compile(r"^SK\s+No\s+\S+", re.I)
-_KOP = re.compile(r"^(BAB|Bagian|Paragraf)\s+(\S+)$")
+_KOP = re.compile(r"^(BAB|Bagian|[Pp]ara[gq]\S?a[ft])[\s.]+(\S+|[\dIlO] [\dIlO])$")
 _RANG = {"bab": 0, "bagian": 1, "paragraf": 2}
-_PASAL = re.compile(r"^Pasal\s*([A-Za-z0-9]+)(?:\s+(.*))?$")
+# "Pasal 9", en wat een OCR-laag ervan maakt: "pasal 9", "Pasai 12", "Pasa! 19", "Pasat22", "Pasqal 35", ". Pasal 28"
+_PASAL = re.compile(r"^\W{0,3}[PpF]\s?as(?:a|qa)\s?[lI1i!t|]\s*(.*)$")
+_NUMMER = re.compile(r"^(\S(?:\s?\S){0,3}?)\s*[.,;:]?$")  # het hele regeleinde is het nummer, ook "1 1" of "82 ."
+_NUMMER_EN_TEKST = re.compile(r"^(\d+[A-Z]?)\s+(\S.*)$")
 _DOORLOOP = re.compile(r"(?:\.\s*){2,}$|…$")
 _DOORLOOP_STRUCTUUR = re.compile(r"^(?:BAB|Bagian|Paragraf|Pasal)\b.*?(?:(?:\.\s*){2,}|…)$", re.I)
-_PENJELASAN = re.compile(r"^PENJELASAN$", re.I)
-_EINDE = re.compile(r"^(?:Agar\s+setiap\s+orang|Disahkan\s+di\s+Jakarta|Ditetapkan\s+di\s+Jakarta)\b", re.I)
-_LID = re.compile(r"^\(\d+\)")
-_OCR_CIJFERS = str.maketrans({"O": "0", "o": "0", "I": "1", "l": "1", "T": "7"})
+_EINDE = re.compile(r"^(?:Agar\s+set\w*\s+or|D[il1]sa[hln]kan\s+d[il1]\b|D[il1]tetapkan\s+d[il1]\b)", re.I)
+_LID = re.compile(r"^\((\w{1,2}?)[)\\1l]\s*(?=\S)")
+# Een regel die eindigt op een van deze woorden loopt door: "Pasal 5" eronder is dan een verwijzing, geen kop.
+_VERWIJST = re.compile(r"(?:\b(?:dalam|dan|atau|dengan|pada|oleh|dari|serta|sampai|ketentuan|menurut|jo|juncto|maksud|bunyi|ayat|huruf|angka)|\S\s+Pasal)$", re.I)
+# Tekens die een OCR-laag voor een cijfer aanziet, met de cijfers die het kunnen zijn.
+_OCR_CIJFERS = {"O": "0", "o": "0", "Q": "0", "I": "1", "l": "1", "i": "1", "!": "1", "|": "1", "]": "1", "[": "1",
+                "T": "7", "t": "17", "B": "8", "g": "9", "q": "9", "S": "5", "s": "5", "G": "6", "b": "6", "Z": "2", "z": "2"}
+
+
+def _lijkt_op(regel: str, woord: str, grens: float) -> bool:
+    kaal = re.sub(r"\W", "", regel)
+    return abs(len(kaal) - len(woord)) <= 4 and SequenceMatcher(None, kaal, woord).ratio() >= grens
+
+
+def _is_penjelasan(regel: str) -> bool:
+    return _lijkt_op(regel, "PENJELASAN", 0.8)
 
 
 def _schone_pagina(pagina: list[str]) -> list[str]:
@@ -44,6 +63,14 @@ def _schone_pagina(pagina: list[str]) -> list[str]:
         if _PAGINANUMMER.fullmatch(regel):
             regels = regels[i + 1:]
             break
+    else:
+        # Ook het paginanummer kan beschadigd zijn ("-t4-", ",lt"): dan de presidentskop en wat er aan losse tekens onder staat.
+        kop = max((i for i, r in enumerate(regels[:4]) if _lijkt_op(r, "PRESIDEN", 0.7) or _lijkt_op(r, "REPUBLIKINDONESIA", 0.7)
+                   or _lijkt_op(r, "PRESIDENREPUBLIKINDONESIA", 0.7)), default=None)
+        if kop is not None:
+            regels = regels[kop + 1:]
+            if regels and len(regels[0]) <= 6 and not re.search(r"[A-Za-z]{3}", regels[0]) and not _LID.match(regels[0]):
+                regels = regels[1:]
 
     uit = [regel for regel in regels
            if not _PAGINANUMMER.fullmatch(regel)
@@ -58,60 +85,140 @@ def _schone_pagina(pagina: list[str]) -> list[str]:
     return uit
 
 
-def _pasal_nummer(token: str) -> str | None:
-    """Normaliseer alleen cijferverwisselingen in een bestaande tekstlaag.
+def _lezingen(token: str) -> set[str]:
+    """De nummers die een beschadigd token kan zijn: `1 1` → 11, `2I` → 21, `6g` → 69, `t2` → 12 of 72; leeg als er iets anders staat."""
+    token = re.sub(r"\s", "", token)
+    if m := re.fullmatch(r"(\d+)([A-Z])", token):
+        gewoon = {f"{int(m.group(1))}{m.group(2)}"}  # ingevoegd artikel 12A; "1B" kan ook 18 zijn
+    else:
+        gewoon = set()
+    if not 1 <= len(token) <= 3:
+        return gewoon
+    opties = [teken if teken.isdecimal() else _OCR_CIJFERS.get(teken, "") for teken in token]
+    return gewoon | {str(int("".join(c))) for c in product(*opties) if int("".join(c))}
 
-    Sommige salinan hebben een OCR-tekstlaag met `Pasal I`, `1O` of `T2`.
-    Dit is geen nieuwe OCR en verandert geen letters in de wettekst zelf.
+
+@dataclass
+class _Kandidaat:
+    regel: int
+    lezingen: set[str]
+    rest: str | None  # tekst achter het nummer op dezelfde regel
+    zwak: bool  # kan ook een verwijzing zijn: er staat tekst achter, of de regel ervoor eindigt op een komma
+    zeker: bool  # hoofdletter en gewone cijfers op een eigen regel
+
+    def is_(self, nummer: int) -> bool:
+        return str(nummer) in self.lezingen
+
+
+def _kandidaten(regels: list[str]) -> list[_Kandidaat]:
+    uit = []
+    for i, regel in enumerate(regels):
+        m = _PASAL.match(regel)
+        if not m or (i and _VERWIJST.search(regels[i - 1])):
+            continue
+        komma = i > 0 and regels[i - 1].endswith(",")
+        if n := _NUMMER.match(m.group(1)):
+            zeker = regel.startswith("Pasal ") and n.group(1).isdecimal() and not komma
+            uit.append(_Kandidaat(i, _lezingen(n.group(1)), None, komma, zeker))
+        elif (n := _NUMMER_EN_TEKST.match(m.group(1))) and regel.startswith("Pasal "):
+            uit.append(_Kandidaat(i, {n.group(1)}, n.group(2), True, False))
+    return uit
+
+
+def _koppen(regels: list[str]) -> tuple[dict[int, tuple[str, str | None]], int]:
+    """De artikelkoppen als {regelnummer: (nummer, tekst erachter)}, en hoeveel nummers er in de reeks ontbreken.
+
+    Een kop is een kop omdat het nummer in de reeks past: na 11 komt 12 (of 11A). Zo opent een aangehaald `Pasal 45` geen
+    artikel, en leest `Pasal 1 1` na 10 als 11. Is het nummer zelf onleesbaar (`Pasal 5t]`) maar staat precies één zo'n kop
+    tussen 57 en 59, dan is het 58. Ontbreekt een kop helemaal of staat hij niet op volgorde, dan telt hij als gemist.
     """
-    if token.isdecimal():
-        return str(int(token))
-    if re.fullmatch(r"[0-9OoIlT]+", token):
-        return str(int(token.translate(_OCR_CIJFERS)))
-    m = re.fullmatch(r"(\d+)([A-Za-z])", token)
-    return f"{int(m.group(1))}{m.group(2).upper()}" if m else None
+    alle = _kandidaten(regels)
+    koppen: dict[int, tuple[str, str | None]] = {}
 
+    def zoek(nummer: int, vanaf: int) -> int | None:
+        """Eerst een zekere kop, dan een beschadigde, dan een die ook een verwijzing kan zijn."""
+        for eis in (lambda k: k.zeker, lambda k: not k.zwak, lambda k: True):
+            if (i := next((i for i in range(vanaf, len(alle)) if alle[i].is_(nummer) and eis(alle[i])), None)) is not None:
+                return i
+        return None
 
-def _nummerdeel(nummer: str) -> int:
-    m = re.match(r"\d+", nummer)
-    return int(m.group()) if m else -1
-
-
-def _nieuw_pasal(kandidaat: str, huidige: str | None, rest: str | None) -> bool:
-    """Voorkom dat een verwijzing midden in een artikel een nieuw Pasal begint."""
-    if huidige is None:
-        return kandidaat == "1"
-    nieuw, oud = _nummerdeel(kandidaat), _nummerdeel(huidige)
-    if rest:
-        # Een kop met tekst op dezelfde regel komt in sommige pdf's voor;
-        # een aangehaald later artikel mag daarentegen geen nieuwe Pasal openen.
-        return nieuw == oud + 1
-    return nieuw > oud or (nieuw == oud and kandidaat != huidige)
+    hoogste = max((int(n) for k in alle if k.zeker for n in k.lezingen if n.isdecimal()), default=0)
+    gemist = vorige = j = 0
+    while True:
+        nummer = vorige + 1
+        k, erna = zoek(nummer, j), zoek(nummer + 1, j)
+        if vorige == 0 and k is None:
+            return {}, 0
+        if k is not None and erna is not None and erna < k and not alle[k].zeker:
+            k = None  # het volgende nummer staat er al eerder: dit is een verwijzing verderop
+        if k is None and erna is not None:
+            los = [i for i in range(j, erna) if not alle[i].zeker and not alle[i].zwak]
+            k = los[0] if len(los) == 1 else None
+        if k is None:
+            if nummer > hoogste:
+                return koppen, gemist
+            gemist += 1
+            vorige = nummer
+            continue
+        for i in range(j, k):  # ingevoegde artikelen (11A, 11B) tussen 11 en 12
+            if m := next((n for n in alle[i].lezingen if n[:-1] == str(vorige) and n[-1].isalpha()), None):
+                koppen[alle[i].regel] = (m, alle[i].rest)
+        while k + 1 < len(alle) and alle[k + 1].regel == alle[k].regel + 1 and alle[k + 1].is_(nummer):
+            koppen[alle[k].regel] = ("", None)  # het doorloopwoord onderaan de vorige pagina; de kop zelf volgt
+            k += 1
+        koppen[alle[k].regel] = (str(nummer), alle[k].rest)
+        vorige, j = nummer, k + 1
 
 
 def _tekst(regels: list[str]) -> str:
     uit = ""
+    lid = 0
     for regel in regels:
+        # "(2)", en in een OCR-laag "(21" of "(s)" waar (2) en (5) volgen: het nummer moet het volgende lid zijn
+        if (m := _LID.match(regel)) and str(lid + 1) in _lezingen(m.group(1)):
+            lid += 1
+            regel = f"({lid}) {regel[m.end():]}"
+            nieuw_lid = True
+        else:
+            nieuw_lid = bool(re.match(r"^\(\d+\)", regel))
         if not uit:
             uit = regel
         elif len(uit) > 1 and uit.endswith("-") and uit[-2].isalpha() and regel[0].islower():
             uit = uit[:-1] + regel
-        elif _LID.match(regel):
+        elif nieuw_lid:
             uit += "\n\n" + regel
         else:
             uit += " " + regel
     return uit
 
 
+def _wetsregels(data: bytes) -> tuple[list[str], bool]:
+    """De regels tot aan de slotformule of de toelichting, en of dat einde gevonden is."""
+    regels = [regel for pagina in pdftekst.regels(data) for regel in _schone_pagina(pagina)]
+    begin = next((i for i, regel in enumerate(regels) if (m := _PASAL.match(regel)) and "1" in _lezingen(m.group(1))), len(regels))
+    for i, regel in enumerate(regels):
+        if _is_penjelasan(regel) or (i > begin and _EINDE.match(regel)):
+            return regels[:i], True
+    return regels, False
+
+
 def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None,
           versie: str | None = None) -> Geparseerd:
-    paginas = pdftekst.regels(data)
-    regels = [regel for pagina in paginas for regel in _schone_pagina(pagina)]
+    regels, einde = _wetsregels(data)
+    koppen, gemist = _koppen(regels)
+    if not koppen:
+        raise ImportOvergeslagen(
+            f"{wet_id}: geen bruikbare tekstlaag met Pasal 1; scan overgeslagen (geen OCR)"
+        )
+    # Een beschadigde tekstlaag verliest Pasal-koppen; de artikelen schuiven dan in elkaar.
+    if gemist:
+        raise ImportOvergeslagen(f"{wet_id}: {gemist} Pasal-nummers ontbreken in de tekstlaag; overgeslagen")
+    if not einde:
+        raise ImportOvergeslagen(f"{wet_id}: geen slotformule of PENJELASAN gevonden; onvolledige tekst of een bijlage, overgeslagen")
 
     artikelen: list[Artikel] = []
     stapel: list[tuple[int, str]] = []
     nummer: str | None = None
-    laatste_nummer: str | None = None
     tekstregels: list[str] = []
     pad: str | None = None
 
@@ -124,45 +231,30 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
     i = 0
     while i < len(regels):
         regel = regels[i]
-        if _PENJELASAN.fullmatch(regel) or (nummer is not None and _EINDE.match(regel)):
-            break
-
-        kop = _KOP.fullmatch(regel)
-        pasal = _PASAL.fullmatch(regel)
-        kandidaat = _pasal_nummer(pasal.group(1)) if pasal else None
-        if kandidaat is not None and _nieuw_pasal(kandidaat, laatste_nummer, pasal.group(2)):
+        if i in koppen and not koppen[i][0]:
+            pass
+        elif i in koppen:
             beëindig()
-            nummer = kandidaat
-            laatste_nummer = kandidaat
-            tekstregels = [pasal.group(2)] if pasal.group(2) else []
+            nummer, rest = koppen[i]
+            tekstregels = [rest] if rest else []
             pad = " › ".join(tekst for _, tekst in stapel) or None
-        elif kop:
+        elif kop := _KOP.fullmatch(regel):
             beëindig()
-            soort = kop.group(1)
-            rang = _RANG[soort.lower()]
+            rang = _RANG.get(kop.group(1).lower(), 2)
             while stapel and stapel[-1][0] >= rang:
                 stapel.pop()
             tekst = regel
-            if i + 1 < len(regels):
-                volgende = regels[i + 1]
-                if not _KOP.fullmatch(volgende) and not _PASAL.fullmatch(volgende) and not _EINDE.match(volgende):
-                    tekst += " · " + volgende
-                    i += 1
+            if i + 1 < len(regels) and i + 1 not in koppen and not _KOP.fullmatch(regels[i + 1]):
+                tekst += " · " + regels[i + 1]
+                i += 1
             stapel.append((rang, tekst))
-        elif nummer is not None:
+        elif nummer is not None and regel != "Pasal":  # doorloopwoord vóór een kop op de volgende pagina
             tekstregels.append(regel)
         i += 1
     beëindig()
-
-    if not artikelen:
-        raise ImportOvergeslagen(
-            f"{wet_id}: geen bruikbare tekstlaag met Pasal 1; scan overgeslagen (geen OCR)"
-        )
-
-    # Een beschadigde tekstlaag verliest Pasal-koppen; de artikelen schuiven dan in elkaar.
-    nummers = {_nummerdeel(a.nummer) for a in artikelen}
-    if gemist := max(nummers) - len(nummers):
-        raise ImportOvergeslagen(f"{wet_id}: {gemist} Pasal-nummers ontbreken in de tekstlaag; overgeslagen")
+    # Een kop zonder tekst: de regels van die pagina staan in de tekstlaag door elkaar.
+    if leeg := [a.nummer for a in artikelen if not a.tekst]:
+        raise ImportOvergeslagen(f"{wet_id}: Pasal {', '.join(leeg[:5])} zonder tekst, de tekstlaag staat door elkaar; overgeslagen")
 
     return Geparseerd(
         wet_id=wet_id,
@@ -184,9 +276,16 @@ def _versie(rij: dict) -> str:
     return ""
 
 
-def pdf_url(rij: dict) -> str:
+def hoofdbestand(namen: list[str], rij: dict) -> str | None:
+    """De pdf met de wet zelf: niet de bijlage, de kaart, de toelichting of het verdrag dat ernaast staat."""
+    over = [n for n in namen if n.lower().endswith(".pdf") and not _BIJLAGE.search(n)]
+    nummer = re.compile(rf"(?<!\d)0*{re.escape(str(rij.get('no_peraturan')))}(?!\d).*{re.escape(str(rij.get('tahun')))}")
+    return next((n for n in over if nummer.search(n)), over[0] if over else None)
+
+
+def pdf_url(rij: dict, bestand: str | None = None) -> str:
     """Download-URL zoals de officiële detailpagina die uit de metadata opbouwt."""
-    bestand = (rij.get("files") or "").strip()
+    bestand = (bestand or rij.get("files") or "").strip()
     identificatie = (rij.get("idperaturan") or "").strip()
     if not bestand or not identificatie:
         raise ImportOvergeslagen("JDIH Setneg: de wet heeft geen downloadbare pdf in `files`")
@@ -206,7 +305,12 @@ def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     rij = setneg_register.vind_uu(wet_id)
     if rij is None:
         raise ImportOvergeslagen(f"{wet_id}: niet aanwezig in het UU-register van JDIH Setneg")
-    url = pdf_url(rij)
+    bestand = (rij.get("files") or "").strip()
+    if (rij.get("file_jj") or 0) > 1 or _BIJLAGE.search(bestand):  # `files` noemt er één, en dat is vaak de bijlage
+        bestand = hoofdbestand(setneg_register.bestanden(rij), rij) or ""
+        if not bestand:
+            raise ImportOvergeslagen(f"{wet_id}: alleen een bijlage of toelichting als pdf, niet de wet zelf")
+    url = pdf_url(rij, bestand)
     data = _haal(url)
     standaardtitel = f"UU {rij['no_peraturan']}/{rij['tahun']} — {rij.get('tentang') or wet_id}"
     return parse(data, wet_id, bron_url=url, titel=titel or standaardtitel, versie=_versie(rij))

@@ -23,6 +23,7 @@ import time
 from .http import client
 
 URL = "https://jdih.setneg.go.id/api/hukumproduk/produkhukum"
+DETAIL = "https://jdih.setneg.go.id/api/hukumproduk/detaildata"
 STATUSSEN = {"berlaku", "sebagian"}
 _GEEN = re.compile(r"^(PERUBAHAN|ANGGARAN PENDAPATAN DAN BELANJA NEGARA|PERTANGGUNGJAWABAN ATAS PELAKSANAAN)", re.I)
 LENGTH = 3000
@@ -52,6 +53,14 @@ def vind_uu(wet_id: str, data: bytes | None = None) -> dict | None:
         if f"uu/{rij.get('tahun')}/{rij.get('no_peraturan')}" == wet_id.lower():
             return rij
     return None
+
+
+def bestanden(rij: dict) -> list[str]:
+    """De namen van alle pdf's bij een wet, zoals de detailpagina ze toont; `files` in de lijst noemt er maar één."""
+    with client(timeout=180.0) as c:
+        r = c.post(DETAIL, json={"jns": rij["jns"], "no": rij["no_peraturan"], "thn": rij["tahun"], "k": ""})
+        r.raise_for_status()
+        return [b["realName"] for b in r.json().get("file") or [] if b.get("realName")]
 
 
 def _alle_uu() -> list[dict]:
