@@ -13,6 +13,7 @@ from dataclasses import asdict, dataclass
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from .. import verborgen
 from ..models import Correspondentie
 from . import correspondentie as corr
 from .artikelen import Ref, citeer
@@ -52,14 +53,14 @@ def _kaart(db: Session, ref: Ref, thema: str | None = None) -> Kaart | None:
                  w.taal, thema, w.bron_url)
 
 
-_cache: dict[str, tuple[float, dict]] = {}
+_cache: dict[tuple, tuple[float, dict]] = {}
 
 
 def ringen(db: Session) -> dict[str, list[dict]]:
     """{laag: [kaart, …]}, alleen lagen met kaarten. Een uur bewaard per rechtstaal (de EU-teksten volgen die)."""
     from ..i18n import rechtstaal
 
-    sleutel = rechtstaal() or ""
+    sleutel = (rechtstaal() or "", verborgen.nu())
     if sleutel in _cache and time.monotonic() - _cache[sleutel][0] < 3600:
         return _cache[sleutel][1]
     waarde = _bouw(db)
