@@ -18,9 +18,10 @@ router = APIRouter()
 def bewaard_lijst(request: Request, vak: str | None = None, db: Session = Depends(get_session)):
     p = huidig_profiel(request)
     pid = p.id if p is not None else 1
-    ov = bewaard.overzicht(db, pid, vak=vak)
+    redactie = p is None or p.mag_bewerken
+    ov = bewaard.overzicht(db, pid, vak=vak, redactie=redactie)
     # Alle vakken voor de tabs, ook die van het niet-gekozen vak: anders kun je niet terug.
-    alle = bewaard.overzicht(db, pid) if vak is not None else ov
+    alle = bewaard.overzicht(db, pid, redactie=redactie) if vak is not None else ov
     families = {c: f for c, f in db.execute(select(Stelsel.code, Stelsel.familie)).all()}
     return render(request, "bewaard.html", ov=ov, vakken=[g.vak for g in alle.groepen], gekozen=vak,
                   families=families, totaal=alle)

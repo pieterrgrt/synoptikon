@@ -174,3 +174,13 @@ def test_noemt_met_grens_na_het_nummer():
     assert not bewaard.noemt("art. 6:1621", a) and not bewaard.noemt("art. 6:162a", bewaard.Artikel("NL", None, "6:16"))
     assert bewaard.noemt("Artikel 101 AEUV", bewaard.Artikel("EU", "AEUV", "101"))
     assert not bewaard.noemt("Randnummer 929", bewaard.Artikel("DE", None, "929"))
+
+
+# --- nieuw account (rol lezer): niets van een ander (issue #462) ---
+
+def test_lezer_ziet_geen_bronnen_van_de_redactie(materiaal):
+    with database.session() as s:
+        redactie = bewaard.overzicht(s, 1, redactie=True)
+        lezer = bewaard.overzicht(s, 999, redactie=False)
+    assert redactie.artikelen > 0
+    assert lezer.artikelen == 0 and lezer.uitspraken == 0 and lezer.leeg

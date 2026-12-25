@@ -4,7 +4,7 @@
 {% set kop = 'h1' %}{% include "_doorsnede.html" %}
 <div class="paginakop">
   {% if huizen %}<h2>{{ _('Vragen') }}</h2>{% else %}<h1>{{ _('Vragen') }}</h1>{% endif %}
-  <a class="knop" href="/vragen/nieuw">{{ _('+ Nieuwe vraag') }}</a>
+  {% if mag_bewerken %}<a class="knop" href="/vragen/nieuw">{{ _('+ Nieuwe vraag') }}</a>{% endif %}
 </div>
 {% if gelezen %}
 <section class="blok">

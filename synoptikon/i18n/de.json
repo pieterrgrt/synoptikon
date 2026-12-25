@@ -21,7 +21,7 @@
  "Aanwijzingen (optioneel)": "Hinweise (optional)",
  "Aanzetten": "Einschalten",
  "Account maken": "Konto anlegen",
- "Account maken met de uitnodigingscode die je van een medestudent kreeg.": "Konto anlegen mit dem Einladungscode, den du von Kommiliton:innen bekommen hast.",
+ "Account maken met je uitnodigingscode.": "Konto anlegen mit deinem Einladungscode.",
  "Achterkant": "Rückseite",
  "Actief": "Aktiv",
  "Actief (oefenen en Wunderkammer)": "Aktiv (Üben und Wunderkammer)",
@@ -1325,5 +1325,6 @@
  "Link maken": "Link erstellen",
  "Link zonder account": "Link ohne Konto",
  "aan": "an",
- "Geratificeerd of toegetreden": "Ratifiziert oder beigetreten"
+ "Geratificeerd of toegetreden": "Ratifiziert oder beigetreten",
+ "Dit profiel mag alleen lezen.": "Dieses Profil darf nur lesen."
 }

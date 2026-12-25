@@ -25,7 +25,7 @@ def lijst(request: Request, db: Session = Depends(get_session)):
     profiel = getattr(request.state, "profiel", None)
     bijhouden = _bijhouden(db) if profiel is None or profiel.is_beheerder else None
     return render(request, "wetteksten.html", wetten=wetten, aantallen=aantallen, bulk=bulk, stelsels=actieve_stelsels(db),
-                  bijhouden=bijhouden)
+                  bijhouden=bijhouden, beheer=profiel is None or profiel.is_beheerder)
 
 
 def _bijhouden(db: Session) -> list[dict]:
