@@ -23,6 +23,7 @@ from pathlib import Path
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .. import verborgen
 from ..i18n import _, vt
 from ..models import RECHTSFAMILIES, Dekking, Stelsel, Wettekst, WettekstArtikel
 from .artikelen import wet_kort
@@ -170,17 +171,18 @@ class Overzicht:
                 for s in self.schappen]
 
 
-_cache: dict = {}
+_cache: dict = {}  # per verborgen.nu(): de beheerder ziet andere stelsels dan de rest
 
 
 def overzicht(db: Session, vernieuw: bool = False) -> Overzicht:
     """De hele bibliotheek in één keer. Tellen over 350.000 artikelen kost te veel voor elke paginaweergave, dus het
     blijft staan tot er een wet of artikel bijkomt (de hoogste id's) of na tien minuten — net als `stelselkeuze`."""
+    bewaard = _cache.setdefault(verborgen.nu(), {})
     sleutel = (db.scalar(select(func.max(Wettekst.id))), db.scalar(select(func.max(WettekstArtikel.id))))
-    if not vernieuw and _cache.get("sleutel") == sleutel and time.monotonic() - _cache.get("tijd", 0) < 600:
-        return _cache["waarde"]
+    if not vernieuw and bewaard.get("sleutel") == sleutel and time.monotonic() - bewaard.get("tijd", 0) < 600:
+        return bewaard["waarde"]
     waarde = _bouw(db)
-    _cache.update(sleutel=sleutel, tijd=time.monotonic(), waarde=waarde)
+    bewaard.update(sleutel=sleutel, tijd=time.monotonic(), waarde=waarde)
     return waarde
 
 

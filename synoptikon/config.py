@@ -91,7 +91,12 @@ class Settings:
     claude_model: str = field(default_factory=lambda: _env("SYNOPTIKON_CLAUDE_MODEL", "claude-opus-5-5"))
     llm_budget_usd: float = field(default_factory=lambda: float(_env("SYNOPTIKON_LLM_BUDGET_USD", "20")))
     # Grens per profiel per maand, als de beheerder op /beheer/profielen geen andere instelt (een beheerder zelf: geen).
-    llm_profiel_usd: float = field(default_factory=lambda: float(_env("SYNOPTIKON_LLM_PROFIEL_USD", "5")))
+    llm_profiel_usd: float = field(default_factory=lambda: float(_env("SYNOPTIKON_LLM_PROFIEL_USD", "1")))
+
+    # Stelsels die alleen de beheerder ziet, tot de voorwaarden van hun bron zijn nagekeken (verborgen.py en
+    # services/gegevensbronnen.py). Leeg = niets verborgen.
+    verborgen_stelsels: tuple[str, ...] = field(default_factory=lambda: tuple(
+        c.strip().upper() for c in os.environ.get("SYNOPTIKON_VERBORGEN_STELSELS", "TR,GR,MH,TO").split(",") if c.strip()))
 
     # Kaarten uit notities (services/notities.py): een kopie van de notitiemap (scripts/notities.sh zet die in
     # data/notities) en per map het vak in Wunderkammer, "Zivilrecht 1A=ZR Ia; Kapitalmarktrecht=W". Mappen zonder vak

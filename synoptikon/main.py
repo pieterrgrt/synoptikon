@@ -17,7 +17,7 @@ from markupsafe import Markup, escape
 from starlette.exceptions import HTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from . import __version__, i18n, md
+from . import __version__, i18n, md, verborgen
 from .auth import COOKIE, DEMO_DICHT, DEMO_POST, huidig_profiel, is_demo, is_ingelogd, maak_sessie_token, profiel_uit_sso
 from .config import settings
 from .db import init_db
@@ -210,6 +210,8 @@ class AuthMiddleware(BaseHTTPMiddleware):
             huidig_profiel(request)  # voor de taal op /login en /taal
         i18n.zet_taal(_taal_van(request), origineel=request.cookies.get("inhoud") == "origineel")
         profiel = getattr(request.state, "profiel", None)
+        # Zonder login (wachtlijst, gedeelde link) ook verborgen; /api/wk/ is de eigen koppeling van de beheerder.
+        verborgen.zet(settings.auth_mode == "none" or pad.startswith("/api/wk/") or (profiel is not None and profiel.is_beheerder))
         # Juridische inhoud mag een andere taal hebben dan de interface (Profiel.rechtstaal).
         i18n.zet_rechtstaal(getattr(profiel, "rechtstaal", None))
         if ingelogd:

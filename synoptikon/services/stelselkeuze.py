@@ -13,6 +13,7 @@ from fastapi import Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .. import verborgen
 from ..i18n import _
 from ..models import Stelsel, Wettekst, WettekstArtikel
 from ..seed.regios import REGIOS, VOORSTEL_PER_TAAL, regio
@@ -101,15 +102,16 @@ def bewaar(db: Session, profiel_id: int, codes) -> list[str]:
 
 # --- overzicht op /stelsels -------------------------------------------------------------------------------------------
 
-_cache: dict = {}
+_cache: dict = {}  # per verborgen.nu(): de beheerder ziet andere stelsels dan de rest
 
 
 def aantallen(db: Session) -> dict[str, tuple[int, int]]:
     """Per stelsel (aantal wetten, aantal artikelen). Tellen over alle artikelen kost bij een volle database een
     seconde; de uitkomst blijft staan tot er een wet of artikel bijkomt (de hoogste id's) of na tien minuten."""
+    bewaard = _cache.setdefault(verborgen.nu(), {})
     sleutel = (db.scalar(select(func.max(Wettekst.id))), db.scalar(select(func.max(WettekstArtikel.id))))
-    if _cache.get("sleutel") == sleutel and time.monotonic() - _cache.get("tijd", 0) < 600:
-        return _cache["waarde"]
+    if bewaard.get("sleutel") == sleutel and time.monotonic() - bewaard.get("tijd", 0) < 600:
+        return bewaard["waarde"]
     wetten = dict(db.execute(
         select(Wettekst.stelsel_code, func.count(func.distinct(Wettekst.wet_id)))
         .where((Wettekst.stelsel_code != "EU") | ~Wettekst.wet_id.like("%.%"))  # EU: handelingen, niet de taalversies
@@ -118,7 +120,7 @@ def aantallen(db: Session) -> dict[str, tuple[int, int]]:
         select(Wettekst.stelsel_code, func.count(WettekstArtikel.id)).join(WettekstArtikel, WettekstArtikel.wettekst_id == Wettekst.id)
         .group_by(Wettekst.stelsel_code)).all())
     waarde = {c: (wetten.get(c, 0), artikelen.get(c, 0)) for c in set(wetten) | set(artikelen)}
-    _cache.update(sleutel=sleutel, tijd=time.monotonic(), waarde=waarde)
+    bewaard.update(sleutel=sleutel, tijd=time.monotonic(), waarde=waarde)
     return waarde
 
 
