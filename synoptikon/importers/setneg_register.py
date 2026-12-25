@@ -63,6 +63,14 @@ def bestanden(rij: dict) -> list[str]:
         return [b["realName"] for b in r.json().get("file") or [] if b.get("realName")]
 
 
+def geldende_rijen() -> dict[str, dict]:
+    """{id: metadatarij} van de geldende UU's, de nieuwste eerst."""
+    rijen = _alle_uu()
+    geldend = geldende_uu(json.dumps({"data": rijen}).encode())
+    per = {f"uu/{r['tahun']}/{r['no_peraturan']}": r for r in rijen}
+    return {i: per[i] for i in sorted(geldend, key=lambda i: (per[i].get("tgl_di") or "", i), reverse=True)}
+
+
 def _alle_uu() -> list[dict]:
     rijen: list[dict] = []
     start = 0

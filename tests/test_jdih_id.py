@@ -60,11 +60,11 @@ def test_parse_leden_afbrekingen_en_paginaopschoning(geparseerd):
     ("1", "1"), ("I", "1"), ("1O", "10"), ("7O", "70"), ("T2", "72"), ("12a", "12A"),
 ])
 def test_pasal_nummer_normaliseert_alleen_tekstlaagcijfers(token, nummer):
-    assert jdih_id._pasal_nummer(token) == nummer
+    assert nummer in jdih_id._lezingen(token)
 
 
 def test_pasal_nummer_weigert_gewoon_woord():
-    assert jdih_id._pasal_nummer("Ayat") is None
+    assert jdih_id._lezingen("Ayat") == set()
 
 
 def test_scan_zonder_tekstlaag_wordt_gemeld(monkeypatch):
@@ -161,3 +161,88 @@ def test_cli_accepteert_id_voor_losse_import(monkeypatch):
     monkeypatch.setattr(cli, "cmd_import", importeer)
     assert cli.main(["import", "id", "uu/1999/8", "--wet", "UU 8/1999"]) == 0
     assert gezien == {"stelsel": "id", "wet_id": "uu/1999/8", "wet": "UU 8/1999"}
+
+
+# --- beschadigde tekstlaag, bestandskeuze en aanvullen (#469) ---
+
+SLOT = "Disahkan di Jakarta"
+
+
+def _parse(monkeypatch, *regels):
+    monkeypatch.setattr(jdih_id.pdftekst, "regels", lambda data: [list(regels)])
+    return {a.nummer: a.tekst for a in jdih_id.parse(b"pdf", "uu/2026/99").artikelen}
+
+
+@pytest.mark.parametrize("kop", ["pasal 2", "Pasai 2", "Pasa! 2", "Pasat2", "Pasqal 2", ". Pasal 2", "Pasal 2 .", "Pasa] 2", "PasaL 2", "Pasl 2", "Pasal Z", "Pasal 5t]"])
+def test_beschadigde_kop_telt_als_hij_in_de_reeks_past(monkeypatch, kop):
+    assert _parse(monkeypatch, "Pasal 1", "Een.", kop, "Twee.", "Pasal 3", "Drie.", SLOT) == {"1": "Een.", "2": "Twee.", "3": "Drie."}
+
+
+def test_cijfers_met_spatie(monkeypatch):
+    regels = [r for n in range(1, 11) for r in (f"Pasal {n}", f"T{n}.")]
+    assert list(_parse(monkeypatch, *regels, "Pasal 1 1", "T11.", "Pasal I2", "T12.", SLOT))[-2:] == ["11", "12"]
+
+
+def test_verwijzing_op_eigen_regel_is_geen_kop(monkeypatch):
+    uit = _parse(monkeypatch, "Pasal 1", "Lihat ketentuan sebagaimana dimaksud dalam", "Pasal 2", "ayat (1) berlaku.", "Pasal 2", "Twee.", SLOT)
+    assert uit == {"1": "Lihat ketentuan sebagaimana dimaksud dalam Pasal 2 ayat (1) berlaku.", "2": "Twee."}
+
+
+def test_kop_na_losgeraakt_woord(monkeypatch):
+    uit = _parse(monkeypatch, "Pasal 1", "Een.", "dalam", "Pasal 2", "(1) Twee.", "Pasal 3", "Drie.", SLOT)
+    assert list(uit) == ["1", "2", "3"]
+
+
+def test_herhaalde_kop_onderaan_de_pagina(monkeypatch):
+    assert _parse(monkeypatch, "Pasal 1", "Een.", "Pasal 2", "Pasal 2", "Twee.", "Pasal", "Pasal 3", "Drie.", SLOT) == {"1": "Een.", "2": "Twee.", "3": "Drie."}
+
+
+@pytest.mark.parametrize(("regels", "melding"), [
+    (["Pasal 1", "Een.", "Pasal 3", "Drie.", SLOT], "1 Pasal-nummers ontbreken"),
+    (["Pasal 1", "Een.", "Pasal 3", "Drie.", "Pasal 2", "Twee.", SLOT], "ontbreken"),  # koppen niet op volgorde
+    (["Pasal 1", "Een.", "Pasal 2", "Pasal 3", "Twee. Drie.", SLOT], "Pasal 2 zonder tekst"),
+    (["Pasal 1", "Een.", "Pasal 2", "Twee."], "geen slotformule"),
+])
+def test_onbetrouwbare_tekstlaag_wordt_geweigerd(monkeypatch, regels, melding):
+    with pytest.raises(ImportOvergeslagen, match=melding):
+        _parse(monkeypatch, *regels)
+
+
+def test_beschadigde_lidnummers(monkeypatch):
+    assert _parse(monkeypatch, "Pasal 1", "(1) Een.", "(21 Twee.", "(3) Drie.", "(4) Vier.", "(s) Vijf.", SLOT)["1"] == "(1) Een.\n\n(2) Twee.\n\n(3) Drie.\n\n(4) Vier.\n\n(5) Vijf."
+
+
+@pytest.mark.parametrize(("nr", "jaar", "namen", "goed"), [
+    ("52", "2008", ["Lampiran Peta 52.pdf", "UU Nomor 52 Tahun 2008.pdf"], "UU Nomor 52 Tahun 2008.pdf"),
+    ("15", "2008", ["Dokumen Perjanjian uu No.15.pdf", "UU Nomor 15 Tahun 2008.pdf"], "UU Nomor 15 Tahun 2008.pdf"),
+    ("4", "2010", ["Salinan UU Nomor 4 Thn.2010.pdf", "perjanjian uu 4 2010.pdf"], "Salinan UU Nomor 4 Thn.2010.pdf"),
+    ("24", "2007", ["1. UU Nomor 24 Tahun 2007.pdf", "2. UU Nomor 24 Tahun 2007 English Version.pdf"], "1. UU Nomor 24 Tahun 2007.pdf"),
+    ("9", "2009", ["Lampiran UU 9 Tahun 2009.pdf"], None),
+])
+def test_hoofdbestand(nr, jaar, namen, goed):
+    assert jdih_id.hoofdbestand(namen, {"no_peraturan": nr, "tahun": jaar}) == goed
+
+
+def test_aanvullen_haalt_de_lijst_een_keer_op_en_kiest_de_wet_zelf(monkeypatch):
+    from synoptikon.importers import bijwerken
+
+    rijen = json.loads((FIX / "setneg_uu.json").read_text())["data"]
+    keren, urls = [], []
+    monkeypatch.setattr(setneg_register, "_alle_uu", lambda: keren.append(1) or [r | {"file_jj": 2, "files": "Lampiran.pdf"} for r in rijen])
+    monkeypatch.setattr(setneg_register, "bestanden", lambda rij: ["Lampiran.pdf", f"UU Nomor {rij['no_peraturan']} Tahun {rij['tahun']}.pdf"])
+    monkeypatch.setattr(jdih_id, "_haal", lambda url: urls.append(url) or b"pdf")
+    monkeypatch.setattr(jdih_id.pdftekst, "regels", lambda data: [["Pasal 1", "Een.", SLOT]])
+    lijst, haal = bijwerken._aanvullen_bron("ID")
+    assert set(lijst()) == {"uu/2023/1", "uu/2003/13", "uu/2026/28"}
+    assert [haal(i).wet_id for i in ("uu/2023/1", "uu/2003/13")] == ["uu/2023/1", "uu/2003/13"]
+    assert keren == [1] and "UU+Nomor+1+Tahun+2023.pdf" in urls[0]
+
+
+def test_pagina_meldt_dat_latere_wijzigingen_ontbreken():
+    from datetime import datetime
+
+    from synoptikon.models import Wettekst
+    from synoptikon.services.wetboek import peil
+
+    w = Wettekst(stelsel_code="ID", versie="1999-04-20", opgehaald=datetime(2026, 12, 25), bron_url="https://jdih.setneg.go.id/api/hukumproduk/pdf?x")
+    assert "latere wijzigingen ontbreken" in peil(w) and "geldend sinds" not in peil(w)

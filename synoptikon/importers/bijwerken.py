@@ -1144,6 +1144,16 @@ def _aanvullen_bron(stelsel: str) -> tuple[Callable[[], Iterable[str]], Callable
         from . import legislation_uk, legislation_uk_register
 
         return lambda: sorted(legislation_uk_register.afgebakend().binnen), legislation_uk.haal_op
+    if stelsel == "ID":
+        from . import jdih_id, setneg_register
+
+        rijen: dict[str, dict] = {}
+
+        def geldende_uu() -> list[str]:
+            rijen.update(setneg_register.geldende_rijen())
+            return list(rijen)
+
+        return geldende_uu, lambda i: jdih_id.haal_rij(rijen[i], i)
     raise ValueError(stelsel)
 
 

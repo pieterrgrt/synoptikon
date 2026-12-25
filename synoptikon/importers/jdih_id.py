@@ -5,6 +5,11 @@ bestandsnaam; dit module bouwt daar de officiële download-URL van en gebruikt
 `pdftekst` voor de bestaande tekstlaag. Er wordt geen OCR uitgevoerd: een pdf
 zonder herkenbare Pasal-markeringen wordt met een melding overgeslagen.
 
+De tekstlaag is vaak zelf OCR van de bron. `_koppen` herkent een beschadigde kop aan zijn plaats in de reeks; ontbreekt er een
+nummer, staan koppen door elkaar of is een artikel leeg, dan wordt de wet overgeslagen. Letters in de wettekst blijven zoals de
+bron ze geeft, met leesfouten; alleen artikel- en lidnummers worden hersteld. Bij wetten met meer bestanden (`file_jj`) noemt
+`files` vaak de bijlage; `hoofdbestand` kiest dan de wet zelf uit de lijst van de detailpagina (25-12-2026).
+
 De hoofdtekst kent BAB › Bagian › Paragraf als pad en Pasal N als artikel.
 Leden `(1)`, `(2)`, … beginnen een eigen alinea. Presidentskoppen,
 paginanummers, controlecodes en doorloopregels aan het einde van een pagina
@@ -30,7 +35,7 @@ _CONTROLECODE = re.compile(r"^SK\s+No\s+\S+", re.I)
 _KOP = re.compile(r"^(BAB|Bagian|[Pp]ara[gq]\S?a[ft])[\s.]+(\S+|[\dIlO] [\dIlO])$")
 _RANG = {"bab": 0, "bagian": 1, "paragraf": 2}
 # "Pasal 9", en wat een OCR-laag ervan maakt: "pasal 9", "Pasai 12", "Pasa! 19", "Pasat22", "Pasqal 35", ". Pasal 28"
-_PASAL = re.compile(r"^\W{0,3}[PpF]\s?as(?:a|qa)\s?[lI1i!t|]\s*(.*)$")
+_PASAL = re.compile(r"^\W{0,3}[PpF]\s?as(?:a|qa)?[.\s]?[lLI1i!t|\]]\s*(.*)$")
 _NUMMER = re.compile(r"^(\S(?:\s?\S){0,3}?)\s*[.,;:]?$")  # het hele regeleinde is het nummer, ook "1 1" of "82 ."
 _NUMMER_EN_TEKST = re.compile(r"^(\d+[A-Z]?)\s+(\S.*)$")
 _DOORLOOP = re.compile(r"(?:\.\s*){2,}$|…$")
@@ -88,8 +93,8 @@ def _schone_pagina(pagina: list[str]) -> list[str]:
 def _lezingen(token: str) -> set[str]:
     """De nummers die een beschadigd token kan zijn: `1 1` → 11, `2I` → 21, `6g` → 69, `t2` → 12 of 72; leeg als er iets anders staat."""
     token = re.sub(r"\s", "", token)
-    if m := re.fullmatch(r"(\d+)([A-Z])", token):
-        gewoon = {f"{int(m.group(1))}{m.group(2)}"}  # ingevoegd artikel 12A; "1B" kan ook 18 zijn
+    if m := re.fullmatch(r"(\d+)([A-Z]|a)", token):
+        gewoon = {f"{int(m.group(1))}{m.group(2).upper()}"}  # ingevoegd artikel 12A; "1B" kan ook 18 zijn
     else:
         gewoon = set()
     if not 1 <= len(token) <= 3:
@@ -105,6 +110,7 @@ class _Kandidaat:
     rest: str | None  # tekst achter het nummer op dezelfde regel
     zwak: bool  # kan ook een verwijzing zijn: er staat tekst achter, of de regel ervoor eindigt op een komma
     zeker: bool  # hoofdletter en gewone cijfers op een eigen regel
+    los: bool = False  # de regel ervoor loopt door ("dalam"), maar erna begint een nieuw lid of een nieuwe zin
 
     def is_(self, nummer: int) -> bool:
         return str(nummer) in self.lezingen
@@ -114,7 +120,12 @@ def _kandidaten(regels: list[str]) -> list[_Kandidaat]:
     uit = []
     for i, regel in enumerate(regels):
         m = _PASAL.match(regel)
-        if not m or (i and _VERWIJST.search(regels[i - 1])):
+        if not m:
+            continue
+        if i and _VERWIJST.search(regels[i - 1]):
+            # In een beschadigde tekstlaag staat het laatste woord van een alinea soms los boven de kop.
+            if (n := _NUMMER.match(m.group(1))) and i + 1 < len(regels) and re.match(r"\(1|[A-Z]", regels[i + 1]):
+                uit.append(_Kandidaat(i, _lezingen(n.group(1)), None, True, False, True))
             continue
         komma = i > 0 and regels[i - 1].endswith(",")
         if n := _NUMMER.match(m.group(1)):
@@ -137,7 +148,7 @@ def _koppen(regels: list[str]) -> tuple[dict[int, tuple[str, str | None]], int]:
 
     def zoek(nummer: int, vanaf: int) -> int | None:
         """Eerst een zekere kop, dan een beschadigde, dan een die ook een verwijzing kan zijn."""
-        for eis in (lambda k: k.zeker, lambda k: not k.zwak, lambda k: True):
+        for eis in (lambda k: k.zeker, lambda k: not k.zwak, lambda k: not k.los, lambda k: True):
             if (i := next((i for i in range(vanaf, len(alle)) if alle[i].is_(nummer) and eis(alle[i])), None)) is not None:
                 return i
         return None
@@ -305,6 +316,11 @@ def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     rij = setneg_register.vind_uu(wet_id)
     if rij is None:
         raise ImportOvergeslagen(f"{wet_id}: niet aanwezig in het UU-register van JDIH Setneg")
+    return haal_rij(rij, wet_id, titel)
+
+
+def haal_rij(rij: dict, wet_id: str, titel: str | None = None) -> Geparseerd:
+    """Als `haal_op`, met de metadatarij al in de hand: de aanvulronde haalt de lijst zo één keer op in plaats van per wet."""
     bestand = (rij.get("files") or "").strip()
     if (rij.get("file_jj") or 0) > 1 or _BIJLAGE.search(bestand):  # `files` noemt er één, en dat is vaak de bijlage
         bestand = hoofdbestand(setneg_register.bestanden(rij), rij) or ""
