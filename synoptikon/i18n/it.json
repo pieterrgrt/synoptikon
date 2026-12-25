@@ -21,7 +21,7 @@
  "Aanwijzingen (optioneel)": "Indicazioni (facoltativo)",
  "Aanzetten": "Attiva",
  "Account maken": "Crea account",
- "Account maken met de uitnodigingscode die je van een medestudent kreeg.": "Crea un account con il codice d’invito ricevuto da un compagno di studi.",
+ "Account maken met je uitnodigingscode.": "Crea un account con il tuo codice d’invito.",
  "Achterkant": "Retro",
  "Actief": "Attivo",
  "Actief (oefenen en Wunderkammer)": "Attiva (esercizi e Wunderkammer)",
@@ -1326,5 +1326,6 @@
  "Link maken": "Crea un link",
  "Link zonder account": "Link senza account",
  "aan": "attivo",
- "Geratificeerd of toegetreden": "Ratifica o adesione"
+ "Geratificeerd of toegetreden": "Ratifica o adesione",
+ "Dit profiel mag alleen lezen.": "Questo profilo è di sola lettura."
 }

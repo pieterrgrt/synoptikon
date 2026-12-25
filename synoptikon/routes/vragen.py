@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, selectinload
 from ..db import get_session
 from ..i18n import _, vt
 from ..models import Antwoord, AntwoordBron, Begrip, Bron, Concordantie, Notitie, Stelsel, Vraag, VraagBegrip
-from ..auth import huidig_profiel
+from ..auth import huidig_profiel, mag_bewerken
 from ..services import bibliotheek, claude, vergelijking_delen, doorsnede, export, gelezen, onderzoek, synopsisblad, wijzigingen
 from ..services.helpers import actieve_stelsels, leeg_naar_none, unieke_slug
 from ..services.stelselkeuze import ook_uit, stelselkeuze
@@ -65,6 +65,8 @@ def index(request: Request, db: Session = Depends(get_session)):
 
 @router.get("/vragen/nieuw")
 def vraag_nieuw(request: Request, db: Session = Depends(get_session)):
+    if not mag_bewerken(request):  # een lezer maakt geen vragen: niet eerst een formulier laten invullen
+        raise HTTPException(403, _("Dit profiel mag alleen lezen."))
     return render(request, "vraag_form.html", vraag=None, stelsels=actieve_stelsels(db), claude_aan=claude.beschikbaar(),
                   standaard_stelsels=_standaard(db, request))
 

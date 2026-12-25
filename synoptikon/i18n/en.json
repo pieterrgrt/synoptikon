@@ -21,7 +21,7 @@
  "Aanwijzingen (optioneel)": "Instructions (optional)",
  "Aanzetten": "Switch on",
  "Account maken": "Create account",
- "Account maken met de uitnodigingscode die je van een medestudent kreeg.": "Create an account with the invitation code you got from a fellow student.",
+ "Account maken met je uitnodigingscode.": "Create an account with your invitation code.",
  "Achterkant": "Back",
  "Actief": "Active",
  "Actief (oefenen en Wunderkammer)": "Active (practice and Wunderkammer)",
@@ -1326,5 +1326,6 @@
  "Link maken": "Create link",
  "Link zonder account": "Link without an account",
  "aan": "on",
- "Geratificeerd of toegetreden": "Ratified or acceded"
+ "Geratificeerd of toegetreden": "Ratified or acceded",
+ "Dit profiel mag alleen lezen.": "This profile is read-only."
 }

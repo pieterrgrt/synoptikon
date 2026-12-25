@@ -123,8 +123,9 @@ class Overzicht:
         return not self.groepen
 
 
-def overzicht(db: Session, profiel_id: int, vak: str | None = None) -> Overzicht:
-    """Alles wat dit profiel aan artikelen en uitspraken bewaarde, per vak. `vak` filtert op één vak."""
+def overzicht(db: Session, profiel_id: int, vak: str | None = None, redactie: bool = True) -> Overzicht:
+    """Alles wat dit profiel aan artikelen en uitspraken bewaarde, per vak. `vak` filtert op één vak.
+    `redactie`: alleen wie de gedeelde bronnen beheert (redacteur, beheerder) ziet ook de bewaarde wetsbronnen van de redactie."""
     artikelen: dict[tuple[str, str | None, str], Artikel] = {}
     uitspraken: dict[int | str, Uitspraak] = {}  # sleutel: bron-id, of "u<id>" voor een ingelezen uitspraak
 
@@ -153,8 +154,9 @@ def overzicht(db: Session, profiel_id: int, vak: str | None = None) -> Overzicht
             u.kaarten += 1
             u.vakken.add(vak_van_kaart)
 
-    # 2. zelf bewaarde wetsbronnen: die hebben geen vak, maar wel eigen tekst
-    for b in db.scalars(select(Bron).where(Bron.soort == "wet").order_by(Bron.id)).all():
+    # 2. bewaarde wetsbronnen van de redactie (gedeelde `Bron`, zonder profiel): die hebben geen vak, maar wel eigen tekst.
+    # Een lezer ziet alleen zijn eigen kaarten en markeringen.
+    for b in (db.scalars(select(Bron).where(Bron.soort == "wet").order_by(Bron.id)).all() if redactie else []):
         if (r := ref_uit_bron(b)) and r.nummer:
             a = haal(r.stelsel, r.wet, r.nummer)
             a.bron_id = a.bron_id or b.id
