@@ -13,6 +13,8 @@ Loopt de bronnen af en vergelijkt per wet de bron met wat er in de database staa
   op dezelfde dag als de NL-wetten (`--deel`).
 * `partijen`: partijen en voorbehouden bij de BWBV- en HCCH-verdragen die in de database staan, op dezelfde dag als
   `nl-verdragen` (`--deel`).
+* `mtdsg`: de VN-verdragen neergelegd bij de Secretaris-Generaal (stelsel UN, `mtdsg.importeer`), één dag in de `--deel`-cyclus
+  (sleutel `UN:mtdsg`), vóór `aanvullen`. Bestaande verdragen worden bijgewerkt op titel en versie; geen hele lijst per nacht.
 * `pl`: alle geldende ustawy uit de ELI-API van de Sejm (PL). Eerst de metadata: alleen een nieuwe tekst jednolity
   wordt als pdf gedownload. Lege of te grote pdf's komen in `ZonderTekst` en worden niet elke week opnieuw geprobeerd.
   De kernwetten staan in het register.
@@ -71,7 +73,7 @@ from . import BronVol, Geparseerd, ImportOvergeslagen, http, register, ruimte, s
 from .ruimte import Stop
 
 Melder = Callable[[str], None]
-BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "partijen", "pl", "eu-catalogus", "eu", "find-case-law", "insc", "zacc", "nzsc", "aanvullen")
+BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "partijen", "pl", "eu-catalogus", "eu", "find-case-law", "insc", "zacc", "nzsc", "mtdsg", "aanvullen")
 AANVULLEN_STELSELS = ("CL", "AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE", "JP", "AU", "CZ",
                       "ES-CT", "ES-AR", "ES-NC", "ES-PV", "ES-GA", "ES-IB", "IT", "BR", "EN")  # volgorde van aanvullen; zie `_aanvullen`
 # CL staat vooraan: daar zijn hoogstens 500 verzoeken per dag, dus het kost per nacht weinig tijd maar wel meerdere nachten (#372).
@@ -730,6 +732,41 @@ def _partijen(r: Ronde) -> Iterator[Taak]:
     return iter(())
 
 
+def _mtdsg(r: Ronde) -> Iterator[Taak]:
+    """VN-verdragen (MTDSG, stelsel UN): geen wettekst per taak maar de hele bron in één keer, dus rechtstreeks (net als
+    `_partijen`). De bron is op één dag van de `--deel`-cyclus aan de beurt; `limiet` begrenst het aantal verdragen."""
+    from . import mtdsg
+
+    if not r.wil("UN") or not r.aan_de_beurt("UN:mtdsg"):
+        return iter(())
+    t = Telling("mtdsg", "UN")
+    begin = time.time()
+    gestopt = None
+    if not r.droog:
+        try:
+            r.bewaak()
+            with r.fabriek() as s:
+                u = mtdsg.importeer(s, limiet=r.limiet, melding=t.meldingen.append)
+            t.gecontroleerd, t.nieuw, t.gewijzigd, t.fouten = u.bekeken, u.nieuw, u.bijgewerkt, u.fouten
+            t.meldingen.insert(0, f"{u.nieuw} verdragen nieuw, {u.bijgewerkt} bijgewerkt, {u.partijen} partijen")
+        except Stop as e:  # tijd op: vastleggen en doorgeven
+            gestopt = e
+            t.meldingen.insert(0, f"gestopt: {e}")
+        except Exception as e:  # noqa: BLE001 — de ene bron mag de andere niet tegenhouden
+            t.fouten += 1
+            t.meldingen.insert(0, _kort(e))
+        with r.fabriek() as s:
+            s.add(Bijwerking(bron=t.bron, stelsel="UN", gecontroleerd=t.gecontroleerd, gewijzigd=t.gewijzigd,
+                             nieuw=t.nieuw, fouten=t.fouten, duur=round(time.time() - begin, 1),
+                             melding="\n".join(t.meldingen[:8]) or None))
+            s.commit()
+    r.tellingen.append(t)
+    r.meld(f"mtdsg UN: {t.tekst()}" + (f" · {t.meldingen[0]}" if t.meldingen else ""))
+    if gestopt:
+        raise gestopt
+    return iter(())
+
+
 def _pl(r: Ronde) -> Iterator[Taak]:
     """PL: alle geldende ustawy; alleen een nieuwe tekst jednolity kost een pdf-download."""
     from . import sejm, sejm_register
@@ -1245,6 +1282,7 @@ def _aanvullen_mislukt(r: Ronde, stelsel: str, wet_id: str, reden: str, vandaag:
 
 BRON_TAKEN: dict[str, Callable[[Ronde], Iterator[Taak]]] = {
     "register": _register, "fr": _fr, "de": _de, "nl": _nl, "nl-verdragen": _nl_verdragen, "partijen": _partijen,
+    "mtdsg": _mtdsg,
     "pl": _pl,
     "eu-catalogus": _eu_catalogus, "eu": _eu, "find-case-law": _find_case_law,
     "insc": _insc, "zacc": _zacc, "nzsc": _nzsc, "aanvullen": _aanvullen,
