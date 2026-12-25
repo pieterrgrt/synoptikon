@@ -1,4 +1,5 @@
 """CR: SINALEVI-importer (kleine fixture, geen netwerk), registerregels en citeerregels (#253)."""
+import json
 from pathlib import Path
 
 from synoptikon.importers import bronnen_wereld, register, sinalevi
@@ -24,7 +25,8 @@ def test_sinalevi_artikelen_koppen_en_annotaties():
 
 def test_register_en_bron():
     w = [w for w in register.WETTEN if w.stelsel == "CR"]
-    assert [(x.wet, x.importer, x.id) for x in w] == [("CPCR", "sinalevi", "871"), ("CCCR", "sinalevi", "15437")]
+    assert [(x.wet, x.id) for x in w][:3] == [("CPCR", "871"), ("CCCR", "15437"), ("CComCR", "6239")]
+    assert len(w) == 9 and {x.importer for x in w} == {"sinalevi"}
     assert any(b.domein == "www.sinalevi.go.cr" for b in gegevensbronnen.BRONNEN)
 
 
@@ -79,3 +81,40 @@ def test_sinalevi_redactionele_opmerkingen_horen_niet_bij_de_wettekst():
     assert "de que murió.\n\n4) Del cónyuge adúltero" in per["592"] and per["592"].endswith("herederos legítimos del testador.")
     assert per["984"].endswith("cuando éste se hubiere efectuado a plazo.")
     assert sinalevi._ANNOTATIE.sub("", "El impuesto (por ley nacional) se paga. (Por Ley N° 1 se reformó)") == "El impuesto (por ley nacional) se paga. "
+
+
+def _parse(tekst: str):
+    h = "".join(f"<p>{r}</p>" for r in tekst.strip().split("\n"))
+    return sinalevi.parse(json.dumps({"html": h}).encode(), "81360").artikelen
+
+
+def test_aangehaalde_artikelen_van_een_andere_wet_tellen_niet():
+    a = _parse("""ARTÍCULO 1.- Uno.
+ARTÍCULO 2.- Se reforma el Código Civil:
+ARTÍCULO 543.- Texto ajeno.
+ARTÍCULO 3.- Tres.""")
+    assert [x.nummer for x in a] == ["1", "2", "3"]
+
+
+def test_pad_met_boek_titel_en_hoofdstuk():
+    a = _parse("""LIBRO PRIMERO
+TÍTULO I
+DISPOSICIONES GENERALES
+CAPÍTULO I
+Principios
+ARTÍCULO 1.- Uno.
+CAPÍTULO II
+Normas
+ARTÍCULO 2.- Dos.""")
+    assert a[0].pad == "LIBRO PRIMERO › TÍTULO I DISPOSICIONES GENERALES › CAPÍTULO I Principios"
+    assert a[1].pad == "LIBRO PRIMERO › TÍTULO I DISPOSICIONES GENERALES › CAPÍTULO II Normas"
+
+
+def test_noten_van_sinalevi_en_het_hof_vallen_weg():
+    a = _parse("""ARTÍCULO 1.- La norma rige. (Nota Sinalevi: véase la ley 3503)
+ARTÍCULO 2.- (Derogado por el artículo 4° punto II) inciso a) de la ley que aprobó el Código Procesal)
+ARTÍCULO 3.- Queda vigente.
+(Interpretado por la Sala Constitucional en el sentido que:
+"a) son inconstitucionales las convenciones")""")
+    assert a[0].tekst == "La norma rige." and a[1].tekst.startswith("(Derogado por") and a[1].tekst.endswith("Procesal)")
+    assert a[2].tekst == "Queda vigente."

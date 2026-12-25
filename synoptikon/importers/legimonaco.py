@@ -51,7 +51,7 @@ class _Lezer(HTMLParser):
             m = re.match(r"Article\s+(.+)", a.get("data-title") or "")
             if m:
                 # "4 bis" → "4bis" en "410-21°" → "410-21", zoals de citeerregels het lezen
-                self._art = (diepte, re.sub(r"(?<=\d) (?=bis\b|ter\b|quater\b)", "", " ".join(m.group(1).split()).rstrip("°")))
+                self._art = (diepte, re.sub(r"(?<=\d) (?=bis\b|ter\b|quater\b)", "", _nummer(" ".join(m.group(1).split()).rstrip("°"))))
                 self._delen = []
         elif tag == "div" and "text" in klassen and self._art and self._tekst is None:
             self._tekst = diepte
@@ -99,6 +99,11 @@ class _Lezer(HTMLParser):
         elif self._tekst is not None:
             # regeleinden in de broncode zijn geen alinea's
             self._delen.append(re.sub(r"\s+", " ", data))
+
+
+def _nummer(nummer: str) -> str:
+    """Eén schrijfwijze: "1er" is 1 (zoals in het Code civil) en "O.524-4" is "O. 524-4"."""
+    return re.sub(r"^([LOA])\.(?=\d)", r"\1. ", re.sub(r"^1er$", "1", nummer))
 
 
 def adres(wet_id: str) -> str:
