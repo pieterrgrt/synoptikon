@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from synoptikon import db as database, verborgen
 from synoptikon.config import settings
 from synoptikon.models import Antwoord, AntwoordBron, Begrip, BegripRelatie, Bron, Kaart, Leerlijst, Notitie, Onderzoek, Profiel, Stelsel, Systematiek, Vraag, VraagBegrip, Wettekst, Wijziging, WettekstArtikel
-from synoptikon.services import bibliotheek, claude, stelselkeuze, zoeken
+from synoptikon.services import bibliotheek, claude, stelselkeuze, tellingen, zoeken
 
 from test_nieuw_account import lezer  # noqa: F401
 
@@ -32,7 +32,11 @@ def grieks():
         s.flush()
         s.add(AntwoordBron(antwoord_id=a.id, bron_id=b.id, rol="hoofdregel"))
         ids = dict(wet=w.id, artikel=w.artikelen[0].id, bron=b.id, begrip=g.id, nl=nl.id)
+    tellingen._cache.clear()
+    bibliotheek._cache.clear()
     yield ids
+    tellingen._cache.clear()
+    bibliotheek._cache.clear()
     with database.session() as s:
         s.delete(s.query(Vraag).filter_by(slug="verborgen-test").one())
         s.flush()

@@ -124,8 +124,22 @@ def _warm() -> None:
             zoeken.reeksen(db)  # welke artikelen bij welke wet horen, voor de eerste zoekopdracht
             for s in db.query(Stelsel).all():
                 wetboek.plaatsing(db, s.code)
+        _warm_tellingen()
     except Exception:  # alleen een versnelling; de pagina's rekenen het anders zelf uit
         pass
+
+
+def _warm_tellingen() -> None:
+    """De tellingen van de voorpagina en `/stelsels` voor beide varianten (alles, en zonder de verborgen stelsels), na
+    elkaar, zodat geen bezoeker op de eerste berekening wacht."""
+    from .db import session_factory
+    from .services import bibliotheek, doorsnede, stelselkeuze
+
+    for codes in dict.fromkeys(((), settings.verborgen_stelsels)):
+        with verborgen.als(codes), session_factory()() as db:
+            stelselkeuze.aantallen(db)
+            bibliotheek.overzicht(db)
+            doorsnede.huizen(db)
 
 
 app = FastAPI(title="Synoptikon", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
