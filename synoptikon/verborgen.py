@@ -2,7 +2,7 @@
 nagekeken.
 
 De middleware (main.AuthMiddleware) zet per verzoek of ze verborgen zijn; daarna laat elke ORM-query hun wetteksten,
-systematiek, begrippen en antwoorden weg, dus ook in keuzelijsten, zoeken en export. Zelf erop letten moet:
+systematiek, begrippen, antwoorden, notities en de geschiedenis daarvan weg, dus ook in keuzelijsten, zoeken en export. Zelf erop letten moet:
 * SQL als tekst (`text(...)`): daar geldt het filter niet; zie zoeken.wetsartikelen;
 * een cache over profielen heen: neem `nu()` op in de sleutel;
 * een thread: die begint zonder verborgen stelsels; start hem met `mee(functie)`.
@@ -14,7 +14,7 @@ from collections.abc import Callable
 from contextvars import ContextVar
 from functools import wraps
 
-from sqlalchemy import event, select
+from sqlalchemy import and_, event, func, or_, select
 from sqlalchemy.orm import ORMExecuteState, Session, with_loader_criteria
 
 from .config import settings
@@ -62,6 +62,23 @@ def _criteria(codes: tuple[str, ...]) -> list:
               (m.BegripRelatie, m.BegripRelatie.van_id.not_in(ids(m.Begrip)) & m.BegripRelatie.naar_id.not_in(ids(m.Begrip))),
               (m.VraagBegrip, m.VraagBegrip.begrip_id.not_in(ids(m.Begrip))),
               (m.AntwoordBron, m.AntwoordBron.bron_id.not_in(ids(m.Bron)))]
+    # Eigen inhoud die een stelsel kan noemen: zonder stelsel blijft ze zichtbaar.
+    paren += [(k, or_(k.stelsel_code.is_(None), k.stelsel_code.not_in(codes)))
+              for k in (m.Notitie, m.Kaart, m.LeessetOnderdeel, m.CasusProbleem)]
+    # Een onderzoek van Claude vergelijkt in één tekst, dus helemaal weg zodra er een verborgen stelsel in zit.
+    paren.append((m.Onderzoek, and_(*(~("," + m.Onderzoek.stelsels + ",").contains(f",{c},") for c in codes))))
+    # De geschiedenis bewaart de inhoud als JSON. Bij een bronkoppeling staat het stelsel er niet in: die telt alleen mee
+    # als haar antwoord nog bestaat en zichtbaar is.
+    antwoord, w = m.Antwoord.__table__, m.Wijziging
+
+    def uit_json(kolom, veld):
+        return func.coalesce(func.json_extract(kolom, f"$.{veld}"), "")
+
+    zichtbaar = select(antwoord.c.id).where(antwoord.c.stelsel_code.not_in(codes))
+    paren.append((w, and_(
+        *(uit_json(k, "stelsel_code").not_in(codes) for k in (w.oud, w.nieuw)),
+        *(uit_json(k, "bron_id").not_in(ids(m.Bron)) for k in (w.oud, w.nieuw)),
+        or_(w.soort != "antwoord_bron", uit_json(w.nieuw, "antwoord_id").in_(zichtbaar), uit_json(w.oud, "antwoord_id").in_(zichtbaar)))))
     return [with_loader_criteria(model, regel, include_aliases=True) for model, regel in paren]
 
 

@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 
 from synoptikon import db as database, verborgen
 from synoptikon.config import settings
-from synoptikon.models import Antwoord, AntwoordBron, Begrip, BegripRelatie, Bron, Profiel, Stelsel, Systematiek, Vraag, VraagBegrip, Wettekst, WettekstArtikel
+from synoptikon.models import Antwoord, AntwoordBron, Begrip, BegripRelatie, Bron, Kaart, Leerlijst, Notitie, Onderzoek, Profiel, Stelsel, Systematiek, Vraag, VraagBegrip, Wettekst, Wijziging, WettekstArtikel
 from synoptikon.services import bibliotheek, claude, stelselkeuze, zoeken
 
 from test_nieuw_account import lezer  # noqa: F401
@@ -73,6 +73,64 @@ def test_overzichten_en_zoeken_van_een_lezer(lezer, grieks):  # noqa: F811
         r = lezer.get(pad, params=q)
         assert r.status_code == 200, pad
         assert "lawspot" not in r.text and f"<mark>{WOORD}" not in r.text and "Verborgen wet GR" not in r.text
+
+
+@pytest.fixture
+def eigen_inhoud(grieks):
+    """Notities, een onderzoek en de geschiedenis ervan: tekst van een redacteur die een verborgen stelsel noemt."""
+    from synoptikon.services import wijzigingen
+
+    token = wijzigingen._auteur.set(wijzigingen.Auteur(1, "Beheerder"))
+    try:
+        with database.session() as s:
+            v = s.query(Vraag).filter_by(slug="verborgen-test").one()
+            a = v.antwoorden[0]
+            a.kern = f"Nieuwe kern {WOORD}"
+            a.bronnen[0].notitie = f"Annotatie {WOORD}"
+            n = Notitie(vraag_id=v.id, stelsel_code="GR", tekst=f"Notitie {WOORD}")
+            s.add_all([n, Notitie(vraag_id=v.id, tekst="Algemene notitie blijft"),
+                       Onderzoek(vraag_id=v.id, stelsels="NL,GR", status="klaar",
+                                 resultaat={"synthese": f"Synthese {WOORD}", "stelsels": []})])
+            s.flush()
+            ids = dict(antwoord=a.id, antwoord_bron=a.bronnen[0].id, notitie=n.id)
+    finally:
+        wijzigingen._auteur.reset(token)
+    yield ids
+    with database.session() as s:
+        for w in s.scalars(select(Wijziging)):
+            if WOORD in str((w.oud, w.nieuw)) or "Algemene notitie blijft" in str(w.nieuw):
+                s.delete(w)
+
+
+def test_notities_onderzoek_en_geschiedenis(lezer, grieks, eigen_inhoud):  # noqa: F811
+    for pad in ("/vragen/verborgen-test", "/vragen/verborgen-test/export.md", "/vragen/verborgen-test/print", "/wijzigingen"):
+        r = lezer.get(pad)
+        assert r.status_code == 200, pad
+        assert WOORD not in r.text, pad
+    assert "Algemene notitie blijft" in lezer.get("/vragen/verborgen-test/export.md").text
+    assert "Algemene notitie blijft" in lezer.get("/wijzigingen").text
+    for soort, i in eigen_inhoud.items():
+        assert lezer.get(f"/geschiedenis/{soort}/{i}").status_code == 404, soort
+
+
+def test_beheerder_ziet_notities_en_geschiedenis(client, grieks, eigen_inhoud):
+    assert WOORD in client.get("/vragen/verborgen-test").text
+    assert f"Notitie {WOORD}" in client.get("/vragen/verborgen-test/export.md").text
+    for soort, i in eigen_inhoud.items():
+        r = client.get(f"/geschiedenis/{soort}/{i}")
+        assert r.status_code == 200 and WOORD in r.text, soort
+
+
+def test_kaarten_in_een_gedeelde_lijst(grieks, als_ander):
+    with database.session() as s:
+        lijst = Leerlijst(profiel_id=1, naam="verborgen-kaarten")
+        lijst.kaarten = [Kaart(uid=f"verborgen-{c}", soort="artikel", stelsel_code=c) for c in ("GR", "NL", None)]
+        s.add(lijst)
+        s.commit()
+        s.expunge_all()
+        lijst = s.scalar(select(Leerlijst).where(Leerlijst.naam == "verborgen-kaarten"))
+        assert [k.stelsel_code for k in lijst.kaarten] == ["NL", None]
+        s.delete(lijst)  # ook met een kaart die dit profiel niet ziet
 
 
 def test_elke_query(grieks, als_ander):
