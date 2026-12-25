@@ -1101,3 +1101,51 @@ def test_it_nieuwste_wetten_eerst(monkeypatch):
     urns = {"urn:nir:stato:decreto.legislativo:1948-01-05;16", "urn:nir:stato:legge:2024-03-01;30", "urn:nir:stato:legge:1990-08-07;241"}
     monkeypatch.setattr(normattiva_register, "afgebakend", lambda: SimpleNamespace(binnen=urns))
     assert [u.rsplit(":", 1)[-1][:4] for u in bijwerken._aanvullen_bron("IT")[0]()] == ["2024", "1990", "1948"]
+
+
+# --- aanvullen: EE en LU (#468) ---------------------------------------------------------
+
+@pytest.mark.parametrize("stelsel", ["EE", "LU"])
+def test_aanvullen_ee_lu_nieuw_en_daarna_alleen_bij_een_andere_stand(schoon, monkeypatch, stelsel):
+    from synoptikon.importers import legilux, legilux_register, register, riigiteataja, riigiteataja_register
+
+    buiten = "9990001"
+    kern = next(w.id for w in register.WETTEN if w.stelsel == stelsel)
+    nu = {"stand": "101"}
+    gehaald = []
+
+    def haal(i, *a, **kw):
+        gehaald.append(i)
+        g = _g(wet_id=i, versie=nu["stand"])
+        g.bron_url = riigiteataja.WEB.format(id=nu["stand"]) if stelsel == "EE" else "https://legilux.public.lu/x"
+        return g
+
+    if stelsel == "EE":
+        monkeypatch.setattr(riigiteataja_register, "stand", lambda: {buiten: nu["stand"], kern: "1"})
+        monkeypatch.setattr(riigiteataja, "haal_op", haal)
+    else:
+        monkeypatch.setattr(legilux_register, "stand",
+                            lambda: {i: legilux_register.Stand("u", nu["stand"], None, "f") for i in (buiten, kern)})
+        monkeypatch.setattr(legilux, "haal_stand", haal)
+    monkeypatch.setattr(ruimte, "controleer", lambda: None)
+    monkeypatch.setattr(ruimte, "data_gb", lambda: 1.0)
+    bijwerken._aanvullen_bestand().unlink(missing_ok=True)
+
+    def ronde():
+        bijwerken.Ronde(database.session_factory(), bronnen=["aanvullen"], stelsels=[stelsel], melder=lambda t: None).draai()
+
+    try:
+        ronde()
+        assert gehaald == [buiten]  # de kernwet loopt via `register`
+        ronde()
+        assert gehaald == [buiten]  # zelfde stand: geen verzoek
+        nu["stand"] = "102"
+        ronde()
+        assert gehaald == [buiten, buiten]
+        ronde()  # zelfde tekst onder een nieuw nummer: vastgelegd, dus niet elke nacht opnieuw
+        assert gehaald == [buiten, buiten]
+    finally:
+        with database.session() as s:
+            s.execute(delete(Wettekst).where(Wettekst.stelsel_code == stelsel, Wettekst.wet_id == buiten))
+            s.commit()
+        bijwerken._aanvullen_bestand().unlink(missing_ok=True)

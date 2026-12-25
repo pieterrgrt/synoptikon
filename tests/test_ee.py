@@ -85,7 +85,7 @@ def test_geldende_seadused_pagineert_en_filtert():
         gezien.append(offset)
         return paginas[offset]
 
-    assert riigiteataja_register.geldende_seadused(haal, per_pagina=2) == {"111", "333"}
+    assert riigiteataja_register.geldende_seadused(haal, per_pagina=2) == {"111": "111", "333": "333"}
     assert gezien == [0, 2]
 
 
@@ -115,3 +115,48 @@ def test_estse_verwijzingen():
     assert _herken("§ 36 VÕS") == [("EE", "36", "VÕS")]
     assert _herken("§ 1 PS") == [("EE", "1", "PS")]
     assert _herken("§ 1 TsÜS") == [("EE", "1", "TsÜS")]
+
+
+# --- volledig register (#468) -------------------------------------------------------------
+
+def _ee_xml(sisu: str) -> bytes:
+    return ('<oigusakt xmlns="tyviseadus_1_10.02.2010"><aktinimi><nimi><pealkiri>Proov</pealkiri></nimi></aktinimi>'
+            f"<sisu>{sisu}</sisu></oigusakt>").encode()
+
+
+def test_ingevoegde_en_ingetrokken_paragraaf():
+    g = riigiteataja.parse(_ee_xml(
+        "<paragrahv><paragrahvNr>22</paragrahvNr><loige><kuvatavNr><![CDATA[(1<sup>1</sup>)]]></kuvatavNr>"
+        "<sisuTekst><tavatekst>Kord § 5<![CDATA[<sup>2</sup>]]> alusel.</tavatekst></sisuTekst></loige></paragrahv>"
+        '<paragrahv><paragrahvNr ylaIndeks="1">22</paragrahvNr><paragrahvPealkiri>Märge</paragrahvPealkiri><muutmismarge>'
+        "<tavatekst>Kehtetu - </tavatekst><avaldamismarge><RTosa>RT I</RTosa><avaldamineKuupaev>2016-12-21</avaldamineKuupaev>"
+        "<RTartikkel>1</RTartikkel></avaldamismarge><joustumine>2018-03-01</joustumine></muutmismarge></paragrahv>"
+        '<paragrahv><paragrahvNr kehtiv="0">23</paragrahvNr><sisuTekst><tavatekst> </tavatekst></sisuTekst></paragrahv>'), "1")
+    assert [(a.nummer, a.tekst) for a in g.artikelen] == [
+        ("22", "(1¹) Kord § 5² alusel."), ("22^1", "[Kehtetu – RT I, 21.12.2016, 1 – jõust. 01.03.2018]")]
+
+
+def test_wet_zonder_paragrafen_en_vervolg_in_html():
+    allkiri = "<HTMLKonteiner><![CDATA[<table><tr><td>&#160;</td><td><b>Riigikogu esimees Ene ERGMA</b></td></tr></table>]]></HTMLKonteiner>"
+    g = riigiteataja.parse(_ee_xml(
+        f"<sisuTekst><HTMLKonteiner><![CDATA[<p>Teha <a href='x'>lisaprotokolli</a>\n deklaratsioon.</p>]]></HTMLKonteiner>{allkiri}</sisuTekst>"), "1")
+    assert [(a.nummer, a.tekst) for a in g.artikelen] == [("Tekst", "Teha lisaprotokolli deklaratsioon.")]
+    aanhef = "<preambul><tavatekst>Ratifitseerida leping.</tavatekst></preambul>"
+    assert [(a.nummer, a.tekst) for a in riigiteataja.parse(_ee_xml(aanhef), "1").artikelen] == [("Tekst", "Ratifitseerida leping.")]
+    g = riigiteataja.parse(_ee_xml(
+        f"{aanhef}<paragrahv><paragrahvNr>2</paragrahvNr><paragrahvPealkiri>Deklaratsioonid:</paragrahvPealkiri></paragrahv>"
+        "<sisuTekst><HTMLKonteiner><![CDATA[<p>1) esimene;</p>]]></HTMLKonteiner><HTMLKonteiner><![CDATA[<p>2) teine.</p>"
+        "<p>Õiend<br/>Akt korrastatud.</p>]]></HTMLKonteiner></sisuTekst>"), "1")
+    assert [(a.nummer, a.tekst) for a in g.artikelen] == [("Preambul", "Ratifitseerida leping."), ("2", "1) esimene;\n2) teine.")]
+
+
+def test_sleutel_is_de_groep_en_kernwetten_houden_hun_aktnummer():
+    rijen = [{"id": 109072026055, "groupId": 1000822, "reportStatus": "KEHTIV"},
+             {"id": 999999999999, "groupId": 153569, "reportStatus": "KEHTIV"}]  # nieuwe consolidatie van het VÕS
+    assert riigiteataja_register.geldende_seadused(lambda o: {"results": rijen}) == {
+        "1000822": "109072026055", "104122026017": "999999999999"}
+    assert set(riigiteataja_register.KERN.values()) == {w.id for w in register.WETTEN if w.stelsel == "EE"}
+
+
+def test_index_in_een_verwijzing():
+    assert _herken("§ 14¹ VÕS") == [("EE", "14^1", "VÕS")] == _herken("§ 14^1 VÕS")

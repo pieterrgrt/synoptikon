@@ -228,6 +228,8 @@ def _nummers(art: ET.Element) -> list[str]:
         if m.group(4):
             uit.append(f"{b}{m.group(4).lower()}")
         return uit
+    if m := re.fullmatch(r"(\S+?)\.?\s+à\s+(?:Art\.\s*)?(\S+)", tekst):  # "181. à Art. 192-2": bereik met tussennummers
+        return [f"{_normaliseer_nummer(m.group(1))} à {_normaliseer_nummer(m.group(2))}"]
     return [_normaliseer_nummer(tekst)]
 
 
