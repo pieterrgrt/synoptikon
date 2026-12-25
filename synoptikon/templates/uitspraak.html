@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "_markeringen.html" as mk with context %}
 {% block titel %}{{ u.bron_id }} · Synoptikon{% endblock %}
 {% block inhoud %}
 {% if common_law %}
@@ -24,7 +25,19 @@
 <h2>{{ _('Genoemde artikelen') }}</h2>
 <p class="klein">{% for r in wetten %}{% if r.url %}<a href="{{ r.url }}">{{ r.citeer }}</a>{% else %}{{ r.citeer }}{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</p>
 {% endif %}
-<div class="netwerk">
+{% if u.tekst %}
+<h2>{{ _('Tekst') }}</h2>
+{% if lees.koppen | length > 1 %}
+<details class="uitspraak-inhoud"><summary>{{ _('Inhoud') }}</summary>
+  <ul class="lijst">{% for plek, kop in lees.koppen %}<li><a href="#{{ plek }}">{{ kop }}</a></li>{% endfor %}<li><a href="#netwerk">{{ _('Verwijst naar') }} · {{ _('Geciteerd door') }}</a></li></ul>
+</details>
+{% endif %}
+{{ mk.lijst(markeringen, lees.html, request.url.path) }}
+<div class="origineel uitspraak-tekst" dir="auto"{% if u.taal %} lang="{{ u.taal }}"{% endif %} {{ mk.attrs(markeer) }}>{{ lees.html | markeer(markeringen) }}</div>
+{% else %}
+<p class="stil">{{ _('Geen tekst in Synoptikon.') }}{% if u.bron_url %} <a href="{{ u.bron_url }}" rel="noopener" target="_blank">{{ _('Bron') }} ↗</a>{% endif %}</p>
+{% endif %}
+<div class="netwerk" id="netwerk">
   <section><h2>{{ _('Verwijst naar') }} <span class="stil klein">{{ n.verwijst_naar | length }}</span></h2>
     {% if not n.verwijst_naar %}<p class="stil klein">{{ _('Geen verwijzingen naar andere uitspraken gevonden.') }}</p>{% endif %}
     <ul class="klein">{% for c, d in n.verwijst_naar %}<li>{% if d %}<a href="/uitspraken/{{ d.id }}">{{ d.citatie }}</a>{% else %}<span class="mono">{{ c }}</span> <span class="stil">· {{ _('nog niet ingelezen') }}</span>{% endif %}</li>{% endfor %}</ul>
@@ -37,9 +50,5 @@
     <ul class="klein">{% for d in (door if common_law else n.geciteerd_door) %}<li><a href="/uitspraken/{{ d.id }}">{{ d.citatie }}</a>{% if common_law and behandeld.get(d.id) %} <span class="stil">· {{ behandeld[d.id] }}</span>{% endif %}</li>{% endfor %}</ul>
   </section>
 </div>
-{% if u.tekst %}
-<details class="uitspraak-tekst"><summary>{{ _('Volledige tekst') }}</summary>
-  {% for alinea in u.tekst.split('\n\n') %}<p>{{ alinea }}</p>{% endfor %}
-</details>
-{% endif %}
 {% endblock %}
+{% block scripts %}<script src="/static/js/markeren.js?v={{ sv }}"></script>{% endblock %}

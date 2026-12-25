@@ -43,16 +43,52 @@ def _lokaal(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
 
 
+# `<?linebreak?>` verdwijnt bij het parsen en plakt dan twee zinnen aan elkaar; daarom eerst een eigen teken.
+_REGEL = "\ue000"
+
+
 def _tekst(el) -> str:
-    return re.sub(r"\s+", " ", " ".join(el.itertext())).strip()
+    return re.sub(r"\s+", " ", " ".join(el.itertext()).replace(_REGEL, " ")).strip()
 
 
 def _alinea_tekst(el) -> str:
-    """Volledige tekst met alinea's: elke para/parablock/title op een eigen regel."""
+    """Volledige tekst, met een lege regel tussen de alinea's en een enkele regelovergang waar de bron die binnen een alinea zet.
+
+    Het nummer van een rechtsoverweging (`<nr>` in een paragroup) komt voor haar eerste alinea ("3.1 Het middel …"), zodat
+    je kunt citeren; een voetnoot begint met haar nummer ("[2] Vgl. …"), dat ook op de plek van de verwijzing staat."""
+    noten = {e.get("id"): e.get("label") or str(i) for i, e in enumerate((x for x in el.iter() if _lokaal(x.tag) == "footnote"), 1)}
+
+    def plat(e) -> str:
+        delen = [e.text or ""]
+        for c in e:
+            n = _lokaal(c.tag)
+            if n == "footnote-ref":
+                delen.append(f"[{noten[c.get('linkend')]}]" if c.get("linkend") in noten else "")
+            else:
+                delen.append(plat(c) + (" " if n in ("nr", "para", "title") else ""))
+            delen.append(c.tail or "")
+        return "".join(delen)
+
     regels: list[str] = []
-    for e in el.iter():
-        if _lokaal(e.tag) in ("para", "title") and (t := _tekst(e)):
-            regels.append(t)
+    nummer = ""
+
+    def loop(e) -> None:
+        nonlocal nummer
+        n = _lokaal(e.tag)
+        if n == "nr":
+            nummer = re.sub(r"\s+", " ", plat(e)).strip()
+        elif n in ("para", "title"):
+            stukken = (re.sub(r"\s+", " ", s).strip() for s in plat(e).split(_REGEL))
+            if t := "\n".join(s for s in stukken if s):
+                regels.append(f"{nummer} {t}" if nummer else t)
+                nummer = ""
+        else:
+            if n == "footnote":
+                nummer = f"[{noten[e.get('id')]}]"
+            for c in e:
+                loop(c)
+
+    loop(el)
     return "\n\n".join(regels) or _tekst(el)
 
 
@@ -80,7 +116,7 @@ class Gelezen:
 
 
 def lees(xml: bytes) -> Gelezen | None:
-    w = ET.fromstring(xml)
+    w = ET.fromstring(re.sub(rb"<\?linebreak\s*\?>", b"&#xE000;", xml))
     meta: dict[str, str] = {}
     relaties: list[str] = []
     samenvatting = tekst = None
@@ -190,8 +226,8 @@ def importeer(db: Session, instantie: str = "HR", sinds: date | None = None, lim
                 res.fouten += 1
                 melding(f"  {ecli}: {e}")
                 continue
+            db.commit()  # per uitspraak: elk verzoek duurt een seconde, en de site moet intussen kunnen schrijven
             if res.nieuw % 50 == 0:
-                db.commit()
                 melding(f"  {res.bekeken} bekeken, {res.nieuw} nieuw")
         db.commit()
     finally:

@@ -17,7 +17,7 @@ from ..services import leading_cases, leren, wetboek, zoeken
 from ..services.artikelen import herken, plaatser, ref_uit_bron
 from ..services import stelselkeuze
 from ..services.helpers import actieve_stelsels, leeg_naar_none, op_familie, per_familie, stelsels_per_code
-from . import render
+from . import markeringen, render
 
 router = APIRouter()
 
@@ -135,7 +135,7 @@ def wet(request: Request, code: str, wid: int, deel: str = "", artikel: str = ""
             return RedirectResponse(f"/opzoeken?q={quote((nr + ' ' + afk).strip())}&stelsel={code}", status_code=303)
         return render(request, "wetboek.html", stelsel=db.get(Stelsel, code), w=w, ih=ih, d=ih.wortel, wetten=[], aantal_wetten=0,
                       artikelen=[], plek={}, toon_tekst=False, vorige=None, volgende=None, ref=lambda n: wetboek.ref(w, n),
-                      zoek=nr, treffers=treffers, bewaarde_refs=_bewaarde(request, db))
+                      zoek=nr, treffers=treffers, bewaarde_refs=_bewaarde(request, db), **markeringen.context_wet(request, db, code, [], {}))
     d = wetboek.deel(ih, deel)
     if d is None:
         raise HTTPException(404)
@@ -163,6 +163,7 @@ def wet(request: Request, code: str, wid: int, deel: str = "", artikel: str = ""
         ref=lambda nr: wetboek.ref(w, nr),
         bewaarde_refs=_bewaarde(request, db),
         in_systematiek=w.kern and w.id in wetboek.plaatsing(db, code).wortel,
+        **markeringen.context_wet(request, db, code, arts, {w.id: w}),
     )
 
 
@@ -267,6 +268,7 @@ def systematiek(request: Request, code: str, vraag: str | None = None, artikel: 
         gezocht=gezocht,
         gezocht_knoop=gemarkeerd_artikel if gezocht else None,
         vraag_slug=vraag_obj.slug if vraag_obj else None,
+        markeervak=markeringen.context_wet(request, db, code, [], {})["markeervak"],
     )
 
 
@@ -357,7 +359,7 @@ def lees(request: Request, code: str, knoop_id: int, fragment: int = 0, db: Sess
         arts = wetboek.artikelen_bij(db, pl.direct.get(k.id, []))
         terug = f"/stelsels/{code}#knoop-{k.id}"
         return render(request, "_wetartikelen.html", stelsel=stelsel, artikelen=arts, ws=ws, koppen={}, terug=terug,
-                      bewaarde_refs=_bewaarde(request, db))
+                      bewaarde_refs=_bewaarde(request, db), **markeringen.context_wet(request, db, code, arts, ws))
     # Alle knopen eronder in boomvolgorde; de knopen met eigen artikelen zijn ook de stappen voor vorige/volgende.
     onder = [k, *_afstammelingen(k)]
     toon_tekst = pl.onder.get(k.id, 0) <= wetboek.MAX_ARTIKELEN
@@ -390,6 +392,7 @@ def lees(request: Request, code: str, knoop_id: int, fragment: int = 0, db: Sess
         volgende=volgende,
         terug=f"/stelsels/{code}/lees/{k.id}",
         bewaarde_refs=_bewaarde(request, db),
+        **markeringen.context_wet(request, db, code, arts, ws),
     )
 
 

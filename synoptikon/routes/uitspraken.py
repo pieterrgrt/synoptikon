@@ -7,10 +7,10 @@ from sqlalchemy.orm import Session
 
 from ..db import get_session
 from ..models import Gerecht, Uitspraak, Verwijzing
-from ..services import leading_cases, precedent
+from ..services import leading_cases, precedent, uitspraaktekst
 from ..services import uitspraken as dienst
 from ..services.artikelen import Ref
-from . import render
+from . import markeringen, render
 
 router = APIRouter()
 PER = 50
@@ -69,4 +69,5 @@ def uitspraak(request: Request, uid: int, b: str = "", db: Session = Depends(get
                    behandelingen=sorted(set(behandeld.values())), overruled_door=overruled_door,
                    bindend=werking["bindend"], overtuigend=werking["overtuigend"])
     return render(request, "uitspraak.html", u=u, eigen_samenvatting=leading_cases.is_eigen_samenvatting(u), n=n, wetten=wetten,
+                  lees=uitspraaktekst.opmaak(u.tekst), **markeringen.context_uitspraak(request, db, u),
                   gerecht=db.get(Gerecht, u.gerecht_code) if u.gerecht_code else None, **ctx)

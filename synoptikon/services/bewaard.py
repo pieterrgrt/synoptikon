@@ -7,7 +7,7 @@ plekken en stond nergens bij elkaar:
 * een **kaart** die naar een artikel wijst (`Kaart.stelsel_code/wet/nummer`), met het vak van zijn leerlijst;
 * een zelf bewaarde **wetsbron** (`Bron` met soort 'wet'), bijvoorbeeld uit een opzoeking — die hangt niet aan
   een profiel (zo zit `Bron` in Synoptikon: één gedeelde verzameling) en komt daarom onder 'Zonder vak';
-* een **markering** die je in een artikel zette (`Markering`), met het vak waarvoor je hem maakte.
+* een **markering** die je in een artikel of een ingelezen uitspraak zette (`Markering`), met het vak waarvoor je hem maakte.
 
 Hetzelfde artikel kan uit alle drie komen en in meer dan één vak zitten; het wordt één regel, die zegt waar het
 vandaan komt. Groeperen gaat op vak, want zo studeer je; wat geen vak heeft komt onderaan.
@@ -16,14 +16,17 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from urllib.parse import quote
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from ..i18n import _
 from ..models import Bron, Kaart, Leerlijst, Markering
+from ..models import Uitspraak as Ingelezen
 from .artikelen import Ref, ref_uit_bron
 from .correspondentie import thema_s_voor, wettekst_artikel
+from .markeringen import losse_wet
 
 ZONDER_VAK = ""
 
@@ -39,6 +42,7 @@ class Artikel:
     bron_id: int | None = None       # zelf bewaard als Bron (dan is er eigen tekst)
     markeringen: int = 0
     opschrift: str | None = None
+    wettekst: tuple[int, str] | None = None  # (id, titel): een wet zonder afkorting, alleen zo aan te wijzen
     heeft_tekst: bool = False        # staat de wettekst erbij, of alleen de verwijzing
     vakken: set[str] = field(default_factory=set)
 
@@ -48,10 +52,14 @@ class Artikel:
 
     @property
     def citeer(self) -> str:
+        if self.wettekst:  # los: anders citeert het nummer de hoofdwet
+            return f"{Ref(self.stelsel, self.nummer, los=True).citeer} · {self.wettekst[1]}"
         return self.ref.citeer
 
     @property
     def url(self) -> str:
+        if self.wettekst:
+            return f"/stelsels/{self.stelsel}/wet/{self.wettekst[0]}?artikel={quote(self.nummer)}"
         return f"/artikelen/{self.stelsel}/{self.nummer}"
 
     @property
@@ -71,18 +79,20 @@ class Artikel:
 class Uitspraak:
     """Een bewaarde uitspraak; hoort bij punt 6 van de backlog: artikelen en rechtspraak naast elkaar."""
 
-    bron_id: int
+    bron_id: int | None
     stelsel: str
     citeertitel: str
     vindplaats: str | None
     kaarten: int = 0
     vakken: set[str] = field(default_factory=set)
     tekst: str = ""
+    uitspraak_id: int | None = None  # een ingelezen uitspraak (/uitspraken) in plaats van een eigen bron
+    markeringen: int = 0
     over: list[Artikel] = field(default_factory=list)  # bewaarde artikelen (uit dit vak) die de uitspraak noemt
 
     @property
     def url(self) -> str:
-        return f"/bronnen/{self.bron_id}"
+        return f"/uitspraken/{self.uitspraak_id}" if self.uitspraak_id else f"/bronnen/{self.bron_id}"
 
 
 @dataclass
@@ -116,7 +126,7 @@ class Overzicht:
 def overzicht(db: Session, profiel_id: int, vak: str | None = None) -> Overzicht:
     """Alles wat dit profiel aan artikelen en uitspraken bewaarde, per vak. `vak` filtert op één vak."""
     artikelen: dict[tuple[str, str | None, str], Artikel] = {}
-    uitspraken: dict[int, Uitspraak] = {}
+    uitspraken: dict[int | str, Uitspraak] = {}  # sleutel: bron-id, of "u<id>" voor een ingelezen uitspraak
 
     def haal(stelsel: str, wet: str | None, nummer: str) -> Artikel:
         sleutel = (stelsel, wet or None, nummer)
@@ -161,9 +171,25 @@ def overzicht(db: Session, profiel_id: int, vak: str | None = None) -> Overzicht
         a.markeringen += 1
         a.vakken.add(m.vak or ZONDER_VAK)
 
+    for m in db.scalars(select(Markering).where(Markering.profiel_id == profiel_id, Markering.wet_id.is_not(None))).all():
+        if (w := losse_wet(db, m.wet_id)) is None:
+            continue
+        a = artikelen.setdefault((w.stelsel_code, f"#{m.wet_id}", m.nummer), Artikel(
+            stelsel=w.stelsel_code, wet=None, nummer=m.nummer, wettekst=(w.id, w.titel), heeft_tekst=True))
+        a.markeringen += 1
+        a.vakken.add(m.vak or ZONDER_VAK)
+
+    # 4. markeringen in een ingelezen uitspraak
+    for m, u in db.execute(select(Markering, Ingelezen).join(Ingelezen, Markering.uitspraak_id == Ingelezen.id)
+                           .where(Markering.profiel_id == profiel_id)).all():
+        b = uitspraken.setdefault(f"u{u.id}", Uitspraak(
+            bron_id=None, uitspraak_id=u.id, stelsel=u.stelsel_code, citeertitel=u.citatie, vindplaats=None, tekst=u.tekst or ""))
+        b.markeringen += 1
+        b.vakken.add(m.vak or ZONDER_VAK)
+
     # De wettekst erbij zoeken: staat het artikel in de kast, of heb je alleen de verwijzing?
     for a in artikelen.values():
-        if wa := wettekst_artikel(db, a.ref):
+        if not a.wettekst and (wa := wettekst_artikel(db, a.ref)):
             a.heeft_tekst = True
             a.opschrift = a.opschrift or wa.opschrift
 
@@ -199,9 +225,11 @@ def _samenhang(db: Session, g: Groep) -> None:
     """Welke bewaarde uitspraak noemt welk bewaard artikel, en welke artikelen staan samen in een thema van de
     correspondentietabel. Alleen binnen het vak: daar studeer je ze samen."""
     for u in g.uitspraken:
-        u.over = [a for a in g.artikelen if a.stelsel == u.stelsel and noemt(u.tekst, a)]
+        u.over = [a for a in g.artikelen if a.stelsel == u.stelsel and not a.wettekst and noemt(u.tekst, a)]
     per_thema: dict[str, list[Artikel]] = {}
     for a in g.artikelen:
+        if a.wettekst:
+            continue
         for c, _leden in thema_s_voor(db, a.stelsel, a.nummer, a.wet):
             per_thema.setdefault(c.titel, []).append(a)
     g.themas = sorted(((t, xs) for t, xs in per_thema.items() if len(xs) >= 2), key=lambda x: (-len(x[1]), x[0]))

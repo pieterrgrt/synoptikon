@@ -41,6 +41,7 @@
     <li class="fam-{{ families.get(u.stelsel) or 'overig' }}">
       <a class="bewaard-citeer" href="{{ u.url }}">{{ vlag(u.stelsel) }}{{ u.citeertitel }}</a>
       {%- if u.vindplaats and u.vindplaats != u.citeertitel %} <span class="bewaard-opschrift">{{ u.vindplaats }}</span>{% endif %}
+      {%- if u.markeringen %} <span class="stil klein">{{ n_('{n} markering', '{n} markeringen', u.markeringen) }}</span>{% endif %}
       {%- if u.over %} <span class="stil klein">{{ _('over') }} {% for a in u.over %}<a href="{{ a.url }}">{{ a.citeer }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}
     </li>
     {% endfor %}

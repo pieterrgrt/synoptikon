@@ -773,11 +773,16 @@ a.wk-fase { text-decoration: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --mark-kern: #5a4a14; --mark-voorwaarde: #1f3a55; --mark-let_op: #5a2a26; } }
 :root[data-theme="dark"] { --mark-kern: #5a4a14; --mark-voorwaarde: #1f3a55; --mark-let_op: #5a2a26; }
 mark.markering { color: inherit; padding: 0 .1em; cursor: pointer; }
+mark.markering[title] { text-decoration: underline dotted; text-underline-offset: .2em; }
 .m-kern { background: var(--mark-kern); } .m-voorwaarde { background: var(--mark-voorwaarde); } .m-let_op { background: var(--mark-let_op); }
 .markeringen ul { list-style: none; padding: 0; } .markeringen li { margin: .3rem 0; }
 .markeer-menu { position: absolute; z-index: 20; display: flex; flex-wrap: wrap; gap: .3rem; max-width: min(24rem, calc(100vw - 1rem));
   padding: .4rem; background: var(--papier); border: 1px solid var(--lijn); border-color: var(--inkt); }
-.markeer-menu input, .markeer-menu select { flex: 1 1 8rem; width: auto; font-size: .85rem; padding: .2rem .4rem; }
+.markeer-menu textarea, .markeer-menu select { flex: 1 1 8rem; width: auto; font-size: .85rem; padding: .2rem .4rem; }
+.markeer-menu textarea { flex-basis: 100%; min-height: 3.6rem; resize: vertical; }
+@media (pointer: coarse) { .markeer-menu textarea, .markeer-menu select { font-size: 16px; } } /* kleiner: iOS zoomt in */
+.markeer-menu [aria-pressed="true"] { outline: 2px solid var(--inkt); outline-offset: 1px; }
+.markeer-menu .fout { flex-basis: 100%; margin: 0; }
 .markeer-menu .knop { color: var(--inkt); }
 
 /* --- Bibliotheekoverzicht op de hoofdpagina (_bibliotheek.html) ------------------------------------------------ */
@@ -1124,7 +1129,13 @@ p.wijziging { margin: .3rem 0 0; font-family: var(--sans); }
 .netwerk { display: grid; gap: 1rem; }
 @media (min-width: 720px) { .netwerk { grid-template-columns: 1fr 1fr; } }
 .netwerk ul { padding-left: 1.1rem; }
-.uitspraak-tekst p { max-width: 70ch; }
+.uitspraak-tekst { max-width: 68ch; margin-bottom: 2rem; overflow-wrap: break-word; }
+.uitspraak-tekst p { margin: .7rem 0; }
+.uitspraak-tekst h3 { margin: 1.8rem 0 .5rem; }
+.uitspraak-tekst [id], .netwerk { scroll-margin-top: 7.5rem; }
+.overweging-nr { font-family: var(--sans); font-size: .85em; font-weight: 600; margin-right: .3em; }
+.uitspraak-tekst .voetnoot { font-size: .85rem; color: var(--inkt-2); margin: .35rem 0; }
+.uitspraak-inhoud { margin-bottom: .6rem; }
 .bladeren { display: flex; justify-content: space-between; margin: 1rem 0; }
 
 h1 > .knop-tekst, h1 > .leesset-link { font-family: var(--sans); letter-spacing: 0; }
