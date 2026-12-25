@@ -12,8 +12,11 @@ blijft staan, want dat is de geldende tekst.
 from __future__ import annotations
 
 import re
+import time
 import xml.etree.ElementTree as ET
 from datetime import date
+
+import httpx
 
 from . import Artikel, Geparseerd
 from .http import client
@@ -160,9 +163,16 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
 
 
 def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
-    """`wet_id`: bijv. 'ukpga/1979/54' (Sale of Goods Act 1979)."""
+    """`wet_id`: bijv. 'ukpga/1979/54' (Sale of Goods Act 1979). Een 202 zonder inhoud betekent dat de site de XML nog maakt."""
     wet_id = wet_id.strip("/")
     with client(timeout=180.0) as c:
-        r = c.get(URL.format(id=wet_id))
-        r.raise_for_status()
+        for poging in range(4):
+            if poging:
+                time.sleep(15)
+            r = c.get(URL.format(id=wet_id))
+            r.raise_for_status()
+            if r.status_code != 202:
+                break
+        else:  # telt bij `aanvullen` als netwerkfout, niet als mislukte wet
+            raise httpx.RemoteProtocolError(f"{wet_id}: de site maakt de tekst nog aan (HTTP 202)")
     return parse(r.content, wet_id, WEB.format(id=wet_id), titel)

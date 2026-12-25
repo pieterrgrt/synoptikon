@@ -164,3 +164,16 @@ def test_peil_noemt_een_oorspronkelijke_tekst_geen_geldende():
 
     tekst = peil(Wettekst(stelsel_code="GB-NIR", wet_id="nisi/1998/1", titel="x", versie="oorspronkelijke tekst (1998-11-17)", bron_url="https://www.legislation.gov.uk/x"))
     assert "latere wijzigingen ontbreken" in tekst and "17-11-1998" in tekst and "geldend sinds" not in tekst
+
+
+def test_tekst_die_nog_gemaakt_wordt_is_een_netwerkfout(monkeypatch):
+    import httpx
+    import pytest
+
+    antwoorden = [httpx.Response(202), httpx.Response(200, content=_ORDER.encode())]
+    vast = httpx.MockTransport(lambda req: antwoorden.pop(0) if antwoorden else httpx.Response(202))
+    monkeypatch.setattr(legislation_uk, "client", lambda **kw: httpx.Client(transport=vast))
+    monkeypatch.setattr(legislation_uk.time, "sleep", lambda s: None)
+    assert legislation_uk.haal_op("nisi/1998/1").artikelen
+    with pytest.raises(httpx.TransportError):
+        legislation_uk.haal_op("nisi/1998/1")
