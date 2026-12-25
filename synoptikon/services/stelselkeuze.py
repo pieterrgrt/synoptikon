@@ -6,17 +6,16 @@ onder een uitklap 'meer stelsels…', per regio (seed/regios.py). Een profiel zo
 """
 from __future__ import annotations
 
-import time
 from dataclasses import dataclass, field
 
 from fastapi import Request
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import verborgen
 from ..i18n import _
-from ..models import Stelsel, Wettekst, WettekstArtikel
+from ..models import Stelsel
 from ..seed.regios import REGIOS, VOORSTEL_PER_TAAL, regio
+from . import tellingen
 from .helpers import actieve_stelsels
 
 
@@ -102,26 +101,17 @@ def bewaar(db: Session, profiel_id: int, codes) -> list[str]:
 
 # --- overzicht op /stelsels -------------------------------------------------------------------------------------------
 
-_cache: dict = {}  # per verborgen.nu(): de beheerder ziet andere stelsels dan de rest
-
-
 def aantallen(db: Session) -> dict[str, tuple[int, int]]:
-    """Per stelsel (aantal wetten, aantal artikelen). Tellen over alle artikelen kost bij een volle database een
-    seconde; de uitkomst blijft staan tot er een wet of artikel bijkomt (de hoogste id's) of na tien minuten."""
-    bewaard = _cache.setdefault(verborgen.nu(), {})
-    sleutel = (db.scalar(select(func.max(Wettekst.id))), db.scalar(select(func.max(WettekstArtikel.id))))
-    if bewaard.get("sleutel") == sleutel and time.monotonic() - bewaard.get("tijd", 0) < 600:
-        return bewaard["waarde"]
-    wetten = dict(db.execute(
-        select(Wettekst.stelsel_code, func.count(func.distinct(Wettekst.wet_id)))
-        .where((Wettekst.stelsel_code != "EU") | ~Wettekst.wet_id.like("%.%"))  # EU: handelingen, niet de taalversies
-        .group_by(Wettekst.stelsel_code)).all())
-    artikelen = dict(db.execute(
-        select(Wettekst.stelsel_code, func.count(WettekstArtikel.id)).join(WettekstArtikel, WettekstArtikel.wettekst_id == Wettekst.id)
-        .group_by(Wettekst.stelsel_code)).all())
-    waarde = {c: (wetten.get(c, 0), artikelen.get(c, 0)) for c in set(wetten) | set(artikelen)}
-    bewaard.update(sleutel=sleutel, tijd=time.monotonic(), waarde=waarde)
-    return waarde
+    """Per stelsel (aantal wetten, aantal artikelen). Komt uit de gedeelde telling (`tellingen.per_wettekst`): die blijft
+    tien minuten staan en wordt op de achtergrond ververst, dus de bezoeker wacht er niet op."""
+    wetten: dict[str, set[str]] = {}
+    artikelen: dict[str, int] = {}
+    for _id, code, wet_id, _wet, _titel, n in tellingen.per_wettekst(db):
+        if code != "EU" or "." not in wet_id:  # EU: handelingen, niet de taalversies
+            wetten.setdefault(code, set()).add(wet_id)
+        if n:
+            artikelen[code] = artikelen.get(code, 0) + n
+    return {c: (len(wetten.get(c, ())), artikelen.get(c, 0)) for c in set(wetten) | set(artikelen)}
 
 
 def met_open_bron() -> set[str]:

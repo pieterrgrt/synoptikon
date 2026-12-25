@@ -11,6 +11,7 @@ het verdrag."""
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import wraps
 
@@ -29,6 +30,16 @@ def nu() -> tuple[str, ...]:
 
 def zet(ziet_alles: bool) -> None:
     _nu.set(() if ziet_alles else settings.verborgen_stelsels)
+
+
+@contextmanager
+def als(codes: tuple[str, ...]):
+    """Binnen dit blok zijn `codes` verborgen (leeg: alles zichtbaar), bijvoorbeeld om een cache op te warmen."""
+    token = _nu.set(tuple(codes))
+    try:
+        yield
+    finally:
+        _nu.reset(token)
 
 
 def mee(functie: Callable) -> Callable:
