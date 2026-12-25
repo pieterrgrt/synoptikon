@@ -200,9 +200,11 @@ def test_bwbv_partijentabel_en_import_idempotent(monkeypatch):
         ])
         s.commit()
     try:
+        meldingen: list[str] = []
         with database.session() as s:
-            r = bwbv.importeer_partijen(s, melding=lambda _: None)
+            r = bwbv.importeer_partijen(s, melding=meldingen.append)
         assert (r.bekeken, r.nieuw, r.bijgewerkt, r.verwijderd, r.overgeslagen, r.fouten) == (1, 8, 0, 0, 1, 0)
+        assert meldingen == ["  1 partijregels zonder stelselcode overgeslagen (1 namen)"]
         with database.session() as s:
             for wid in ("BWBV0009001", "BWBV0009001.en"):
                 w = s.scalar(select(Wettekst).where(Wettekst.wet_id == wid))
@@ -427,3 +429,13 @@ def test_verdrag_zonder_nederlandse_versie_niet_elke_nacht_opnieuw(schoon, monke
             for w in s.scalars(select(Wettekst).where(Wettekst.wet_id.like("BWBV0000003%"))):
                 s.delete(w)
             s.commit()
+
+
+def test_bwbv_staatsnamen_eu_en_speciale_gebieden():
+    from synoptikon.importers import bwbv
+
+    verwacht = {"EU (Europese Unie)": "EU", "Saudi-Arabië": "SA", "Kirgistan": "KG",
+                "Hongkong, Speciale Administratieve Regio": "HK", "Macau, Speciale Administratieve Regio": "MO"}
+    for naam, c in verwacht.items():
+        assert bwbv.code(naam) == c
+    assert bwbv.code("Niue") is None
