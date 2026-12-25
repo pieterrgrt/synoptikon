@@ -116,3 +116,64 @@ def test_clml_parts_in_een_group():
            "</P1group></Part></Group></Body></Primary></Legislation>").encode()
     g = legislation_uk.parse(xml, "ukpga/2020/17")
     assert [(a.nummer, a.pad) for a in g.artikelen] == [("1", "G › P")]
+
+
+def _feed(*items):
+    entries = "".join(
+        f'<entry><id>http://www.legislation.gov.uk/id/{i}</id><title>{t}</title>'
+        + ('<link rel="alternate" type="application/xml" href="x"/>' if xml else "") + "</entry>" for i, t, xml in items)
+    return f'<feed xmlns="http://www.w3.org/2005/Atom">{entries}</feed>'
+
+
+def test_aan_te_vullen_zonder_ingetrokken_en_zonder_pdf():
+    """De nieuwste eerst; `(Repeal)` in een titel is geen intrekking van die wet zelf (#467)."""
+    feeds = {
+        "nia": _feed(("nia/2011/3", "Allowances (Repeal) Act 2011", True), ("nia/2016/9", "Budget Act 2016 (repealed)", True)),
+        "nisi": _feed(("nisi/1986/1034", "Insider Dealing Order 1986", False), ("nisi/2005/3423", "Legal Aid Order 2005 (REVOKED)", True),
+                      ("nisi/2006/611", "Rates Order 2006", True), ("nisi/2006/1916", "Water Order 2006", True)),
+    }
+    ids = uk_register.aan_te_vullen("GB-NIR", lambda url: feeds[url.split("/")[3]])
+    assert ids == ["nia/2011/3", "nisi/2006/1916", "nisi/2006/611"]
+
+
+_ORDER = """<Legislation xmlns="http://www.legislation.gov.uk/namespaces/legislation">
+<ukm:Metadata xmlns:ukm="http://www.legislation.gov.uk/namespaces/metadata"><ukm:DocumentStatus Value="final"/><ukm:Made Date="1998-11-17"/></ukm:Metadata>
+<Secondary><SecondaryPrelims><Title>The Example (Northern Ireland) Order 1998</Title></SecondaryPrelims><Body>
+<P1group><Title>Interpretation</Title><P1><Pnumber>2</Pnumber><P1para>
+<P2><Pnumber>1</Pnumber><P2para><Text>In this Order—</Text><UnorderedList Decoration="none" Class="Definition">
+<ListItem><Para><Text>“board” means—</Text><OrderedList Type="alpha" Decoration="parens"><ListItem><Para><Text>one; or</Text></Para></ListItem>
+<ListItem NumberOverride="aa"><Para><Text>two;</Text></Para></ListItem></OrderedList></Para></ListItem></UnorderedList></P2para></P2>
+<P2><Pnumber>2</Pnumber><P2para><Text>Where—</Text><P3><Pnumber>a</Pnumber><P3para><Text>first, or</Text></P3para></P3>
+<P3><Pnumber>b</Pnumber><P3para><Text>second,</Text></P3para></P3><Text>the board shall insert—</Text>
+<BlockAmendment Format="double"><P1group><Title>New</Title><P1><Pnumber>5A</Pnumber><P1para><P2><Pnumber>1</Pnumber><P2para><Text>Text of 5A.</Text></P2para></P2></P1para></P1></P1group></BlockAmendment><AppendText>.</AppendText></P2para></P2>
+</P1para></P1></P1group></Body></Secondary></Legislation>"""
+
+
+def test_clml_definities_slottekst_en_invoeging_in_volgorde_van_de_bron():
+    g = legislation_uk.parse(_ORDER.encode(), "nisi/1998/1")
+    assert (g.titel, g.versie) == ("The Example (Northern Ireland) Order 1998", "oorspronkelijke tekst (1998-11-17)")
+    [artikel] = g.artikelen
+    assert [r.strip() for r in artikel.tekst.split("\n\n")] == [
+        "(1) In this Order—", "“board” means—", "(a) one; or", "(aa) two;",
+        "(2) Where—", "(a) first, or", "(b) second,", "the board shall insert—", "“New", "5A (1) Text of 5A.”."]
+
+
+def test_peil_noemt_een_oorspronkelijke_tekst_geen_geldende():
+    from synoptikon.models import Wettekst
+    from synoptikon.services.wetboek import peil
+
+    tekst = peil(Wettekst(stelsel_code="GB-NIR", wet_id="nisi/1998/1", titel="x", versie="oorspronkelijke tekst (1998-11-17)", bron_url="https://www.legislation.gov.uk/x"))
+    assert "latere wijzigingen ontbreken" in tekst and "17-11-1998" in tekst and "geldend sinds" not in tekst
+
+
+def test_tekst_die_nog_gemaakt_wordt_is_een_netwerkfout(monkeypatch):
+    import httpx
+    import pytest
+
+    antwoorden = [httpx.Response(202), httpx.Response(200, content=_ORDER.encode())]
+    vast = httpx.MockTransport(lambda req: antwoorden.pop(0) if antwoorden else httpx.Response(202))
+    monkeypatch.setattr(legislation_uk, "client", lambda **kw: httpx.Client(transport=vast))
+    monkeypatch.setattr(legislation_uk.time, "sleep", lambda s: None)
+    assert legislation_uk.haal_op("nisi/1998/1").artikelen
+    with pytest.raises(httpx.TransportError):
+        legislation_uk.haal_op("nisi/1998/1")

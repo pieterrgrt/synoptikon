@@ -13,6 +13,7 @@ valt er niet uit af te leiden. Voor SC en GB-NIR staan daarom alle items in de l
 """
 from __future__ import annotations
 
+import re
 import xml.etree.ElementTree as ET
 from collections.abc import Callable
 
@@ -28,6 +29,7 @@ FEEDS = {
 }
 SOORTEN = {"EN": ("ukpga",), "SC": ("asp",), "GB-NIR": ("nia", "nisi")}
 ATOM = "{http://www.w3.org/2005/Atom}"
+_INGETROKKEN = re.compile(r"\((?:repealed|revoked)\)", re.I)
 _ID_PREFIX = "http://www.legislation.gov.uk/id/"
 
 Haal = Callable[[str], bytes | str]
@@ -98,6 +100,14 @@ def geldende_wetten(stelsel: str, haal: Haal | None = None) -> set[str]:
     for soort in SOORTEN[stelsel]:
         uit.update(_paginas(soort, haal))
     return uit
+
+
+def aan_te_vullen(stelsel: str, haal: Haal | None = None) -> list[str]:
+    """SC en GB-NIR: wat `bijwerken` ophaalt, de nieuwste eerst. Zonder wetten die volgens de titel zijn ingetrokken en
+    zonder wetten die alleen als pdf bestaan; de lijst waartegen gemeten wordt (`geldende_wetten`) verandert niet."""
+    items = {i: w for soort in SOORTEN[stelsel] for i, w in _paginas(soort, haal).items()}
+    return sorted((i for i, (titel, xml) in items.items() if xml and not _INGETROKKEN.search(titel)),
+                  key=lambda i: (*map(int, i.split("/")[1:]), i), reverse=True)
 
 
 def afgebakend(haal: Haal | None = None) -> Selectie:
