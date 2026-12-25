@@ -1070,3 +1070,34 @@ def test_mtdsg_bron_in_de_nachtronde_volgt_deel_en_droog(schoon, monkeypatch):
     with database.session() as s:
         log = s.scalars(select(Bijwerking).where(Bijwerking.bron == "mtdsg")).all()
     assert [(b.stelsel, b.nieuw) for b in log] == [("UN", 2)]
+
+
+def test_aanvullen_begint_bij_wat_het_verst_achterloopt(schoon):
+    """CL eerst (daglimiet), dan de laagste dekking; zonder meting achteraan. Anders komt IT nooit aan de beurt."""
+    from synoptikon.models import Dekking
+
+    codes = ("CL", "AT", "IT", "EN")
+    with database.session() as s:
+        for c in codes:
+            s.merge(Dekking(stelsel_code=c, methode="register", totaal=100, aanwezig={"CL": 50, "AT": 90, "IT": 1, "EN": 5}[c]))
+        s.commit()
+    try:
+        ronde = bijwerken.Ronde(database.session_factory(), bronnen=["aanvullen"], melder=lambda t: None)
+        volgorde = bijwerken._aanvul_volgorde(ronde)
+        assert sorted(volgorde) == sorted(bijwerken.AANVULLEN_STELSELS)
+        assert [c for c in volgorde if c in codes] == ["CL", "IT", "EN", "AT"]
+    finally:
+        with database.session() as s:
+            for c in codes:
+                s.delete(s.get(Dekking, c))
+            s.commit()
+
+
+def test_it_nieuwste_wetten_eerst(monkeypatch):
+    from types import SimpleNamespace
+
+    from synoptikon.importers import normattiva_register
+
+    urns = {"urn:nir:stato:decreto.legislativo:1948-01-05;16", "urn:nir:stato:legge:2024-03-01;30", "urn:nir:stato:legge:1990-08-07;241"}
+    monkeypatch.setattr(normattiva_register, "afgebakend", lambda: SimpleNamespace(binnen=urns))
+    assert [u.rsplit(":", 1)[-1][:4] for u in bijwerken._aanvullen_bron("IT")[0]()] == ["2024", "1990", "1948"]
