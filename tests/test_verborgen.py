@@ -109,6 +109,10 @@ def test_notities_onderzoek_en_geschiedenis(lezer, grieks, eigen_inhoud):  # noq
         assert WOORD not in r.text, pad
     assert "Algemene notitie blijft" in lezer.get("/vragen/verborgen-test/export.md").text
     assert "Algemene notitie blijft" in lezer.get("/wijzigingen").text
+    # ook als het id eerder van een zichtbare, verwijderde rij was
+    with database.session() as s:
+        s.add(Wijziging(soort="antwoord", rij_id=eigen_inhoud["antwoord"], actie="verwijderd",
+                        oud={"stelsel_code": "NL", "kern": f"Oude rij {WOORD}"}))
     for soort, i in eigen_inhoud.items():
         assert lezer.get(f"/geschiedenis/{soort}/{i}").status_code == 404, soort
 
