@@ -56,6 +56,11 @@ _ALIAS = {
     "Congo, Republiek": "CG",
     "Malediven": "MV",
     "Zuid-Sudan": "SS",
+    "EU (Europese Unie)": "EU",
+    "Saudi-Arabië": "SA",
+    "Kirgistan": "KG",
+    "Hongkong, Speciale Administratieve Regio": "HK",
+    "Macau, Speciale Administratieve Regio": "MO",
 }
 
 
@@ -289,6 +294,7 @@ def importeer_partijen(db: Session, limiet: int | None = None, melding: Callable
     from . import rve
 
     res = Resultaat()
+    onbekend: set[str] = set()
     wetten = list(db.scalars(select(Wettekst).where(or_(and_(Wettekst.stelsel_code == "NL", Wettekst.wet_id.like("BWBV%")),
                                                         Wettekst.stelsel_code == "RVE")).order_by(Wettekst.id)))
     per_basis: dict[str, list[Wettekst]] = {}
@@ -345,7 +351,7 @@ def importeer_partijen(db: Session, limiet: int | None = None, melding: Callable
                 for regel in rijen:
                     if regel.stelsel_code is None:
                         res.overgeslagen += 1
-                        melding(f"  {nr}: onbekende staat {regel.staat!r}")
+                        onbekend.add(regel.staat)
                         continue
                     gezien.setdefault(regel.stelsel_code, regel)
                 if not gezien and b'id="verdrag-tekst"' in r.content and b'id="partijtabel"' not in r.content:
@@ -381,4 +387,6 @@ def importeer_partijen(db: Session, limiet: int | None = None, melding: Callable
     finally:
         if eigen:
             c.close()
+    if res.overgeslagen:
+        melding(f"  {res.overgeslagen} partijregels zonder stelselcode overgeslagen ({len(onbekend)} namen)")
     return res
