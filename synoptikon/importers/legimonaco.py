@@ -1,6 +1,7 @@
 """MC: geconsolideerde codes van LégiMonaco (legimonaco.mc), één HTML-pagina per code (#62).
 
-Het id is het stuk van het adres na `/code/` ("code-civil"). Elk artikel is een `section.art` met
+Het id is het stuk van het adres na `/code/` ("code-civil"), of het hele pad van een losse wet
+("tnc/loi/2024/12-03-1.565") of van de grondwet ("constitution"). Elk artikel is een `section.art` met
 `data-title="Article N"`; de tekst staat in `div.text`, de wijzigingsgeschiedenis in een `aside` (die valt weg). De
 koppen erboven (`h2`…`h6`) vormen het pad; voetnoottekens (`*[1]`) vallen weg.
 Ingetrokken artikelen ("Abrogé …") hebben geen `div.text` en tellen niet mee. De versie is de datum "Dernière modification". Geen robots.txt
@@ -14,7 +15,7 @@ from html.parser import HTMLParser
 from . import Artikel, Geparseerd
 from .http import client
 
-BASIS = "https://legimonaco.mc/code/{id}/"
+BASIS = "https://legimonaco.mc/{pad}/"
 
 _VOETNOOT = re.compile(r"\*\[\d+\]")
 _BLOK = {"p", "div", "li", "tr", "br", "table", "ul", "ol"}
@@ -100,6 +101,10 @@ class _Lezer(HTMLParser):
             self._delen.append(re.sub(r"\s+", " ", data))
 
 
+def adres(wet_id: str) -> str:
+    return BASIS.format(pad=wet_id if "/" in wet_id or wet_id == "constitution" else f"code/{wet_id}")
+
+
 def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
     lezer = _Lezer()
     lezer.feed(data.decode("utf-8", "replace"))
@@ -108,12 +113,12 @@ def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
         raise ValueError(f"geen artikelen gevonden bij LégiMonaco voor {wet_id!r}")
     return Geparseerd(
         wet_id=wet_id, titel=titel or wet_id, versie=lezer.versie or "geldende tekst",
-        bron_url=BASIS.format(id=wet_id), artikelen=lezer.artikelen, ruw=data, ruw_extensie="html",
+        bron_url=adres(wet_id), artikelen=lezer.artikelen, ruw=data, ruw_extensie="html",
     )
 
 
 def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     with client(timeout=180.0) as c:
-        r = c.get(BASIS.format(id=wet_id))
+        r = c.get(adres(wet_id))
         r.raise_for_status()
     return parse(r.content, wet_id, titel=titel)

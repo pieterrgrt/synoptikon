@@ -42,16 +42,16 @@ _KOP = re.compile(rf"^\s*({_WOORD})", re.M)
 _EINDE = re.compile(rf"^\s*(?:{_ARTIKELKOP}|{_GRENS}|De la vigencia)", re.M)
 _STOP = re.compile(rf"^\s*(?:Ficha Art[ií]culo\b|{_GRENS})", re.M)
 # "inciso c), de la Ley …": dat haakje sluit de annotatie niet
-_LID = r"\b(?:incisos?|aparte|punto)\s+[0-9a-zñ]{1,2}\)(?:\s*(?:,|y)\s*[0-9a-zñ]{1,2}\))*(?=\s*[,;]|\s+(?:de|del|y|es)\b)"
+_LID = r"\b(?:incisos?|aparte|punto)\s+[0-9a-zñ]{1,2}\)(?:\s*(?:,|y)\s*[0-9a-zñ]{1,2}\))*(?=\s*[,;]|\s+(?:de|del|y|es|incisos?)\b)"
 # Ook: "(NOTA: …)" en wat het constitutioneel hof wijzigde, "(Texto modificado por resolución de la Sala …)".
 _OPMERKING = (r"NOTA\s*:|As[ií]\s+variada\s+su\s+numeraci|Texto\s+(?:as[ií]\s+)?modificado\s+por|Por\s+Resoluci[óo]n\s+de\s+la\s+Sala|"
               r"Por\s+Ley\s+N\s*[°º.o]|El\s+art[íi]culo\s+transitorio\s+de\s+la\s+Ley")
 _ANNOTATIE = re.compile(r"\(+\s*(?:As[ií]\s+(?:reformad|adicionad|modificad|derogad|corrid)|Reformad|Adicionad|Modificad|Derogad|Corrid|"
-                        rf"Anteriormente|Interpretad|Declarad|{_OPMERKING})(?:{_LID}|[^()]|\([^()]*\))*"
+                        rf"Anteriormente|Interpretad|Declarad|Corregid|{_OPMERKING})(?:{_LID}|[^()]|\([^()]*\))*"
                         # soms ontbreekt het sluithaakje en begint meteen de volgende opmerking
                         rf"(?:\)(?:[ \t]*\.(?=[ \t\r]*$))?|(?=\(\s*(?:{_OPMERKING})))", re.I | re.S | re.M)
 # Een redactienoot of uitleg van het constitutioneel hof citeert soms een hele wetswijziging, met "Artículo 417- (…)" aan het begin van een regel.
-_NOTA = re.compile(rf"\(\s*(?:Nota\s+de\s+Sinalevi|La Sala Constitucional mediante)(?:{_LID}|(?<=[\s\"“.…:;])(?:\d{{1,2}}|[a-z])\)(?=\s)|[^()]|\([^()]*\))*\)", re.I)
+_NOTA = re.compile(rf"\(\s*(?:Nota\s+(?:de\s+)?Sinalevi|La Sala Constitucional,?\s+mediante|Mediante\s+resoluci[óo]n\s+de\s+la\s+Sala|V[ée]ase\s+el\s+estudio|Interpretado\s+por\s+la\s+Sala)(?:{_LID}|(?<=[\s\"“.…:;])(?:\d{{1,2}}|[a-z])\)(?=\s)|(?!Ficha Art)[^()]|\([^()]*\))*\)", re.I)
 _TITEL = re.compile(r'id="h1-Size">\s*(.*?)\s*</h1>', re.S)
 
 
@@ -84,6 +84,34 @@ def _tekst(body: str) -> str:
     return re.sub(r"(?<=\.)\s+\.$", "", tekst)  # de punt die na een weggehaalde annotatie overblijft
 
 
+# rang van een kop: een nieuwe kop vervangt alles vanaf zijn eigen rang
+_RANGEN = (("LIBRO", 0), ("PARTE", 0), ("T", 1), ("D", 1), ("CAP", 2), ("SEC", 3))
+
+
+def _rang(kop: str) -> int:
+    return next((n for begin, n in _RANGEN if kop.upper().startswith(begin)), 2)
+
+
+def _met_kop(pad: list[str], kop: str) -> list[str]:
+    return [k for k in pad if _rang(k) < _rang(kop)] + [kop]
+
+
+def _volgt(ms: list[re.Match]) -> list[re.Match]:
+    """Zonder de artikelen van andere wetten die een wijzigingsbepaling aanhaalt ("Artículo 543.- …" tussen 184 en 185):
+    een sprong van meer dan honderd die verderop gewoon weer wordt opgepakt."""
+    nummers = [int(re.match(r"\d+", m.group(1)).group()) for m in ms]
+    uit: list[re.Match] = []
+    vorige = 0
+    for i, m in enumerate(ms):
+        n = nummers[i]
+        terug = any(vorige <= x <= vorige + 5 for x in nummers[i + 1:i + 40])
+        if uit and terug and not vorige <= n <= vorige + 100:
+            continue
+        uit.append(m)
+        vorige = n
+    return uit
+
+
 def _koppen(blok: str) -> list[str]:
     """Koppen uit het blok tussen twee artikelen: een regel die met TITULO/CAPÍTULO/… begint, plus de naamregels erna."""
     items: list[list[str]] = []
@@ -91,7 +119,9 @@ def _koppen(blok: str) -> list[str]:
         r = regel.strip()
         if not r:
             continue
-        if _KOP.match(r):
+        # "CAPÍTULO I" met daaronder "DISPOSICIONES GENERALES": dat is de naam van het hoofdstuk, geen eigen kop
+        naam = items and len(items[-1]) == 1 and r.upper().startswith("DISPOSICIONES") and len(items[-1][0].split()) <= 2
+        if _KOP.match(r) and not naam:
             items.append([r])
         elif items and len(items[-1]) < 3 and len(r) < 90 and "(" not in r:
             items[-1].append(r)
@@ -108,13 +138,13 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
     # de overgangsbepalingen van een norm volgen op het laatste artikel en zijn geen artikelen van de hoofdtekst
     t = re.split(r"^\s*DISPOSICIONES TRANSITORIAS\b", t, maxsplit=1, flags=re.M)[0]
     t = _NOTA.sub("", t.replace("(*)", ""))
-    ms = list(_ARTIKEL.finditer(t))
+    ms = _volgt(list(_ARTIKEL.finditer(t)))
     pad: list[str] = []
     artikelen: list[Artikel] = []
     gezien: set[str] = set()
     voor = t[:ms[0].start()] if ms else ""
     for k in _koppen(_ANNOTATIE.sub("", voor)):
-        pad = [k] if k.upper().startswith(("T", "L", "P", "D")) else pad[:1] + [k]
+        pad = _met_kop(pad, k)
     for i, m in enumerate(ms):
         eind = ms[i + 1].start() if i + 1 < len(ms) else len(t)
         segment = t[m.end():eind]
@@ -131,8 +161,7 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             gezien.add(nummer)
             artikelen.append(Artikel(nummer=nummer, tekst=tekst, pad=" › ".join(pad) or None))
         for k in _koppen(_FICHA.sub("", _ANNOTATIE.sub("", rest))):
-            woord = k.upper()
-            pad = [k] if woord.startswith(("T", "L", "P", "D")) else pad[:1] + [k]
+            pad = _met_kop(pad, k)
     versie = date.today().isoformat()
     ruw = data
     g = Geparseerd(wet_id=wet_id, titel=naam, versie=versie, bron_url=bron_url or f"{BASIS}/ResultadosNormativa/Informacion?param1={wet_id}",
