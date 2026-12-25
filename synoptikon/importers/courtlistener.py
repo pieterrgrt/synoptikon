@@ -95,9 +95,11 @@ def _brokken(c: httpx.Client, url: str, pogingen: int = 8, pauze: float = 10.0) 
                     positie += len(brok)
                     mis = 0
                     yield brok
-        except httpx.TransportError:
+        except (httpx.TransportError, httpx.HTTPStatusError) as e:
             mis += 1
-            if mis >= pogingen or not etag:
+            # Een storing bij S3 (5xx) gaat voorbij; een 4xx (bestand weg of vervangen) niet.
+            blijvend = isinstance(e, httpx.HTTPStatusError) and e.response.status_code < 500
+            if blijvend or mis >= pogingen or not etag:
                 raise
             time.sleep(pauze * mis)
 
@@ -352,7 +354,8 @@ def _tekst_van(w: sqlite3.Connection, zaak: int) -> str | None:
 
 
 def _parallel(g: Gelezen, bron_id: str) -> str | None:
-    ook = [p for p in g.vindplaatsen if p not in (bron_id, g.officieel)]
+    """Alle vindplaatsen behalve `bron_id`; ook de officiële als een andere zaak op die bladzijde haar al heeft."""
+    ook = [p for p in g.vindplaatsen if p != bron_id]
     return json.dumps(ook) if ook else None
 
 
@@ -367,7 +370,9 @@ def bewaar(db: Session, g: Gelezen, bron_id: str, bestaand: int | None = None) -
     u.tekst, u.taal, u.bron_url, u.opgehaald = g.tekst, "en", g.bron_url, now()
     db.add(u)
     db.flush()
-    dienst.vervang_verwijzingen(db, u, dienst.verwijzingen_van(g.tekst or "", "US", eigen=g.officieel or bron_id))
+    # Geen wetsartikelen: "CPLR article 78" werd art. 78 van de VS en "Art. 4, Constitution of Missouri" de Ierse grondwet
+    # (steekproef 25-12-2026), en "28 U.S.C. § 1291" herkent `citaties` niet.
+    dienst.vervang_verwijzingen(db, u, dienst.verwijzingen_van(g.tekst or "", "US", eigen=g.officieel or bron_id, wetten=False))
     return u
 
 
@@ -417,22 +422,27 @@ def _opslaan(db: Session, w: sqlite3.Connection, res: Resultaat, limiet: int | N
     # Het clusternummer in bron_url blijft gelijk, ook als een zaak later zijn vindplaats in U.S. of F.4th krijgt.
     bekend: dict[int, tuple[int, str, str, str | None]] = {}
     bezet: set[str] = set()
-    # Een leading case (seed/leading_cases.py) staat er al zonder tekst: de importer vult die rij aan. De naam telt mee,
-    # want op dezelfde bladzijde kan een andere zaak staan.
-    zonder_tekst: dict[tuple[str, str], tuple[int, str, str, str | None]] = {}
-    for uid, bron_id, cit, par, url, titel, leeg in db.execute(
+    # Een leading case (seed/leading_cases.py) staat er al zonder tekst: de importer vult die rij aan. De naam of anders de
+    # dag moet kloppen, want op dezelfde bladzijde kan een andere zaak staan.
+    zonder_tekst: dict[str, tuple[tuple[int, str, str, str | None], str, date | None]] = {}
+    for uid, bron_id, cit, par, url, titel, datum, leeg in db.execute(
             select(Uitspraak.id, Uitspraak.bron_id, Uitspraak.citatie, Uitspraak.parallel, Uitspraak.bron_url, Uitspraak.titel,
-                   Uitspraak.tekst.is_(None)).where(Uitspraak.stelsel_code == "US")):
+                   Uitspraak.datum, Uitspraak.tekst.is_(None)).where(Uitspraak.stelsel_code == "US")):
         bezet.add(bron_id)
         if m := re.match(r"https://www\.courtlistener\.com/opinion/(\d+)/", url or ""):
             bekend[int(m.group(1))] = (uid, bron_id, cit, par)
         elif leeg:
-            zonder_tekst[(bron_id, leading_cases.partij(titel))] = (uid, bron_id, cit, par)
+            zonder_tekst[bron_id] = ((uid, bron_id, cit, par), leading_cases.partij(titel), datum)
     for g in zaken(w):
         if limiet and res.bekeken >= limiet:
             break
         res.bekeken += 1
-        uid, oud, *rest = bekend.get(g.id) or zonder_tekst.get((g.officieel or "", leading_cases.partij(g.naam)), (None, None))
+        rij = bekend.get(g.id)
+        if not rij and g.officieel in zonder_tekst:
+            leeg, partij, datum = zonder_tekst[g.officieel]
+            if partij == leading_cases.partij(g.naam) or (datum and datum == g.datum):
+                rij = leeg
+        uid, oud, *rest = rij or (None, None)
         # Op één bladzijde van U.S. of F.3d kunnen meer zaken staan: de meest geciteerde krijgt de vindplaats als id.
         bron_id = g.officieel if g.officieel and (g.officieel == oud or g.officieel not in bezet) else f"CourtListener {g.id}"
         if g.id in bekend and bron_id == oud and rest == [citatie(g), _parallel(g, bron_id)] and not opnieuw:
@@ -450,6 +460,7 @@ def _opslaan(db: Session, w: sqlite3.Connection, res: Resultaat, limiet: int | N
             res.fouten += 1
             melding(f"  {bron_id}: {e}")
             continue
+        zonder_tekst.pop(oud or "", None)  # een tweede zaak op die bladzijde krijgt een eigen rij
         bezet.discard(oud or "")
         bezet.add(bron_id)
         if uid:

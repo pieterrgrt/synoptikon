@@ -2,6 +2,7 @@
 nagemaakt in de vorm van versie 2026-09-30 (zelfde kolomnamen, quotes en escapes), met korte citaten uit de uitspraken."""
 import bz2
 import re
+from datetime import date
 
 import httpx
 import pytest
@@ -190,6 +191,26 @@ def test_leading_case_zonder_tekst_wordt_aangevuld(client, map_):
         assert s.scalar(select(Uitspraak).where(Uitspraak.bron_id == "CourtListener 105221")).tekst
 
 
+def test_leading_case_met_andere_schrijfwijze_wordt_op_datum_herkend(client, map_):
+    """Klopt de naam niet, dan wel de dag; en de tweede zaak op die bladzijde (zelfde dag) krijgt een eigen rij, met de
+    gedeelde vindplaats als parallelle."""
+    with session() as s:
+        gerechten.zorg(s)
+        s.add(Uitspraak(stelsel_code="US", bron_id="347 U.S. 483", gerecht_code="US-SCOTUS", citatie="x", titel="Brown v. Topeka Board",
+                        datum=date(1954, 5, 17), taal="en", bron_url="https://static.case.law/x"))
+        s.commit()
+        uid = s.scalar(select(Uitspraak.id).where(Uitspraak.bron_id == "347 U.S. 483"))
+        with _client([], breuk=False) as c:
+            r = cl.importeer(s, c=c, melding=lambda m: None)
+            assert (r.nieuw, r.bijgewerkt) == (2, 1)
+            s.expire_all()
+            assert "turn the clock back" in s.get(Uitspraak, uid).tekst
+            tweede = s.scalar(select(Uitspraak).where(Uitspraak.bron_id == "CourtListener 7"))
+            assert tweede.tekst == "Certiorari denied." and uitspraken.parallellen(tweede) == ["347 U.S. 483"]
+            r = cl.importeer(s, c=c, melding=lambda m: None)
+        assert (r.nieuw, r.bijgewerkt, r.overgeslagen) == (0, 0, 3)
+
+
 def test_leading_case_met_gelijke_citatie_krijgt_tekst_en_houdt_eigen_samenvatting(client, map_):
     """Zijn citatie en vindplaatsen al gelijk, dan is de zaak zonder tekst toch niet af; de syllabus vervangt de eigen
     samenvatting niet, ook niet bij opnieuw inlezen."""
@@ -220,6 +241,31 @@ def test_afgekapt_bestand_telt_niet_als_klaar(client, map_):
             cl.importeer(s, c=c, melding=lambda m: None)
     with cl._werkbestand(map_ / "courtlistener" / f"{VERSIE}-scotus.db") as w:
         assert {x for (x,) in w.execute("SELECT stap FROM klaar")} == {"dockets", "opinion-clusters"}
+
+
+def test_storing_bij_de_bron_halverwege(monkeypatch):
+    """Een 503 bij het hervatten gaat voorbij; een ander bestand op dezelfde plek (412) niet."""
+    monkeypatch.setattr(cl.time, "sleep", lambda s: None)
+    codes = [503, 206]
+
+    def h(req):
+        if "range" not in req.headers:
+            return httpx.Response(200, headers={"content-length": "6", "etag": '"abc"'}, stream=_Stroom(b"abc", True))
+        code = codes.pop(0)
+        return httpx.Response(code, stream=_Stroom(b"def" if code == 206 else b""))
+    with httpx.Client(transport=httpx.MockTransport(h)) as c:
+        assert b"".join(cl._brokken(c, "https://x/y")) == b"abcdef"
+        codes[:] = [412]
+        with pytest.raises(httpx.HTTPStatusError):
+            list(cl._brokken(c, "https://x/y"))
+
+
+def test_geen_wetsartikelen_uit_amerikaanse_opinies(client, map_):
+    opinie = _csv(OPINIE, _opinie(1, "020lead", 105221, "<p>Under Article 4, Constitution of Missouri, and CPLR article 78. See 358 U.S. 1.</p>"))
+    with session() as s, _client([], TABELLEN | {"opinions": opinie}, breuk=False) as c:
+        cl.importeer(s, c=c, limiet=1, melding=lambda m: None)
+        uid = s.scalar(select(Uitspraak.id).where(Uitspraak.bron_id == "347 U.S. 483"))
+        assert s.execute(select(Verwijzing.soort, Verwijzing.naar_citatie).where(Verwijzing.van_id == uid)).all() == [("uitspraak", "358 U.S. 1")]
 
 
 def test_onbekend_hof_en_licentie(client):
