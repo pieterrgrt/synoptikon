@@ -4,11 +4,14 @@
    `https://treaties.un.org/Pages/Treaties.aspx?id=<id>&subid=A&clang=_en`. Elk verdrag is een link naar
    `ViewDetails.aspx?src=TREATY&mtdsg_no=<nr>&chapter=<id>&clang=_en` met de titel en plaats/datum als linktekst.
 2. Per verdrag de XML (ISO-8859-1):
-   `https://treaties.un.org/doc/Publication/MTDSG/Volume%20I/Chapter%20<Romeins>/<nr>.en.xml`.
+   `https://treaties.un.org/doc/Publication/MTDSG/Volume%20<deel>/Chapter%20<Romeins>/<nr>.en.xml`
+   (deel I: hoofdstuk I–XI, deel II: hoofdstuk XII–XXIX).
    Daaruit de titel, conclusie (plaats, datum), inwerkingtreding, aantal ondertekenaars en aantal partijen.
    Ontbreekt de XML (302/404), dan blijft het bij wat de lijst gaf.
 3. De deelnemerstabel (`Participants`) levert per staat de ondertekening, de ratificatie of andere slotakte
-   (a = toetreding, A = aanvaarding, AA = goedkeuring, d = opvolging) en datum voor tabel `Partij`.
+   (a = toetreding, A = aanvaarding, AA = goedkeuring, d = opvolging, s = definitieve ondertekening, c = formele
+   bevestiging, P = deelneming) en datum voor tabel `Partij`. Welke kolom wat is, staat in de tabelkop: er zijn tabellen
+   met en zonder kolom voor de ondertekening. Een datum tussen vierkante haken telt niet: die staat is geen partij meer.
 4. Met `teksten=True` geeft de `ViewDetails`-pagina de link naar de Engelse authentieke tekst (pdf, "Certified true
    copy"); die wordt met `pdftekst.regels` op `Article N` in artikelen geknipt. Een scan zonder tekstlaag of een pdf
    zonder artikelen laat het verdrag zonder artikelen en is geen fout.
@@ -34,7 +37,7 @@ from ..services import staten
 from . import Artikel, Geparseerd, http, pdftekst, store
 
 LIJST = "https://treaties.un.org/Pages/Treaties.aspx?id={id}&subid=A&clang=_en"
-XML = "https://treaties.un.org/doc/Publication/MTDSG/Volume%20I/Chapter%20{romeins}/{nr}.en.xml"
+XML = "https://treaties.un.org/doc/Publication/MTDSG/Volume%20{deel}/Chapter%20{romeins}/{nr}.en.xml"
 WEB = "https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no={nr}&chapter={id}&clang=_en"
 ROMEINS = (
     "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
@@ -149,21 +152,58 @@ def _getal(tekst: str | None) -> int | None:
         return None
 
 
+# Begin van de omschrijving in de kolomkop → de handeling in het Nederlands.
 _HANDELINGEN = {
-    "": "ratificatie",
-    "a": "toetreding",
-    "A": "aanvaarding",
-    "AA": "goedkeuring",
-    "d": "opvolging",
+    "Ratification": "ratificatie",
+    "Accession": "toetreding",
+    "Acceptance": "aanvaarding",
+    "Definitive acceptance": "aanvaarding",
+    "Approval": "goedkeuring",
+    "Succession": "opvolging",
+    "Definitive signature": "definitieve ondertekening",
+    "Formal confirmation": "formele bevestiging",
+    "Participation": "deelneming",
+    "Consent to be bound": "instemming",
+    "Simplified procedure": "vereenvoudigde procedure",
 }
+# De letters voor als de kop een letter niet uitlegt.
+_LETTERS = {"a": "toetreding", "A": "aanvaarding", "AA": "goedkeuring", "d": "opvolging",
+            "s": "definitieve ondertekening"}
+# Kolommen die een staat nog geen partij maken: voorlopige toepassing of aanvaarding, en alles wat geen slotakte is.
+_GEEN_AKTE = ("Notification", "Extension", "Application", "Confirmation of signature", "Provisional", "Undertaking")
+_VOETNOOT = re.compile(r"\s*<superscript>.*?</superscript>")
 
 
-def _slotakte(tekst: str | None) -> tuple[date | None, str | None]:
-    """Datum en Nederlandse benaming van de ratificatie of andere slotakte."""
-    if not tekst:
+def _handeling(letter: str, kop: str) -> str:
+    """De handeling bij de letter achter een datum (leeg = geen letter), volgens de kolomkop: "Ratification, Accession(a)"."""
+    for deel in kop.split(", "):
+        m = re.search(r"\((\w{1,2})\)$", deel)
+        if (m.group(1) if m else "") != letter:
+            continue
+        for begin, handeling in _HANDELINGEN.items():
+            if deel.startswith(begin):
+                return handeling
+    return _LETTERS.get(letter, "ratificatie")
+
+
+def _slotakte(tekst: str | None, kop: str) -> tuple[date | None, str | None]:
+    """Datum en Nederlandse benaming van de ratificatie of andere slotakte; `(None, None)` zonder (geldende) akte."""
+    datum = None if not tekst or tekst.startswith("[") else _datum(tekst)
+    if datum is None:
         return None, None
-    m = re.search(r"(AA|A|a|d)\s*$", tekst)
-    return _datum(tekst), _HANDELINGEN[m.group(1) if m else ""]
+    m = re.search(r"\d\s*([A-Za-z]{1,2})\s*$", _VOETNOOT.sub("", tekst))
+    return datum, _handeling(m.group(1) if m else "", kop)
+
+
+def _kolommen(koppen: list[str]) -> tuple[list[int], list[int]]:
+    """De kolommen (ondertekening, slotakte) volgens de tabelkop. Kolommen over iets anders (`_GEEN_AKTE`), zoals een
+    kennisgeving, voorlopige toepassing of de toepassing op een gespecialiseerde organisatie, tellen niet mee."""
+    ondertekening, slotakte = [], []
+    for i, kop in enumerate(koppen):
+        if i == 0 or kop.startswith(_GEEN_AKTE):
+            continue
+        (ondertekening if kop.startswith("Signature") else slotakte).append(i)
+    return ondertekening, slotakte
 
 
 def lees_xml(xml: bytes) -> Verdrag:
@@ -182,23 +222,24 @@ def lees_xml(xml: bytes) -> Verdrag:
         return tekst(el) if el is not None else None
 
     deelnemers = []
-    for row in root.findall("./Treaty/Participants/Table/TGroup/Tbody/Rows/Row"):
-        cellen = row.findall("Entry")
-        if len(cellen) != 3:
-            continue
-        naam, handtekening, akte = (tekst(cel) for cel in cellen)
-        if not naam:
-            continue
-        geratificeerd, handeling = _slotakte(akte)
-        deelnemers.append(Deelnemer(
-            naam=naam,
-            ondertekend=_datum(handtekening),
-            geratificeerd=geratificeerd,
-            handeling=handeling,
-        ))
+    for groep in root.findall("./Treaty/Participants/Table/TGroup"):
+        koppen = [tekst(e) or "" for e in groep.findall("./Thead//Entry")]
+        ondertekening, slotakte = _kolommen(koppen)
+        for row in groep.findall("./Tbody/Rows/Row"):
+            cellen = [tekst(cel) for cel in row.findall("Entry")]
+            if len(cellen) != len(koppen) or not cellen[0]:
+                continue
+            aktes = (_slotakte(cellen[i], koppen[i]) for i in slotakte)
+            geratificeerd, handeling = next((a for a in aktes if a[1]), (None, None))
+            deelnemers.append(Deelnemer(
+                naam=cellen[0],
+                ondertekend=next((d for d in (_datum(cellen[i]) for i in ondertekening) if d), None),
+                geratificeerd=geratificeerd,
+                handeling=handeling,
+            ))
 
     return Verdrag(
-        titel=veld("Titlesect") or "",
+        titel=_VOETNOOT.sub("", veld("Titlesect") or "").strip(),
         conclusie=_datum(veld("Conclusion")),
         inwerkingtreding=veld("EIF/Labeltext"),
         ondertekenaars=_getal(veld("Status/Signatories")),
@@ -228,7 +269,8 @@ def hoofdstuk_nummers(c=None) -> set[str]:
 
 
 def _xml_verdrag(c, nr: str, hoofdstuk: int) -> Verdrag | None:
-    r = c.get(XML.format(romeins=ROMEINS[hoofdstuk - 1], nr=nr), follow_redirects=False)
+    deel = "I" if hoofdstuk <= 11 else "II"
+    r = c.get(XML.format(deel=deel, romeins=ROMEINS[hoofdstuk - 1], nr=nr), follow_redirects=False)
     if 300 <= r.status_code < 400 or r.status_code == 404:
         return None
     r.raise_for_status()

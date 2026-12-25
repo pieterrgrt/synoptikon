@@ -1318,5 +1318,13 @@
  "{n} van de {totaal} koppelingen zijn nagekeken. Bij de andere staat in het thema “niet geverifieerd”.": "{n} of the {totaal} links have been checked. The others are marked “not verified” in the topic.",
  "Door Claude gekoppeld of door een ander profiel toegevoegd, nog niet nagekeken": "Linked by Claude or added by another profile, not yet checked",
  "Niet bewaard. Een markering mag hooguit 2000 tekens lang zijn.": "Not saved. A highlight can be at most 2000 characters long.",
- "Niet bewaard.": "Not saved."
+ "Niet bewaard.": "Not saved.",
+ "Alleen lezen. Wie dit adres heeft, kan deze pagina zien; de afzender kan het adres intrekken.": "Read-only. Anyone with this address can see the page; the sender can revoke the address.",
+ "De link werkt dan niet meer. Intrekken?": "The link will stop working. Revoke it?",
+ "De tekst staat bij de bron.": "The text is at the source.",
+ "Link intrekken": "Revoke link",
+ "Link maken": "Create link",
+ "Link zonder account": "Link without an account",
+ "aan": "on",
+ "Geratificeerd of toegetreden": "Ratified or acceded"
 }

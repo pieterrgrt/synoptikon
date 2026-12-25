@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="{{ huidige_taal() }}" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>{{ vt(vraag.titel) }} · Synoptikon</title>
+<link rel="stylesheet" href="/static/css/app.css?v={{ sv }}">
+{% include "_iconen.html" %}
+<script src="/static/js/thema.js?v={{ sv }}"></script>
+</head>
+<body class="juridisch">
+<main class="juridisch-main gedeeld-vergelijking" id="inhoud">
+  <p class="juridisch-terug"><span class="merk" translate="no"><span class="merk-teken" aria-hidden="true">Σ</span> Synoptikon</span></p>
+  <header>
+    <p class="kruimel">{{ vt(vraag.rechtsgebied) or _('Vraag') }}</p>
+    <h1>{{ vt(vraag.titel) }}</h1>
+    {% if vraag.omschrijving %}<div class="omschrijving">{{ vt(vraag.omschrijving) | md }}</div>{% endif %}
+  </header>
+  {% for g in delen %}
+  <section class="gv-stelsel" aria-labelledby="s-{{ g.antwoord.stelsel_code }}">
+    <h2 id="s-{{ g.antwoord.stelsel_code }}">{{ vlag(g.antwoord.stelsel_code) }}{{ vt(g.antwoord.stelsel.naam) }}</h2>
+    {% if g.antwoord.kern %}<p class="gv-kern">{{ vt(g.antwoord.kern) | md_inline }}</p>{% endif %}
+    {% for b in g.bronnen %}
+    <article class="gv-bron">
+      <h3>{{ b.bron.citeertitel }}{% if b.rol %} <span class="stil klein">{{ vt(b.rol) }}</span>{% endif %}</h3>
+      {% if b.tekst %}<div class="tekst" dir="auto" lang="{{ b.bron.taal }}">{{ b.tekst | md_bron(b.bron.soort) }}</div>
+      {% elif b.link %}<p class="stil klein">{{ _('De tekst staat bij de bron.') }}</p>{% endif %}
+      {% if b.link %}<p class="klein"><a href="{{ b.link }}" rel="noopener noreferrer nofollow">{{ _('officiële bron ↗') }}</a></p>{% endif %}
+    </article>
+    {% endfor %}
+  </section>
+  {% else %}<p class="stil">{{ _('Nog geen stelsel ingevuld bij deze vraag.') }}</p>{% endfor %}
+  <footer class="juridisch-voet">
+    <p>{{ _('Alleen lezen. Wie dit adres heeft, kan deze pagina zien; de afzender kan het adres intrekken.') }}</p>
+    {% include "_juridisch_links.html" %}
+  </footer>
+</main>
+</body>
+</html>

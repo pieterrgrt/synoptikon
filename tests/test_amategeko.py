@@ -58,6 +58,17 @@ def test_spaties_uit_de_plaats_van_de_letters():
     assert zin((310, "the tit"), (336.2, "le"), woorden=vaak) == "the title"
 
 
+def test_zetfouten_worden_gladgestreken():
+    """#432: spatie voor een streepje of apostrof, bedragen met een spatie, en een stuk Frans in de Engelse regel."""
+    zin = lambda tekst: amategeko._zin([Stuk(0, 0, tekst)], Counter())
+    assert zin("a non -officer, fixed -term") == "a non-officer, fixed-term"
+    assert zin("(FRW 3,000, 000) and 1, 2") == "(FRW 3,000,000) and 1, 2"
+    assert zin("the soldier ’s rank") == "the soldier’s rank"
+    assert zin("his/her ment al state") == "his/her mental state"
+    assert zin("a person Lor results into") == "a person results into"
+    assert zin("Article 4 - Scope") == "Article 4 - Scope"
+
+
 def test_kolom_verspringt_halverwege_en_bladkop_valt_weg():
     """RwPen art. 153: onderaan het blad schuiven beide kolommen samen op; "(1)" is daar geen nummer van de Franse kolom."""
     blad = [Stuk(300, 560, "Official Gazette no. Special of 27/09/2018", True)]

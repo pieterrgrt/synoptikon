@@ -153,13 +153,29 @@ def _gescheiden(links: Stuk, rechts: Stuk, woorden: Counter[str]) -> bool:
     return not woorden[a + b] and bool(woorden[a] or woorden[b]) or woorden[a] > woorden[a + b] < woorden[b]
 
 
+_NETJES = [
+    (re.compile(r"(\w) -(?=[a-z])"), r"\1-"),  # "non -officer", "fixed -term"
+    (re.compile(r"\b(\d{1,3}(?:,\d{3})+), (?=\d{3}\b)"), r"\1,"),  # "3,000, 000"
+    (re.compile(r"(\w) ’s\b"), r"\1’s"),  # "soldier ’s"
+    (re.compile(r"\bment al\b"), "mental"),
+    (re.compile(r"(?<=\w) Lor(?= [a-z])"), ""),  # begin van "Lorsque" uit de Franse kolom (RwPen 144)
+]
+
+
+def _netjes(zin: str) -> str:
+    """Kleine zetfouten van het staatsblad die het afstanden-en-woordenschat-werk van ``_zin`` niet vangt (#432)."""
+    for patroon, vervanging in _NETJES:
+        zin = patroon.sub(vervanging, zin)
+    return zin
+
+
 def _zin(stukken: list[Stuk], woorden: Counter[str]) -> str:
     uit = ""
     for i, s in enumerate(stukken):
         if i and _gescheiden(stukken[i - 1], s, woorden):
             uit += " "
         uit += s.tekst.replace("\n", "")
-    return " ".join(uit.split())
+    return _netjes(" ".join(uit.split()))
 
 
 def kolom(stukken: list[Stuk], breedte: float, paren: set[tuple[int, int]], woorden: Counter[str]) -> list[str]:
@@ -268,7 +284,7 @@ def artikelen(regels: list[str], sprong: int = 10) -> list[Artikel]:
                 lopend.append(kaal)
     beste = max(reeksen, key=lambda reeks: sum(len(r) for _, tekst in reeks for r in tekst))
     for a, tekst in beste:
-        a.tekst = "\n\n".join(tekst) or a.opschrift or ""
+        a.tekst = "\n\n".join(_netjes(t) for t in tekst) or a.opschrift or ""
     return [a for a, _ in beste if a.tekst]
 
 
