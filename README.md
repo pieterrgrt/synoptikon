@@ -413,7 +413,7 @@ synoptikon seed                              # laadt o.a. de omzettingstabel
 | BR | Normas.leg.br (API, compilação monovigente van de Câmara, CC BY 4.0) | CC, CF (zonder ADCT), CDC, CPC, LINDB, CP | ja |
 | JP | e-Gov 法令検索, API v2 (XML) | 民法, 日本国憲法, 商法, 会社法, 消費者契約法, 民事訴訟法, 刑法, 法の適用に関する通則法 | ja, geldende stand |
 | TW | 全國法規資料庫, law.moj.gov.tw (HTML, LawAll.aspx) | 民法, 中華民國憲法, 公司法, 消費者保護法, 民事訴訟法, 中華民國刑法, 涉外民事法律適用法 | ja, geldende stand |
-| CN | geen: flk.npc.gov.cn verbiedt geautomatiseerd ophalen (robots.txt), npc.gov.cn vraagt JavaScript | alleen systematiek en citeerwijze | — |
+| CN | zh.wikisource.org (Chinese Wikisource, tweede bron), HTML per wet; flk.npc.gov.cn verbiedt geautomatiseerd ophalen (robots.txt) | 民法典, 宪法, 公司法, 消法, 民诉法, 刑法 en 法律适用法, geldende versie | ja, geldende stand (geen officiële uitgave) |
 | HK | DoJ e-Legislation, open data op data.gov.hk (HKLM-XML, één bestand uit de zip via Range) | Basic Law, Cap. 26, 71, 284, 457, 623, 347, 622, 200 | ja, current version |
 | ID | geen: peraturan.go.id en JDIH geven pdf's, het KUHPerdata niet geconsolideerd | alleen systematiek en citeerwijze | — |
 | NZ | legislation.govt.nz (PCO-XML; API met sleutel voor het register) | CCLA 2017, Companies Act 1993, CGA 1993, FTA 1986, PLA 2007, Senior Courts Act 2016, Limitation Act 2010, Constitution Act 1986, NZBORA, Crimes Act 1961, PIL-wetten | ja, laatste versie |
