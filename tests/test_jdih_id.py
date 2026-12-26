@@ -258,6 +258,12 @@ def test_pagina_meldt_dat_latere_wijzigingen_ontbreken():
     (["Pasal 1", "Een.", "Pasal 2", "Twee.", "Pasal B?", "Drie."], "na Pasal 2 staat nog een onleesbare"),
     # een verwijzing op een eigen regel vóór de echte kop
     (["Pasal 1", "Een.", "Pasal 2", "Barang siapa melanggar", "Pasal 3", "dipidana.", "Pasal 3", "Drie.", "Pasal 4", "Vier."], "Pasal 3 staat er twee keer"),
+    # hetzelfde bij het laatste artikel, waar geen volgende kop meer komt
+    (["Pasal 1", "Een.", "Pasal 2", "Dikenai sanksi berdasarkan ketentuan ini", "Pasal 3", "dikenai sanksi.", "Pasal 3", "Drie."], "Pasal 3 staat er twee keer"),
+    # de echte kop is beschadigd, de verwijzing ervoor niet
+    (["Pasal 1", "Barang siapa melanggar", "Pasal 2", "dipidana.", "Pasa! 2", "Twee.", "Pasal 3", "Drie."], "Pasal 2 staat er twee keer"),
+    # het laatste cijfer is als kleine letter gelezen
+    (["Pasal 1", "Een.", "Pasal 2", "Twee.", "Pasal 3r", "Drie."], "na Pasal 2 staat nog een onleesbare"),
 ])
 def test_bij_twijfel_over_een_kop_wordt_de_wet_overgeslagen(monkeypatch, regels, reden):
     monkeypatch.setattr(jdih_id.pdftekst, "regels", lambda data: [[*regels, "Disahkan di Jakarta"]])

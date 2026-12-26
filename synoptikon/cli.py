@@ -571,12 +571,16 @@ def cmd_uitspraken(args) -> int:
               f"{r.fouten} fouten (bron meldt {r.totaal_bron})")
         return 0
     if args.bron == "courtlistener":
-        from .importers import courtlistener
+        from .importers import courtlistener, ruimte
 
         hoven = list(courtlistener.HOVEN) if "alle" in args.hoven else args.hoven
         with database.session() as s:
-            r = courtlistener.importeer(s, hoven, limiet=args.limiet, opnieuw=args.opnieuw,
-                                        melding=lambda t: print(t, flush=True))
+            try:
+                r = courtlistener.importeer(s, hoven, limiet=args.limiet, opnieuw=args.opnieuw,
+                                            melding=lambda t: print(t, flush=True))
+            except ruimte.Stop as e:
+                print(f"CourtListener: gestopt, {e}", file=sys.stderr)
+                return 1
         print(f"CourtListener {r.versie} ({' '.join(hoven)}): {r.bekeken} bekeken, {r.nieuw} nieuw, {r.bijgewerkt} bijgewerkt, "
               f"{r.overgeslagen} al aanwezig, {r.zonder_tekst} zonder tekst, {r.gekoppeld} verwijzingen gekoppeld, {r.fouten} fouten")
         return 0

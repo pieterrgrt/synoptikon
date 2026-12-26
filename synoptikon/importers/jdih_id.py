@@ -125,7 +125,7 @@ class _Kandidaat:
 
 
 def _onleesbaar(token: str) -> bool:
-    return not re.fullmatch(r"\d+[A-Za-z]?|[A-Za-z]?[a-z]{2,}", re.sub(r"\s", "", token))
+    return not re.fullmatch(r"\d+[A-Z]?|[A-Za-z]?[a-z]{2,}", re.sub(r"\s", "", token))
 
 
 def _kandidaten(regels: list[str]) -> list[_Kandidaat]:
@@ -154,8 +154,8 @@ def _koppen(regels: list[str]) -> tuple[dict[int, tuple[str, str | None]], str |
     Een kop is een kop omdat het nummer in de reeks past: na 11 komt 12 (of 11A). Zo opent een aangehaald `Pasal 45` geen
     artikel, en leest `Pasal 1 1` na 10 als 11. Is het nummer zelf onleesbaar (`Pasal 5t]`) maar staat precies één zo'n kop
     tussen 57 en 59, dan is het 58. Ontbreekt een kop helemaal of staat hij niet op volgorde, dan telt hij als gemist.
-    Een gewoon ander nummer (45, 2A) wordt nooit als beschadigde kop gelezen. Staan er twee even sterke koppen met hetzelfde
-    nummer vóór het volgende, of staat er na de laatste kop nog een onleesbare, dan is niet te zeggen waar een artikel begint.
+    Een gewoon ander nummer (45, 2A) wordt nooit als beschadigde kop gelezen. Staan er twee koppen met hetzelfde nummer
+    vóór het volgende (ook als één ervan beschadigd is), of staat er na de laatste kop nog een onleesbare, dan is niet te zeggen waar een artikel begint.
     """
     alle = _kandidaten(regels)
     koppen: dict[int, tuple[str, str | None]] = {}
@@ -193,8 +193,8 @@ def _koppen(regels: list[str]) -> tuple[dict[int, tuple[str, str | None]], str |
         while k + 1 < len(alle) and alle[k + 1].regel == alle[k].regel + 1 and alle[k + 1].is_(nummer):
             koppen[alle[k].regel] = ("", None)  # het doorloopwoord onderaan de vorige pagina; de kop zelf volgt
             k += 1
-        tot = next((i for i in range(k + 1, len(alle)) if alle[i].is_(nummer + 1) and not alle[i].zwak), k + 1)
-        if any(alle[i].is_(nummer) and not alle[i].zwak and alle[i].zeker >= alle[k].zeker for i in range(k + 1, tot)):
+        tot = next((i for i in range(k + 1, len(alle)) if alle[i].is_(nummer + 1) and not alle[i].zwak), len(alle))
+        if any(alle[i].is_(nummer) and not alle[i].zwak for i in range(k + 1, tot)):
             return koppen, f"Pasal {nummer} staat er twee keer als kop"
         koppen[alle[k].regel] = (str(nummer), alle[k].rest)
         vorige, j = nummer, k + 1

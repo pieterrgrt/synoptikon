@@ -151,9 +151,9 @@ def behandeling_van(tekst: str, start: int, eind: int, venster: int = 150) -> st
     return None
 
 
-def verwijzingen_van(tekst: str, stelsel: str, eigen: str | None = None) -> list[Verwijzing]:
+def verwijzingen_van(tekst: str, stelsel: str, eigen: str | None = None, wetten: bool = True) -> list[Verwijzing]:
     """Verwijzingen (nog zonder van_id) uit een tekst: eerst uitspraken, dan wetsartikelen. `eigen` = de eigen
-    citatie/ECLI, die wordt overgeslagen."""
+    citatie/ECLI, die wordt overgeslagen. Met `wetten=False` alleen uitspraken."""
     eigen_norm = normaliseer(eigen).upper() if eigen else None
     uit: list[Verwijzing] = []
     gezien: set[str] = set()
@@ -162,7 +162,7 @@ def verwijzingen_van(tekst: str, stelsel: str, eigen: str | None = None) -> list
             continue
         gezien.add(c)
         uit.append(Verwijzing(soort="uitspraak", naar_citatie=c, behandeling=behandeling_van(tekst, start, eind)))
-    for r in citaties.refs(tekst, stelsel):
+    for r in citaties.refs(tekst, stelsel) if wetten else ():
         if r.nummer:
             uit.append(Verwijzing(soort="wet", naar_stelsel=r.stelsel, naar_wet=r.wet, naar_nummer=r.nummer))
     return uit

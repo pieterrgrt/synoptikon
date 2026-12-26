@@ -1,6 +1,7 @@
 """Leading cases (#325): de seed klopt, de thema's en leerstukken verwijzen naar bestaande zaken, en de pagina's tonen ze."""
 import json
 import re
+from datetime import date
 
 import pytest
 from sqlalchemy import event, func, select
@@ -194,9 +195,45 @@ def test_andere_zaak_op_dezelfde_bladzijde_maakt_plaats():
         leading_cases.zorg(s)
         u = leading_cases.vind(s, "US", "503 U.S. 318")
         u.titel, u.tekst, u.samenvatting, u.bron_url = "Iets v. Anders", "x", "Syllabus.", "https://www.courtlistener.com/opinion/77/iets/"
+        u.datum = date(1992, 3, 25)  # een dag later: niet dezelfde zaak
         s.flush()
         assert [n.titel for n in leading_cases.zorg(s)] == ["Nationwide Mutual Insurance Co. v. Darden"]
         assert (u.bron_id, u.samenvatting) == ("CourtListener 77", "Syllabus.")
+        s.rollback()
+
+
+def test_andere_schrijfwijze_van_dezelfde_zaak_blijft_staan():
+    """De naam bij CourtListener kan afwijken; de dag van de uitspraak is dan dezelfde."""
+    with database.session() as s:
+        leading_cases.zorg(s)
+        u = leading_cases.vind(s, "US", "503 U.S. 318")
+        u.titel, u.tekst, u.bron_url = "Nationwide Mutual v. R. T. Darden", "x", "https://www.courtlistener.com/opinion/77/iets/"
+        assert u.datum
+        s.flush()
+        assert leading_cases.zorg(s) == []
+        assert leading_cases.vind(s, "US", "503 U.S. 318") is u and u.titel == "Nationwide Mutual v. R. T. Darden"
+        s.rollback()
+
+
+def test_zaak_onder_haar_nummer_schuift_door_naar_haar_vindplaats():
+    """CourtListener stond er eerder dan de seed, en een andere zaak op die bladzijde had de vindplaats al."""
+    with database.session() as s:
+        leading_cases.zorg(s)
+        eigen = leading_cases.vind(s, "US", "503 U.S. 318")
+        eigen.bron_id, eigen.parallel = "CourtListener 78", '["503 U.S. 318", "112 S. Ct. 1344"]'
+        eigen.tekst, eigen.bron_url = "x", "https://www.courtlistener.com/opinion/78/darden/"
+        s.flush()
+        ander = Uitspraak(stelsel_code="US", bron_id="503 U.S. 318", citatie="y", titel="Iets v. Anders", tekst="y", parallel='["1 S. Ct. 1"]',
+                          bron_url="https://www.courtlistener.com/opinion/77/iets/")
+        derde = Uitspraak(stelsel_code="US", bron_id="CourtListener 76", citatie="z", titel="Nog v. Iemand", tekst="z",
+                          parallel='["503 U.S. 318"]', bron_url="https://www.courtlistener.com/opinion/76/nog/")
+        s.add_all([ander, derde])
+        s.flush()
+        for _ in range(2):
+            assert leading_cases.zorg(s) == []
+            assert (eigen.bron_id, uitspraken.parallellen(eigen)) == ("503 U.S. 318", ["112 S. Ct. 1344"])
+            assert (ander.bron_id, uitspraken.parallellen(ander)) == ("CourtListener 77", ["503 U.S. 318", "1 S. Ct. 1"])
+            assert derde.bron_id == "CourtListener 76"
         s.rollback()
 
 

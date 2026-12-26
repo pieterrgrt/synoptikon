@@ -1165,3 +1165,37 @@ def test_aanvullen_ee_lu_nieuw_en_daarna_alleen_bij_een_andere_stand(schoon, mon
             s.execute(delete(Wettekst).where(Wettekst.stelsel_code == stelsel, Wettekst.wet_id == buiten))
             s.commit()
         bijwerken._aanvullen_bestand().unlink(missing_ok=True)
+
+
+# --- aanvullen: LT (#468) ---------------------------------------------------------------
+
+def test_aanvullen_lt_nieuwe_wet_zonder_artikelen_wordt_overgeslagen(schoon, monkeypatch):
+    from synoptikon.importers import lt, lt_register, register
+
+    nieuw, leeg = "TAR.TEST000001", "TAR.TEST000002"
+    kern = next(w.id for w in register.WETTEN if w.stelsel == "LT")
+    gehaald = []
+
+    def haal(i, *a, **kw):
+        gehaald.append(i)
+        g = _g(wet_id=i, versie="2026-01-01")
+        if i == leeg:
+            g.artikelen = []
+        return g
+
+    monkeypatch.setattr(lt_register, "geldende_wetten", lambda *a, **kw: {nieuw, leeg, kern})
+    monkeypatch.setattr(lt, "haal_op", haal)
+    monkeypatch.setattr(ruimte, "controleer", lambda: None)
+    monkeypatch.setattr(ruimte, "data_gb", lambda: 1.0)
+    bijwerken._aanvullen_bestand().unlink(missing_ok=True)
+    try:
+        bijwerken.Ronde(database.session_factory(), bronnen=["aanvullen"], stelsels=["LT"], melder=lambda t: None).draai()
+        assert nieuw in gehaald and kern not in gehaald  # de kernwet loopt via `register`
+        with database.session() as s:
+            assert s.execute(select(Wettekst).where(Wettekst.stelsel_code == "LT", Wettekst.wet_id == nieuw)).first()
+            assert not s.execute(select(Wettekst).where(Wettekst.stelsel_code == "LT", Wettekst.wet_id == leeg)).first()
+    finally:
+        with database.session() as s:
+            s.execute(delete(Wettekst).where(Wettekst.stelsel_code == "LT", Wettekst.wet_id.in_([nieuw, leeg])))
+            s.commit()
+        bijwerken._aanvullen_bestand().unlink(missing_ok=True)

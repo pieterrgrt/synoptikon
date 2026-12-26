@@ -40,32 +40,48 @@ def partij(naam: str | None) -> str:
     return next(iter(re.findall(r"\w+", laatste.casefold())), "")
 
 
-def _maak_plaats(db: Session, z: dict, u: Uitspraak) -> bool:
-    """Staat er op de vindplaats van `z` een andere zaak uit CourtListener (kan op dezelfde bladzijde), dan krijgt die haar
-    nummer daar als id, zoals de importer ook doet; de vindplaats is dan vrij voor de leading case."""
-    m = re.match(r"https://www\.courtlistener\.com/opinion/(\d+)/", u.bron_url or "")
-    if not m or partij(u.titel) == partij(z["titel"]):
+_COURTLISTENER = re.compile(r"https://www\.courtlistener\.com/opinion/(\d+)/")
+
+
+def _andere_zaak(z: dict, u: Uitspraak) -> bool:
+    """Of `u` op de vindplaats van `z` een andere zaak uit CourtListener is (op één bladzijde kunnen er meer staan). Een
+    ingelezen zaak van dezelfde dag is dezelfde: alleen haar naam is dan anders geschreven."""
+    if not _COURTLISTENER.match(u.bron_url or "") or partij(u.titel) == partij(z["titel"]):
         return False
-    u.bron_id = f"CourtListener {m.group(1)}"
+    return u.tekst is None or u.datum is None or u.datum.isoformat() != z["datum"]
+
+
+def _maak_plaats(db: Session, z: dict, bezetter: Uitspraak, eigen: Uitspraak | None) -> None:
+    """Op de vindplaats van `z` staat een andere zaak: die krijgt haar CourtListener-nummer als id, zoals de importer ook
+    doet, en houdt de vindplaats als parallelle. Stond `z` er zelf al onder haar nummer (`eigen`), dan schuift zij door."""
+    m = _COURTLISTENER.match(bezetter.bron_url or "")
+    bezetter.bron_id = f"CourtListener {m.group(1)}"
+    bezetter.parallel = json.dumps([z["bron_id"], *(p for p in uitspraken.parallellen(bezetter) if p != z["bron_id"])])
     db.flush()
-    return True
+    if eigen is not None:
+        ook = [p for p in uitspraken.parallellen(eigen) if p != z["bron_id"]]
+        eigen.bron_id, eigen.parallel = z["bron_id"], json.dumps(ook) if ook else None
+        db.flush()
 
 
 def _via_parallel(db: Session, zaken: list[dict]) -> dict[tuple[str, str], int]:
-    """(stelsel, bron_id) → uitspraak die deze zaak als parallelle vindplaats heeft. In één keer voor alle zaken: die kolom
-    heeft geen index, en van de VS kunnen er honderdduizenden uitspraken staan. Normaliseren
-    is het duurst, dus alleen als het laatste deel (de bladzijde) klopt; dat blijft daarbij gelijk."""
-    gezocht = {(z["stelsel"], uitspraken.normaliseer(z["bron_id"])) for z in zaken}
+    """(stelsel, bron_id) → uitspraak die deze zaak als parallelle vindplaats heeft, en niet een andere zaak op dezelfde
+    bladzijde is. In één keer voor alle zaken: die kolom heeft geen index, en van de VS kunnen er honderdduizenden
+    uitspraken staan. Normaliseren is het duurst, dus alleen als het laatste deel (de bladzijde) klopt; dat blijft daarbij
+    gelijk."""
+    gezocht = {(z["stelsel"], uitspraken.normaliseer(z["bron_id"])): z for z in zaken}
     eind = {c.rsplit(" ", 1)[-1] for _, c in gezocht}
-    uit: dict[tuple[str, str], int] = {}
+    gevonden: list[tuple[tuple[str, str], int]] = []
     if gezocht:
         for uid, stelsel, parallel in db.execute(select(Uitspraak.id, Uitspraak.stelsel_code, Uitspraak.parallel).where(
                 Uitspraak.stelsel_code.in_({s for s, _ in gezocht}), Uitspraak.parallel.is_not(None)).execution_options(yield_per=10_000)):
             if not any(e in eind for e in re.findall(r'([^\s"]+)\s*"', parallel)):
                 continue
-            for c in uitspraken.lees_parallel(parallel):
-                if (stelsel, c) in gezocht:
-                    uit.setdefault((stelsel, c), uid)
+            gevonden += [((stelsel, c), uid) for c in uitspraken.lees_parallel(parallel) if (stelsel, c) in gezocht]
+    uit: dict[tuple[str, str], int] = {}
+    for sleutel, uid in gevonden:
+        if sleutel not in uit and not _andere_zaak(gezocht[sleutel], db.get(Uitspraak, uid)):
+            uit[sleutel] = uid
     return uit
 
 
@@ -94,6 +110,7 @@ def zorg(db: Session) -> list[Uitspraak]:
     # Niet ook op stelsel filteren: dan kiest SQLite die index en leest hij bij elke start alle uitspraken van de VS.
     op_id = {(u.stelsel_code, u.bron_id): u for u in db.scalars(
         select(Uitspraak).where(Uitspraak.bron_id.in_([z["bron_id"] for z in LEADING_CASES])))}
+    bezet = {k: op_id.pop(k) for z in LEADING_CASES if (k := (z["stelsel"], z["bron_id"])) in op_id and _andere_zaak(z, op_id[k])}
     parallel = _via_parallel(db, [z for z in LEADING_CASES if (z["stelsel"], z["bron_id"]) not in op_id])
     for z in LEADING_CASES:
         waarden = dict(
@@ -103,8 +120,8 @@ def zorg(db: Session) -> list[Uitspraak]:
         )
         sleutel = (z["stelsel"], z["bron_id"])
         u = op_id.get(sleutel) or (db.get(Uitspraak, parallel[sleutel]) if sleutel in parallel else None)
-        if u is not None and _maak_plaats(db, z, u):
-            u = None
+        if sleutel in bezet:
+            _maak_plaats(db, z, bezet[sleutel], u)
         if u is None:
             # Webapp en nachttaak kunnen tegelijk starten: wie tweede is, slaat de rij over.
             r = db.execute(insert(Uitspraak).values(
