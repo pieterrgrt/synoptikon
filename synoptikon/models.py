@@ -72,6 +72,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
+from . import verborgen
 from .i18n import _
 
 
@@ -879,7 +880,7 @@ class Profiel(Base):
 
     @property
     def stelsel_codes(self) -> list[str] | None:
-        return None if self.stelsels is None else [c for c in self.stelsels.split(",") if c]
+        return None if self.stelsels is None else [c for c in self.stelsels.split(",") if c and c not in verborgen.nu()]
 
     @property
     def rol_label(self) -> str:

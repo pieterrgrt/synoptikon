@@ -29,7 +29,7 @@ from markupsafe import Markup
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from .. import md
+from .. import md, verborgen
 from ..config import settings
 from ..i18n import TALEN, _
 from ..models import ANSPRUCHSGRUPPEN, CASUS_NIVEAUS, Casus, CasusPoging, CasusProbleem, Kaart, now
@@ -539,7 +539,7 @@ def _in_thread(functie, rij_id: int, taal: str, db: Session, wie: str = "", **ex
     """Op de achtergrond met een eigen sessie; zonder `ACHTERGROND` (tests) meteen, in de sessie van de aanroeper.
     `wie`: voor wie Claude werkt (claude.voor_wie), hier al opgehaald zodat de thread het profiel niet hoeft te kennen."""
     if ACHTERGROND:
-        threading.Thread(target=functie, args=(rij_id, taal), kwargs={"wie": wie, **extra}, daemon=True).start()
+        threading.Thread(target=verborgen.mee(functie), args=(rij_id, taal), kwargs={"wie": wie, **extra}, daemon=True).start()
     else:
         functie(rij_id, taal, db, wie=wie, **extra)
 
