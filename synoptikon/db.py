@@ -12,6 +12,7 @@ from contextlib import contextmanager
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import Session, sessionmaker
 
+from . import verborgen  # noqa: F401  (het filter op elke Session)
 from .config import settings
 from .models import Base
 

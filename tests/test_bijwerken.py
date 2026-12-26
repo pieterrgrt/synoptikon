@@ -647,11 +647,13 @@ def test_aanvullen_gaat_door_als_een_lijst_niet_op_te_halen_is(aanvullen, monkey
     ("SE", "riksdagen", "geldende_wetten", "haal_op", "sfs-2099-1", "sfs-1915-218"),
     ("JP", "egov", "geldende_wetten", "haal_op", "TEST-JP-1", "129AC0000000089"),
     ("AU", "legau_register", "geldende_acts", None, "C2099A00001", "C2004A00109"),
+    ("SC", "legislation_uk_register", "aan_te_vullen", None, "asp/2099/1", "asp/2000/5"),
+    ("GB-NIR", "legislation_uk_register", "aan_te_vullen", None, "nisi/2099/1", "nisi/1989/2405"),
 ])
 def test_aanvullen_nieuwe_stelsels_halen_wetten_buiten_de_kern(schoon, monkeypatch, stelsel, module, lijst, haal, buiten, kern):
     import importlib
 
-    from synoptikon.importers import legau, quebec
+    from synoptikon.importers import legau, legislation_uk, quebec
 
     bijwerken._aanvullen_bestand().unlink(missing_ok=True)
     with database.session() as s:
@@ -665,7 +667,7 @@ def test_aanvullen_nieuwe_stelsels_halen_wetten_buiten_de_kern(schoon, monkeypat
         gehaald.append(i)
         return _g(wet_id=i)
 
-    monkeypatch.setattr({"QC": quebec, "AU": legau}.get(stelsel, m), haal or "haal_op", haal_een)
+    monkeypatch.setattr({"QC": quebec, "AU": legau, "SC": legislation_uk, "GB-NIR": legislation_uk}.get(stelsel, m), haal or "haal_op", haal_een)
     monkeypatch.setattr(ruimte, "controleer", lambda: None)
     monkeypatch.setattr(ruimte, "data_gb", lambda: 1.0)
     r = bijwerken.Ronde(database.session_factory(), bronnen=["aanvullen"], stelsels=[stelsel], melder=lambda t: None)
@@ -1101,6 +1103,20 @@ def test_it_nieuwste_wetten_eerst(monkeypatch):
     urns = {"urn:nir:stato:decreto.legislativo:1948-01-05;16", "urn:nir:stato:legge:2024-03-01;30", "urn:nir:stato:legge:1990-08-07;241"}
     monkeypatch.setattr(normattiva_register, "afgebakend", lambda: SimpleNamespace(binnen=urns))
     assert [u.rsplit(":", 1)[-1][:4] for u in bijwerken._aanvullen_bron("IT")[0]()] == ["2024", "1990", "1948"]
+
+
+def test_aanvullen_geeft_elk_stelsel_een_beurt(aanvullen, monkeypatch):
+    """Een groot stelsel houdt de andere niet tegen: na `AANVULLEN_BEURT_MIN` is het volgende aan de beurt (#467)."""
+    klok = [1000.0]
+    monkeypatch.setattr(bijwerken.time, "monotonic", lambda: klok[0])
+    monkeypatch.setattr(bijwerken, "_aanvul_volgorde", lambda r: ["AT", "DK"])
+    monkeypatch.setattr(bijwerken, "_aanvullen_bron", lambda st: (lambda: [f"T-{st}-{n}" for n in range(3)], lambda i: _g(wet_id=i)))
+    ronde = bijwerken.Ronde(database.session_factory(), bronnen=["aanvullen"], stelsels=["AT", "DK"], melder=lambda t: None)
+    volgorde = []
+    for taak in bijwerken._aanvullen(ronde):
+        volgorde.append(taak.wet_id)
+        klok[0] += 11 * 60  # twee wetten per beurt van twintig minuten
+    assert volgorde == ["T-AT-0", "T-AT-1", "T-DK-0", "T-DK-1", "T-AT-2", "T-DK-2"]
 
 
 # --- aanvullen: EE en LU (#468) ---------------------------------------------------------

@@ -12,6 +12,7 @@ versie dezelfde is.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
 
@@ -414,6 +415,9 @@ def peil(w: Wettekst | None) -> str:
     if w.versie and w.bron_url and w.bron_url.endswith(normasleg.ORIGINEEL):
         delen.append(_("oorspronkelijke publicatie van {datum}: latere wijzigingen ontbreken, de tekst kan verouderd zijn",
                        datum=toon_datum(w.versie)))
+    elif m := re.fullmatch(r"oorspronkelijke tekst \((\d{4}-\d\d-\d\d)\)", w.versie or ""):  # IE, ZA en Britse wetten zonder bijgewerkte tekst
+        delen.append(_("oorspronkelijke publicatie van {datum}: latere wijzigingen ontbreken, de tekst kan verouderd zijn",
+                       datum=toon_datum(m.group(1))))
     elif w.versie == AFGEKONDIGD_NAAM:  # geen datum: de tekst zoals afgekondigd, in de taal van de bron
         delen.append(w.versie)
     elif w.versie and gegevensbronnen.is_tweede(w.bron_url):
