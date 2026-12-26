@@ -39,3 +39,10 @@ def geldende_acts(haal=None, rubrieken: int = RUBRIEKEN) -> set[str]:
             r.raise_for_status()
             uit |= _act_ids(r.text)
     return uit
+
+
+def aan_te_vullen(haal=None) -> list[str]:
+    """Wat `bijwerken` ophaalt, de nieuwste eerst: de geldende Acts vanaf 1922. Van oudere wetten heeft de eISB geen
+    ELI-XML (404; nagekeken 25-12-2026); die blijven wel in de lijst waartegen gemeten wordt."""
+    return sorted((i for i in geldende_acts(haal) if int(i[:4]) >= 1922),
+                  key=lambda i: (int(i[:4]), int(i.rsplit("/", 1)[-1])), reverse=True)
