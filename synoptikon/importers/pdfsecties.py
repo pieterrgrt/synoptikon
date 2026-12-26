@@ -1,7 +1,8 @@
 """Common-law-wetten als pdf met tekstlaag: secties met "8 Opschrift" op een eigen regel (#318).
 
-Nu: de grondwet van Zimbabwe (Veritas, een stichting; robots.txt: Crawl-delay 10, 23-12-2026) en die van Vanuatu
-(parliament.gov.vu, geen robots.txt, 23-12-2026).
+Nu: de grondwet en zeven wetten van Zimbabwe (Veritas, een stichting; robots.txt: Crawl-delay 10, 25-12-2026) en de
+grondwet van Vanuatu (parliament.gov.vu, geen robots.txt, 23-12-2026). De Insolvency Act (6:07) en de Movable Property
+Security Interests Act (14:35) staan bij Veritas alleen als scan met onbetrouwbare OCR en ontbreken daarom.
 """
 from __future__ import annotations
 
@@ -10,7 +11,17 @@ import re
 from . import Artikel, Geparseerd, pdftekst
 from .http import client
 
+_VERITAS = "https://www.veritaszim.net/sites/veritas_d/files/"
 BRONNEN: dict[str, tuple[str, str]] = {
+    "zw-companies": (_VERITAS + "Companies%20%26%20Other%20Business%20Entities%20Act%20Cap%2024%2C31.pdf",
+                     "Act 4 of 2019 (Veritas); latere wijzigingen kunnen ontbreken"),
+    "zw-consumer": (_VERITAS + "Consumer%20Protection%20Act.pdf", "Act 5 of 2019 zoals afgekondigd (Veritas)"),
+    "zw-data": (_VERITAS + "Cyber%20%26%20Data%20Protection%20Act%20Cap1207%20No%205%20of%202021%20gaz%202022-03-11.pdf",
+                "Act 5 of 2021 zoals afgekondigd (Veritas)"),
+    "zw-labour": (_VERITAS + "Labour%20Act%20Cap%2028.01.pdf", "bijgewerkt tot 16 september 2025 (Veritas)"),
+    "zw-marriages": (_VERITAS + "MARRIAGES%20ACT%20No.%201%20of%202022.pdf", "Act 1 of 2022 zoals afgekondigd (Veritas)"),
+    "zw-deeds": (_VERITAS + "DEEDS%20REGISTRIES%20ACT%20%28Updated%29.pdf", "bijgewerkte tekst (Veritas)"),
+    "zw-criminal": (_VERITAS + "Crimcode%20%28updated%20to%202023.09%29.pdf", "bijgewerkt tot september 2023 (Veritas)"),
     "zw-constitution": ("https://www.veritaszim.net/sites/veritas_d/files/Constitution%20Consolidated%20%282023%29.pdf",
                         "geconsolideerd 2023 (Veritas)"),
     "vu-constitution": ("https://parliament.gov.vu/documents/Constitution_of_Vanuatu.pdf",
@@ -24,8 +35,14 @@ _DOORLOOP = re.compile(r"(?:-|\b(?:of|or|and|the|to|in|on|for|from|with|by|a|an)
 _NIVEAU = re.compile(r"^(CHAPTER|PART|Part)\s+[\dIVXL]+(?:\s*[–-]\s.*)?$")
 _RUIS = re.compile(r"^(?:\d{1,4}|_{5,}.*|CONSTITUTION OF ZIMBABWE|(?:CONSTITUTION|LAWS) OF THE REPUBLIC OF VANUATU|Consolidated Edition \d{4}|\d{1,2} (?:This (?:should|section|is)|The 22nd August, 2013,) .*)$")
 
+# Kopregels, paginanummers en wijzigingsnoten van de wetten van Veritas
+_RUIS_ZW = re.compile(r"^(?:No\. ?\d+/\d{4}.*Cap\. ?\d+:\d+|.*Cap\. ?\d+:\d+.*No\. ?\d+/\d{4}|-\s?\d+\s?-|[A-Z ,&()]+ACT \[Chapter \d+:\d+\]|"
+                      r"\[(?:Sub)?(?:[Ss]ection|[Pp]aragraph|[Dd]efinition|[Pp]roviso|Short title|Long title|[Pp]art)\b[^\]]*"
+                      r"\b(?:Act|SI)\b[^\]]*\])$")
+_WET_ZW = {"zw-companies", "zw-consumer", "zw-data", "zw-labour", "zw-marriages", "zw-deeds", "zw-criminal"}
 
-def artikelen(regels: list[str]) -> list[Artikel]:
+
+def artikelen(regels: list[str], sprong: int = 3) -> list[Artikel]:
     """De inhoudsopgave heeft dezelfde koppen: elke reeks vanaf 1 apart, de reeks met de meeste tekst telt."""
     reeksen: list[list[tuple[Artikel, list[str]]]] = [[]]
     niveaus: dict[str, str] = {}
@@ -51,14 +68,15 @@ def artikelen(regels: list[str]) -> list[Artikel]:
             niveaus[open_niveau] += " " + regel
             continue
         open_niveau = None
-        # een opschrift eindigt niet op een punt; "1 This should be read as …." is een voetnoot
-        kop = None if regel.endswith(".") and not regel.endswith("etc.") else _KOP.match(regel)
+        # een opschrift eindigt niet op een punt; "1 This should be read as …." is een voetnoot.
+        # Uitzondering: art. 302 van de Companies Act van Zimbabwe
+        kop = None if regel.endswith(".") and not regel.endswith(("etc.", "and certain provisions of this Act.")) else _KOP.match(regel)
         if kop:
             n = int(re.match(r"\d+", kop.group(1)).group())
             if n == 1:
                 reeksen.append([])
                 vorige = 0
-            if vorige < n <= vorige + 3 or (n == vorige and kop.group(1)[-1].isalpha()):
+            if vorige < n <= vorige + sprong or (n == vorige and kop.group(1)[-1].isalpha()):
                 vorige = n
                 pad = " › ".join(niveaus.values()) or None
                 preambule = False
@@ -86,8 +104,10 @@ def artikelen(regels: list[str]) -> list[Artikel]:
 def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
     url, versie = BRONNEN[wet_id]
     regels = [r for pagina in pdftekst.regels(data) for r in pagina]
+    if wet_id in _WET_ZW:
+        regels = [r for r in regels if not _RUIS_ZW.match(" ".join(r.split()))]
     return Geparseerd(wet_id=wet_id, titel=titel or wet_id, versie=versie, bron_url=url,
-                      artikelen=artikelen(regels), ruw=data, ruw_extensie="pdf")
+                      artikelen=artikelen(regels, 12 if wet_id == "zw-labour" else 3), ruw=data, ruw_extensie="pdf")
 
 
 def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:

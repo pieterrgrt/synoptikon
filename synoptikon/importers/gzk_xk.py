@@ -8,13 +8,16 @@ Opbouw: `Neni N` met de titel op de volgende regel (Verbintenissenwet) of `Neni 
 koppen `LIBRI 1`, `PJESA I`, `KREU 2`, `KAPITULLI I` met de titel op de volgende regel. Losse cijferregels zijn
 paginanummers en vallen weg. De inhoudsopgave van de Grondwet staat in hoofdletters (`NENI 1 [...] ....1`) en telt niet mee.
 Een alinea loopt over meerdere regels; een lege regel scheidt alinea's. De ondertekening achter het laatste artikel
-(`Ligji Nr. …`, datum, `Shpallur me dekretin …`) blijft buiten de tekst. De versie is de datum van het eerste
+(`Ligji Nr. …`, datum, `Shpallur me dekretin …`) blijft buiten de tekst. In het erfrecht en de wet op de burgerlijke
+procedure staat het opschrift juist vóór `Neni N` en begint de tekst eronder met `N.1` (`_opschrift_vooraf`); de kopregels
+van het staatsblad op elke pagina vallen weg. De versie is de datum van het eerste
 staatsbladnummer in de kop, anders de datum van vandaag.
 """
 from __future__ import annotations
 
 import html
 import re
+from collections import Counter
 from datetime import date
 
 from . import Artikel, Geparseerd
@@ -25,16 +28,48 @@ URL = "https://gzk.rks-gov.net/ActDocumentDetail.aspx?ActID={id}"
 _SPAN = re.compile(r'id="MainContent_txtDocument">(.*?)</span>', re.S)
 _TITEL = re.compile(r'id="MainContent_lblActName">(.*?)</span>', re.S)
 _KOP = re.compile(r"^Neni\s+(\d+)(?:\s*\[(.*)\])?$")
-_BLOK = re.compile(r"^(LIBRI|PJESA|KREU|KAPITULLI)\s+(\S+)$")
+_BLOK = re.compile(r"^(LIBRI|PJESA|KREU|KAPITULLI)\s+((?:[EI]\s+)?\S+)$")
 _KAPITULLI = re.compile(r"^(Kapitulli)\s+([IVXL]+)\s+(\S.*)$")
 # Kopjes binnen een hoofdstuk, in kapitalen: "NËNKREU 2 PËRFAQËSIMI", "II. OBJEKTI", "1. KAPARI".
-_KOPJE = re.compile(r"^(N[ËE]NKREU\s+\d+|[IVXL]+\.|[IVXL]{2,}|\d{1,2}\.)(?:\s+(.*))?$")
+_KOPJE = re.compile(r"^(N[ËE]NKREU\s+\d+|N[ËE]N-KAPITULLI\s+\d+|[IVXL]+\.|[IVXL]{2,}|\d{1,2}\.)(?:\s+(.*))?$")
 _KOPJE_RANG = {"NËNKREU": 4, "ROMEINS": 5, "CIJFER": 6}
-_NIVEAUS = {"LIBRI": 0, "PJESA": 1, "KREU": 2, "KAPITULLI": 3, **_KOPJE_RANG}
+_NIVEAUS = {"LIBRI": 0, "PJESA": 1, "KREU": 2, "KAPITULLI": 3, "KAPITALEN": 3.5, **_KOPJE_RANG}
 _STAART = re.compile(r"^(Ligji\b.*|\d{1,2}\s+\w+\s+\d{4}|Shpallur me dekretin.*)$")
 _MAANDEN = {m: i for i, m in enumerate(
     "janar shkurt mars prill maj qershor korrik gusht shtator tetor nëntor dhjetor".split(), 1)}
 _DATUM = re.compile(r"(\d{1,2})\s+(" + "|".join(_MAANDEN) + r")\w*\s+(\d{4})", re.I)
+
+
+# "P J E S A E D Y T Ë", "K REU II": gespatieerd gezette koppen
+_GESPATIEERD = re.compile(r"^(P ?J ?E ?S ?A|K ?R ?E ?U)\s+(?:([EI])\s+)?((?:\S ?)+)$")
+_KOPREGEL = re.compile(r"^GAZETA ZYRTARE E REPUBLIKËS")
+_SLOT = re.compile(r"^(?:(?:Ligji|Kodi)\s+Nr\.\s*\d+\s*/\s*L\s*-\s*\d+|Më \d{1,2} \w+ \d{4})$")
+_NIEUW_LID = re.compile(r"^\(?\d")
+_ONDERKOP = re.compile(r"^(?:[IVXL]+\s*[–.-]|[A-Za-z]\)\.?|\d{1,2}\.)\s*(?=\S)")
+
+
+def _gelijkgetrokken(regels: list[str]) -> list[str]:
+    """Kopregels van het staatsblad weg, en de koppen in de vorm die `parse` leest."""
+    aantal = Counter(regels)
+    uit = []
+    for r in regels:
+        r = re.sub(r"\s*\{nospagebreak title=.*?\}", "", r)
+        if _KOPREGEL.match(r) or (aantal[r] > 20 and r.startswith(("LIGJI N", "KODI N"))):
+            continue
+        if (m := _GESPATIEERD.match(r)) and r == r.upper():
+            rest = m[3].replace(" ", "") if re.fullmatch(r"(?:\S )+\S", m[3]) else m[3]
+            r = " ".join(x for x in (m[1].replace(" ", ""), m[2], rest) if x)
+        if m := re.match(r"^Neni\s+([l\d]+)\.?$", r):
+            r = f"Neni {m[1].replace('l', '1')}"
+        uit.append(r)
+    return uit
+
+
+def _opschrift_vooraf(regels: list[str]) -> bool:
+    """Staat het opschrift boven `Neni N`? Dan begint de tekst eronder meestal met `N.1`."""
+    vol = [r for r in regels if r]
+    koppen = [(m[1], na) for r, na in zip(vol, vol[1:]) if (m := _KOP.match(r))]
+    return sum(na.startswith(f"{n}.1") for n, na in koppen) > len(koppen) / 4
 
 
 def _regels(inner: str) -> list[str]:
@@ -74,7 +109,9 @@ def _versie(regels: list[str]) -> str:
 def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None) -> Geparseerd:
     pagina = data.decode("utf-8", errors="replace")
     m = _SPAN.search(pagina)
-    regels = _voeg_koppen_samen(_regels(m.group(1))) if m else []
+    ruw = _regels(m.group(1)) if m else []
+    regels = _voeg_koppen_samen(_gelijkgetrokken(ruw))
+    vooraf = _opschrift_vooraf(regels)
     t = _TITEL.search(pagina)
     gevonden = re.sub(r"\s+", " ", html.unescape(t.group(1))).strip() if t else None
     artikelen: list[Artikel] = []
@@ -100,9 +137,31 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
                 alineas.pop()
             if alineas or opschrift:
                 gezien.add(nummer)
+                if not alineas and opschrift.endswith("."):  # één zin zonder opschrift
+                    alineas.append(opschrift)
+                    opschrift = None
                 artikelen.append(Artikel(nummer=nummer, tekst="\n\n".join(alineas) or opschrift, opschrift=opschrift, pad=pad))
         nummer = opschrift = pad = None
         alineas.clear()
+
+    def neem_kop() -> str | None:
+        """De regels na de laatste volzin die bij het volgende artikel horen, uit de lopende tekst gehaald."""
+        if not lopend and alineas and alineas[-1][-1] not in ".;:," and len(alineas[-1]) < 150:
+            lopend.append(alineas.pop())
+        i = len(lopend)
+        while i and lopend[i - 1][-1] not in ".;:,":
+            i -= 1
+        kop = lopend[i:]
+        if vooraf and kop and not i and alineas and alineas[-1][-1] not in ".;:," and len(alineas[-1]) < 150:
+            kop.insert(0, alineas.pop())  # een witregel tussen de regels van het opschrift
+        if not kop or len(kop) > 4 or not (kop[0][0].isupper() or _ONDERKOP.match(kop[0])):
+            return None
+        if not vooraf and not (len(kop) == 1 and re.match(r"\d{1,2}\. [A-ZË]", kop[0])) and " ".join(kop) != " ".join(kop).upper():
+            return None
+        if not i and not alineas and nummer is not None:
+            return None  # het hele artikel is één zin zonder punt
+        del lopend[i:]
+        return "\n".join(kop)
 
     def zet(soort: str, tekst: str) -> None:
         for s in [s for s in koppen if _NIVEAUS[s] >= _NIVEAUS[soort]]:
@@ -119,6 +178,8 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             continue
         if r:
             open_kopje = None
+        if len(artikelen) > 20 and _SLOT.match(r):
+            break  # de ondertekening
         k = _KOP.match(r)
         b = _BLOK.match(r)
         kap = _KAPITULLI.match(r) if not b and "...." not in r else None
@@ -127,10 +188,18 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             zet(soort, r)
             open_kopje, wacht_blok = soort, None
         elif k:
+            kop = neem_kop() if nummer is not None or vooraf else None
             sluit()
+            if kop and not vooraf:
+                zet("CIJFER" if kop[0].isdigit() else "KAPITALEN", kop.replace("\n", " "))
             nummer = k.group(1)
             opschrift = (k.group(2) or "").strip() or None
-            wacht_titel = opschrift is None
+            if vooraf and kop:
+                delen = kop.split("\n")
+                begin = max((n for n, d in enumerate(delen) if _ONDERKOP.match(d)), default=-1)
+                opschrift = " ".join(delen[begin + 1:]) or _ONDERKOP.sub("", delen[-1])
+            wacht_titel = opschrift is None and not vooraf
+            wacht_blok = None
             pad = " › ".join(koppen.values()) or None
         elif b:
             sluit()
@@ -145,14 +214,23 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
                 alinea()
         elif wacht_blok:
             koppen[wacht_blok] += f" – {r}"
+            open_kopje = wacht_blok if r == r.upper() else None  # een titel in kapitalen loopt soms door
             wacht_blok = None
-        elif wacht_titel and nummer is not None:
+        elif wacht_titel and nummer is not None and not _NIEUW_LID.match(r):
             opschrift = r
             wacht_titel = False
         elif nummer is not None:
+            if opschrift and not alineas and not lopend and r[0].islower() and opschrift[-1] not in ".;:":
+                opschrift += f" {r}"  # het opschrift loopt door op de volgende regel
+                continue
+            wacht_titel = False
+            if vooraf and re.match(rf"{nummer}\.\s?\d", r):
+                alinea()  # elk lid (74.2) begint een alinea
             lopend.append(r)
+        elif vooraf:
+            lopend.append(r)  # het opschrift van het eerste artikel na een kop
     sluit()
-    return Geparseerd(wet_id=wet_id, titel=titel or gevonden or wet_id, versie=_versie(regels),
+    return Geparseerd(wet_id=wet_id, titel=titel or gevonden or wet_id, versie=_versie([r for r in ruw if r]),
                       bron_url=bron_url or URL.format(id=wet_id), artikelen=artikelen, ruw=data, ruw_extensie="html")
 
 

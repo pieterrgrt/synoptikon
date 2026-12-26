@@ -62,7 +62,8 @@ def test_lokale_import_van_fixtures():
 
 def test_register_bron_en_inventaris():
     xk = [w for w in register.WETTEN if w.stelsel == "XK"]
-    assert [(w.wet, w.id, w.importer) for w in xk] == [("LMD", "2828", "gzk_xk"), ("KRK", "3702", "gzk_xk")]
+    assert [(w.wet, w.id) for w in xk][:2] == [("LMD", "2828"), ("KRK", "3702")]
+    assert len(xk) == 10 and {w.importer for w in xk} == {"gzk_xk"}
     va = [w for w in register.WETTEN if w.stelsel == "VA"]
     assert [(w.wet, w.id, w.importer) for w in va] == [("LF", "315", "vaticanstate")]
     assert gegevensbronnen.van("https://gzk.rks-gov.net/ActDocumentDetail.aspx?ActID=2828").stelsel == "XK"
@@ -96,3 +97,21 @@ def test_xk_kopjes_in_kapitalen_horen_niet_bij_het_artikel():
     assert per["34"].tekst == "Objekti është i mundshëm." and per["34"].pad == "II. OBJEKTI"
     assert per["35"].pad == "NËNKREU 3 PËRGJEGJËSIA PËR TJETRIN › 1. KAPARI"
     assert per["35"].tekst == "1. Kapari jepet."
+
+
+def _xk(regels: list[str]):
+    return gzk_xk.parse(f'<span id="MainContent_txtDocument">{"<br>".join(regels)}</span>'.encode(), "1").artikelen
+
+
+def test_xk_opschrift_boven_het_artikel():
+    a = _xk(["K R E U I PARË", "DISPOZITA", "Objekti i Ligjit", "Neni 1", "1.1. Teksti i parë.", "1.2. Teksti i dytë.",
+             "Zotësia për të", "trashëguar", "Neni 2", "2.1. Teksti."])
+    assert [(x.nummer, x.opschrift) for x in a] == [("1", "Objekti i Ligjit"), ("2", "Zotësia për të trashëguar")]
+    assert a[0].tekst == "1.1. Teksti i parë.\n\n1.2. Teksti i dytë." and a[0].pad == "KREU I PARË – DISPOZITA"
+
+
+def test_xk_kopregels_tussenkop_en_nummer_met_l():
+    a = _xk(["PJESA E PARË", "DISPOZITAT", "Neni l", "Qëllimi", "Teksti i parë.", "GAZETA ZYRTARE E REPUBLIKËS SË KOSOVËS / Nr. 9", "12",
+             "DËNIMET KRYESORE", "Neni 2.", "Dënimi", "Teksti i dytë."])
+    assert [(x.nummer, x.opschrift, x.tekst) for x in a] == [("1", "Qëllimi", "Teksti i parë."), ("2", "Dënimi", "Teksti i dytë.")]
+    assert a[1].pad == "PJESA E PARË – DISPOZITAT › DËNIMET KRYESORE"

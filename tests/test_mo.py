@@ -45,10 +45,19 @@ def test_monegaskische_nummers_worden_niet_afgekapt():
 
 def test_register_bron_inventaris_en_citeerregel():
     for stelsel, importer in (("MC", "legimonaco"), ("MO", "macau")):
-        assert [w.importer for w in register.WETTEN if w.stelsel == stelsel] == [importer]
+        assert {w.importer for w in register.WETTEN if w.stelsel == stelsel} == {importer}
         assert any(b.stelsel == stelsel for b in gegevensbronnen.BRONNEN)
         assert bronnen_wereld.status(bronnen_wereld.per_code()[stelsel]) == "importer"
     assert [(r.stelsel, r.nummer) for r in herken("art. 1229 CCMC")] == [("MC", "1229")]
     assert [(r.stelsel, r.nummer) for r in herken("art. 937-A CCM")] == [("MO", "937-A")]
     for code in ("SM", "CA-MB", "CA-SK"):
         assert bronnen_wereld.status(bronnen_wereld.per_code()[code]) == "geen_bron"
+
+
+def test_monaco_adressen_van_code_wet_en_grondwet():
+    assert legimonaco.adres("code-civil") == "https://legimonaco.mc/code/code-civil/"
+    assert legimonaco.adres("tnc/loi/2024/12-03-1.565") == "https://legimonaco.mc/tnc/loi/2024/12-03-1.565/"
+    assert [legimonaco._nummer(n) for n in ("1er", "O.524-4", "L. 110-1", "11")] == ["1", "O. 524-4", "L. 110-1", "11"]
+    assert legimonaco.adres("constitution") == "https://legimonaco.mc/constitution/"
+    assert [(r.stelsel, r.wet, r.nummer) for r in herken("art. L. 110-1 CMerMC")] == [("MC", "CMerMC", "L. 110-1")]
+    assert [(r.stelsel, r.wet, r.nummer) for r in herken("art. 12 CDIPMC")] == [("MC", "CDIPMC", "12")]
