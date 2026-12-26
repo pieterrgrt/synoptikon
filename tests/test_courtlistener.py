@@ -83,9 +83,11 @@ class _Stroom(httpx.SyncByteStream):
             raise httpx.ReadError("verbroken")
 
 
-def _client(verzoeken, tabellen=TABELLEN, breuk=True):
+def _client(verzoeken, tabellen=TABELLEN, breuk=True, omvang=1000):
 
     def h(req: httpx.Request):
+        if req.method == "HEAD":
+            return httpx.Response(200, headers={"content-length": str(omvang)})
         if req.url.path == "/":
             tabel = req.url.params["prefix"]
             extra = f"<Key>{tabel}2026-12-31.csv.bz2</Key>" if "opinions" not in tabel else ""
@@ -258,6 +260,61 @@ def test_storing_bij_de_bron_halverwege(monkeypatch):
         codes[:] = [412]
         with pytest.raises(httpx.HTTPStatusError):
             list(cl._brokken(c, "https://x/y"))
+
+
+def test_te_weinig_schijf_of_geheugen_stopt_vooraf(client, map_, monkeypatch, capsys):
+    """Bij 55 GB aan opinies: eerst rekenen, en zonder genoeg ruimte geen enkel bestand lezen."""
+    monkeypatch.setattr(cl.ruimte, "vrij_geheugen_gb", lambda: 16.0)
+    monkeypatch.setattr(cl.ruimte, "vrij_gb", lambda p: 10.0)
+    verzoeken = []
+    with session() as s, _client(verzoeken, omvang=55 * 10**9) as c:
+        with pytest.raises(cl.ruimte.Stop, match="te weinig schijf"):
+            cl.importeer(s, c=c, melding=lambda m: None)
+        monkeypatch.setattr(cl.ruimte, "vrij_gb", lambda p: 500.0)
+        assert "500 GB vrij" in cl.controleer_ruimte(s, c, VERSIE, map_ / "x.db")
+        monkeypatch.setattr(cl.ruimte, "vrij_geheugen_gb", lambda: 0.3)
+        with pytest.raises(cl.ruimte.Stop, match="te weinig geheugen"):
+            cl.importeer(s, c=c, melding=lambda m: None)
+    assert verzoeken == [] and not (map_ / "courtlistener").exists()
+
+
+def test_wat_er_al_is_telt_niet_nog_eens_mee(client, map_, monkeypatch):
+    monkeypatch.setattr(cl.ruimte, "vrij_geheugen_gb", lambda: 16.0)
+    monkeypatch.setattr(cl.ruimte, "vrij_gb", lambda p: 500.0)
+    monkeypatch.setattr(cl, "WERK_PER_GB", 1e-6)
+    monkeypatch.setattr(cl, "ZAKEN_PER_GB", 1)
+    monkeypatch.setattr(cl, "DB_PER_GB", 1)
+    werk = map_ / "werk.db"
+    werk.write_bytes(b"x" * 100_000)
+    with session() as s, _client([], omvang=4 * 10**9) as c:
+        assert "werkbestand 0, database 4," in cl.controleer_ruimte(s, c, VERSIE, werk)
+        s.add(Uitspraak(stelsel_code="US", bron_id="1 F.3d 1", citatie="x", bron_url="https://www.courtlistener.com/opinion/1/x/"))
+        s.flush()
+        assert "database 3," in cl.controleer_ruimte(s, c, VERSIE, werk)
+        s.rollback()
+
+
+def test_schijf_loopt_onderweg_vol(client, map_, monkeypatch):
+    """Ook tijdens het opslaan: stoppen met wat er al staat, niet elke zaak als fout tellen."""
+    monkeypatch.setattr(cl.ruimte, "vrij_geheugen_gb", lambda: 16.0)
+    keren = []
+
+    def controleer():
+        keren.append(1)
+        if len(keren) > 1:  # de eerste keer is bij het lezen van de opinies
+            raise cl.ruimte.Stop("vol")
+    monkeypatch.setattr(cl.ruimte, "controleer", controleer)
+    with session() as s, _client([], breuk=False) as c, pytest.raises(cl.ruimte.Stop, match="vol"):
+        cl.importeer(s, c=c, melding=lambda m: None)
+
+
+def test_vrij_geheugen_is_het_minste_van_container_en_machine(monkeypatch, tmp_path):
+    (tmp_path / "meminfo").write_text("MemTotal: 9 kB\nMemAvailable:    2000000 kB\n")
+    monkeypatch.setattr(cl.ruimte, "_MEMINFO", tmp_path / "meminfo")
+    monkeypatch.setattr(cl.ruimte, "_cgroup", lambda: None)
+    assert cl.ruimte.vrij_geheugen_gb() == pytest.approx(2.048)
+    monkeypatch.setattr(cl.ruimte, "_cgroup", lambda: (500_000_000, 2_000_000_000))
+    assert cl.ruimte.vrij_geheugen_gb() == 1.5
 
 
 def test_geen_wetsartikelen_uit_amerikaanse_opinies(client, map_):

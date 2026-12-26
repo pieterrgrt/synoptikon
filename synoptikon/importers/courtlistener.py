@@ -33,14 +33,14 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..models import Uitspraak, now
 from ..services import gegevensbronnen, gerechten, leading_cases
 from ..services import uitspraken as dienst
-from . import http
+from . import http, ruimte
 
 BASIS = "https://com-courtlistener-storage.s3-us-west-2.amazonaws.com"
 WEB = "https://www.courtlistener.com/opinion/{id}/{slug}/"
@@ -54,6 +54,15 @@ HOVEN: dict[str, tuple[str, str]] = {
     "ca10": ("US-CA10", "10th Cir."), "ca11": ("US-CA11", "11th Cir."),
     "cadc": ("US-CADC", "D.C. Cir."), "cafc": ("US-CAFC", "Fed. Cir."),
 }
+# Wat de import van alle hoven kost, per GB van opinions.csv.bz2. Gemeten op 26-12-2026 aan 24 stukken uit de versie van
+# 30-09-2026 (55 GB): 1,35 miljoen zaken met een vindplaats, 10 GB tekst en 12 miljoen verwijzingen; samen met opinies die
+# alleen aan hun tekst als federaal te herkennen zijn 2,1 miljoen zaken, 22 GB en 19 miljoen. Gerekend is met het hoogste.
+# Per rij 0,4 kB (uitspraak) en 0,09 kB (verwijzing), in het werkbestand gecomprimeerd tot 36 %.
+WERK_PER_GB = 0.17
+DB_PER_GB = 0.45
+ZAKEN_PER_GB = 38_000
+# `koppel_alle` houdt alle vindplaatsen in het geheugen: 1,3 kB per zaak. De container heeft 384 MB en is dus te klein.
+GEHEUGEN_GB = 3.0
 # De officiële vindplaats eerst; wat er niet in staat is een parallelle vindplaats.
 _RANG = {"U.S.": 0, "F.4th": 1, "F.3d": 1, "F.2d": 1, "F.": 1, "S. Ct.": 2, "L. Ed.": 3, "L. Ed. 2d": 3}
 _OFFICIEEL = 1  # tot en met deze rang
@@ -276,11 +285,19 @@ def _vindplaatsen(w: sqlite3.Connection, bron: Iterable[dict[str, str]], hoven: 
         for r in bron if int(r["cluster_id"]) in zaken and r["type"] not in _DATABANK and r["page"]))
 
 
+def _bewaakt(bron: Iterable[dict[str, str]]) -> Iterator[dict[str, str]]:
+    """De opinies lezen duurt uren: intussen de schijf en het geheugen in de gaten houden."""
+    for n, r in enumerate(bron):
+        if n % 50_000 == 0:
+            ruimte.controleer()
+        yield r
+
+
 def _opinies(w: sqlite3.Connection, bron: Iterable[dict[str, str]], hoven: list[str]) -> None:
     zaken = {i for (i,) in w.execute("SELECT id FROM zaak")}
     w.executemany("INSERT OR REPLACE INTO opinie VALUES (?, ?, ?, ?, ?)", (
         (int(r["id"]), int(r["cluster_id"]), r["type"], r["author_str"], zlib.compress(tekst(r).encode()))
-        for r in bron if int(r["cluster_id"]) in zaken))
+        for r in _bewaakt(bron) if int(r["cluster_id"]) in zaken))
     w.execute("CREATE INDEX IF NOT EXISTS opinie_zaak ON opinie (zaak)")
 
 
@@ -388,6 +405,30 @@ class Resultaat:
     fouten: int = 0
 
 
+def controleer_ruimte(db: Session, c: httpx.Client, versie: str, werk: Path) -> str:
+    """Stopt (`ruimte.Stop`) als schijf of geheugen niet genoeg is voor de import van alle hoven; geeft anders de rekensom.
+    Wat een eerdere poging al schreef, telt niet nog eens mee."""
+    r = c.head(f"{BASIS}/bulk-data/opinions-{versie}.csv.bz2")
+    r.raise_for_status()
+    bron = int(r.headers["content-length"]) / 1e9
+    werk_nu = werk.stat().st_size / 1e9 if werk.exists() else 0.0
+    er_al = db.scalar(select(func.count()).select_from(Uitspraak).where(
+        Uitspraak.stelsel_code == "US", Uitspraak.bron_url.startswith(WEB.split("{")[0]))) or 0
+    werk_gb = max(0.0, WERK_PER_GB * bron - werk_nu)
+    db_gb = DB_PER_GB * bron * max(0.0, 1 - er_al / (ZAKEN_PER_GB * bron))
+    nodig, vrij = werk_gb + db_gb + settings.min_vrij_gb, ruimte.vrij_gb(settings.data_dir)
+    som = (f"schijf: {nodig:.0f} GB nodig (werkbestand {werk_gb:.0f}, database {db_gb:.0f}, reserve {settings.min_vrij_gb:g}), "
+           f"{vrij:.0f} GB vrij")
+    if vrij < nodig:
+        raise ruimte.Stop(f"te weinig {som}")
+    geheugen = ruimte.vrij_geheugen_gb()
+    if geheugen is not None:
+        som += f"; geheugen: {GEHEUGEN_GB:g} GB nodig, {geheugen:.1f} GB vrij"
+        if geheugen < GEHEUGEN_GB:
+            raise ruimte.Stop(f"te weinig geheugen ({som})")
+    return som
+
+
 def importeer(db: Session, hoven: Iterable[str] = ("scotus",), limiet: int | None = None, opnieuw: bool = False,
               melding: Callable[[str], None] = print, c: httpx.Client | None = None, versie: str | None = None) -> Resultaat:
     """De nieuwste bulkversie inlezen voor `hoven`. `limiet` geldt voor het opslaan (de meest geciteerde zaken); de
@@ -407,7 +448,9 @@ def importeer(db: Session, hoven: Iterable[str] = ("scotus",), limiet: int | Non
         if not versie:
             raise RuntimeError("geen volledige bulkversie gevonden")
         res = Resultaat(versie)
-        with _werkbestand(settings.data_dir / "courtlistener" / f"{versie}-{'-'.join(hoven)}.db") as w:
+        werk = settings.data_dir / "courtlistener" / f"{versie}-{'-'.join(hoven)}.db"
+        melding(f"  {controleer_ruimte(db, c, versie, werk)}")
+        with _werkbestand(werk) as w:
             verzamel(w, c, versie, hoven, melding)
             _opslaan(db, w, res, limiet, opnieuw, melding)
     finally:
@@ -436,6 +479,8 @@ def _opslaan(db: Session, w: sqlite3.Connection, res: Resultaat, limiet: int | N
     for g in zaken(w):
         if limiet and res.bekeken >= limiet:
             break
+        if res.bekeken % 1000 == 0:
+            ruimte.controleer()
         res.bekeken += 1
         rij = bekend.get(g.id)
         if not rij and g.officieel in zonder_tekst:
