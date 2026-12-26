@@ -120,3 +120,44 @@ def test_luxemburgse_verwijzingen():
     assert _herken("art. 1 NCPC lux.") == [("LU", "1", "NCPC lux.")]
     # "C. civ." zonder lux. blijft FR
     assert _herken("art. 1240 C. civ.") == [("FR", "1240", None)]
+
+
+# --- volledig register (#468) -------------------------------------------------------------
+
+def test_stand_en_haal_stand(monkeypatch):
+    from synoptikon.importers import ImportOvergeslagen
+
+    basis = "http://data.legilux.public.lu/eli/etat/"
+    bestand = "http://data.legilux.public.lu/filestore/eli/etat/leg/loi/2000/01/01/n1/x.xml"
+    rij = lambda c, d, f=None: {k: {"value": v} for k, v in  # noqa: E731
+                                {"c": basis + c, "d": d, "t": "Version consolidée applicable au 01/02/2020 : Loi du 1er janvier 2000.", "f": f}.items() if v}
+    monkeypatch.setattr(legilux_register, "_vraag", lambda q: [
+        rij("leg/loi/2000/01/01/n1/consolide/20200201", "2020-02-01", bestand), rij("leg/rgd/2001/01/01/n1/consolide/20200201", "2020-02-01"),
+        rij("adm/pa/2020/01/01/b1/consolide/20200201", "2020-02-01", bestand)])
+    legilux_register.stand.cache_clear()
+    stand = legilux_register.stand()
+    legilux_register.stand.cache_clear()
+    gezien = []
+
+    def dienst(verzoek):
+        gezien.append(str(verzoek.url))
+        return httpx.Response(200, content=(FIX / "lu_civil_kort.xml").read_bytes())
+
+    monkeypatch.setattr(legilux, "client", lambda **kw: httpx.Client(transport=httpx.MockTransport(dienst)))
+    g = legilux.haal_stand("loi/2000/01/01/n1", stand["loi/2000/01/01/n1"])
+    assert gezien == ["https://legilux.public.lu/filestore/eli/etat/leg/loi/2000/01/01/n1/x.xml"]
+    assert (g.titel, g.versie, len(g.artikelen)) == ("Loi du 1er janvier 2000.", "2020-02-01", 6)
+    with pytest.raises(ImportOvergeslagen, match="alleen een pdf"):
+        legilux.haal_stand("x", stand["rgd/2001/01/01/n1"])
+    with pytest.raises(ImportOvergeslagen, match="robots.txt"):
+        legilux.haal_stand("x", next(s for s in stand.values() if "/adm/" in s.uri))
+    monkeypatch.setattr(legilux, "MAX_XML", 10)
+    with pytest.raises(ImportOvergeslagen, match="verzamelbundel"):
+        legilux.haal_stand("x", stand["loi/2000/01/01/n1"])
+
+
+def test_bereik_met_tussennummers():
+    import xml.etree.ElementTree as ET
+
+    art = ET.fromstring(f'<article xmlns="{legilux.NS[1:-1]}"><num>Art. 181. à Art. 192-2.</num></article>')
+    assert legilux._nummers(art) == ["181 à 192-2"]

@@ -167,7 +167,7 @@ REGELS: dict[str, Regels] = {
         None,
         ("PS", "TsÜS", "AÕS", "VÕS", "PKS", "PärS", "ÄS", "TKS", "TsMS", "REÕS"),
         stijl="§",
-        nummer=r"\d+(?:-\d+)?[a-z]{0,2}",
+        nummer=r"\d+(?:\^\d+|[¹²³⁴⁵⁶⁷⁸⁹⁰]+)?",
         namen={"PS": "Eesti Vabariigi põhiseadus (1992)", "TsÜS": "Tsiviilseadustiku üldosa seadus (2002)",
                "AÕS": "Asjaõigusseadus (1993)", "VÕS": "Võlaõigusseadus (2001)", "PKS": "Perekonnaseadus (2009)",
                "PärS": "Pärimisseadus (2008)", "ÄS": "Äriseadustik (1995)", "TKS": "Tarbijakaitseseadus (2015)",
