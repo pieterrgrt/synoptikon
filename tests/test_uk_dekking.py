@@ -158,6 +158,14 @@ def test_clml_definities_slottekst_en_invoeging_in_volgorde_van_de_bron():
         "(2) Where—", "(a) first, or", "(b) second,", "the board shall insert—", "“New", "5A (1) Text of 5A.”."]
 
 
+def test_clml_lid_met_alleen_ingevoegde_tekst_houdt_zijn_nummer():
+    """Het nummer van het lid staat vóór het aanhalingsteken, niet erin."""
+    kaal = _ORDER.replace("<Text>Where—</Text>", "").replace("<Text>the board shall insert—</Text>", "")
+    kaal = kaal[:kaal.index("<P3>")] + kaal[kaal.index("<BlockAmendment"):]
+    [artikel] = legislation_uk.parse(kaal.encode(), "nisi/1998/1").artikelen
+    assert [r.strip() for r in artikel.tekst.split("\n\n")][4:] == ["(2)", "“New", "5A (1) Text of 5A.”"]
+
+
 def test_peil_noemt_een_oorspronkelijke_tekst_geen_geldende():
     from synoptikon.models import Wettekst
     from synoptikon.services.wetboek import peil

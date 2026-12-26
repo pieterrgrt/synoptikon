@@ -139,3 +139,9 @@ def test_dekking_ie_tegen_register(monkeypatch):
         assert (rij.totaal, rij.aanwezig) == (2, 1)
         assert "2014/act/38" in rij.ontbrekend
         s.rollback()
+
+
+def test_aan_te_vullen_nieuwste_eerst_en_vanaf_1922(monkeypatch):
+    """Van Acts vóór 1922 heeft de eISB geen ELI-XML."""
+    monkeypatch.setattr(irish_statute_register, "geldende_acts", lambda haal=None: {"1922/act/1", "2024/act/9", "2024/act/10", "1908/act/69"})
+    assert irish_statute_register.aan_te_vullen() == ["2024/act/10", "2024/act/9", "1922/act/1"]

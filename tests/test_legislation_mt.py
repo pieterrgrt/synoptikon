@@ -2,8 +2,10 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from synoptikon.db import session
-from synoptikon.importers import bronnen_wereld, legislation_mt, register
+from synoptikon.importers import ImportOvergeslagen, bronnen_wereld, legislation_mt, register
 from synoptikon.services import artikelen, dekking, gegevensbronnen
 
 FIX = Path(__file__).parent / "fixtures"
@@ -63,6 +65,35 @@ def test_schedule_valt_weg(monkeypatch):
     ]])
     g = legislation_mt.parse(b"pdf", "cap/16")
     assert [(a.nummer, a.opschrift) for a in g.artikelen] == [("1", "Title"), ("1A", "Persons")]
+
+
+def _artikelen(monkeypatch, regels):
+    monkeypatch.setattr(legislation_mt.pdftekst, "regels", lambda data: regels)
+    return legislation_mt.parse(b"pdf", "cap/188").artikelen
+
+
+def test_kopregel_van_elke_bladzijde_valt_weg(monkeypatch):
+    a = _artikelen(monkeypatch, [["TATTOOING    [CAP. 188. 1", "Short title.1. This is the Act."],
+                             ["2 CAP. 188.]    TATTOOING", "Offences.2. Nobody shall tattoo."]])
+    assert [(x.nummer, x.tekst) for x in a] == [("1", "This is the Act."), ("2", "Nobody shall tattoo.")]
+
+
+def test_kleine_l_voor_de_1_in_het_eerste_artikel(monkeypatch):
+    a = _artikelen(monkeypatch, [["Short title.l. This is the Act.", "Offences.2. Nobody shall tattoo."]])
+    assert [x.nummer for x in a] == ["1", "2"]
+
+
+def test_verwijzing_naar_een_later_artikel_opent_geen_artikel(monkeypatch):
+    a = _artikelen(monkeypatch, [["Title.1. This is the Act.", "It is subject to article", "9. of the Code.",
+                              "Offences.2. Nobody shall tattoo.", "Fines.3. A fine is due."]])
+    assert [x.nummer for x in a] == ["1", "2", "3"]
+
+
+@pytest.mark.parametrize("titel", ["Tourist Guide Service Act  Repealed by Act XII of 1999", "Small Enterprises (Loan Guarantee) ActRepealed by Act II of 2015"])
+def test_ingetrokken_wet_wordt_overgeslagen(monkeypatch, titel):
+    monkeypatch.setattr(legislation_mt, "haal_op", lambda i: legislation_mt.Geparseerd(wet_id=i, titel=titel, versie="", artikelen=[], bron_url=""))
+    with pytest.raises(ImportOvergeslagen, match="ingetrokken"):
+        legislation_mt.haal_geldend("cap/397")
 
 
 def test_portaalmetadata_en_haal_op(monkeypatch):

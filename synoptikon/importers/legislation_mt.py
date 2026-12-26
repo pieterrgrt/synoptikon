@@ -278,7 +278,7 @@ def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     return parse(_haal(url + "/pdf"), wet_id, bron_url=url, titel=titel or gevonden_titel, versie=versie)
 
 
-_INGETROKKEN = re.compile(r"\bRepealed\s+by\b", re.I)
+_INGETROKKEN = re.compile(r"Repealed\s+by\b", re.I)  # zonder \b: "ActRepealed by" komt voor (cap/397)
 
 
 def haal_geldend(wet_id: str) -> Geparseerd:
