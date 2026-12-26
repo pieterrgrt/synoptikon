@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import re
 import time
+import unicodedata
 from dataclasses import dataclass, field
 from functools import cache, lru_cache
 from typing import Iterable
@@ -625,6 +626,8 @@ def _normaliseer(stelsel: str, nr: str) -> str:
         nr = re.sub(r"^[Čč]l\.\s*", "Čl. ", nr)
     if stelsel == "RS":
         return nr.replace(" ", "").lower().translate(CYRILLISCH)
+    if stelsel == "EE":  # opgeslagen als 22^1, zie `importers/riigiteataja.py`
+        nr = re.sub(r"[¹²³⁴⁵⁶⁷⁸⁹⁰]+", lambda m: "^" + unicodedata.normalize("NFKC", m.group(0)), nr)
     if stelsel == "LU":
         nr = re.sub(r"^([LRD])\.\s*", lambda m: m.group(1).upper(), nr, flags=re.I)
         nr = nr.replace(" ", "")

@@ -5,7 +5,7 @@ from sqlalchemy import select
 
 from synoptikon import db as database
 from synoptikon.models import Stelsel, Wettekst, WettekstArtikel
-from synoptikon.services import bibliotheek
+from synoptikon.services import bibliotheek, tellingen
 
 
 @pytest.fixture
@@ -27,6 +27,7 @@ def kast():
                 s.add(WettekstArtikel(wettekst_id=w.id, nummer=str(i + 1), tekst=f"Tekst {i + 1}", volgorde=i))
         s.commit()
     bibliotheek._cache.clear()
+    tellingen._cache.clear()
     yield
     with database.session() as s:
         for i in gemaakt:
@@ -34,6 +35,7 @@ def kast():
                 s.delete(w)
         s.commit()
     bibliotheek._cache.clear()
+    tellingen._cache.clear()
 
 
 def test_taalvarianten_tellen_niet_dubbel(kast):
@@ -164,6 +166,7 @@ def test_frankrijk_ligt_op_het_vasteland():
 
 def test_de_hoofdpagina_toont_de_kast_en_de_bol(client, kast):
     bibliotheek._cache.clear()
+    tellingen._cache.clear()
     h = client.get("/").text
     assert 'class="bibliotheek"' in h and 'class="kast"' in h
     assert "Testgesetz" in h or "TESTG" in h
@@ -186,6 +189,7 @@ def test_de_atlas_krijgt_paneel_familie_en_kastgegevens(kast):
 
 def test_de_hoofdpagina_laadt_de_atlas_en_de_kast(client, kast):
     bibliotheek._cache.clear()
+    tellingen._cache.clear()
     h = client.get("/").text
     assert 'id="atlas-data"' in h and 'id="kast-data"' in h
     assert 'data-hairline-host="kast"' in h and "/static/js/hairline/kast.js" in h

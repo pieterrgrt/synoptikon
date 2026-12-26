@@ -28,7 +28,8 @@ Loopt de bronnen af en vergelijkt per wet de bron met wat er in de database staa
   enkel verzoek.
 * `aanvullen`: als laatste, met de tijd die over is: wetten die het officiële register als geldend geeft en die nog
   ontbreken (de stelsels in `AANVULLEN_STELSELS`, wat het verst achterloopt eerst), één voor één en per wet opgeslagen, tot 15 minuten vóór `--max-minuten`.
-  CZ haalt ook opgeslagen wetten opnieuw op zodra er een andere versie geldt (#303).
+  Elk stelsel krijgt beurten van `AANVULLEN_BEURT_MIN` minuten, zodat één groot stelsel de andere niet nachtenlang tegenhoudt.
+  CZ, EE en LU halen ook opgeslagen wetten opnieuw op zodra er een andere versie geldt (#303, #468).
   Een wet die drie nachten mislukt komt met de reden in `ZonderTekst` (#275).
 
 Opgeslagen wordt alleen wat echt veranderd is: niet de versie alleen, maar de hash over de artikelen
@@ -58,6 +59,7 @@ import os
 import resource
 import sys
 import time
+from collections import deque
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import nullcontext
 from dataclasses import dataclass, field
@@ -75,11 +77,14 @@ from .ruimte import Stop
 Melder = Callable[[str], None]
 BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "partijen", "pl", "eu-catalogus", "eu", "find-case-law", "insc", "zacc", "nzsc", "mtdsg", "aanvullen")
 AANVULLEN_STELSELS = ("CL", "AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE", "JP", "AU", "CZ",
-                      "ES-CT", "ES-AR", "ES-NC", "ES-PV", "ES-GA", "ES-IB", "IT", "BR", "EN")  # wat aangevuld wordt; de volgorde bepaalt `_aanvul_volgorde`
+                      "ES-CT", "ES-AR", "ES-NC", "ES-PV", "ES-GA", "ES-IB", "IT", "BR", "EN", "SC", "GB-NIR", "EE", "LU", "LT")  # wat aangevuld wordt; de volgorde bepaalt `_aanvul_volgorde`
 # CL staat vooraan: daar zijn hoogstens 500 verzoeken per dag, dus het kost per nacht weinig tijd maar wel meerdere nachten (#372).
+# RO staat er niet in (#468): legislatie.just.ro behoudt zich in robots.txt rechten voor (use=reference), weigerde op
+# 21 en 23-12-2026 onze verzoeken, en de open webservice geeft alleen de oorspronkelijke tekst, niet de geldende.
 # ID staat er niet in (#278): in de proef van 22-12-2026 gaven 15 van 20 pdf's bruikbare tekst (75 %, grens 80 %);
 # bij vier ontbraken Pasal-nummers in de tekstlaag en één had geen Pasal 1 (er is geen OCR).
 AANVULLEN_POGINGEN = 3  # nachten dat een wet mag mislukken voor ze in ZonderTekst komt
+AANVULLEN_BEURT_MIN = 20  # zo lang achter elkaar aan één stelsel, dan het volgende; wie niet klaar is, komt weer achteraan
 AANVULLEN_MARGE_MIN = 15  # aanvullen stopt zoveel minuten vóór het einde van de ronde
 ES_VERVERSEN_DAGEN = 7  # zo vaak worden aangevulde Spaanse wetten opnieuw gelezen; zie `_es_verouderd`
 AANVULLEN_VERVERSEN_DAGEN = 30  # in zoveel nachten komt elke aangevulde wet weer langs; zie `_oudste_eerst`
@@ -482,6 +487,25 @@ def _no_verouderd(r: Ronde, ids: Iterable[str]) -> set[str]:
     versies = lovdata.versies(nieuwste)
     return {i for i, (versie, gezien) in nieuwste.items()
             if (versie != versies.get(i) or gezien is None or gezien < lovdata.LEZER_SINDS)}
+
+
+def _anders_dan_de_lijst(r: Ronde, stelsel: str, ids: Iterable[str]) -> set[str]:
+    """Van de opgeslagen wetten in `ids` die waarvan het register een andere stand noemt dan de opgeslagen: bij EE een
+    ander aktnummer (in `bron_url`), bij LU een andere datum (`versie`). Kost geen verzoeken: het staat al in de lijst."""
+    if stelsel == "EE":
+        from . import riigiteataja, riigiteataja_register
+
+        verwacht = {i: riigiteataja.WEB.format(id=akt) for i, akt in riigiteataja_register.stand().items()}
+    else:
+        from . import legilux_register
+
+        verwacht = {i: stand.datum for i, stand in legilux_register.stand().items()}
+    ids = set(ids)
+    with r.fabriek() as s:
+        rijen = s.execute(select(Wettekst.wet_id, Wettekst.versie, Wettekst.bron_url).where(Wettekst.stelsel_code == stelsel)
+                          .order_by(Wettekst.opgehaald, Wettekst.id)).all()
+    nieuwste = {wet_id: (versie, url) for wet_id, versie, url in rijen if wet_id in ids}
+    return {i for i, stand in nieuwste.items() if i in verwacht and verwacht[i] not in stand}
 
 
 def _oudste_eerst(r: Ronde, stelsel: str, ids: Iterable[str]) -> list[str]:
@@ -1144,6 +1168,29 @@ def _aanvullen_bron(stelsel: str) -> tuple[Callable[[], Iterable[str]], Callable
         from . import legislation_uk, legislation_uk_register
 
         return lambda: sorted(legislation_uk_register.afgebakend().binnen), legislation_uk.haal_op
+    if stelsel == "EE":
+        from . import riigiteataja, riigiteataja_register
+
+        akten: dict[str, str] = {}  # wet_id → aktnummer van de geldende tekst
+
+        def lijst_ee() -> list[str]:
+            akten.update(riigiteataja_register.stand())
+            return sorted(akten)
+
+        return lijst_ee, lambda i: riigiteataja.haal_op(i, akt=akten.get(i))
+    if stelsel == "LU":
+        from . import legilux, legilux_register
+
+        return lambda: sorted(legilux_register.stand()), lambda i: legilux.haal_stand(i, legilux_register.stand()[i])
+    if stelsel == "LT":
+        from . import lt, lt_register
+
+        return (lambda: sorted(lt_register.geldende_wetten()),
+                lambda i: (g if (g := lt.haal_op(i)).artikelen else None))
+    if stelsel in ("SC", "GB-NIR"):
+        from . import legislation_uk, legislation_uk_register
+
+        return lambda: legislation_uk_register.aan_te_vullen(stelsel), legislation_uk.haal_op
     raise ValueError(stelsel)
 
 
@@ -1156,7 +1203,24 @@ def _aanvul_volgorde(r: Ronde) -> list[str]:
 
 
 def _aanvullen(r: Ronde) -> Iterator[Taak]:
-    """Per stelsel (volgorde `_aanvul_volgorde`) de wetten die het register geldend noemt en die nog niet in de
+    """De stelsels om beurten (volgorde `_aanvul_volgorde`), elk hooguit `AANVULLEN_BEURT_MIN` minuten achter elkaar. Zonder
+    beurten hield Italië (ruim 6.000 wetten, zo'n 14 uur) Tsjechië en de Spaanse regio's nachtenlang tegen (#467)."""
+    stop = r.einde - AANVULLEN_MARGE_MIN * 60 if r.einde else None
+    if r.boven_plafond:
+        r.meld("aanvullen: plafond bereikt, geen nieuwe wetten")
+        return
+    rij = deque(_aanvullen_stelsels(r, [stelsel], stop) for stelsel in _aanvul_volgorde(r))
+    while rij and (stop is None or time.monotonic() <= stop):
+        taken, begin = rij.popleft(), time.monotonic()
+        for taak in taken:
+            yield taak
+            if rij and time.monotonic() - begin > AANVULLEN_BEURT_MIN * 60:
+                rij.append(taken)
+                break
+
+
+def _aanvullen_stelsels(r: Ronde, stelsels: Iterable[str], stop: float | None) -> Iterator[Taak]:
+    """Per stelsel de wetten die het register geldend noemt en die nog niet in de
     database staan, op volgorde van id, en daarna een deel van wat er al staat om het te verversen (`_oudste_eerst`).
     Wat in het register staat (kernwetten) loopt via `register`; wat in `ZonderTekst` staat niet meer. Een mislukte wet telt hooguit één poging per nacht; de derde keer wordt ze
     `ZonderTekst` met de reden. Stopt `AANVULLEN_MARGE_MIN` minuten vóór het einde van de ronde.
@@ -1164,11 +1228,7 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
     Een netwerkfout zegt niets over de wet en telt niet. De wet komt de volgende nacht wel achteraan, zodat een paar
     trage wetten vooraan het stelsel niet elke nacht op dezelfde plek stoppen (#331). Loopt ze dan weer vast terwijl
     de bron in diezelfde ronde andere wetten gaf, dan ligt het aan de wet en telt de poging wel."""
-    stop = r.einde - AANVULLEN_MARGE_MIN * 60 if r.einde else None
-    if r.boven_plafond:
-        r.meld("aanvullen: plafond bereikt, geen nieuwe wetten")
-        return
-    for stelsel in _aanvul_volgorde(r):
+    for stelsel in stelsels:
         if not r.wil(stelsel):
             continue
         lijst, haal = _aanvullen_bron(stelsel)
@@ -1184,6 +1244,7 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
             verouderd = (_cz_verouderd(r, set(geldend) - kern) if stelsel == "CZ"
                          else _no_verouderd(r, set(geldend) - kern) if stelsel == "NO"
                          else _es_verouderd(r, stelsel, set(geldend) - kern) if stelsel.split("-")[0] == "ES"
+                         else _anders_dan_de_lijst(r, stelsel, set(geldend) - kern) if stelsel in ("EE", "LU")
                          else set(_oudste_eerst(r, stelsel, set(geldend) - kern)))
         except Exception as e:  # het register van dit stelsel is nu niet op te halen: de andere stelsels gaan door
             r.meld(f"aanvullen {stelsel}: lijst niet op te halen: {_kort(e)}")
