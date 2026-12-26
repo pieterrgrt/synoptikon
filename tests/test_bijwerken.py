@@ -649,11 +649,13 @@ def test_aanvullen_gaat_door_als_een_lijst_niet_op_te_halen_is(aanvullen, monkey
     ("AU", "legau_register", "geldende_acts", None, "C2099A00001", "C2004A00109"),
     ("SC", "legislation_uk_register", "aan_te_vullen", None, "asp/2099/1", "asp/2000/5"),
     ("GB-NIR", "legislation_uk_register", "aan_te_vullen", None, "nisi/2099/1", "nisi/1989/2405"),
+    ("IE", "irish_statute_register", "aan_te_vullen", None, "2099/act/1", "1980/act/16"),
+    ("MT", "legislation_mt", "geldende_wetten", "haal_geldend", "cap/9999", "cap/16"),
 ])
 def test_aanvullen_nieuwe_stelsels_halen_wetten_buiten_de_kern(schoon, monkeypatch, stelsel, module, lijst, haal, buiten, kern):
     import importlib
 
-    from synoptikon.importers import legau, legislation_uk, quebec
+    from synoptikon.importers import irish_statute, legau, legislation_uk, quebec
 
     bijwerken._aanvullen_bestand().unlink(missing_ok=True)
     with database.session() as s:
@@ -667,7 +669,7 @@ def test_aanvullen_nieuwe_stelsels_halen_wetten_buiten_de_kern(schoon, monkeypat
         gehaald.append(i)
         return _g(wet_id=i)
 
-    monkeypatch.setattr({"QC": quebec, "AU": legau, "SC": legislation_uk, "GB-NIR": legislation_uk}.get(stelsel, m), haal or "haal_op", haal_een)
+    monkeypatch.setattr({"QC": quebec, "AU": legau, "SC": legislation_uk, "GB-NIR": legislation_uk, "IE": irish_statute}.get(stelsel, m), haal or "haal_op", haal_een)
     monkeypatch.setattr(ruimte, "controleer", lambda: None)
     monkeypatch.setattr(ruimte, "data_gb", lambda: 1.0)
     r = bijwerken.Ronde(database.session_factory(), bronnen=["aanvullen"], stelsels=[stelsel], melder=lambda t: None)

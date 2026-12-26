@@ -13,7 +13,8 @@ De Constitution staat niet als ELI-XML maar als één HTML-pagina
 (onderdeel of artikel) en per artikel `<p>`-alinea's; de artikelankers zijn
 `article1`, `article28a`, enz.
 
-robots.txt van www.irishstatutebook.ie bestaat niet (404 op 18-12-2026). Het
+robots.txt van www.irishstatutebook.ie vraagt `Crawl-delay: 5` en sluit alleen de
+zoekpagina's uit (25-12-2026; een week eerder was er nog geen). Het
 hergebruik valt onder de Oireachtas (Open Data) PSI Licence (CC BY 4.0), zie
 https://www.irishstatutebook.ie/open-data.html. De Law Reform Commission biedt
 Revised Acts (geconsolideerd, HTML) onder dezelfde PSI-licentie plus CC BY 4.0

@@ -74,12 +74,12 @@ def _alineas(p1: ET.Element) -> list[str]:
 
     def genummerd(el: ET.Element, nummer: str, diepte: int, onder: int) -> None:
         if kop and kop[-1].startswith("("):  # een lid zonder eigen tekst houdt zijn nummer op een eigen regel
-            regel("", diepte - 1)
+            regel("", max(1, diepte - 1))
         if nummer:
             kop.append(nummer)
         loop(el, onder)
         if kop:
-            regel("", onder)
+            regel("", max(1, onder - 1))
 
     def loop(e: ET.Element, diepte: int) -> None:
         for i, k in enumerate(e, 1):
@@ -99,6 +99,8 @@ def _alineas(p1: ET.Element) -> list[str]:
             elif naam in ("OrderedList", "UnorderedList"):
                 loop(k, diepte + (e.tag != L + "BlockAmendment"))
             elif naam == "BlockAmendment":
+                if kop:  # het lid bestaat alleen uit ingevoegde tekst: zijn nummer hoort vóór het aanhalingsteken
+                    regel("", max(1, diepte - 1))
                 begin = len(uit)
                 loop(k, diepte)
                 if k.get("Format") in ("double", "default") and len(uit) > begin:

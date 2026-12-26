@@ -412,7 +412,7 @@ BRONNEN: list[Gegevensbron] = [
     Gegevensbron("www.irishstatutebook.ie", "IE", "electronic Irish Statute Book (eISB)", "wetgeving",
                  "Oireachtas (Open Data) PSI Licence (CC BY 4.0)", "open", True,
                  "https://www.irishstatutebook.ie/open-data.html",
-                 "ELI-XML per Act vanaf 1922; de Constitution als HTML-pagina. Geen robots.txt (404 op 18-12-2026)."),
+                 "ELI-XML per Act vanaf 1922; de Constitution als HTML-pagina. robots.txt: Crawl-delay 5, alleen zoekpagina's uitgesloten (25-12-2026)."),
     Gegevensbron("revisedacts.lawreform.ie", "IE", "Revised Acts en Classified List of In-Force Legislation (Law Reform Commission)", "register",
                  "Oireachtas (Open Data) PSI Licence voor wetstekst; CC BY 4.0 voor annotaties", "open", True,
                  "https://revisedacts.lawreform.ie/open-data-licence",

@@ -22,7 +22,7 @@ import re
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 
-from . import Artikel, Geparseerd, pdftekst
+from . import Artikel, Geparseerd, ImportOvergeslagen, pdftekst
 from .http import client
 
 BASIS = "https://legislation.mt/eli"
@@ -31,11 +31,15 @@ SITEMAP = BASIS + "/sitemap.xml"
 _ART = re.compile(r"^(\d+[A-Z]*)\.\s*(.*)$")
 _ART_IN_LINE = re.compile(r"^([A-Z][A-Za-z'’ -]{0,60}?)\.\s*(\d+[A-Z]*)\.\s+(.*)$")
 _HOOFDDELING = re.compile(r"^(BOOK\s+\S+|PART\s+\S+|Title\s+\S+|Sub-title\s+\S+|PRELIMINARY|GENERAL PROVISIONS?)$")
-_SCHEDULE = re.compile(r"^(?:FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH|SEVENTH|EIGHTH|NINTH|TENTH)\s+SCHEDULE\b")
-_REDACTIE = re.compile(r"^(?:Added|Amended|Substituted|Repealed|Re-numbered)\s+by:\s*$", re.I)
+_SCHEDULE = re.compile(r"^(?:FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH|SEVENTH|EIGHTH|NINTH|TENTH)\s+SCHEDULE\b"
+                       r"|^SCHEDULES?(?:\s+(?:\d+|[IVX]+|[A-Z]))?$")
+# De kopregel van elke bladzijde: "TITEL [CAP. 188. 7" op oneven en "8 CAP. 188.] TITEL" op even bladzijden.
+_KOPREGEL = re.compile(r"\[\s*CAP\.|\bCAP\.\s*\d+[A-Z]?\s*\.?\s*\]")
+_KLEINE_L = re.compile(r"^((?:[A-Z][A-Za-z'’ -]{0,60}\.\s*)?)l\.\s")  # "Short title.l. This Act": de pdf heeft een l voor de 1
+_REDACTIE = re.compile(r"^(?:Added|Amended|Substituted|Repealed|Re-?numbered|Deleted)(?:\s+by\s*[:.]|\s*:)[\s\uf020]*$", re.I)
 _WETVERWIJZING = re.compile(r"^(?:Cap\.\s*[\dA-Z]+|Act\s+(?:No\.\s+)?[A-Z]+\s+of\s+\d{4})\.?$", re.I)
 _PUBLICATIE = re.compile(
-    r"^(?:(?:[A-Z]{1,6}\s*\.\s*){1,3}\d{4}\.\s*\d+[A-Za-z]?[.;]|L\.N\.\s+\d+\s+of\s+\d{4}[.;])$"
+    r"^(?:(?:[A-Z]{1,9}\s*\.\s*){1,3}\d{4}\.\s*\d+[A-Za-z]?[.,;:]*|L\.N\.\s+\d+\s+of\s+\d{4}[.,;:]*)$"
 )
 _PUBLICATIE_DEEL = re.compile(r"^(?:Act(?:\s+No\.)?|L\.N\.)\s+.*\bof$", re.I)
 _ALINEA = re.compile(r"^(?:\(\d+\)|\([a-z]\)\s)")
@@ -53,7 +57,7 @@ def _artikelnummer(regel: str) -> tuple[str, str | None, str] | None:
         return None
     if m := _ART.match(regel):
         return m.group(1), None, m.group(2)
-    if m := _ART_IN_LINE.match(regel):
+    if (m := _ART_IN_LINE.match(regel)) and m.group(1).strip().lower() not in ("cap", "no", "art", "chapter", "act no"):  # "Cap. 93." is een verwijzing
         return m.group(2), m.group(1).strip(), m.group(3)
     return None
 
@@ -68,9 +72,7 @@ def _schone_regels(paginas: list[list[str]]) -> list[str]:
         regels = []
         for regel in pagina:
             regel = regel.strip()
-            # De wisselende kopregel bevat altijd "[CAP."; de voetregel is al
-            # door pypdf als gewone pagina-inhoud teruggegeven.
-            if regel and "[CAP." not in regel:
+            if regel and not _KOPREGEL.search(regel):
                 regels.append(regel)
         i = 0
         while i < len(regels):
@@ -159,6 +161,12 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             artikelen.append(Artikel(nummer=nummer, tekst=tekst, opschrift=opschrift, pad=pad))
         nummer, opschrift, pad, buffer = None, None, None, []
 
+    kandidaten = [_sleutel(g[0])[0] if (g := _artikelnummer(regel)) else None for regel in regels]
+
+    def te_vroeg(i: int, nummer: int) -> bool:
+        """Slaat deze regel artikelen over die verderop nog komen? Dan is het een verwijzing, geen artikel."""
+        return vorige is not None and nummer > vorige[0] + 2 and vorige[0] + 1 in kandidaten[i + 1:i + 400]
+
     i = 0
     while i < len(regels):
         regel = regels[i]
@@ -186,6 +194,8 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             i += 1
             continue
 
+        if vorige is None:
+            regel = _KLEINE_L.sub(r"\g<1>1. ", regel)
         gevonden = _artikelnummer(regel)
         nieuw = None
         if gevonden is not None and not (i and _PUBLICATIE_DEEL.match(regels[i - 1])):
@@ -193,7 +203,8 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             # Artikelen lopen door met kleine sprongen; een jaartal of een
             # nummer in een latere inhoudsopgave is geen nieuw artikel.
             kleine_sprong = vorige is None or sleutel[0] <= vorige[0] + 100
-            if ((vorige is None and sleutel == (1, "")) or (vorige is not None and sleutel > vorige)) and kleine_sprong:
+            if ((vorige is None and sleutel == (1, "")) or (vorige is not None and sleutel > vorige)) and kleine_sprong \
+                    and not te_vroeg(i, sleutel[0]):
                 nieuw = gevonden
         if nieuw is not None:
             nieuw_nummer, eigen_opschrift, eerste_tekst = nieuw
@@ -243,7 +254,7 @@ class _Meta(HTMLParser):
         if prop == "eli:date_publication" and about == f"mlt:eli/{self.wet_id}":
             self.versie = inhoud
         elif prop == "eli:title" and re.fullmatch(rf"mlt:eli/{re.escape(self.wet_id)}/\d{{8}}/eng", about):
-            self.titel = html.unescape(inhoud).strip()
+            self.titel = " ".join(html.unescape(inhoud).split())
 
 
 def metadata(pagina: str, wet_id: str) -> tuple[str | None, str | None]:
@@ -265,6 +276,18 @@ def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     portal = _haal(url).decode("utf-8", "replace")
     gevonden_titel, versie = metadata(portal, wet_id)
     return parse(_haal(url + "/pdf"), wet_id, bron_url=url, titel=titel or gevonden_titel, versie=versie)
+
+
+_INGETROKKEN = re.compile(r"Repealed\s+by\b", re.I)  # zonder \b: "ActRepealed by" komt voor (cap/397)
+
+
+def haal_geldend(wet_id: str) -> Geparseerd:
+    """Zoals `haal_op`, voor het aanvullen: de sitemap noemt ook ingetrokken wetten, en pas de titel zegt dat
+    ("Tourist Guide Service Act  Repealed by Act XII of 1999"). Die slaan we over, met de reden."""
+    g = haal_op(wet_id)
+    if m := _INGETROKKEN.search(g.titel):
+        raise ImportOvergeslagen(f"ingetrokken volgens de titel: {g.titel[m.start():]}")
+    return g
 
 
 def geldende_wetten(data: bytes | None = None) -> set[str]:
