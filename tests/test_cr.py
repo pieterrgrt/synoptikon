@@ -104,11 +104,25 @@ def test_verwisselde_artikelen_blijven_allebei_staan():
 def test_kop_zonder_het_gewone_leesteken():
     a = _parse("""Artículo 1.- Uno, según el
 Artículo 9 de la ley.
+Ficha Artículo 1
+Incumplimiento de deberes
 Artículo 2 Sera reprimido con prisión.
 Artículo.3-El dueño.
 Artículo4.- Cuatro.""")
     assert [x.nummer for x in a] == ["1", "2", "3", "4"]
     assert a[0].tekst == "Uno, según el Artículo 9 de la ley." and a[1].tekst.startswith("Sera")
+
+
+def test_afgebroken_verwijzing_met_hoofdletter_is_geen_kop():
+    a = _parse("""Artículo 1.- Las penas del
+Artículo 2 Constitucional se aplican, y ver el
+Artículo 7
+Cuando proceda, y el
+Artículo 250 De la ley.
+Ficha Artículo 1
+Artículo 2.- Dos.""")
+    assert [x.nummer for x in a] == ["1", "2"] and a[1].tekst == "Dos."
+    assert a[0].tekst.endswith("Artículo 250 De la ley.")
 
 
 def test_pad_met_boek_titel_en_hoofdstuk():

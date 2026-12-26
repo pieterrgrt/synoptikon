@@ -28,9 +28,11 @@ _FICHA = re.compile(r"^\s*Ficha Art[ií]culo\b.*$", re.M)
 # Koppen staan in de bron in hoofdletters (of als "Capítulo Único"). De tekst is hard afgebroken, dus een gewone zin die
 # na een regeleinde met "artículo 73" of "título, ese derecho" verdergaat is geen kop: daarom niet hoofdletterongevoelig.
 # Een artikelkop is "ARTÍCULO 5" of "Artículo 5" met een punt of streep erna ("Artículo 38.—", "Artículo 522-", "Artículo78.-",
-# "Artículo.530-"), of met alleen een spatie en dan een hoofdletter ("Artículo 339 Sera reprimido").
-_ARTIKELKOP = (r"(?:ART[ÍI]CULO\s+(?=\d)|Art[íi]culo\.?\s*(?=\d+(?:\s*(?:bis|ter|quater|quinquies|sexies))?\s*[º°o]?\s*[-.–—])"
-                r"|Art[íi]culo\s+(?=\d+\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]))")
+# "Artículo.530-").
+_ARTIKELKOP = (r"(?:ART[ÍI]CULO\s+(?=\d)|Art[íi]culo\.?\s*(?=\d+(?:\s*(?:bis|ter|quater|quinquies|sexies))?\s*[º°o]?\s*[-.–—]))")
+# Zonder leesteken ("Artículo 339 Sera reprimido") alleen na de regel die het vorige artikel afsluit, met hooguit een
+# opschrift ertussen: anders kan het een verwijzing zijn die de bron midden in een zin afbreekt.
+_KALE_KOP = re.compile(r"^([ \t]*Ficha Art[ií]culo\b.*\n\s*(?:[A-ZÁÉÍÓÚÑ][^\W\d_]*(?:[ \t]+[^\W\d_]+){0,8}[ \t\r]*\n\s*)?Art[íi]culo[ \t]+\d+)(?=[ \t]+[A-ZÁÉÍÓÚÑ][a-záéíóúñ])", re.M)
 _ARTIKEL = re.compile(rf"^\s*{_ARTIKELKOP}(\d+(?:\s*(?:bis|ter|quater|quinquies|sexies|BIS|TER))?)\s*[º°o]?\s*[-.–—]*\s*", re.M)
 # Een kop in kleine letters ("Capítulo Único") staat alleen op zijn regel, met hooguit een nummer en leesteken.
 _NR = (r"(?=[ \t]*(?:(?:[IVXL]+|\d+|[ÚUúu](?:nico|NICO)|[Pp]rimer[oa]?|[Ss]egund[oa])(?!\w))?[ \t]*[.:]?[ \t\r]*$)")
@@ -143,7 +145,7 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
     naam = titel or (html.unescape(kop[-1]).strip() if kop else wet_id)
     # de overgangsbepalingen van een norm volgen op het laatste artikel en zijn geen artikelen van de hoofdtekst
     t = re.split(r"^\s*DISPOSICIONES TRANSITORIAS\b", t, maxsplit=1, flags=re.M)[0]
-    t = _NOTA.sub("", t.replace("(*)", ""))
+    t = _KALE_KOP.sub(r"\1.-", _NOTA.sub("", t.replace("(*)", "")))
     ms = _volgt(list(_ARTIKEL.finditer(t)))
     pad: list[str] = []
     artikelen: list[Artikel] = []

@@ -51,5 +51,5 @@ def test_kopregels_en_wijzigingsnoten_van_veritas_vallen_weg(monkeypatch):
 
 
 def test_opschrift_op_provisions_of_this_act():
-    a = pdfsecties.artikelen(["1 Title", "Een.", "2 Contravention of provisions of this Act.", "Twee.", "3 Last", "This is read as 1.", "Drie."])
+    a = pdfsecties.artikelen(["1 Title", "Een.", "2 Alteration of fees and certain provisions of this Act.", "Twee.", "3 Last", "This is read as 1.", "Drie."])
     assert [x.nummer for x in a] == ["1", "2", "3"] and a[1].tekst == "Twee."
