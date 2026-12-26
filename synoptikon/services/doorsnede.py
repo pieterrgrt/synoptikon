@@ -8,14 +8,14 @@ niet ingelezen, dan valt dat wetboek weg in plaats van verouderde tekst te tonen
 from __future__ import annotations
 
 import re
-import time
 from dataclasses import dataclass, field
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .. import verborgen
 from ..models import Wettekst, WettekstArtikel
-from . import correspondentie as corr
+from . import correspondentie as corr, verversen
 from .artikelen import Ref, citeer
 
 VAST = "NL"  # staat altijd links
@@ -156,17 +156,17 @@ def _huis(db: Session, code: str, wb: Wetboek) -> Huis | None:
     return Huis(code, wb, lagen, citeer(code, wb.nummer, detail=wb.detail), ref.url or "")
 
 
-_cache: dict = {}
+_cache: dict = {}  # per verborgen.nu(): de beheerder ziet andere stelsels dan de rest
 
 
 def huizen(db: Session) -> list[Huis]:
-    """Het vaste wetboek eerst, dan de andere. Leeg als er niets te vergelijken is. Blijft staan tot er een wettekst
-    bijkomt of tien minuten voorbij zijn, net als `bibliotheek.overzicht`."""
-    sleutel = (db.scalar(select(func.max(Wettekst.id))), db.scalar(select(func.max(WettekstArtikel.id))))
-    if _cache.get("sleutel") == sleutel and time.monotonic() - _cache["tijd"] < 600:
-        return _cache["waarde"]
+    """Het vaste wetboek eerst, dan de andere. Leeg als er niets te vergelijken is. Blijft tien minuten staan en wordt
+    daarna op de achtergrond ververst (`verversen`), net als `bibliotheek.overzicht`."""
+    return verversen.vers(_cache, db, _bouw_huizen)
+
+
+def _bouw_huizen(db: Session) -> list[Huis]:
     uit = [h for code, wb in WETBOEKEN.items() if (h := _huis(db, code, wb)) is not None]
     if len(uit) < 2 or uit[0].code != VAST:
         uit = []
-    _cache.update(sleutel=sleutel, tijd=time.monotonic(), waarde=uit)
     return uit

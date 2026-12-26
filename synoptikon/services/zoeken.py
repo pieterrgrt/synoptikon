@@ -13,6 +13,7 @@ from sqlalchemy import bindparam, select, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, selectinload
 
+from .. import verborgen
 from ..i18n import BRONTAAL, geheugen, taal, vt
 from ..models import Antwoord, Begrip, Bron, Vraag, WettekstArtikel
 from . import wetboek
@@ -169,6 +170,9 @@ def wetsartikelen(db: Session, q: str, stelsel: str = "", limiet: int = 40, wet:
     if codes:
         waar.append("w.stelsel_code IN :codes")
         params["codes"] = codes
+    if verborgen.nu():  # het ORM-filter geldt niet voor deze SQL
+        waar.append("w.stelsel_code NOT IN :verborgen")
+        params["verborgen"] = verborgen.nu()
     if wet:
         waar.append("w.wet = :wet")
         params["wet"] = wet
@@ -189,7 +193,7 @@ def wetsartikelen(db: Session, q: str, stelsel: str = "", limiet: int = 40, wet:
 
     def stmt(rang: str):
         s = text(sql.format(rang=rang))
-        for naam in ("codes", "voor"):
+        for naam in ("codes", "voor", "verborgen"):
             if naam in params:
                 s = s.bindparams(bindparam(naam, expanding=True))
         return s

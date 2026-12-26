@@ -28,6 +28,7 @@ Loopt de bronnen af en vergelijkt per wet de bron met wat er in de database staa
   enkel verzoek.
 * `aanvullen`: als laatste, met de tijd die over is: wetten die het officiële register als geldend geeft en die nog
   ontbreken (de stelsels in `AANVULLEN_STELSELS`, wat het verst achterloopt eerst), één voor één en per wet opgeslagen, tot 15 minuten vóór `--max-minuten`.
+  Elk stelsel krijgt beurten van `AANVULLEN_BEURT_MIN` minuten, zodat één groot stelsel de andere niet nachtenlang tegenhoudt.
   CZ haalt ook opgeslagen wetten opnieuw op zodra er een andere versie geldt (#303).
   Een wet die drie nachten mislukt komt met de reden in `ZonderTekst` (#275).
 
@@ -58,6 +59,7 @@ import os
 import resource
 import sys
 import time
+from collections import deque
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import nullcontext
 from dataclasses import dataclass, field
@@ -75,11 +77,12 @@ from .ruimte import Stop
 Melder = Callable[[str], None]
 BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "partijen", "pl", "eu-catalogus", "eu", "find-case-law", "insc", "zacc", "nzsc", "mtdsg", "aanvullen")
 AANVULLEN_STELSELS = ("CL", "AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE", "JP", "AU", "CZ",
-                      "ES-CT", "ES-AR", "ES-NC", "ES-PV", "ES-GA", "ES-IB", "IT", "BR", "EN")  # wat aangevuld wordt; de volgorde bepaalt `_aanvul_volgorde`
+                      "ES-CT", "ES-AR", "ES-NC", "ES-PV", "ES-GA", "ES-IB", "IT", "BR", "EN", "SC", "GB-NIR")  # wat aangevuld wordt; de volgorde bepaalt `_aanvul_volgorde`
 # CL staat vooraan: daar zijn hoogstens 500 verzoeken per dag, dus het kost per nacht weinig tijd maar wel meerdere nachten (#372).
 # ID staat er niet in (#278): in de proef van 22-12-2026 gaven 15 van 20 pdf's bruikbare tekst (75 %, grens 80 %);
 # bij vier ontbraken Pasal-nummers in de tekstlaag en één had geen Pasal 1 (er is geen OCR).
 AANVULLEN_POGINGEN = 3  # nachten dat een wet mag mislukken voor ze in ZonderTekst komt
+AANVULLEN_BEURT_MIN = 20  # zo lang achter elkaar aan één stelsel, dan het volgende; wie niet klaar is, komt weer achteraan
 AANVULLEN_MARGE_MIN = 15  # aanvullen stopt zoveel minuten vóór het einde van de ronde
 ES_VERVERSEN_DAGEN = 7  # zo vaak worden aangevulde Spaanse wetten opnieuw gelezen; zie `_es_verouderd`
 AANVULLEN_VERVERSEN_DAGEN = 30  # in zoveel nachten komt elke aangevulde wet weer langs; zie `_oudste_eerst`
@@ -1154,6 +1157,10 @@ def _aanvullen_bron(stelsel: str) -> tuple[Callable[[], Iterable[str]], Callable
             return list(rijen)
 
         return geldende_uu, lambda i: jdih_id.haal_rij(rijen[i], i)
+    if stelsel in ("SC", "GB-NIR"):
+        from . import legislation_uk, legislation_uk_register
+
+        return lambda: legislation_uk_register.aan_te_vullen(stelsel), legislation_uk.haal_op
     raise ValueError(stelsel)
 
 
@@ -1166,7 +1173,24 @@ def _aanvul_volgorde(r: Ronde) -> list[str]:
 
 
 def _aanvullen(r: Ronde) -> Iterator[Taak]:
-    """Per stelsel (volgorde `_aanvul_volgorde`) de wetten die het register geldend noemt en die nog niet in de
+    """De stelsels om beurten (volgorde `_aanvul_volgorde`), elk hooguit `AANVULLEN_BEURT_MIN` minuten achter elkaar. Zonder
+    beurten hield Italië (ruim 6.000 wetten, zo'n 14 uur) Tsjechië en de Spaanse regio's nachtenlang tegen (#467)."""
+    stop = r.einde - AANVULLEN_MARGE_MIN * 60 if r.einde else None
+    if r.boven_plafond:
+        r.meld("aanvullen: plafond bereikt, geen nieuwe wetten")
+        return
+    rij = deque(_aanvullen_stelsels(r, [stelsel], stop) for stelsel in _aanvul_volgorde(r))
+    while rij and (stop is None or time.monotonic() <= stop):
+        taken, begin = rij.popleft(), time.monotonic()
+        for taak in taken:
+            yield taak
+            if rij and time.monotonic() - begin > AANVULLEN_BEURT_MIN * 60:
+                rij.append(taken)
+                break
+
+
+def _aanvullen_stelsels(r: Ronde, stelsels: Iterable[str], stop: float | None) -> Iterator[Taak]:
+    """Per stelsel de wetten die het register geldend noemt en die nog niet in de
     database staan, op volgorde van id, en daarna een deel van wat er al staat om het te verversen (`_oudste_eerst`).
     Wat in het register staat (kernwetten) loopt via `register`; wat in `ZonderTekst` staat niet meer. Een mislukte wet telt hooguit één poging per nacht; de derde keer wordt ze
     `ZonderTekst` met de reden. Stopt `AANVULLEN_MARGE_MIN` minuten vóór het einde van de ronde.
@@ -1174,11 +1198,7 @@ def _aanvullen(r: Ronde) -> Iterator[Taak]:
     Een netwerkfout zegt niets over de wet en telt niet. De wet komt de volgende nacht wel achteraan, zodat een paar
     trage wetten vooraan het stelsel niet elke nacht op dezelfde plek stoppen (#331). Loopt ze dan weer vast terwijl
     de bron in diezelfde ronde andere wetten gaf, dan ligt het aan de wet en telt de poging wel."""
-    stop = r.einde - AANVULLEN_MARGE_MIN * 60 if r.einde else None
-    if r.boven_plafond:
-        r.meld("aanvullen: plafond bereikt, geen nieuwe wetten")
-        return
-    for stelsel in _aanvul_volgorde(r):
+    for stelsel in stelsels:
         if not r.wil(stelsel):
             continue
         lijst, haal = _aanvullen_bron(stelsel)

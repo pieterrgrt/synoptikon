@@ -20,6 +20,7 @@ import threading
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from .. import verborgen
 from ..config import settings
 from ..models import Antwoord, AntwoordBron, Bron, Onderzoek, Stelsel, Vraag, now
 from . import claude, wijzigingen
@@ -101,7 +102,7 @@ def start(db: Session, vraag: Vraag, codes: list[str], opdracht: str = "", achte
     db.add(o)
     db.commit()
     if achtergrond:
-        threading.Thread(target=_voer_uit, args=(o.id,), daemon=True).start()
+        threading.Thread(target=verborgen.mee(_voer_uit), args=(o.id,), daemon=True).start()
     else:
         _voer_uit(o.id, db)
     return o
