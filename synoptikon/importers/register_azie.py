@@ -9,6 +9,8 @@ Bronnen per stelsel en waarom:
 * TW: 全國法規資料庫 (law.moj.gov.tw), de pagina LawAll.aspx per wet (HTML; robots.txt staat alleen die toe, de
   open-databestanden onder /api/ zijn één grote zip van alle wetten), geconsolideerd, versie = 修正日期. De Engelse
   vertalingen (/ENG/) vallen onder `Disallow` en zijn niet opgenomen.
+* CN: Chinese Wikisource (tweede bron), de hoofdpagina per wet met de geldende versie; de officiële databank
+  flk.npc.gov.cn sluit geautomatiseerd ophalen uit. Zie `wikisource_zh`.
 * HK: Hong Kong e-Legislation, de open data van het DoJ op data.gov.hk (HKLM-XML, current version, Engels; de
   Chinese tekst staat in eigen zips). Per wet alleen het ene bestand uit de grote zip, met Range-verzoeken.
   elegislation.gov.hk zelf sluit robots.txt af. Geen wetboek: de ordinances rond contract en koop, de
@@ -63,6 +65,16 @@ WETTEN: list[Wet] = [
         ("民訴法", "B0010001", "民事訴訟法"),
         ("刑法", "C0000001", "中華民國刑法"),
         ("涉民法", "B0000007", "涉外民事法律適用法"),
+    ]],
+    # CN: het 民法典 en de wetten eromheen (Chinese Wikisource, #485); de id is de paginatitel
+    Wet("CN", None, "wikisource_zh", "中华人民共和国民法典", "中华人民共和国民法典"),
+    *[Wet("CN", afk, "wikisource_zh", t, t, systematiek=True) for afk, t in [
+        ("宪法", "中华人民共和国宪法"),
+        ("公司法", "中华人民共和国公司法"),
+        ("消法", "中华人民共和国消费者权益保护法"),
+        ("民诉法", "中华人民共和国民事诉讼法"),
+        ("刑法", "中华人民共和国刑法"),
+        ("法律适用法", "中华人民共和国涉外民事关系法律适用法"),
     ]],
     # HK: common law; de ordinances rond contract en koop en de Basic Law (DoJ open data)
     *[Wet("HK", afk, "hkel", i, t, systematiek=True) for afk, i, t in [

@@ -168,11 +168,11 @@ def test_rve_beste_bron():
         assert (r.methode, r.totaal) == ("beste_bron", 233) and "Wikidata" in r.bron
 
 
-def test_kz_cn_ae_geen_bron():
+def test_kz_ae_geen_bron():
     from synoptikon.importers import bronnen_wereld as bw
 
     per_code = bw.per_code()
-    for c, woord in (("KZ", "robots.txt"), ("CN", "robots.txt"), ("AE", "Cloudflare")):
+    for c, woord in (("KZ", "robots.txt"), ("AE", "Cloudflare")):
         assert per_code[c].status == "geen_bron"
         with session() as s:
             r = dekking.meet(s, c)

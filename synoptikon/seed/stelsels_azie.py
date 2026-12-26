@@ -6,7 +6,7 @@ from .systematiek_azie import CN, HK, ID, JP, NZ, TW
 STELSELS = [
     ("JP", "Japan", "ja", "民法 (1896/1898): pandektistisch naar het Duitse ontwerp, met Franse sporen (eigendom gaat over bij de overeenkomst); schuldrecht herzien in 2017", True, "oost_aziatisch"),
     ("TW", "Taiwan", "zh", "民法 (1929/1930) van de Republiek China: naar het BGB en het Zwitserse ZGB/OR, deels via Japan; sinds 1949 in Taiwan, sindsdien herzien", True, "oost_aziatisch"),
-    ("CN", "China", "zh", "民法典 (2020): de eerste codificatie van de Volksrepubliek, pandektistisch ingedeeld met eigen boeken voor persoonlijkheidsrechten en onrechtmatige daad; geen tekst: flk.npc.gov.cn verbiedt geautomatiseerd ophalen", True, "oost_aziatisch"),
+    ("CN", "China", "zh", "民法典 (2020): de eerste codificatie van de Volksrepubliek, pandektistisch ingedeeld met eigen boeken voor persoonlijkheidsrechten en onrechtmatige daad; teksten uit de Chinese Wikisource (tweede bron), de officiële databank flk.npc.gov.cn verbiedt geautomatiseerd ophalen", True, "oost_aziatisch"),
     ("HK", "Hongkong", "en", "Common law naar Engels voorbeeld, onder de Basic Law (1997) voortgezet; geen wetboek, ordinances naast de rechtspraak", True, "common_law"),
     ("ID", "Indonesië", "id", "KUHPerdata: het Burgerlijk Wetboek voor Indonesië (1847), nog steeds geldend naast adat- en islamitisch recht (vandaar gemengd); geen tekst: alleen pdf's, geen geconsolideerde open bron", True, "gemengd"),
     ("NZ", "Nieuw-Zeeland", "en", "Common law naar Engels voorbeeld, contractenrecht grotendeels in de Contract and Commercial Law Act 2017; teksten uit de PCO-XML van legislation.govt.nz, de API voor het register vraagt een sleutel", True, "common_law"),
