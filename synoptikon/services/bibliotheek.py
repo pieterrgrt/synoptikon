@@ -15,7 +15,6 @@ Twee dingen om in het oog te houden.
 from __future__ import annotations
 
 import json
-import time
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -23,8 +22,10 @@ from pathlib import Path
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .. import verborgen
 from ..i18n import _, vt
-from ..models import RECHTSFAMILIES, Dekking, Stelsel, Wettekst, WettekstArtikel
+from ..models import RECHTSFAMILIES, Dekking, Stelsel
+from . import tellingen
 from .artikelen import wet_kort
 
 # Zoveel ruggen per schap; wat er niet op past wordt één '+ N meer'-rug.
@@ -48,11 +49,6 @@ def bepaal_stand(artikelen: int, methode: str | None, aanwezig: int = 0, totaal:
     if methode in GEMETEN and totaal and aanwezig / totaal >= VOLLEDIG_VANAF:
         return "volledig"
     return "kernwetten"
-
-
-def _hoofdversies():
-    """Alleen de hoofdversie van een wet: EU-taalvarianten (`12016E.nl`) zijn dezelfde handeling."""
-    return (Wettekst.stelsel_code != "EU") | ~Wettekst.wet_id.like("%.%")
 
 
 @dataclass
@@ -170,31 +166,41 @@ class Overzicht:
                 for s in self.schappen]
 
 
-_cache: dict = {}
+_cache: dict = {}  # per verborgen.nu(): de beheerder ziet andere stelsels dan de rest
 
 
 def overzicht(db: Session, vernieuw: bool = False) -> Overzicht:
-    """De hele bibliotheek in één keer. Tellen over 350.000 artikelen kost te veel voor elke paginaweergave, dus het
-    blijft staan tot er een wet of artikel bijkomt (de hoogste id's) of na tien minuten — net als `stelselkeuze`."""
-    sleutel = (db.scalar(select(func.max(Wettekst.id))), db.scalar(select(func.max(WettekstArtikel.id))))
-    if not vernieuw and _cache.get("sleutel") == sleutel and time.monotonic() - _cache.get("tijd", 0) < 600:
-        return _cache["waarde"]
-    waarde = _bouw(db)
-    _cache.update(sleutel=sleutel, tijd=time.monotonic(), waarde=waarde)
+    """De hele bibliotheek in één keer. Tellen over 350.000 artikelen kost te veel voor elke paginaweergave: de telling
+    (`tellingen.per_wettekst`) blijft tien minuten staan en wordt op de achtergrond ververst. Het overzicht wordt
+    alleen opnieuw gebouwd als er een nieuwe telling is."""
+    rijen = tellingen.per_wettekst(db, vernieuw)
+    bewaard = _cache.setdefault(verborgen.nu(), {})
+    if bewaard.get("rijen") is rijen:
+        return bewaard["waarde"]
+    waarde = _bouw(db, rijen)
+    bewaard.update(rijen=rijen, waarde=waarde)
     return waarde
 
 
-def _bouw(db: Session) -> Overzicht:
+def _rijen(telling) -> list[tuple]:
+    """Per wet (hoofdversies, met artikelen): stelsel, wet_id, wet, titel, id van de oudste wettekst, aantal artikelen."""
+    per_wet: dict[tuple[str, str], list] = {}
+    for wid, code, wet_id, wet, titel, n in sorted(telling, key=lambda r: r[0]):
+        if not n or (code == "EU" and "." in wet_id):
+            continue
+        if (code, wet_id) in per_wet:
+            per_wet[code, wet_id][5] += n
+        else:
+            per_wet[code, wet_id] = [code, wet_id, wet, titel, wid, n]
+    return [tuple(r) for r in per_wet.values()]
+
+
+def _bouw(db: Session, telling) -> Overzicht:
     stelsels = {s.code: s for s in db.scalars(select(Stelsel)).all()}
     metingen = {d.stelsel_code: d for d in db.scalars(select(Dekking)).all()}
 
     # Per wet: hoeveel artikelen, en welke wettekst om naar te verwijzen.
-    rijen = db.execute(
-        select(Wettekst.stelsel_code, Wettekst.wet_id, Wettekst.wet, Wettekst.titel,
-               func.min(Wettekst.id), func.count(WettekstArtikel.id))
-        .join(WettekstArtikel, WettekstArtikel.wettekst_id == Wettekst.id)
-        .where(_hoofdversies())
-        .group_by(Wettekst.stelsel_code, Wettekst.wet_id)).all()
+    rijen = _rijen(telling)
 
     per_stelsel: dict[str, list[Rug]] = {}
     for code, wet_id, wet, titel, wtid, n in rijen:

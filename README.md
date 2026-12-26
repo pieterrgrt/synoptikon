@@ -281,12 +281,19 @@ Uitgebreider gemotiveerd in de docstring van `synoptikon/models.py`.
    `/klausur/problemen` toont wat over meerdere casussen heen misgaat. `services/citaties.py` vindt de verwijzingen in
    lopende tekst ("§§ 280 I, III, 281 BGB").
 
+### Verborgen stelsels
+
+`SYNOPTIKON_VERBORGEN_STELSELS` (standaard `TR,GR,MH,TO`; leeg = geen) zijn stelsels die alleen de beheerder ziet,
+zolang de voorwaarden van hun bron niet zijn nagekeken. `verborgen.py` filtert elke ORM-query; SQL als tekst en
+caches over profielen heen moeten er zelf op letten.
+
 ### Claude
 
 `SYNOPTIKON_ANTHROPIC_API_KEY` aan = opzoeken en onderzoek aan
 (`services/claude.py`). Model `SYNOPTIKON_CLAUDE_MODEL` (standaard
 `claude-opus-5-5`), harde grens `SYNOPTIKON_LLM_BUDGET_USD` per kalendermaand
-(standaard 20; elke aanroep staat in `llm_gebruik`). Opzoeken draait op effort
+(standaard 20; elke aanroep staat in `llm_gebruik`) en `SYNOPTIKON_LLM_PROFIEL_USD`
+per profiel zonder eigen grens (standaard 1; niet voor de beheerder). Opzoeken draait op effort
 `low` met hoogstens 3 webzoekacties (enkele centen), onderzoek op `high` met
 hoogstens 12 (meestal enkele dollars). Weigeringen gaan via server-side
 `fallbacks: "default"`.

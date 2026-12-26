@@ -17,7 +17,7 @@ from markupsafe import Markup, escape
 from starlette.exceptions import HTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from . import __version__, i18n, md
+from . import __version__, i18n, md, verborgen
 from .auth import COOKIE, DEMO_DICHT, DEMO_POST, huidig_profiel, is_demo, is_ingelogd, maak_sessie_token, profiel_uit_sso
 from .config import settings
 from .db import init_db
@@ -124,8 +124,22 @@ def _warm() -> None:
             zoeken.reeksen(db)  # welke artikelen bij welke wet horen, voor de eerste zoekopdracht
             for s in db.query(Stelsel).all():
                 wetboek.plaatsing(db, s.code)
+        _warm_tellingen()
     except Exception:  # alleen een versnelling; de pagina's rekenen het anders zelf uit
         pass
+
+
+def _warm_tellingen() -> None:
+    """De tellingen van de voorpagina en `/stelsels` voor beide varianten (alles, en zonder de verborgen stelsels), na
+    elkaar, zodat geen bezoeker op de eerste berekening wacht."""
+    from .db import session_factory
+    from .services import bibliotheek, doorsnede, stelselkeuze
+
+    for codes in dict.fromkeys(((), settings.verborgen_stelsels)):
+        with verborgen.als(codes), session_factory()() as db:
+            stelselkeuze.aantallen(db)
+            bibliotheek.overzicht(db)
+            doorsnede.huizen(db)
 
 
 app = FastAPI(title="Synoptikon", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
@@ -210,6 +224,8 @@ class AuthMiddleware(BaseHTTPMiddleware):
             huidig_profiel(request)  # voor de taal op /login en /taal
         i18n.zet_taal(_taal_van(request), origineel=request.cookies.get("inhoud") == "origineel")
         profiel = getattr(request.state, "profiel", None)
+        # Zonder login (wachtlijst, gedeelde link) ook verborgen; /api/wk/ is de eigen koppeling van de beheerder.
+        verborgen.zet(settings.auth_mode == "none" or pad.startswith("/api/wk/") or (profiel is not None and profiel.is_beheerder))
         # Juridische inhoud mag een andere taal hebben dan de interface (Profiel.rechtstaal).
         i18n.zet_rechtstaal(getattr(profiel, "rechtstaal", None))
         if ingelogd:

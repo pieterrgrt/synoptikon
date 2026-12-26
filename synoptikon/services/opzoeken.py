@@ -27,6 +27,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import or_, select, text
 from sqlalchemy.orm import Session
 
+from .. import verborgen
 from ..models import Bron, EuHandeling, Opzoeking, Systematiek, Wettekst, WettekstArtikel
 from . import claude, eu, eunamen, herkennen, wetboek
 from .artikelen import REGELS, Ref, herken
@@ -311,7 +312,7 @@ def met_claude(db: Session, profiel_id: int, q: str, achtergrond: bool = True) -
     db.add(o)
     db.commit()
     if achtergrond:
-        threading.Thread(target=_vul, args=(o.id,), daemon=True).start()
+        threading.Thread(target=verborgen.mee(_vul), args=(o.id,), daemon=True).start()
     else:
         _vul(o.id, db)
     return o

@@ -52,7 +52,7 @@ def test_overzicht_en_grens_instellen(client, schoon):
     with database.session() as s:
         s.add(LlmGebruik(profiel_id=PID, doel="opzoeken", model="x", usd=1.25))
     r = client.get("/beheer/profielen")
-    assert r.status_code == 200 and "$1.25 van $5.00" in r.text and "geen eigen grens" in r.text  # beheerder
+    assert r.status_code == 200 and "$1.25 van $1.00" in r.text and "geen eigen grens" in r.text  # beheerder
     with database.session() as s:
         p = s.get(Profiel, PID)
         velden = {"gebruikersnaam": p.gebruikersnaam, "naam": p.naam, "rol": p.rol, "taal": p.taal, "llm_grens": "2,50"}
