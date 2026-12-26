@@ -237,7 +237,7 @@ def _ee(db: Session) -> Meting:
 
     return Meting("register",
                   "Riigi Teataja: geldende seadused (categorie seadused), zonder kehtetud en tulevikud",
-                  riigiteataja_register.geldende_seadused())
+                  set(riigiteataja_register.geldende_seadused()))
 
 
 def _lu(db: Session) -> Meting:

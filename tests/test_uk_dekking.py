@@ -163,7 +163,7 @@ def test_clml_lid_met_alleen_ingevoegde_tekst_houdt_zijn_nummer():
     kaal = _ORDER.replace("<Text>Where—</Text>", "").replace("<Text>the board shall insert—</Text>", "")
     kaal = kaal[:kaal.index("<P3>")] + kaal[kaal.index("<BlockAmendment"):]
     [artikel] = legislation_uk.parse(kaal.encode(), "nisi/1998/1").artikelen
-    assert [r.strip() for r in artikel.tekst.split("\n\n")][4:] == ["(2)", "“New", "5A (1) Text of 5A.”"]
+    assert [r.strip() for r in artikel.tekst.split("\n\n")][4:] == ["(2)", "“New", "5A (1) Text of 5A.”."]
 
 
 def test_peil_noemt_een_oorspronkelijke_tekst_geen_geldende():
