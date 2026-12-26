@@ -96,6 +96,21 @@ ARTÍCULO 3.- Tres.""")
     assert [x.nummer for x in a] == ["1", "2", "3"]
 
 
+def test_verwisselde_artikelen_blijven_allebei_staan():
+    a = _parse("\n".join(f"ARTÍCULO {n}.- Tekst {n}." for n in (1, 2, 3, 5, 4, 6)))
+    assert [x.nummer for x in a] == ["1", "2", "3", "5", "4", "6"]
+
+
+def test_kop_zonder_het_gewone_leesteken():
+    a = _parse("""Artículo 1.- Uno, según el
+Artículo 9 de la ley.
+Artículo 2 Sera reprimido con prisión.
+Artículo.3-El dueño.
+Artículo4.- Cuatro.""")
+    assert [x.nummer for x in a] == ["1", "2", "3", "4"]
+    assert a[0].tekst == "Uno, según el Artículo 9 de la ley." and a[1].tekst.startswith("Sera")
+
+
 def test_pad_met_boek_titel_en_hoofdstuk():
     a = _parse("""LIBRO PRIMERO
 TÍTULO I

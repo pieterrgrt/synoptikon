@@ -68,8 +68,9 @@ def artikelen(regels: list[str], sprong: int = 3) -> list[Artikel]:
             niveaus[open_niveau] += " " + regel
             continue
         open_niveau = None
-        # een opschrift eindigt niet op een punt; "1 This should be read as …." is een voetnoot
-        kop = None if regel.endswith(".") and not regel.endswith("etc.") else _KOP.match(regel)
+        # een opschrift eindigt niet op een punt; "1 This should be read as …." is een voetnoot.
+        # Uitzondering: "302 … provisions of this Act." (Companies Act van Zimbabwe)
+        kop = None if regel.endswith(".") and not regel.endswith(("etc.", "provisions of this Act.")) else _KOP.match(regel)
         if kop:
             n = int(re.match(r"\d+", kop.group(1)).group())
             if n == 1:

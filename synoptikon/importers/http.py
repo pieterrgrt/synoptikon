@@ -70,7 +70,7 @@ HOST_TUSSENTIJD = {"treaties.un.org": 2.0, "data.bka.gv.at": 2.0, "ris.bka.gv.at
                    "www.argentina.gob.ar": 10.0,
                    "kremlin.ru": 10.0,  # geen Crawl-delay, maar na een paar honderd snelle verzoeken een 403 (23-12-2026)
                    "data.capitol.hawaii.gov": 3.0,  # na ruim tweehonderd verzoeken met een seconde ertussen even onbereikbaar (24-12-2026)
-                   "ncz.tj": 10.0, "fsmlaw.org": 30.0,
+                   "www.veritaszim.net": 10.0, "ncz.tj": 10.0, "fsmlaw.org": 30.0,
                    "api.prod.legislation.gov.au": 10.0}  # als www.legislation.gov.au; de API-host heeft zelf geen robots.txt
 
 

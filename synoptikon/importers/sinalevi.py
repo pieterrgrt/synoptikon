@@ -27,8 +27,10 @@ _TEKST = BASIS + "/ResultadosNormativa/_CargarTextoCompleto"
 _FICHA = re.compile(r"^\s*Ficha Art[ií]culo\b.*$", re.M)
 # Koppen staan in de bron in hoofdletters (of als "Capítulo Único"). De tekst is hard afgebroken, dus een gewone zin die
 # na een regeleinde met "artículo 73" of "título, ese derecho" verdergaat is geen kop: daarom niet hoofdletterongevoelig.
-# Een artikelkop is "ARTÍCULO 5" of "Artículo 5" met een punt of streep erna ("Artículo 38.—", "Artículo 522-").
-_ARTIKELKOP = (r"(?:ART[ÍI]CULO\s+(?=\d)|Art[íi]culo\s+(?=\d+(?:\s*(?:bis|ter|quater|quinquies|sexies))?\s*[º°o]?\s*[-.–—]))")
+# Een artikelkop is "ARTÍCULO 5" of "Artículo 5" met een punt of streep erna ("Artículo 38.—", "Artículo 522-", "Artículo78.-",
+# "Artículo.530-"), of met alleen een spatie en dan een hoofdletter ("Artículo 339 Sera reprimido").
+_ARTIKELKOP = (r"(?:ART[ÍI]CULO\s+(?=\d)|Art[íi]culo\.?\s*(?=\d+(?:\s*(?:bis|ter|quater|quinquies|sexies))?\s*[º°o]?\s*[-.–—])"
+                r"|Art[íi]culo\s+(?=\d+\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]))")
 _ARTIKEL = re.compile(rf"^\s*{_ARTIKELKOP}(\d+(?:\s*(?:bis|ter|quater|quinquies|sexies|BIS|TER))?)\s*[º°o]?\s*[-.–—]*\s*", re.M)
 # Een kop in kleine letters ("Capítulo Único") staat alleen op zijn regel, met hooguit een nummer en leesteken.
 _NR = (r"(?=[ \t]*(?:(?:[IVXL]+|\d+|[ÚUúu](?:nico|NICO)|[Pp]rimer[oa]?|[Ss]egund[oa])(?!\w))?[ \t]*[.:]?[ \t\r]*$)")
@@ -98,16 +100,20 @@ def _met_kop(pad: list[str], kop: str) -> list[str]:
 
 def _volgt(ms: list[re.Match]) -> list[re.Match]:
     """Zonder de artikelen van andere wetten die een wijzigingsbepaling aanhaalt ("Artículo 543.- …" tussen 184 en 185):
-    een sprong van meer dan honderd die verderop gewoon weer wordt opgepakt."""
+    een sprong van meer dan honderd, of terug, die verderop gewoon weer wordt opgepakt. Staan twee artikelen in de bron
+    verwisseld (5 vóór 4 in het Código Penal), dan blijven ze allebei staan."""
     nummers = [int(re.match(r"\d+", m.group(1)).group()) for m in ms]
     uit: list[re.Match] = []
+    gehad: set[int] = set()
     vorige = 0
     for i, m in enumerate(ms):
         n = nummers[i]
         terug = any(vorige <= x <= vorige + 5 for x in nummers[i + 1:i + 40])
-        if uit and terug and not vorige <= n <= vorige + 100:
+        verwisseld = vorige - 5 <= n < vorige and n not in gehad
+        if uit and terug and not verwisseld and not vorige <= n <= vorige + 100:
             continue
         uit.append(m)
+        gehad.add(n)
         vorige = n
     return uit
 
