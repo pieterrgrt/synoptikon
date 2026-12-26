@@ -33,14 +33,14 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..models import Uitspraak, now
 from ..services import gegevensbronnen, gerechten, leading_cases
 from ..services import uitspraken as dienst
-from . import http
+from . import http, ruimte
 
 BASIS = "https://com-courtlistener-storage.s3-us-west-2.amazonaws.com"
 WEB = "https://www.courtlistener.com/opinion/{id}/{slug}/"
@@ -54,6 +54,15 @@ HOVEN: dict[str, tuple[str, str]] = {
     "ca10": ("US-CA10", "10th Cir."), "ca11": ("US-CA11", "11th Cir."),
     "cadc": ("US-CADC", "D.C. Cir."), "cafc": ("US-CAFC", "Fed. Cir."),
 }
+# Wat de import van alle hoven kost, per GB van opinions.csv.bz2. Gemeten op 26-12-2026 aan 24 stukken uit de versie van
+# 30-09-2026 (55 GB): 1,35 miljoen zaken met een vindplaats, 10 GB tekst en 12 miljoen verwijzingen; samen met opinies die
+# alleen aan hun tekst als federaal te herkennen zijn 2,1 miljoen zaken, 22 GB en 19 miljoen. Gerekend is met het hoogste.
+# Per rij 0,4 kB (uitspraak) en 0,09 kB (verwijzing), in het werkbestand gecomprimeerd tot 36 %.
+WERK_PER_GB = 0.17
+DB_PER_GB = 0.45
+ZAKEN_PER_GB = 38_000
+# `koppel_alle` houdt alle vindplaatsen in het geheugen: 1,3 kB per zaak. De container heeft 384 MB en is dus te klein.
+GEHEUGEN_GB = 3.0
 # De officiële vindplaats eerst; wat er niet in staat is een parallelle vindplaats.
 _RANG = {"U.S.": 0, "F.4th": 1, "F.3d": 1, "F.2d": 1, "F.": 1, "S. Ct.": 2, "L. Ed.": 3, "L. Ed. 2d": 3}
 _OFFICIEEL = 1  # tot en met deze rang
@@ -95,9 +104,11 @@ def _brokken(c: httpx.Client, url: str, pogingen: int = 8, pauze: float = 10.0) 
                     positie += len(brok)
                     mis = 0
                     yield brok
-        except httpx.TransportError:
+        except (httpx.TransportError, httpx.HTTPStatusError) as e:
             mis += 1
-            if mis >= pogingen or not etag:
+            # Een storing bij S3 (5xx) gaat voorbij; een 4xx (bestand weg of vervangen) niet.
+            blijvend = isinstance(e, httpx.HTTPStatusError) and e.response.status_code < 500
+            if blijvend or mis >= pogingen or not etag:
                 raise
             time.sleep(pauze * mis)
 
@@ -274,11 +285,19 @@ def _vindplaatsen(w: sqlite3.Connection, bron: Iterable[dict[str, str]], hoven: 
         for r in bron if int(r["cluster_id"]) in zaken and r["type"] not in _DATABANK and r["page"]))
 
 
+def _bewaakt(bron: Iterable[dict[str, str]]) -> Iterator[dict[str, str]]:
+    """De opinies lezen duurt uren: intussen de schijf en het geheugen in de gaten houden."""
+    for n, r in enumerate(bron):
+        if n % 50_000 == 0:
+            ruimte.controleer()
+        yield r
+
+
 def _opinies(w: sqlite3.Connection, bron: Iterable[dict[str, str]], hoven: list[str]) -> None:
     zaken = {i for (i,) in w.execute("SELECT id FROM zaak")}
     w.executemany("INSERT OR REPLACE INTO opinie VALUES (?, ?, ?, ?, ?)", (
         (int(r["id"]), int(r["cluster_id"]), r["type"], r["author_str"], zlib.compress(tekst(r).encode()))
-        for r in bron if int(r["cluster_id"]) in zaken))
+        for r in _bewaakt(bron) if int(r["cluster_id"]) in zaken))
     w.execute("CREATE INDEX IF NOT EXISTS opinie_zaak ON opinie (zaak)")
 
 
@@ -352,7 +371,8 @@ def _tekst_van(w: sqlite3.Connection, zaak: int) -> str | None:
 
 
 def _parallel(g: Gelezen, bron_id: str) -> str | None:
-    ook = [p for p in g.vindplaatsen if p not in (bron_id, g.officieel)]
+    """Alle vindplaatsen behalve `bron_id`; ook de officiële als een andere zaak op die bladzijde haar al heeft."""
+    ook = [p for p in g.vindplaatsen if p != bron_id]
     return json.dumps(ook) if ook else None
 
 
@@ -367,7 +387,9 @@ def bewaar(db: Session, g: Gelezen, bron_id: str, bestaand: int | None = None) -
     u.tekst, u.taal, u.bron_url, u.opgehaald = g.tekst, "en", g.bron_url, now()
     db.add(u)
     db.flush()
-    dienst.vervang_verwijzingen(db, u, dienst.verwijzingen_van(g.tekst or "", "US", eigen=g.officieel or bron_id))
+    # Geen wetsartikelen: "CPLR article 78" werd art. 78 van de VS en "Art. 4, Constitution of Missouri" de Ierse grondwet
+    # (steekproef 25-12-2026), en "28 U.S.C. § 1291" herkent `citaties` niet.
+    dienst.vervang_verwijzingen(db, u, dienst.verwijzingen_van(g.tekst or "", "US", eigen=g.officieel or bron_id, wetten=False))
     return u
 
 
@@ -381,6 +403,30 @@ class Resultaat:
     zonder_tekst: int = 0
     gekoppeld: int = 0
     fouten: int = 0
+
+
+def controleer_ruimte(db: Session, c: httpx.Client, versie: str, werk: Path) -> str:
+    """Stopt (`ruimte.Stop`) als schijf of geheugen niet genoeg is voor de import van alle hoven; geeft anders de rekensom.
+    Wat een eerdere poging al schreef, telt niet nog eens mee."""
+    r = c.head(f"{BASIS}/bulk-data/opinions-{versie}.csv.bz2")
+    r.raise_for_status()
+    bron = int(r.headers["content-length"]) / 1e9
+    werk_nu = werk.stat().st_size / 1e9 if werk.exists() else 0.0
+    er_al = db.scalar(select(func.count()).select_from(Uitspraak).where(
+        Uitspraak.stelsel_code == "US", Uitspraak.bron_url.startswith(WEB.split("{")[0]))) or 0
+    werk_gb = max(0.0, WERK_PER_GB * bron - werk_nu)
+    db_gb = DB_PER_GB * bron * max(0.0, 1 - er_al / (ZAKEN_PER_GB * bron))
+    nodig, vrij = werk_gb + db_gb + settings.min_vrij_gb, ruimte.vrij_gb(settings.data_dir)
+    som = (f"schijf: {nodig:.0f} GB nodig (werkbestand {werk_gb:.0f}, database {db_gb:.0f}, reserve {settings.min_vrij_gb:g}), "
+           f"{vrij:.0f} GB vrij")
+    if vrij < nodig:
+        raise ruimte.Stop(f"te weinig {som}")
+    geheugen = ruimte.vrij_geheugen_gb()
+    if geheugen is not None:
+        som += f"; geheugen: {GEHEUGEN_GB:g} GB nodig, {geheugen:.1f} GB vrij"
+        if geheugen < GEHEUGEN_GB:
+            raise ruimte.Stop(f"te weinig geheugen ({som})")
+    return som
 
 
 def importeer(db: Session, hoven: Iterable[str] = ("scotus",), limiet: int | None = None, opnieuw: bool = False,
@@ -402,7 +448,9 @@ def importeer(db: Session, hoven: Iterable[str] = ("scotus",), limiet: int | Non
         if not versie:
             raise RuntimeError("geen volledige bulkversie gevonden")
         res = Resultaat(versie)
-        with _werkbestand(settings.data_dir / "courtlistener" / f"{versie}-{'-'.join(hoven)}.db") as w:
+        werk = settings.data_dir / "courtlistener" / f"{versie}-{'-'.join(hoven)}.db"
+        melding(f"  {controleer_ruimte(db, c, versie, werk)}")
+        with _werkbestand(werk) as w:
             verzamel(w, c, versie, hoven, melding)
             _opslaan(db, w, res, limiet, opnieuw, melding)
     finally:
@@ -417,22 +465,29 @@ def _opslaan(db: Session, w: sqlite3.Connection, res: Resultaat, limiet: int | N
     # Het clusternummer in bron_url blijft gelijk, ook als een zaak later zijn vindplaats in U.S. of F.4th krijgt.
     bekend: dict[int, tuple[int, str, str, str | None]] = {}
     bezet: set[str] = set()
-    # Een leading case (seed/leading_cases.py) staat er al zonder tekst: de importer vult die rij aan. De naam telt mee,
-    # want op dezelfde bladzijde kan een andere zaak staan.
-    zonder_tekst: dict[tuple[str, str], tuple[int, str, str, str | None]] = {}
-    for uid, bron_id, cit, par, url, titel, leeg in db.execute(
+    # Een leading case (seed/leading_cases.py) staat er al zonder tekst: de importer vult die rij aan. De naam of anders de
+    # dag moet kloppen, want op dezelfde bladzijde kan een andere zaak staan.
+    zonder_tekst: dict[str, tuple[tuple[int, str, str, str | None], str, date | None]] = {}
+    for uid, bron_id, cit, par, url, titel, datum, leeg in db.execute(
             select(Uitspraak.id, Uitspraak.bron_id, Uitspraak.citatie, Uitspraak.parallel, Uitspraak.bron_url, Uitspraak.titel,
-                   Uitspraak.tekst.is_(None)).where(Uitspraak.stelsel_code == "US")):
+                   Uitspraak.datum, Uitspraak.tekst.is_(None)).where(Uitspraak.stelsel_code == "US")):
         bezet.add(bron_id)
         if m := re.match(r"https://www\.courtlistener\.com/opinion/(\d+)/", url or ""):
             bekend[int(m.group(1))] = (uid, bron_id, cit, par)
         elif leeg:
-            zonder_tekst[(bron_id, leading_cases.partij(titel))] = (uid, bron_id, cit, par)
+            zonder_tekst[bron_id] = ((uid, bron_id, cit, par), leading_cases.partij(titel), datum)
     for g in zaken(w):
         if limiet and res.bekeken >= limiet:
             break
+        if res.bekeken % 1000 == 0:
+            ruimte.controleer()
         res.bekeken += 1
-        uid, oud, *rest = bekend.get(g.id) or zonder_tekst.get((g.officieel or "", leading_cases.partij(g.naam)), (None, None))
+        rij = bekend.get(g.id)
+        if not rij and g.officieel in zonder_tekst:
+            leeg, partij, datum = zonder_tekst[g.officieel]
+            if partij == leading_cases.partij(g.naam) or (datum and datum == g.datum):
+                rij = leeg
+        uid, oud, *rest = rij or (None, None)
         # Op één bladzijde van U.S. of F.3d kunnen meer zaken staan: de meest geciteerde krijgt de vindplaats als id.
         bron_id = g.officieel if g.officieel and (g.officieel == oud or g.officieel not in bezet) else f"CourtListener {g.id}"
         if g.id in bekend and bron_id == oud and rest == [citatie(g), _parallel(g, bron_id)] and not opnieuw:
@@ -450,6 +505,7 @@ def _opslaan(db: Session, w: sqlite3.Connection, res: Resultaat, limiet: int | N
             res.fouten += 1
             melding(f"  {bron_id}: {e}")
             continue
+        zonder_tekst.pop(oud or "", None)  # een tweede zaak op die bladzijde krijgt een eigen rij
         bezet.discard(oud or "")
         bezet.add(bron_id)
         if uid:

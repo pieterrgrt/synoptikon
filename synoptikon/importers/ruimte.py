@@ -16,6 +16,7 @@ from pathlib import Path
 from ..config import settings
 
 _CGROUP = Path("/sys/fs/cgroup")
+_MEMINFO = Path("/proc/meminfo")
 GRENS = 0.85  # deel van memory.max
 
 
@@ -65,6 +66,19 @@ def _cgroup() -> tuple[int, int] | None:
     except (OSError, ValueError):
         return None
     return None
+
+
+def vrij_geheugen_gb() -> float | None:
+    """Wat een import nog kan gebruiken: het minste van de container (memory.max min het anonieme geheugen) en van de
+    machine (MemAvailable). None als geen van beide te lezen is."""
+    vrij = []
+    if cg := _cgroup():
+        vrij.append((cg[1] - cg[0]) / 1e9)
+    try:
+        vrij += [int(r.split()[1]) * 1024 / 1e9 for r in _MEMINFO.read_text().splitlines() if r.startswith("MemAvailable:")]
+    except (OSError, ValueError, IndexError):
+        pass
+    return min(vrij, default=None)
 
 
 def _rss() -> int:

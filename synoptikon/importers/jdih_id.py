@@ -40,7 +40,8 @@ _NUMMER = re.compile(r"^(\S(?:\s?\S){0,3}?)\s*[.,;:]?$")  # het hele regeleinde 
 _NUMMER_EN_TEKST = re.compile(r"^(\d+[A-Z]?)\s+(\S.*)$")
 _DOORLOOP = re.compile(r"(?:\.\s*){2,}$|…$")
 _DOORLOOP_STRUCTUUR = re.compile(r"^(?:BAB|Bagian|Paragraf|Pasal)\b.*?(?:(?:\.\s*){2,}|…)$", re.I)
-_EINDE = re.compile(r"^(?:Agar\s+set\w*\s+or|D[il1]sa[hln]kan\s+d[il1]\b|D[il1]tetapkan\s+d[il1]\b)", re.I)
+_EINDE = re.compile(r"^A(?i:gar\s+set\w*\s+or)")
+_BEKRACHTIGD = re.compile(r"^D(?i:[il1]sa[hln]kan|[il1]tetapkan)\s+(?i:d[il1])\s+(\S+)$")  # "Disahkan di Jakarta", ook "Disalkan dl Jakafia"
 _LID = re.compile(r"^\((\w{1,2}?)[)\\1l]\s*(?=\S)")
 # Een regel die eindigt op een van deze woorden loopt door: "Pasal 5" eronder is dan een verwijzing, geen kop.
 _VERWIJST = re.compile(r"(?:\b(?:dalam|dan|atau|dengan|pada|oleh|dari|serta|sampai|ketentuan|menurut|jo|juncto|maksud|bunyi|ayat|huruf|angka)|\S\s+Pasal)$", re.I)
@@ -52,6 +53,12 @@ _OCR_CIJFERS = {"O": "0", "o": "0", "Q": "0", "I": "1", "l": "1", "i": "1", "!":
 def _lijkt_op(regel: str, woord: str, grens: float) -> bool:
     kaal = re.sub(r"\W", "", regel)
     return abs(len(kaal) - len(woord)) <= 4 and SequenceMatcher(None, kaal, woord).ratio() >= grens
+
+
+def _is_slot(regel: str) -> bool:
+    """De slotformule. Met een kleine letter, of met een andere plaats dan Jakarta, is het een zin uit de wet zelf
+    ("… yang / ditetapkan di ibu kota."): dan zou de rest van de wet wegvallen."""
+    return bool(_EINDE.match(regel) or ((m := _BEKRACHTIGD.match(regel)) and _lijkt_op(m.group(1).lower(), "jakarta", 0.7)))
 
 
 def _is_penjelasan(regel: str) -> bool:
@@ -110,10 +117,15 @@ class _Kandidaat:
     rest: str | None  # tekst achter het nummer op dezelfde regel
     zwak: bool  # kan ook een verwijzing zijn: er staat tekst achter, of de regel ervoor eindigt op een komma
     zeker: bool  # hoofdletter en gewone cijfers op een eigen regel
+    onleesbaar: bool = False  # geen gewoon nummer (45) en geen ingevoegd artikel (2A), maar ook geen woord ("Pasal ini")
     los: bool = False  # de regel ervoor loopt door ("dalam"), maar erna begint een nieuw lid of een nieuwe zin
 
     def is_(self, nummer: int) -> bool:
         return str(nummer) in self.lezingen
+
+
+def _onleesbaar(token: str) -> bool:
+    return not re.fullmatch(r"\d+[A-Z]?|[A-Za-z]?[a-z]{2,}", re.sub(r"\s", "", token))
 
 
 def _kandidaten(regels: list[str]) -> list[_Kandidaat]:
@@ -125,23 +137,25 @@ def _kandidaten(regels: list[str]) -> list[_Kandidaat]:
         if i and _VERWIJST.search(regels[i - 1]):
             # In een beschadigde tekstlaag staat het laatste woord van een alinea soms los boven de kop.
             if (n := _NUMMER.match(m.group(1))) and i + 1 < len(regels) and re.match(r"\(1|[A-Z]", regels[i + 1]):
-                uit.append(_Kandidaat(i, _lezingen(n.group(1)), None, True, False, True))
+                uit.append(_Kandidaat(i, _lezingen(n.group(1)), None, True, False, _onleesbaar(n.group(1)), True))
             continue
         komma = i > 0 and regels[i - 1].endswith(",")
         if n := _NUMMER.match(m.group(1)):
             zeker = regel.startswith("Pasal ") and n.group(1).isdecimal() and not komma
-            uit.append(_Kandidaat(i, _lezingen(n.group(1)), None, komma, zeker))
+            uit.append(_Kandidaat(i, _lezingen(n.group(1)), None, komma, zeker, _onleesbaar(n.group(1))))
         elif (n := _NUMMER_EN_TEKST.match(m.group(1))) and regel.startswith("Pasal "):
             uit.append(_Kandidaat(i, {n.group(1)}, n.group(2), True, False))
     return uit
 
 
-def _koppen(regels: list[str]) -> tuple[dict[int, tuple[str, str | None]], int]:
-    """De artikelkoppen als {regelnummer: (nummer, tekst erachter)}, en hoeveel nummers er in de reeks ontbreken.
+def _koppen(regels: list[str]) -> tuple[dict[int, tuple[str, str | None]], str | None]:
+    """De artikelkoppen als {regelnummer: (nummer, tekst erachter)}, en zo nodig waarom de reeks niet te vertrouwen is.
 
     Een kop is een kop omdat het nummer in de reeks past: na 11 komt 12 (of 11A). Zo opent een aangehaald `Pasal 45` geen
     artikel, en leest `Pasal 1 1` na 10 als 11. Is het nummer zelf onleesbaar (`Pasal 5t]`) maar staat precies één zo'n kop
     tussen 57 en 59, dan is het 58. Ontbreekt een kop helemaal of staat hij niet op volgorde, dan telt hij als gemist.
+    Een gewoon ander nummer (45, 2A) wordt nooit als beschadigde kop gelezen. Staan er twee koppen met hetzelfde nummer
+    vóór het volgende (ook als één ervan beschadigd is), of staat er na de laatste kop nog een onleesbare, dan is niet te zeggen waar een artikel begint.
     """
     alle = _kandidaten(regels)
     koppen: dict[int, tuple[str, str | None]] = {}
@@ -159,15 +173,17 @@ def _koppen(regels: list[str]) -> tuple[dict[int, tuple[str, str | None]], int]:
         nummer = vorige + 1
         k, erna = zoek(nummer, j), zoek(nummer + 1, j)
         if vorige == 0 and k is None:
-            return {}, 0
+            return {}, None
         if k is not None and erna is not None and erna < k and not alle[k].zeker:
             k = None  # het volgende nummer staat er al eerder: dit is een verwijzing verderop
         if k is None and erna is not None:
-            los = [i for i in range(j, erna) if not alle[i].zeker and not alle[i].zwak]
+            los = [i for i in range(j, erna) if alle[i].onleesbaar and not alle[i].zwak]
             k = los[0] if len(los) == 1 else None
         if k is None:
             if nummer > hoogste:
-                return koppen, gemist
+                if any(x.onleesbaar and not x.zwak for x in alle[j:]):
+                    return koppen, f"na Pasal {vorige} staat nog een onleesbare Pasal-kop"
+                return koppen, f"{gemist} Pasal-nummers ontbreken in de tekstlaag" if gemist else None
             gemist += 1
             vorige = nummer
             continue
@@ -177,6 +193,9 @@ def _koppen(regels: list[str]) -> tuple[dict[int, tuple[str, str | None]], int]:
         while k + 1 < len(alle) and alle[k + 1].regel == alle[k].regel + 1 and alle[k + 1].is_(nummer):
             koppen[alle[k].regel] = ("", None)  # het doorloopwoord onderaan de vorige pagina; de kop zelf volgt
             k += 1
+        tot = next((i for i in range(k + 1, len(alle)) if alle[i].is_(nummer + 1) and not alle[i].zwak), len(alle))
+        if any(alle[i].is_(nummer) and not alle[i].zwak for i in range(k + 1, tot)):
+            return koppen, f"Pasal {nummer} staat er twee keer als kop"
         koppen[alle[k].regel] = (str(nummer), alle[k].rest)
         vorige, j = nummer, k + 1
 
@@ -208,7 +227,7 @@ def _wetsregels(data: bytes) -> tuple[list[str], bool]:
     regels = [regel for pagina in pdftekst.regels(data) for regel in _schone_pagina(pagina)]
     begin = next((i for i, regel in enumerate(regels) if (m := _PASAL.match(regel)) and "1" in _lezingen(m.group(1))), len(regels))
     for i, regel in enumerate(regels):
-        if _is_penjelasan(regel) or (i > begin and _EINDE.match(regel)):
+        if _is_penjelasan(regel) or (i > begin and _is_slot(regel)):
             return regels[:i], True
     return regels, False
 
@@ -216,14 +235,14 @@ def _wetsregels(data: bytes) -> tuple[list[str], bool]:
 def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None,
           versie: str | None = None) -> Geparseerd:
     regels, einde = _wetsregels(data)
-    koppen, gemist = _koppen(regels)
+    koppen, twijfel = _koppen(regels)
     if not koppen:
         raise ImportOvergeslagen(
             f"{wet_id}: geen bruikbare tekstlaag met Pasal 1; scan overgeslagen (geen OCR)"
         )
     # Een beschadigde tekstlaag verliest Pasal-koppen; de artikelen schuiven dan in elkaar.
-    if gemist:
-        raise ImportOvergeslagen(f"{wet_id}: {gemist} Pasal-nummers ontbreken in de tekstlaag; overgeslagen")
+    if twijfel:
+        raise ImportOvergeslagen(f"{wet_id}: {twijfel}; overgeslagen")
     if not einde:
         raise ImportOvergeslagen(f"{wet_id}: geen slotformule of PENJELASAN gevonden; onvolledige tekst of een bijlage, overgeslagen")
 

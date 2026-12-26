@@ -246,3 +246,35 @@ def test_pagina_meldt_dat_latere_wijzigingen_ontbreken():
 
     w = Wettekst(stelsel_code="ID", versie="1999-04-20", opgehaald=datetime(2026, 12, 25), bron_url="https://jdih.setneg.go.id/api/hukumproduk/pdf?x")
     assert "latere wijzigingen ontbreken" in peil(w) and "geldend sinds" not in peil(w)
+    w.versie = ""  # 2 van de 676 wetten hebben geen datum in het register
+    assert peil(w).startswith("oorspronkelijke publicatie: latere wijzigingen ontbreken")
+
+
+@pytest.mark.parametrize("regels, reden", [
+    # een ingevoegd artikel of een verwijzing wordt nooit de ontbrekende kop
+    (["Pasal 1", "Een.", "Pasal 2", "Twee.", "Pasal 2A", "Ingevoegd.", "Pasal 4", "Vier."], "1 Pasal-nummers ontbreken"),
+    (["Pasal 1", "Een.", "Pasal 2", "Twee, zie", "pasal 45.", "Meer twee.", "Pasal 4", "Vier."], "1 Pasal-nummers ontbreken"),
+    # de laatste kop is onleesbaar
+    (["Pasal 1", "Een.", "Pasal 2", "Twee.", "Pasal B?", "Drie."], "na Pasal 2 staat nog een onleesbare"),
+    # een verwijzing op een eigen regel vóór de echte kop
+    (["Pasal 1", "Een.", "Pasal 2", "Barang siapa melanggar", "Pasal 3", "dipidana.", "Pasal 3", "Drie.", "Pasal 4", "Vier."], "Pasal 3 staat er twee keer"),
+    # hetzelfde bij het laatste artikel, waar geen volgende kop meer komt
+    (["Pasal 1", "Een.", "Pasal 2", "Dikenai sanksi berdasarkan ketentuan ini", "Pasal 3", "dikenai sanksi.", "Pasal 3", "Drie."], "Pasal 3 staat er twee keer"),
+    # de echte kop is beschadigd, de verwijzing ervoor niet
+    (["Pasal 1", "Barang siapa melanggar", "Pasal 2", "dipidana.", "Pasa! 2", "Twee.", "Pasal 3", "Drie."], "Pasal 2 staat er twee keer"),
+    # het laatste cijfer is als kleine letter gelezen
+    (["Pasal 1", "Een.", "Pasal 2", "Twee.", "Pasal 3r", "Drie."], "na Pasal 2 staat nog een onleesbare"),
+])
+def test_bij_twijfel_over_een_kop_wordt_de_wet_overgeslagen(monkeypatch, regels, reden):
+    monkeypatch.setattr(jdih_id.pdftekst, "regels", lambda data: [[*regels, "Disahkan di Jakarta"]])
+    with pytest.raises(ImportOvergeslagen, match=reden):
+        jdih_id.parse(b"pdf", "uu/2026/99")
+
+
+@pytest.mark.parametrize("zin", ["ditetapkan di ibu kota.", "disahkan di hadapan notaris.", "Ditetapkan di daerah masing-masing."])
+@pytest.mark.parametrize("slot", ["Disahkan di Jakarta", "Disalkan dl Jakafia", "Agar setiap orang mengetahuinya"])
+def test_een_zin_die_op_de_slotformule_lijkt_kapt_de_wet_niet_af(monkeypatch, zin, slot):
+    monkeypatch.setattr(jdih_id.pdftekst, "regels", lambda data: [["Pasal 1", "Rapat yang", zin, "Pasal 2", "Twee.", "Pasal 3", "Pasal ini", "berlaku.", slot, "pada tanggal"]])
+    g = jdih_id.parse(b"pdf", "uu/2026/99")
+    assert [a.nummer for a in g.artikelen] == ["1", "2", "3"] and g.artikelen[-1].tekst == "Pasal ini berlaku."
+
