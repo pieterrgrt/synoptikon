@@ -412,9 +412,11 @@ def peil(w: Wettekst | None) -> str:
         return ""
     # Van een tweede bron weten we niet sinds wanneer de tekst geldt, alleen tot welke herziening hij loopt.
     delen = []
-    if w.versie and w.bron_url and w.bron_url.endswith(normasleg.ORIGINEEL):
+    if w.versie and (w.stelsel_code == "ID" or (w.bron_url or "").endswith(normasleg.ORIGINEEL)):  # ID: *salinan*, zoals bekendgemaakt
         delen.append(_("oorspronkelijke publicatie van {datum}: latere wijzigingen ontbreken, de tekst kan verouderd zijn",
                        datum=toon_datum(w.versie)))
+    elif w.stelsel_code == "ID":
+        delen.append(_("oorspronkelijke publicatie: latere wijzigingen ontbreken, de tekst kan verouderd zijn"))
     elif m := re.fullmatch(r"oorspronkelijke tekst \((\d{4}-\d\d-\d\d)\)", w.versie or ""):  # IE, ZA en Britse wetten zonder bijgewerkte tekst
         delen.append(_("oorspronkelijke publicatie van {datum}: latere wijzigingen ontbreken, de tekst kan verouderd zijn",
                        datum=toon_datum(m.group(1))))

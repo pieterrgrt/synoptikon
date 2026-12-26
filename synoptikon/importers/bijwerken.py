@@ -77,12 +77,12 @@ from .ruimte import Stop
 Melder = Callable[[str], None]
 BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "partijen", "pl", "eu-catalogus", "eu", "find-case-law", "insc", "zacc", "nzsc", "mtdsg", "aanvullen")
 AANVULLEN_STELSELS = ("CL", "AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE", "JP", "AU", "CZ",
-                      "ES-CT", "ES-AR", "ES-NC", "ES-PV", "ES-GA", "ES-IB", "IT", "BR", "EN", "SC", "GB-NIR", "EE", "LU", "LT")  # wat aangevuld wordt; de volgorde bepaalt `_aanvul_volgorde`
+                      "ES-CT", "ES-AR", "ES-NC", "ES-PV", "ES-GA", "ES-IB", "IT", "BR", "EN", "SC", "GB-NIR", "EE", "LU", "LT", "ID")  # wat aangevuld wordt; de volgorde bepaalt `_aanvul_volgorde`
 # CL staat vooraan: daar zijn hoogstens 500 verzoeken per dag, dus het kost per nacht weinig tijd maar wel meerdere nachten (#372).
 # RO staat er niet in (#468): legislatie.just.ro behoudt zich in robots.txt rechten voor (use=reference), weigerde op
 # 21 en 23-12-2026 onze verzoeken, en de open webservice geeft alleen de oorspronkelijke tekst, niet de geldende.
-# ID staat er niet in (#278): in de proef van 22-12-2026 gaven 15 van 20 pdf's bruikbare tekst (75 %, grens 80 %);
-# bij vier ontbraken Pasal-nummers in de tekstlaag en één had geen Pasal 1 (er is geen OCR).
+# ID (#469): van 166 bewaarde pdf's gaven er 138 bruikbare tekst (83 %, grens 80 %, #278; 26-12-2026, geen aselecte steekproef).
+# De rest komt met de reden in `ZonderTekst`; er is geen OCR.
 AANVULLEN_POGINGEN = 3  # nachten dat een wet mag mislukken voor ze in ZonderTekst komt
 AANVULLEN_BEURT_MIN = 20  # zo lang achter elkaar aan één stelsel, dan het volgende; wie niet klaar is, komt weer achteraan
 AANVULLEN_MARGE_MIN = 15  # aanvullen stopt zoveel minuten vóór het einde van de ronde
@@ -1168,6 +1168,16 @@ def _aanvullen_bron(stelsel: str) -> tuple[Callable[[], Iterable[str]], Callable
         from . import legislation_uk, legislation_uk_register
 
         return lambda: sorted(legislation_uk_register.afgebakend().binnen), legislation_uk.haal_op
+    if stelsel == "ID":
+        from . import jdih_id, setneg_register
+
+        rijen: dict[str, dict] = {}
+
+        def geldende_uu() -> list[str]:
+            rijen.update(setneg_register.geldende_rijen())
+            return list(rijen)
+
+        return geldende_uu, lambda i: jdih_id.haal_rij(rijen[i], i)
     if stelsel == "EE":
         from . import riigiteataja, riigiteataja_register
 
