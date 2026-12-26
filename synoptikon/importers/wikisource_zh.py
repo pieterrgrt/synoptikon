@@ -10,7 +10,8 @@ daarna zijn de volgende leden en onderdelen. Artikelen hebben geen opschrift. Nu
 citeerregels: 1165, 120-1 (第一百二十条之一).
 
 De preambule van de Grondwet en de bijlagen van het Wetboek van Strafrecht hebben geen artikelnummer en vallen weg. Omdat
-iedereen een wiki kan bewerken, weigert `parse` een pagina waarop een artikelnummer ontbreekt of dubbel is.
+iedereen een wiki kan bewerken, weigert `parse` een pagina waarop een artikelnummer ontbreekt of dubbel is, of een onbekende kop
+tussen de artikelen staat. Ontbrekende slotartikelen merkt die controle niet op.
 
 Versie: de laatste datum waarop de wet volgens het hoofd van de pagina is aangenomen of gewijzigd.
 """
@@ -82,7 +83,9 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
                 niveaus = {rang: "附则"}
             elif _DEEL.match(kop):
                 niveaus = {k: v for k, v in niveaus.items() if k < rang} | {rang: kop}
-            elif artikelen:  # 附件: bijlagen
+            elif artikelen:  # 附件: bijlagen; staan er nog artikelen na, dan zou de wet stil worden afgekapt
+                if re.search(rf"<b>第{_GETAL}条", inhoud[m.end():]):
+                    raise ValueError(f"{wet_id}: onbekende kop {kop!r} tussen de artikelen")
                 break
             continue
         tekst = _schoon(m[3])

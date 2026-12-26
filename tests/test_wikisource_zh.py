@@ -47,7 +47,8 @@ def test_versie_is_de_laatste_wijziging():
 
 
 @pytest.mark.parametrize("blokken", [
-    [], [_art("一", "x"), _art("三", "y")], [_art("一", "x"), _art("一", "y")], [_art("二", "x")], [_art("一", "")]])
+    [], [_art("一", "x"), _art("三", "y")], [_art("一", "x"), _art("一", "y")], [_art("二", "x")], [_art("一", "")],
+    [_art("一", "x"), "<h2>注释</h2>", _art("二", "y"), _art("三", "z")]])
 def test_beschadigde_pagina_wordt_geweigerd(blokken):
     with pytest.raises(ValueError):
         zh.parse(_pagina(*blokken), "x")
