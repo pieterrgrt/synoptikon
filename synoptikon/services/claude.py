@@ -33,6 +33,8 @@ log = logging.getLogger(__name__)
 
 # $ per miljoen tokens (in, uit); onbekend model: de duurste, zodat het budget niet te ruim uitvalt.
 PRIJZEN = {
+    "claude-opus-5-6": (4.0, 20.0),
+    "claude-sonnet-5-6": (2.0, 10.0),
     "claude-opus-5-5": (4.0, 20.0),
     "claude-sonnet-5-5": (2.0, 10.0),
     "claude-haiku-5-5": (0.10, 0.50),
