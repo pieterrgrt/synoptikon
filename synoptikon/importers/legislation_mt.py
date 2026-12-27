@@ -30,11 +30,12 @@ SITEMAP = BASIS + "/sitemap.xml"
 
 _ART = re.compile(r"^(\d+[A-Z]*)\.\s*(.*)$")
 _ART_IN_LINE = re.compile(r"^([A-Z][A-Za-z'’ -]{0,60}?)\.\s*(\d+[A-Z]*)\.\s+(.*)$")
-_HOOFDDELING = re.compile(r"^(BOOK\s+\S+|PART\s+\S+|Title\s+\S+|Sub-title\s+\S+|PRELIMINARY|GENERAL PROVISIONS?)$")
+_HOOFDDELING = re.compile(r"^(CHAPTER\s+[IVXLC\d]+[A-Z]?|BOOK\s+\S+|PART\s+\S+|Title\s+\S+|Sub-title\s+\S+|PRELIMINARY|GENERAL PROVISIONS?)$")
 _SCHEDULE = re.compile(r"^(?:FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH|SEVENTH|EIGHTH|NINTH|TENTH)\s+SCHEDULE\b"
-                       r"|^SCHEDULES?(?:\s+(?:\d+|[IVX]+|[A-Z]))?$")
+                       r"|^SCHEDULES(?:\s+TO\s+THE\s+CONSTITUTION)?$|^SCHEDULES?(?:\s+(?:\d+|[IVX]+|[A-Z]))?$")
 # De kopregel van elke bladzijde: "TITEL [CAP. 188. 7" op oneven en "8 CAP. 188.] TITEL" op even bladzijden.
-_KOPREGEL = re.compile(r"\[\s*CAP\.|\bCAP\.\s*\d+[A-Z]?\s*\.?\s*\]")
+_KOPREGEL = re.compile(r"\[\s*CAP\.|\bCAP\.\s*\d+[A-Z]?\s*\.?\s*\]|^\d*\s*CONSTITUTION OF MALTA\s*\d*$")
+_INHOUD = re.compile(r"^ARRANGEMENT OF (?:ARTICLES|SECTIONS)$")
 _KLEINE_L = re.compile(r"^((?:[A-Z][A-Za-z'’ -]{0,60}\.\s*)?)l\.\s")  # "Short title.l. This Act": de pdf heeft een l voor de 1
 _REDACTIE = re.compile(r"^(?:Added|Amended|Substituted|Repealed|Re-?numbered|Deleted)(?:\s+by\s*[:.]|\s*:)[\s\uf020]*$", re.I)
 _WETVERWIJZING = re.compile(r"^(?:Cap\.\s*[\dA-Z]+|Act\s+(?:No\.\s+)?[A-Z]+\s+of\s+\d{4})\.?$", re.I)
@@ -43,7 +44,7 @@ _PUBLICATIE = re.compile(
 )
 _PUBLICATIE_DEEL = re.compile(r"^(?:Act(?:\s+No\.)?|L\.N\.)\s+.*\bof$", re.I)
 _ALINEA = re.compile(r"^(?:\(\d+\)|\([a-z]\)\s)")
-_RANG = {"BOOK": 0, "PART": 1, "Title": 2, "PRELIMINARY": 2, "Sub-title": 3, "GENERAL": 4}
+_RANG = {"CHAPTER": 0, "BOOK": 0, "PART": 1, "Title": 2, "PRELIMINARY": 2, "Sub-title": 3, "GENERAL": 4}
 
 
 def _sleutel(nummer: str) -> tuple[int, str]:
@@ -83,14 +84,28 @@ def _schone_regels(paginas: list[list[str]]) -> list[str]:
                 i += 1
             uit.append(regel)
             i += 1
-    return uit
+    return _zonder_inhoud(uit)
 
 
-def _opschrift_begin(regels: list[str]) -> int:
+def _zonder_inhoud(regels: list[str]) -> list[str]:
+    """Laat de inhoudsopgave ("ARRANGEMENT OF ARTICLES", de grondwet) weg: ze telt dezelfde artikelnummers op als
+    de wet zelf, zodat de parser na de opgave geen artikel 1 meer vindt. De wet begint bij de eerste kop van
+    de opgave die opnieuw verschijnt."""
+    for a, regel in enumerate(regels):
+        if _INHOUD.match(regel) and a + 1 < len(regels):
+            for b in range(a + 2, len(regels)):
+                if regels[b] == regels[a + 1]:
+                    return regels[:a] + regels[b:]
+            break
+    return regels
+
+
+def _opschrift_begin(regels: list[str], vanaf: int = 0) -> int:
     """Begin van het marginale opschrift aan de staart van `regels`.
 
     Een opschrift eindigt met een punt; eerdere volzinnen en subartikelen zijn
-    een grens. Publicatiegegevens achter het opschrift horen niet bij de tekst
+    een grens; `vanaf` is de eerste regel die tot een opschrift kan horen (niet de tekst achter het artikelnummer).
+    Publicatiegegevens achter het opschrift horen niet bij de tekst
     van het vorige artikel. Zonder herkenbare staart blijft alles staan.
     """
     einde = len(regels)
@@ -104,7 +119,7 @@ def _opschrift_begin(regels: list[str]) -> int:
     if einde == 0:
         return len(regels)
     begin = einde
-    for i in range(einde - 1, max(-1, einde - 9), -1):
+    for i in range(einde - 1, max(vanaf - 1, einde - 9), -1):
         regel = regels[i]
         if _is_publicatie(regel):
             break
@@ -153,13 +168,14 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
     opschrift: str | None = None
     pad: str | None = None
     buffer: list[str] = []
+    eerste_regel = False  # staat er tekst achter het artikelnummer zelf, dan is buffer[0] geen opschrift
 
     def sluit(einde: int | None = None) -> None:
-        nonlocal nummer, opschrift, pad, buffer
+        nonlocal nummer, opschrift, pad, buffer, eerste_regel
         if nummer is not None:
             tekst = _tekst(buffer[:einde])
             artikelen.append(Artikel(nummer=nummer, tekst=tekst, opschrift=opschrift, pad=pad))
-        nummer, opschrift, pad, buffer = None, None, None, []
+        nummer, opschrift, pad, buffer, eerste_regel = None, None, None, [], False
 
     kandidaten = [_sleutel(g[0])[0] if (g := _artikelnummer(regel)) else None for regel in regels]
 
@@ -185,8 +201,20 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
                     and not _HOOFDDELING.match(regels[j]) and not _SCHEDULE.match(regels[j]):
                 tekst += (" · " if tekst == regel else " ") + regels[j]
                 j += 1
-            i = j - 1
             soort = kop.group(1).split()[0]
+            if soort == "CHAPTER":
+                # De titel van een hoofdstuk staat niet in hoofdletters; hij loopt hooguit twee regels.
+                while j < len(regels) and _is_publicatie(regels[j]):
+                    j += 1
+                titel_regels = 0
+                while j < len(regels) and titel_regels < 2 and not _artikelnummer(regels[j]) \
+                        and not regels[j].endswith("."):
+                    tekst += (" · " if titel_regels == 0 else " ") + regels[j]
+                    j += 1
+                    titel_regels += 1
+                    if not regels[j - 1].endswith((" and", " of", " the", ",")):
+                        break
+            i = j - 1
             rang = _RANG[soort]
             while stapel and stapel[-1][0] >= rang:
                 stapel.pop()
@@ -208,13 +236,14 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
                 nieuw = gevonden
         if nieuw is not None:
             nieuw_nummer, eigen_opschrift, eerste_tekst = nieuw
-            begin = len(buffer) if eigen_opschrift else _opschrift_begin(buffer)
+            begin = len(buffer) if eigen_opschrift else _opschrift_begin(buffer, 1 if eerste_regel else 0)
             staart = [r for r in buffer[begin:] if not _is_publicatie(r)] if not eigen_opschrift and begin < len(buffer) else []
             sluit(begin)
             nummer = nieuw_nummer
             opschrift = eigen_opschrift or (" ".join(staart).rstrip(".") or None)
             pad = " › ".join(k for _, k in stapel) or None
             buffer = [eerste_tekst] if eerste_tekst else []
+            eerste_regel = bool(eerste_tekst)
             vorige = _sleutel(nummer)
         elif vorige is not None:
             # Ook tussen een nieuwe structuurkop en haar eerste artikel staat

@@ -89,6 +89,37 @@ def test_verwijzing_naar_een_later_artikel_opent_geen_artikel(monkeypatch):
     assert [x.nummer for x in a] == ["1", "2", "3"]
 
 
+GRONDWET = [
+    ["CONSTITUTION OF MALTA                                         1", "ARRANGEMENT OF ARTICLES",
+     "CHAPTER I", "The Republic of Malta", "Article", "1. The Republic.", "2. Religion.",
+     "CHAPTER II", "Principles", "3. Right to work.", "4. Hours of work."],
+    ["Preambule met jaartallen.", "CHAPTER I", "Substituted by:", "LVIII.1974.2.", "The Republic of Malta",
+     "The Republic", "and religion.", "1. (1) Malta is a republic.", "(2) Its territory is defined by law.",
+     "Religion.", "2. The religion of Malta is Roman Catholic.",
+     "2    CONSTITUTION OF MALTA", "CHAPTER II", "Principles", "Right to work.", "3. Every citizen has the right to work.",
+     "Hours of work.", "Amended by:", "X.1977.2.", "4. Repealed by Act III of 2000.",
+     "5. and 6. were renumbered by Act III of 2000.",
+     "SCHEDULES TO THE CONSTITUTION", "7. Geen artikel."],
+]
+
+
+def test_grondwet_inhoudsopgave_en_paginakop_vallen_weg(monkeypatch):
+    a = _artikelen(monkeypatch, GRONDWET)
+    assert [x.nummer for x in a] == ["1", "2", "3", "4", "5"]
+    per = {x.nummer: x for x in a}
+    assert per["1"].tekst == "(1) Malta is a republic.\n\n(2) Its territory is defined by law."
+    assert per["2"].tekst == "The religion of Malta is Roman Catholic."
+    assert per["2"].opschrift == "Religion" and per["3"].opschrift == "Right to work"
+    assert per["3"].pad == "CHAPTER II · Principles"
+    assert "CONSTITUTION" not in " ".join(x.tekst for x in a)
+
+
+def test_ingetrokken_artikel_houdt_zijn_tekst(monkeypatch):
+    per = {x.nummer: x for x in _artikelen(monkeypatch, GRONDWET)}
+    assert per["4"].tekst == "Repealed by Act III of 2000." and per["4"].opschrift == "Hours of work"
+    assert per["5"].tekst == "and 6. were renumbered by Act III of 2000."
+
+
 @pytest.mark.parametrize("titel", ["Tourist Guide Service Act  Repealed by Act XII of 1999", "Small Enterprises (Loan Guarantee) ActRepealed by Act II of 2015"])
 def test_ingetrokken_wet_wordt_overgeslagen(monkeypatch, titel):
     monkeypatch.setattr(legislation_mt, "haal_op", lambda i: legislation_mt.Geparseerd(wet_id=i, titel=titel, versie="", artikelen=[], bron_url=""))
