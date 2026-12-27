@@ -1228,7 +1228,7 @@ def washington(data: bytes, deel: str) -> list[Artikel]:
 _HI = "https://data.capitol.hawaii.gov/hrscurrent/"
 _HI_NR = r"\d+[A-Z]*(?::\d+[A-Z]?)?-[\dA-Z.]*[\dA-Z]"
 _HI_SEC = re.compile(rf"^\[?§+ ?({_HI_NR})\]?(?: and ({_HI_NR})|((?:, [\d.]*\d)+))? (.*)$")
-_HI_KOP = re.compile(r"^\[?(PART|SUBPART|ARTICLE|[A-Z]\.) ?")
+_HI_KOP = re.compile(r"^\[?(?:(?:PART|SUBPART|ARTICLE)\b|[A-Z]\.)")  # niet `PARTNERSHIPS`, uit de naam van de title
 _HI_BRON = re.compile(r" ?\[(?:L|am|gen|ree|imp|CC|PC|RL|HRS|Repeal)\b[^\[\]]*(?:\[[^\]]*\][^\[\]]*)*\]?$")
 
 
@@ -1622,7 +1622,7 @@ def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
             pad, ruw = hi_bundel(deel, lambda pad: _haal(c, [str(httpx.URL(_HI).join(pad))]).content)
             return parse(ruw, wet_id, str(httpx.URL(_HI).join(pad)), titel)
         if staat.naam == "Kansas":
-            index = _haal(c, [staat.urls(deel, jaar)], b"ksa_ch")
+            index = _haal(c, [staat.urls(deel, jaar)], b"/statutes/chapters/")
             ruw = ks_bundel(index.content, deel, lambda pad: _haal(c, [str(index.url.join(pad))], b"ksa_stat").content)
             return parse(ruw, wet_id, str(index.url), titel)
         if staat.naam == "Kentucky":

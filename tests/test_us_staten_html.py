@@ -543,7 +543,7 @@ def test_hawaii_uit_de_mappen(monkeypatch):
     v = "/hrscurrent/Vol11_Ch0476-0490/"
     h = v + "HRS0490/HRS_0490-"
     paginas = {"/hrscurrent/": lijst("/hrscurrent/Vol10_Ch0436-0474/", v), v + "HRS0490/": lijst(h + ".htm", h + "0002-.htm", h + "0002-0101.htm", h + "0002-0208.htm", h + "0002A-0101.htm"),
-               h + "0002-.htm": p("<b>ARTICLE 2</b>", extra=kop) + p("<b>[OLD] SALES</b>", extra=kop) + p("<b>§§490:2-101 to 490:2-107</b> REPEALED. L 2004, c 1, §1."),
+               h + "0002-.htm": p("<b>TITLE 23. CORPORATIONS AND</b>", extra=kop) + p("<b>PARTNERSHIPS</b>", extra=kop) + p("<b>ARTICLE 2</b>", extra=kop) + p("<b>[OLD] SALES</b>", extra=kop) + p("<b>§§490:2-101 to 490:2-107</b> REPEALED. L 2004, c 1, §1."),
                h + "0002-0101.htm": p("<b>ARTICLE 2.  SALES</b>", extra=kop) + p("<b>PART 1.<br>SHORT TITLE</b>", extra=kop) + p("Case Notes", "XNotesHeading")
                + p("&nbsp;&nbsp; <b>[§490:2-101]&nbsp; Short title.</b>&nbsp; (a)&nbsp; Een [sic]:") + p("(1)  twee. [L 1965, c 208, §2-101; HRS §490:2-101; am L 2023, c 132, §8]", "aPenalBlock")
                + p("Note", "XNotesHeading") + p("Een noot.", "XNotes") + "<div>Previous</div>",
@@ -567,7 +567,7 @@ def test_kansas_uit_de_index(monkeypatch):
         return (f'<div>Statutes &gt;&gt; Back</div><div id="print">\n<div><p class="ksa_stat"><span class="stat_number">{nr}.</span>\n<span class="stat_caption">{kop}</span>\n{tekst}</p>'
                 '<p class="ksa_stat">(2) Twee.</p><p class="ksa_stat_hist"><span class="history">History:</span> L. 1965.</p>\n</div>\n</div>'
                 '<p class="ksa_8pt_ca">KANSAS COMMENT, 1996</p><p class="ksa_8pt_body">Uitleg.</p><div>Next</div>')
-    paginas = {"/statutes/ksa_ch17.html": '<a href="/statutes/ksa_ch17.html">17</a>' + "".join((
+    paginas = {"/statutes/ksa_ch17.html": '<title>Chapter 17.</title><a href="/ksa.html">Statutes</a>' + "".join((
                    '<a role="button">\n Article 60.\u2014FORMATION OF CORPORATIONS\n </a>', li("17-6001", "ch17/017_060_0001", "Een."), li("17-6002, 17-6003a", "ch17/x", "Repealed."), li("17-6004 through 17-6006", "ch17/x", "Repealed."),
                    '<a role="button">Article 76.\u2014LIMITED LIABILITY COMPANIES</a>', li("17-7600", "ch17/y", "Revisor's Note"), li("17-76,100", "ch17/017_076_0100", "Twee."), li("17-76,137", "ch17/017_076_0137", "Reserved power of state to alter or repeal act."),
                    '<a role="button">Article 76a.\u2014ANDERS</a>', li("17-76a01", "ch17/z", "Drie."))),
