@@ -34,11 +34,16 @@ def test_grondwet_superscript_in_de_html():
 
 def test_register_bron_en_citeren_ru():
     ru = [w for w in register.WETTEN if w.stelsel == "RU"]
-    assert [(w.wet, w.id) for w in ru] == [(None, "7279"), (None, "8804"), (None, "17547"), (None, "24743"), ("Конституция РФ", "constitution")]
+    assert [(w.wet, w.id) for w in ru] == [(None, "7279"), (None, "8804"), (None, "17547"), (None, "24743"), ("Закон об ООО", "11994"), ("ГПК РФ", "18837"), ("АПК РФ", "18937"),
+                                                   ("Конституция РФ", "constitution")]
+    for w in ("Закон об ООО", "ГПК РФ", "АПК РФ"):
+        assert w in {x.wet for x in ru}
     assert bronnen_wereld.status(bronnen_wereld.per_code()["RU"]) == "importer"
     bron = gegevensbronnen.van(kremlin.BASIS + "7279")
     assert bron is not None and bron.stelsel == "RU" and bron.hergebruik == "open"
     assert [(r.stelsel, r.nummer) for r in herken("ст. 123.7-1 ГК РФ")] == [("RU", "123.7-1")]
+    assert [(r.stelsel, r.nummer) for r in herken("ст. 15 ГПК РФ")] == [("RU", "15")]
+    assert [(r.stelsel, r.nummer) for r in herken("ст. 9 Закон об ООО")] == [("RU", "9")]
 
 
 def test_naad_tussen_twee_stukken_en_tussenkopjes():
