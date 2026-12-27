@@ -13,6 +13,7 @@ versie dezelfde is.
 from __future__ import annotations
 
 import re
+import sys
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
 
@@ -326,7 +327,6 @@ class Plaatsing:
     onder: dict[int, int]  # knoop-id → aantal artikelen in de knoop en haar afstammelingen
     los: dict[int, list[str]]  # wettekst-id → nummers zonder plaats
     wortel: dict[int, int]  # wettekst-id → wortelknoop waaronder haar eerste artikel staat
-    plek: dict[tuple[int, str], int]  # (wettekst-id, nummer) → knoop-id
 
 
 _PLAATSING: dict[str, tuple[object, Plaatsing]] = {}
@@ -342,23 +342,30 @@ def plaatsing(db: Session, stelsel: str) -> Plaatsing:
     bewaard = _PLAATSING.get(sleutel)
     if bewaard and bewaard[0] == versie:
         return bewaard[1]
-    uit = Plaatsing({}, {}, {}, {}, {})
+    uit = Plaatsing({}, {}, {}, {})
     plaatsers: dict[str | None, object] = {}
     for w in ws:
         pl = plaatsers.get(w.wet) or plaatsers.setdefault(w.wet, plaatser(db, stelsel, w.wet))
         nummers = db.scalars(select(WettekstArtikel.nummer).where(WettekstArtikel.wettekst_id == w.id).order_by(WettekstArtikel.volgorde)).all()
         for nr in nummers:
+            nr = sys.intern(nr)  # '1', '2', '3a' komen in duizenden wetten terug: één object per nummer
             pad = pl.pad(nr)
             if not pad:
                 uit.los.setdefault(w.id, []).append(nr)
                 continue
             uit.wortel.setdefault(w.id, pad[0].id)
             uit.direct.setdefault(pad[-1].id, []).append((w.id, nr))
-            uit.plek[(w.id, nr)] = pad[-1].id
             for k in pad:
                 uit.onder[k.id] = uit.onder.get(k.id, 0) + 1
     _PLAATSING[sleutel] = (versie, uit)
     return uit
+
+
+def knoop_id(db: Session, w: Wettekst, nummer: str) -> int | None:
+    """De knoop in de systematiek waaronder dit artikel valt, of None. Rekent één artikel uit: een woordenboek van alle
+    (wettekst, nummer)-paren bewaren kostte tientallen megabytes in een container van 384 MB (#489)."""
+    pad = plaatser(db, w.stelsel_code, w.wet).pad(nummer)
+    return pad[-1].id if pad else None
 
 
 def artikelen_bij(db: Session, paren: list[tuple[int, str]]) -> list[WettekstArtikel]:

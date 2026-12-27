@@ -484,7 +484,7 @@ def _natuurlijk(nummer: str) -> tuple | None:
     return tuple(uit)
 
 
-@lru_cache(maxsize=1 << 17)
+@lru_cache(maxsize=1 << 14)
 def sleutel(stelsel: str, nummer: str) -> tuple | None:
     """Sorteersleutel binnen één stelsel. None als het nummer niet te lezen is.
 
