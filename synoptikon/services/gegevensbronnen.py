@@ -273,7 +273,7 @@ BRONNEN: list[Gegevensbron] = [
                  toelichting="robots.txt: Crawl-delay 10. Código Civil y Comercial, Grondwet en consumentenwet als HTML. Bronvermelding: Argentina.gob.ar (23-12-2026)."),
     Gegevensbron("kremlin.ru", "RU", "Президент России, Банк документов (kremlin.ru)", "wetgeving",
                  "CC BY 4.0 (voettekst van de site)", "open",
-                 toelichting="robots.txt sluit alleen zoeken, abonnementen en kopieerroutes uit; tien seconden per verzoek. Grondwet, Burgerlijk Wetboek, ООО-wet, ГПК en АПК als HTML. Bronvermelding: kremlin.ru (23-12-2026)."),
+                 toelichting="robots.txt sluit alleen zoeken, abonnementen en kopieerroutes uit; tien seconden per verzoek. Grondwet, Burgerlijk Wetboek, ООО-wet, ГПК en АПК als HTML. Bronvermelding: kremlin.ru (23-12-2026). Geen bron voor de AO-wet (208-ФЗ) en de consumentenwet (2300-1): niet in de Банк документов, geen vrije officiële HTML-bron gevonden (27-12-2026)."),
     Gegevensbron("zenodo.org", "IN", "Zenodo: annotated dataset of Central Acts (S. Parashar, afgeleid van India Code), tweede bron", "wetgeving",
                  "CC BY 4.0", "open", True, "https://zenodo.org/records/5088102",
                  "858 Central Acts (1838-2020) als JSON uit de pdf's van India Code; stand 2020, naamsvermelding verplicht. robots.txt: Crawl-delay 10, /api/records/*/files toegestaan (27-12-2026). Geen Grondwet en geen DPDP Act 2023; Nyaykosh (lawascode.negd.in) heeft vier Acts, geen robots.txt en geen voorwaarden en is niet gebruikt.", True),
