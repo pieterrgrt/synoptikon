@@ -682,6 +682,33 @@ def test_aanvullen_nieuwe_stelsels_halen_wetten_buiten_de_kern(schoon, monkeypat
     bijwerken._aanvullen_bestand().unlink(missing_ok=True)
 
 
+def test_aanvullen_mn_haalt_wetten_uit_de_lijst_van_legalinfo(schoon, monkeypatch):
+    from synoptikon.importers import legalinfo_mn, legalinfo_register
+
+    bijwerken._aanvullen_bestand().unlink(missing_ok=True)
+    buiten, kern = "999999", "299"
+    with database.session() as s:
+        s.execute(delete(Wettekst).where(Wettekst.stelsel_code == "MN", Wettekst.wet_id.in_([buiten, kern])))
+        s.commit()
+    monkeypatch.setattr(legalinfo_register, "geldende_wetten", lambda: {buiten: "ТЕСТ ХУУЛЬ", kern: "Иргэний хууль"})
+    gehaald = []
+
+    def haal_een(i, titel=None):
+        gehaald.append((i, titel))
+        return _g(wet_id=i)
+
+    monkeypatch.setattr(legalinfo_mn, "haal_op", haal_een)
+    monkeypatch.setattr(ruimte, "controleer", lambda: None)
+    monkeypatch.setattr(ruimte, "data_gb", lambda: 1.0)
+    bijwerken.Ronde(database.session_factory(), bronnen=["aanvullen"], stelsels=["MN"], melder=lambda t: None).draai()
+    assert gehaald == [(buiten, "ТЕСТ ХУУЛЬ")]  # de kernwet loopt via `register`, niet via aanvullen
+    with database.session() as s:
+        assert s.scalars(select(Wettekst).where(Wettekst.stelsel_code == "MN", Wettekst.wet_id == buiten)).first() is not None
+        s.execute(delete(Wettekst).where(Wettekst.stelsel_code == "MN", Wettekst.wet_id == buiten))
+        s.commit()
+    bijwerken._aanvullen_bestand().unlink(missing_ok=True)
+
+
 # --- aanvullen: ES, CA en TR (#277) -----------------------------------------------------
 
 @pytest.mark.parametrize("stelsel,module,register_module,lijst,buiten,kern", [

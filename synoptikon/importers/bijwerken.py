@@ -77,7 +77,7 @@ from .ruimte import Stop
 Melder = Callable[[str], None]
 BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "partijen", "pl", "eu-catalogus", "eu", "find-case-law", "insc", "zacc", "nzsc", "mtdsg", "aanvullen")
 AANVULLEN_STELSELS = ("CL", "AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE", "JP", "AU", "CZ",
-                      "ES-CT", "ES-AR", "ES-NC", "ES-PV", "ES-GA", "ES-IB", "IT", "BR", "EN", "SC", "GB-NIR", "EE", "LU", "LT", "ID", "IE", "MT")  # wat aangevuld wordt; de volgorde bepaalt `_aanvul_volgorde`
+                      "ES-CT", "ES-AR", "ES-NC", "ES-PV", "ES-GA", "ES-IB", "IT", "BR", "EN", "SC", "GB-NIR", "EE", "LU", "LT", "ID", "IE", "MT", "MN")  # wat aangevuld wordt; de volgorde bepaalt `_aanvul_volgorde`
 # CL staat vooraan: daar zijn hoogstens 500 verzoeken per dag, dus het kost per nacht weinig tijd maar wel meerdere nachten (#372).
 # RO staat er niet in (#468): legislatie.just.ro behoudt zich in robots.txt rechten voor (use=reference), weigerde op
 # 21 en 23-12-2026 onze verzoeken, en de open webservice geeft alleen de oorspronkelijke tekst, niet de geldende.
@@ -1234,6 +1234,16 @@ def _aanvullen_bron(stelsel: str) -> tuple[Callable[[], Iterable[str]], Callable
         from . import legislation_mt
 
         return lambda: sorted(legislation_mt.geldende_wetten(), key=lambda i: int(i[4:]) if i[4:].isdigit() else 0, reverse=True), legislation_mt.haal_geldend
+    if stelsel == "MN":
+        from . import legalinfo_mn, legalinfo_register
+
+        titels: dict[str, str] = {}  # wet_id → titel uit de lijst
+
+        def lijst_mn() -> list[str]:
+            titels.update(legalinfo_register.geldende_wetten())
+            return sorted(titels, key=int, reverse=True)
+
+        return lijst_mn, lambda i: (g if (g := legalinfo_mn.haal_op(i, titels.get(i))).artikelen else None)
     raise ValueError(stelsel)
 
 
