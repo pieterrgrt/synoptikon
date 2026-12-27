@@ -1201,3 +1201,24 @@ def test_aanvullen_lt_nieuwe_wet_zonder_artikelen_wordt_overgeslagen(schoon, mon
             s.execute(delete(Wettekst).where(Wettekst.stelsel_code == "LT", Wettekst.wet_id.in_([nieuw, leeg])))
             s.commit()
         bijwerken._aanvullen_bestand().unlink(missing_ok=True)
+
+
+def test_ee_kernwet_met_nieuw_aktnummer_wordt_opnieuw_opgehaald_onder_dezelfde_sleutel(monkeypatch):
+    """#479: de register-bron haalt een Estse kernwet op met het geldende aktnummer, de sleutel blijft het oude."""
+    from synoptikon.importers import register, riigiteataja, riigiteataja_register
+
+    w = next(x for x in register.WETTEN if x.stelsel == "EE")
+    gezien = []
+    monkeypatch.setattr(riigiteataja_register, "stand", lambda: {w.id: "999999999999"})
+    monkeypatch.setattr(riigiteataja, "haal_op", lambda wet_id, titel=None, akt=None: gezien.append((wet_id, akt)))
+    taak = bijwerken._register_taak(w)
+    taak.ophalen()
+    assert taak.sleutel == f"EE:{w.id}" and taak.wet_id == w.id
+    assert gezien == [(w.id, "999999999999")]
+
+    def stuk():
+        raise RuntimeError("geen lijst")
+
+    monkeypatch.setattr(riigiteataja_register, "stand", stuk)
+    bijwerken._register_taak(w).ophalen()
+    assert gezien[-1] == (w.id, None)

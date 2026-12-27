@@ -579,9 +579,22 @@ def _register(r: Ronde) -> Iterator[Taak]:
 def _register_taak(w: register.Wet, al: set[tuple[str, str]] | None = None) -> Taak:
     legi = str(settings.legi_dir) if w.importer == "legi" else None
     wid = _wet_id(w)
-    return Taak(sleutel=f"{w.stelsel}:{w.id}", stelsel=w.stelsel, wet_id=wid, ophalen=lambda: register.haal_op(w, legi),
+    ophalen = (lambda: _ee_kern_ophalen(w)) if w.importer == "riigiteataja" else (lambda: register.haal_op(w, legi))
+    return Taak(sleutel=f"{w.stelsel}:{w.id}", stelsel=w.stelsel, wet_id=wid, ophalen=ophalen,
                 wet=lambda g, b: w.wet, kern=True, historie=True, systematiek=w.systematiek, taal=w.taal,
                 ontbreekt=al is not None and (w.stelsel, wid) not in al)
+
+
+def _ee_kern_ophalen(w: register.Wet):
+    """Een Estse kernwet onder haar vaste sleutel (`w.id`), maar met het aktnummer van de geldende consolidatie uit
+    `riigiteataja_register.stand()`; zonder die lijst (of zonder de wet erin) geldt het aktnummer uit het register (#479)."""
+    from . import riigiteataja, riigiteataja_register
+
+    try:
+        akt = riigiteataja_register.stand().get(w.id)
+    except Exception:  # lijst niet op te halen: de oude tekst is beter dan geen
+        akt = None
+    return riigiteataja.haal_op(w.id, titel=w.titel, akt=akt)
 
 
 def _wet_id(w: register.Wet) -> str:
