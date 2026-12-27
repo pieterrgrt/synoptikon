@@ -99,3 +99,29 @@ def test_oude_lezer_en_nieuwe_versie_worden_opnieuw_gelezen(monkeypatch):
             for w in s.scalars(select(Wettekst).where(Wettekst.wet_id.in_(ids))):
                 s.delete(w)
             s.commit()
+
+
+def test_italiaanse_wetten_van_een_oude_lezer_gaan_opnieuw(monkeypatch):
+    from datetime import timedelta
+
+    from sqlalchemy import select
+
+    from synoptikon import db as database
+    from synoptikon.importers import bijwerken, normattiva
+    from synoptikon.models import Wettekst
+
+    ids = [f"urn:nir:test:2098-01-01;{n}" for n in (1, 2)]
+    monkeypatch.setattr(bijwerken, "_oudste_eerst", lambda r, stelsel, ids: [])
+    ronde = bijwerken.Ronde(database.session_factory(), bronnen=["aanvullen"], stelsels=["IT"], melder=lambda t: None)
+    try:
+        with database.session() as s:
+            for i, gezien in zip(ids, (normattiva.LEZER_SINDS + timedelta(hours=1), normattiva.LEZER_SINDS - timedelta(days=1))):
+                s.add(Wettekst(stelsel_code="IT", wet_id=i, titel="x", versie="2026-01-01", taal="it", gecontroleerd=gezien))
+            s.commit()
+        assert bijwerken._it_verouderd(ronde, ids) == {ids[1]}
+        assert bijwerken._it_verouderd(ronde, ids[:1]) == set()
+    finally:
+        with database.session() as s:
+            for w in s.scalars(select(Wettekst).where(Wettekst.wet_id.in_(ids))):
+                s.delete(w)
+            s.commit()

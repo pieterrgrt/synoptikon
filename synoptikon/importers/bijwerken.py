@@ -489,6 +489,18 @@ def _no_verouderd(r: Ronde, ids: Iterable[str]) -> set[str]:
             if (versie != versies.get(i) or gezien is None or gezien < lovdata.LEZER_SINDS)}
 
 
+def _it_verouderd(r: Ronde, ids: Iterable[str]) -> set[str]:
+    """Italiaanse wetten die door een oudere lezer zijn opgeslagen (`normattiva.LEZER_SINDS`), aangevuld met wat `_oudste_eerst`
+    aanwijst. Wat eerder gelezen is gaat vooraan in de ronde; zodra de wet opnieuw gelezen is, is `gecontroleerd` nieuw."""
+    from . import normattiva
+
+    ids = set(ids)
+    with r.fabriek() as s:
+        rijen = s.execute(select(Wettekst.wet_id, func.max(func.coalesce(Wettekst.gecontroleerd, Wettekst.opgehaald)))
+                          .where(Wettekst.stelsel_code == "IT").group_by(Wettekst.wet_id)).all()
+    return {i for i, gezien in rijen if i in ids and (gezien is None or gezien < normattiva.LEZER_SINDS)} | set(_oudste_eerst(r, "IT", ids))
+
+
 def _anders_dan_de_lijst(r: Ronde, stelsel: str, ids: Iterable[str]) -> set[str]:
     """Van de opgeslagen wetten in `ids` die waarvan het register een andere stand noemt dan de opgeslagen: bij EE een
     ander aktnummer (in `bron_url`), bij LU een andere datum (`versie`). Kost geen verzoeken: het staat al in de lijst."""
@@ -1275,6 +1287,7 @@ def _aanvullen_stelsels(r: Ronde, stelsels: Iterable[str], stop: float | None) -
             verouderd = (_cz_verouderd(r, set(geldend) - kern) if stelsel == "CZ"
                          else _no_verouderd(r, set(geldend) - kern) if stelsel == "NO"
                          else _es_verouderd(r, stelsel, set(geldend) - kern) if stelsel.split("-")[0] == "ES"
+                         else _it_verouderd(r, set(geldend) - kern) if stelsel == "IT"
                          else _anders_dan_de_lijst(r, stelsel, set(geldend) - kern) if stelsel in ("EE", "LU")
                          else set(_oudste_eerst(r, stelsel, set(geldend) - kern)))
         except Exception as e:  # het register van dit stelsel is nu niet op te halen: de andere stelsels gaan door
