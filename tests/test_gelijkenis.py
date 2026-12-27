@@ -557,3 +557,10 @@ def test_opdracht_met_letterreeksen(datamap, monkeypatch, capsys):
     assert "top 50" in capsys.readouterr().out
     assert not _cli(monkeypatch, "--zoeker", "letterreeksen", "--van", "NL", "--naar", "DE", "--map", datamap / "vec")
     assert "Vectoren: 0 berekend" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("model", ["claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"])
+def test_huidige_modellen_hebben_een_eigen_prijs(model):
+    """Zonder eigen prijs rekent `kosten` met de duurste, en weigert een proef met een laag plafond onnodig."""
+    assert model in claude.PRIJZEN
+    assert claude.kosten(model, 1_000_000, 1_000_000) < claude.kosten("onbekend-model", 1_000_000, 1_000_000)
