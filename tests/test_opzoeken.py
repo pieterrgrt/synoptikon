@@ -3,7 +3,7 @@ import json
 from types import SimpleNamespace as NS
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from synoptikon import db as database
 from synoptikon.config import settings
@@ -215,3 +215,210 @@ def test_onderzoek_vult_synopse_aan(client, nep_claude):
         assert ok.status == "klaar" and ok.usd > 0
     html = client.get("/vragen/waardigheid-test").text
     assert "functioneel op hetzelfde uit" in html
+
+
+# --- Eigen opzoekingen wissen en de bewaartermijn ----------------------------------------------------------------
+
+from datetime import datetime, timedelta, timezone  # noqa: E402
+
+
+def _nu() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def _opzoeking(profiel_id: int = 1, invoer: str = "test", *, dagen: float = 0, status: str = "klaar", **velden) -> int:
+    with database.session() as s:
+        o = Opzoeking(profiel_id=profiel_id, invoer=invoer, status=status,
+                      aangemaakt=_nu() - timedelta(days=dagen), **velden)
+        s.add(o)
+        s.flush()
+        return o.id
+
+
+def _ander_profiel(naam: str) -> int:
+    from synoptikon.models import Profiel
+
+    with database.session() as s:
+        p = Profiel(gebruikersnaam=naam, naam="Ander", rol="lezer", taal="nl", actief=True)
+        s.add(p)
+        s.flush()
+        return p.id
+
+
+def _wis_profiel(pid: int) -> None:
+    from synoptikon.models import Profiel
+
+    with database.session() as s:
+        p = s.get(Profiel, pid)
+        if p is not None:
+            s.delete(p)
+
+
+def test_opzoeking_wissen_per_stuk(client):
+    oid = _opzoeking(1, "per-stuk-wissen")
+    html = client.get("/opzoeken").text
+    assert f'action="/opzoeken/{oid}/verwijder"' in html and "Deze opzoeking verwijderen?" in html
+    r = client.post(f"/opzoeken/{oid}/verwijder", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/opzoeken"
+    with database.session() as s:
+        assert s.get(Opzoeking, oid) is None
+
+
+def test_bezig_opzoeking_heeft_geen_verwijderknop(client):
+    oid = _opzoeking(1, "nog-bezig", status="bezig")
+    try:
+        html = client.get(f"/opzoeken/{oid}").text
+        assert "Claude zoekt het op" in html
+        assert f"/opzoeken/{oid}/verwijder" not in html
+    finally:
+        with database.session() as s:
+            o = s.get(Opzoeking, oid)
+            if o is not None:
+                s.delete(o)
+
+
+def test_andermans_opzoeking_wissen_geeft_404(client):
+    pid = _ander_profiel("opzoeken-ander-404")
+    try:
+        oid = _opzoeking(pid, "van-ander")
+        assert client.post(f"/opzoeken/{oid}/verwijder").status_code == 404
+        with database.session() as s:
+            assert s.get(Opzoeking, oid) is not None
+    finally:
+        _wis_profiel(pid)
+
+
+def test_kaart_blijft_staan_na_wissen_van_haar_opzoeking(client):
+    from synoptikon.models import Bron, Leerlijst
+
+    with database.session() as s:
+        l = Leerlijst(profiel_id=1, naam="Test kaart blijft")
+        s.add(l)
+        s.flush()
+        b = Bron(stelsel_code="EU", soort="rechtspraak", citeertitel="HvJ kaartblijft-test", taal="nl")
+        s.add(b)
+        s.flush()
+        k = Kaart(lijst_id=l.id, uid="kaartblijftopzoeking01", soort="arrest", zaak="kaartblijft", bron_id=b.id)
+        s.add(k)
+        s.flush()
+        lid, bid, kid = l.id, b.id, k.id
+    try:
+        oid = _opzoeking(1, "met-kaart", kaart_id=kid)
+        assert client.post(f"/opzoeken/{oid}/verwijder", follow_redirects=False).status_code == 303
+        with database.session() as s:
+            assert s.get(Opzoeking, oid) is None
+            assert s.get(Kaart, kid) is not None and s.get(Bron, bid) is not None
+    finally:
+        with database.session() as s:
+            l = s.get(Leerlijst, lid)
+            if l is not None:
+                s.delete(l)
+            b = s.get(Bron, bid)
+            if b is not None:
+                s.delete(b)
+
+
+def test_alles_wissen_laat_ander_profiel_en_kaarten_staan(client):
+    from synoptikon.models import Bron, Leerlijst
+
+    pid = _ander_profiel("opzoeken-ander-alles")
+    with database.session() as s:
+        l = Leerlijst(profiel_id=1, naam="Test alles wissen")
+        s.add(l)
+        s.flush()
+        b = Bron(stelsel_code="EU", soort="rechtspraak", citeertitel="HvJ alleswissen-test", taal="nl")
+        s.add(b)
+        s.flush()
+        k = Kaart(lijst_id=l.id, uid="alleswissenopzoeking01", soort="arrest", zaak="alleswissen", bron_id=b.id)
+        s.add(k)
+        s.flush()
+        lid, bid, kid = l.id, b.id, k.id
+        eigen = Opzoeking(profiel_id=1, invoer="eigen-een", kaart_id=kid)
+        eigen2 = Opzoeking(profiel_id=1, invoer="eigen-twee")
+        s.add_all([eigen, eigen2])
+        s.flush()
+        o1, o2 = eigen.id, eigen2.id
+    try:
+        o3 = _opzoeking(pid, "van-ander-alles")
+        html = client.get("/profiel").text
+        assert 'id="opzoekingen"' in html and "Alles wissen" in html and "/profiel/opzoekingen/wissen" in html
+        r = client.post("/profiel/opzoekingen/wissen", follow_redirects=False)
+        assert r.status_code == 303 and r.headers["location"] == "/profiel?klaar=opzoekingen"
+        with database.session() as s:
+            assert s.get(Opzoeking, o1) is None and s.get(Opzoeking, o2) is None
+            assert s.get(Opzoeking, o3) is not None
+            assert s.get(Kaart, kid) is not None and s.get(Bron, bid) is not None
+        assert "Opzoekingen gewist." in client.get("/profiel?klaar=opzoekingen").text
+    finally:
+        with database.session() as s:
+            l = s.get(Leerlijst, lid)
+            if l is not None:
+                s.delete(l)
+            b = s.get(Bron, bid)
+            if b is not None:
+                s.delete(b)
+        _wis_profiel(pid)
+
+
+def test_verlopen_wissen_verwijdert_ouder_dan_90_dagen():
+    from synoptikon.config import OPZOEKING_BEWAARDAGEN
+
+    assert OPZOEKING_BEWAARDAGEN == 90
+    with database.session() as s:
+        s.execute(delete(Opzoeking))
+    oud = _opzoeking(1, "91-dagen-oud", dagen=91)
+    jong = _opzoeking(1, "89-dagen-oud", dagen=89)
+    bezig = _opzoeking(1, "bezig-net", dagen=1 / 24, status="bezig")
+    try:
+        with database.session() as s:
+            assert opzoeken.verlopen_wissen(s) == 1
+        with database.session() as s:
+            assert s.get(Opzoeking, oud) is None
+            assert s.get(Opzoeking, jong) is not None
+            assert s.get(Opzoeking, bezig) is not None
+    finally:
+        with database.session() as s:
+            for oid in (oud, jong, bezig):
+                o = s.get(Opzoeking, oid)
+                if o is not None:
+                    s.delete(o)
+
+
+def test_bijwerken_wist_verlopen_opzoekingen_en_noemt_het_aantal(monkeypatch, capsys):
+    from types import SimpleNamespace as NS
+
+    from synoptikon import cli
+    from synoptikon.importers import bijwerken
+
+    class NepRonde:
+        def __init__(self, *a, **kw):
+            self.gestopt = None
+
+        def draai(self):
+            return [NS(gecontroleerd=0, gewijzigd=0, nieuw=0, fouten=0)]
+
+    monkeypatch.setattr(bijwerken, "Ronde", NepRonde)
+    with database.session() as s:
+        s.execute(delete(Opzoeking))
+    oud = _opzoeking(1, "nachtronde-oud", dagen=91)
+    try:
+        args = NS(bron=None, stelsel=None, deel=None, droog=False, max_minuten=None, limiet=None)
+        assert cli.cmd_bijwerken(args) == 0
+        uit = capsys.readouterr().out
+        assert "1 verlopen opzoekingen gewist" in uit
+        with database.session() as s:
+            assert s.get(Opzoeking, oud) is None
+    finally:
+        with database.session() as s:
+            o = s.get(Opzoeking, oud)
+            if o is not None:
+                s.delete(o)
+
+
+@pytest.mark.parametrize("taal", ["nl", "de", "en"])
+def test_privacyverklaring_noemt_de_bewaartermijn(anoniem, taal):
+    from synoptikon.config import OPZOEKING_BEWAARDAGEN
+
+    anoniem.post("/taal", data={"taal": taal, "terug": "/"})
+    html = anoniem.get("/datenschutz").text
+    assert str(OPZOEKING_BEWAARDAGEN) in html

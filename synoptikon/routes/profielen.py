@@ -17,7 +17,7 @@ from ..config import settings
 from ..db import get_session, lege_plek
 from ..i18n import BRONTAAL, TALEN, _
 from ..models import AANTAL_PROFIELEN, ROLLEN, Profiel
-from ..services import claude, gelezen, stelselkeuze, wereldkaart
+from ..services import claude, gelezen, opzoeken, stelselkeuze, wereldkaart
 from ..services.helpers import actieve_stelsels
 from . import render
 
@@ -179,6 +179,13 @@ def profiel_gelezen_wissen(request: Request, db: Session = Depends(get_session))
     p = _mijn(request, db)
     gelezen.wis(db, p.id)
     return RedirectResponse("/profiel?klaar=gelezen", status_code=303)
+
+
+@router.post("/profiel/opzoekingen/wissen")
+def profiel_opzoekingen_wissen(request: Request, db: Session = Depends(get_session)):
+    p = _mijn(request, db)
+    opzoeken.wis(db, p.id)
+    return RedirectResponse("/profiel?klaar=opzoekingen", status_code=303)
 
 
 @router.post("/profiel/wachtwoord")

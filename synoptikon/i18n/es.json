@@ -1328,5 +1328,11 @@
  "Link zonder account": "Enlace sin cuenta",
  "aan": "activado",
  "Geratificeerd of toegetreden": "Ratificación o adhesión",
- "Dit profiel mag alleen lezen.": "Este perfil es de solo lectura."
+ "Dit profiel mag alleen lezen.": "Este perfil es de solo lectura.",
+ "Deze opzoeking verwijderen?": "¿Eliminar esta consulta?",
+ "Opzoekingen": "Consultas",
+ "Opzoeken bewaart bij uw profiel wat u intypte en wanneer. Hier wist u al uw opzoekingen; kaarten die u eruit maakte blijven staan.": "Buscar guarda con su perfil lo que escribió y cuándo. Aquí borra todas sus consultas; las tarjetas que creó a partir de ellas se conservan.",
+ "Alle opzoekingen verwijderen? Kaarten die u ervan maakte blijven staan.": "¿Eliminar todas las consultas? Las tarjetas que creó a partir de ellas se conservan.",
+ "Alles wissen": "Borrar todo",
+ "Opzoekingen gewist.": "Consultas borradas."
 }
