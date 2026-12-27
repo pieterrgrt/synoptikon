@@ -10,6 +10,10 @@ import secrets
 from dataclasses import dataclass, field
 from pathlib import Path
 
+# Bewaartermijn van opzoekingen op /opzoeken (dagen; art. 5 lid 1 sub e AVG). Oudere verdwijnen in de nachtelijke
+# ronde (services/opzoeken.verlopen_wissen); de privacyverklaring noemt dezelfde termijn.
+OPZOEKING_BEWAARDAGEN = 90
+
 
 def _env(name: str, default: str | None = None) -> str | None:
     value = os.environ.get(name)

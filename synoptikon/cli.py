@@ -244,12 +244,20 @@ def cmd_bijwerken(args) -> int:
     from .importers import bijwerken
 
     database.init_db()
+    from .config import OPZOEKING_BEWAARDAGEN
+    from .services import opzoeken
+
     ronde = bijwerken.Ronde(database.session_factory(), bronnen=args.bron, stelsels=args.stelsel, deel=bijwerken.lees_deel(args.deel),
                             droog=args.droog, max_minuten=args.max_minuten, limiet=args.limiet, melder=lambda t: print(t, flush=True),
                             apart=not args.droog and (not args.bron or len(args.bron) > 1))
     tellingen = ronde.draai()
     tot = {k: sum(getattr(t, k) for t in tellingen) for k in ("gecontroleerd", "gewijzigd", "nieuw", "fouten")}
-    print(f"{'droog: ' if args.droog else ''}klaar: {tot}" + (f" · gestopt: {ronde.gestopt}" if ronde.gestopt else ""), flush=True)
+    verlopen = 0
+    if not args.droog:
+        with database.session() as s:
+            verlopen = opzoeken.verlopen_wissen(s, OPZOEKING_BEWAARDAGEN)
+    print(f"{'droog: ' if args.droog else ''}klaar: {tot}" + (f" · gestopt: {ronde.gestopt}" if ronde.gestopt else "")
+          + f" · {verlopen} verlopen opzoekingen gewist", flush=True)
     return 1 if tot["fouten"] else 0
 
 
