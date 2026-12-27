@@ -61,3 +61,9 @@ def test_alinea_die_met_razdel_begint_is_geen_kop():
                "<p>Статья 1051. X</p><p>Tekst.</p><p>Раздел второй</p><p>Статья 1052. Y</p><p>Tekst.</p>")
     assert g.artikelen[0].tekst == "Раздел имущества производится."
     assert [a.pad for a in g.artikelen] == ["Раздел III. Общая часть"] * 2 + ["Раздел второй"]
+
+
+def test_ao_wet_en_consumentenwet_hebben_geen_registerregel():
+    """#498: geen vrije officiële bron; de citeerregels blijven, maar er is niets om te importeren."""
+    assert not {w.wet for w in register.WETTEN if w.stelsel == "RU"} & {"Закон об АО", "ЗоЗПП"}
+    assert "208-ФЗ" in gegevensbronnen.van(kremlin.BASIS + "7279").toelichting
