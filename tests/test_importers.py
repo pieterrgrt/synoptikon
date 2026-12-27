@@ -159,6 +159,63 @@ def test_normattiva_body_en_latijnse_nummers():
     assert g.artikelen[1].pad == "Parte IV Capo I-bis Dei contratti di fornitura di contenuto digitale"
 
 
+_AKN = '<akomaNtoso xmlns="http://docs.oasis-open.org/legaldocml/ns/akn/3.0"><act><body>{}</body></act></akomaNtoso>'
+
+
+def _akn_artikelen(*artikelen: str):
+    from synoptikon.importers import normattiva
+
+    return {a.nummer: a for a in normattiva.parse(_AKN.format("".join(artikelen)).encode(), "x", deel=None).artikelen}
+
+
+def test_normattiva_onderdelen_op_eigen_regel_met_letter():
+    per = _akn_artikelen(
+        '<article><num>Art. 3.</num><heading>Definizioni</heading><paragraph><num>1.</num><list>'
+        "<intro><p>Ai fini del presente codice si intende per:</p></intro>"
+        "<point><num>a)</num><content><p>consumatore: la persona fisica;</p></content></point>"
+        "<point><num>b)</num><content><p>professionista: la persona</p></content>"
+        "<list><point><num>1)</num><content><p>che agisce;</p></content></point></list></point>"
+        "</list></paragraph></article>")
+    assert per["3"].tekst == ("1. Ai fini del presente codice si intende per:\na) consumatore: la persona fisica;"
+                              "\nb) professionista: la persona\n1) che agisce;")
+
+
+def test_normattiva_noten_en_nootnummers_verdwijnen():
+    per = _akn_artikelen(
+        # blok in eigen <paragraph>, met streepjes ervoor
+        '<article><num>Art. 5.</num><heading>Uno (3)</heading><paragraph><num>1.</num><content><p>Testo <ins>((94))</ins> uno (12).</p></content></paragraph>'
+        '<paragraph><content><p>-------------</p><p>AGGIORNAMENTO (94)</p><p>Il D.Lgs. ha disposto.</p></content></paragraph></article>',
+        # blok midden in de <p> van het laatste lid, met een nootnummer ervoor
+        '<article><num>Art. 6.</num><heading>Due</heading><paragraph><num>2.</num><content><p>Testo due. (81) <ins>((345))</ins> ----------------- '
+        'AGGIORNAMENTO (81) La Corte ha dichiarato <ref href="x">art. 6</ref>. ----------------- AGGIORNAMENTO (345) Altro.</p></content></paragraph></article>')
+    assert per["5"].opschrift == "Uno" and per["5"].tekst == "1. Testo uno."
+    assert per["6"].tekst == "2. Testo due."
+
+
+def test_normattiva_opschrift_en_tekst_in_heading():
+    per = _akn_artikelen(
+        # geldend artikel waarvan de bron alles in <heading> zet
+        "<article><num>Art. 334-bis.</num><heading><ins>(( (Esclusione dell'obbligo di denuncia) 1. Il difensore non ha obbligo di denuncia ))</ins></heading></article>",
+        # alleen een noot als tekst: het opschrift is het artikel zelf
+        "<article><num>Art. 549.</num><heading><ins>(( (Norme applicabili) 1. Si osservano le norme dei libri che precedono.))</ins></heading>"
+        "<paragraph><content><p>---------------</p><p>AGGIORNAMENTO (90)</p><p>Il D.Lgs. ha disposto.</p></content></paragraph></article>",
+        # een lang opschrift zonder "1." blijft opschrift
+        "<article><num>Art. 652.</num><heading>Efficacia della sentenza penale di assoluzione nel giudizio civile</heading>"
+        "<paragraph><num>1.</num><content><p>Testo.</p></content></paragraph></article>")
+    assert per["334-bis"].opschrift == "Esclusione dell'obbligo di denuncia"
+    assert per["334-bis"].tekst == "1. Il difensore non ha obbligo di denuncia"
+    assert per["549"].opschrift == "Norme applicabili" and per["549"].tekst == "1. Si osservano le norme dei libri che precedono."
+    assert per["652"].opschrift == "Efficacia della sentenza penale di assoluzione nel giudizio civile"
+
+
+def test_normattiva_gradenteken_en_haakje_van_onderdeel():
+    per = _akn_artikelen(
+        "<article><num>Art. 1.</num><heading>Angolo</heading><paragraph><num>1.</num><content><p>Un angolo di 60&#140; e piu'.</p></content></paragraph></article>",
+        "<article><num>Art. 2.</num><heading>((  (L) Permesso di costruire ))</heading><paragraph><num>1.</num><content><p>Testo.</p></content></paragraph></article>")
+    assert "60° e piu'" in per["1"].tekst
+    assert per["2"].opschrift == "(L) Permesso di costruire"
+
+
 def test_boe_pad_uit_koppen():
     from synoptikon.importers import boe
 
