@@ -9,6 +9,7 @@
 {% if klaar == 'vakken' %}<p class="melding ok" role="status">{{ _('Opgeslagen.') }}</p>{% endif %}
 {% if klaar == 'wunderkammer' %}<p class="melding ok" role="status">{{ _('Opgeslagen.') }}</p>{% endif %}
 {% if klaar == 'wachtwoord' %}<p class="melding ok" role="status">{{ _('Wachtwoord gewijzigd. Andere apparaten moeten opnieuw inloggen.') }}</p>{% endif %}
+{% if klaar == 'opzoekingen' %}<p class="melding ok" role="status">{{ _('Opzoekingen gewist.') }}</p>{% endif %}
 {% if fout %}<p class="melding fout" role="alert">{{ fout }}</p>{% endif %}
 
 <h2>{{ _('Naam en taal') }}</h2>
@@ -78,6 +79,12 @@
 <p class="hint">{{ _('De startpagina toont de artikelen die u het laatst opende. De lijst staat alleen bij uw profiel.') }}</p>
 <form method="post" action="/profiel/gelezen/wissen" class="formulier">
   <div class="acties"><button class="knop">{{ _('Lijst wissen') }}</button></div>
+</form>
+
+<h2 id="opzoekingen">{{ _('Opzoekingen') }}</h2>
+<p class="hint">{{ _('Opzoeken bewaart bij uw profiel wat u intypte en wanneer. Hier wist u al uw opzoekingen; kaarten die u eruit maakte blijven staan.') }}</p>
+<form method="post" action="/profiel/opzoekingen/wissen" class="formulier" data-bevestig="{{ _('Alle opzoekingen verwijderen? Kaarten die u ervan maakte blijven staan.') }}">
+  <div class="acties"><button class="knop gevaar">{{ _('Alles wissen') }}</button></div>
 </form>
 
 {% if not p.is_beheerder %}

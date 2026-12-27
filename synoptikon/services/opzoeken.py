@@ -24,10 +24,11 @@ import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import or_, select, text
+from sqlalchemy import and_, delete, or_, select, text
 from sqlalchemy.orm import Session
 
 from .. import verborgen
+from ..config import OPZOEKING_BEWAARDAGEN
 from ..models import Bron, EuHandeling, Opzoeking, Systematiek, Wettekst, WettekstArtikel
 from . import claude, eu, eunamen, herkennen, wetboek
 from .artikelen import REGELS, Ref, herken
@@ -214,6 +215,27 @@ def vandaag(db: Session, profiel_id: int, dagen: int = 1) -> list[Opzoeking]:
     sinds = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=dagen)
     return list(db.scalars(select(Opzoeking).where(Opzoeking.profiel_id == profiel_id, Opzoeking.aangemaakt >= sinds)
                            .order_by(Opzoeking.aangemaakt.desc()).limit(60)).all())
+
+
+def wis(db: Session, profiel_id: int) -> int:
+    """Wis alle opzoekingen van dit profiel; kaarten en bewaarde uitspraken blijven staan."""
+    aantal = db.execute(delete(Opzoeking).where(Opzoeking.profiel_id == profiel_id)).rowcount or 0
+    db.flush()
+    return aantal
+
+
+def verlopen_wissen(db: Session, dagen: int = OPZOEKING_BEWAARDAGEN) -> int:
+    """Wis opzoekingen ouder dan `dagen` en vastgelopen `bezig`-rijen van ouder dan een dag; geeft het aantal terug.
+
+    Een kaart die van een opzoeking is gemaakt blijft staan (`kaart_id` is ON DELETE SET NULL). Een `bezig`-rij die
+    jonger is dan een dag wordt niet aangeraakt: daarin kan Claude nog bezig zijn."""
+    nu = datetime.now(timezone.utc).replace(tzinfo=None)
+    grens = nu - timedelta(days=dagen)
+    stmt = delete(Opzoeking).where(or_(Opzoeking.aangemaakt < grens,
+                                       and_(Opzoeking.status == "bezig", Opzoeking.aangemaakt < nu - timedelta(days=1))))
+    aantal = db.execute(stmt).rowcount or 0
+    db.flush()
+    return aantal
 
 
 def samenvatting(g: Gevonden) -> dict:
