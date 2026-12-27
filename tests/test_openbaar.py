@@ -60,3 +60,12 @@ def test_demo_uit(anoniem, monkeypatch):
     monkeypatch.setattr(settings, "demo", False)
     assert anoniem.get("/demo", follow_redirects=False).status_code == 404
     assert 'href="/demo"' not in anoniem.get("/wachtlijst").text
+
+
+@pytest.mark.parametrize("taal, opzoeken, kopie", [
+    ("de", "Heute nachgeschlagen", "Wir erstellen sie von Hand"), ("nl", "Vandaag opgezocht", "We maken ze met de hand"),
+    ("en", "Looked up today", "We make them by hand")])
+def test_privacyverklaring_noemt_opzoekingen_en_kopieen(anoniem, taal, opzoeken, kopie):
+    anoniem.post("/taal", data={"taal": taal, "terug": "/"})
+    html = anoniem.get("/datenschutz").text
+    assert opzoeken in html and kopie in html and "Hetzner Online GmbH" in html
