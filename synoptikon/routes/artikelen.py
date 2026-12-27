@@ -314,7 +314,7 @@ def _in_wettekst(db: Session, ref: Ref) -> dict | None:
     deel = next((d for d in ih.volgorde if wa.nummer in d.artikelen), None)
     vorig, volgend = wetboek.naast(db, wa)
     # Lezen gaat via de systematiek; wat die niet plaatst, via de inhoudsopgave van de wet zelf.
-    knoop_id = wetboek.plaatsing(db, w.stelsel_code).plek.get((w.id, wa.nummer))
+    knoop_id = wetboek.knoop_id(db, w, wa.nummer)
     knoop = db.get(Systematiek, knoop_id) if knoop_id else None
     if knoop is not None:
         url = f"/stelsels/{w.stelsel_code}/lees/{knoop.id}#art-{quote(wa.nummer)}"
