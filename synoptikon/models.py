@@ -65,6 +65,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     JSON,
+    Index,
     Integer,
     String,
     Text,
@@ -424,6 +425,33 @@ class CorrespondentieArtikel(Base):
         from .services.artikelen import Ref
 
         return Ref(self.stelsel_code, self.nummer, self.wet, self.tot, self.detail)
+
+
+class Equivalent(Base):
+    """Eén zoektocht naar de tegenhangers van een artikel in een ander stelsel (services/equivalenten.py): een voorstel van
+    Claude. Wat de beheerder goedkeurt, wordt een `CorrespondentieArtikel`; dit blijft de herkomst."""
+
+    __tablename__ = "equivalent"
+    __table_args__ = (Index("ix_equivalent_artikel", "stelsel_code", "nummer"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    stelsel_code: Mapped[str] = mapped_column(ForeignKey("stelsel.code"))
+    wet: Mapped[str | None] = mapped_column(String(60))  # None = hoofdwet
+    nummer: Mapped[str] = mapped_column(String(40))
+    naar: Mapped[str] = mapped_column(ForeignKey("stelsel.code"))  # het stelsel waarin gezocht is
+    profiel_id: Mapped[int | None] = mapped_column(ForeignKey("profiel.id", ondelete="SET NULL"))
+    status: Mapped[str] = mapped_column(String(12), default="wacht")  # wacht | bezig | klaar | fout
+    fout: Mapped[str | None] = mapped_column(Text)
+    # {"thema", "samenvatting", "equivalenten": [{wet, nummer, detail, soort, toelichting}], "niet_gevonden": [..]}
+    resultaat: Mapped[dict | None] = mapped_column(JSON)
+    usd: Mapped[float] = mapped_column(default=0.0)
+    gestart: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+    @property
+    def ref(self):
+        from .services.artikelen import Ref
+
+        return Ref(self.stelsel_code, self.nummer, self.wet)
 
 
 class Wettekst(Base):

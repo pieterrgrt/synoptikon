@@ -1334,5 +1334,20 @@
  "Opzoeken bewaart bij uw profiel wat u intypte en wanneer. Hier wist u al uw opzoekingen; kaarten die u eruit maakte blijven staan.": "Buscar guarda con su perfil lo que escribió y cuándo. Aquí borra todas sus consultas; las tarjetas que creó a partir de ellas se conservan.",
  "Alle opzoekingen verwijderen? Kaarten die u ervan maakte blijven staan.": "¿Eliminar todas las consultas? Las tarjetas que creó a partir de ellas se conservan.",
  "Alles wissen": "Borrar todo",
- "Opzoekingen gewist.": "Consultas borradas."
+ "Opzoekingen gewist.": "Consultas borradas.",
+ "Equivalenten": "Equivalentes",
+ "Equivalenten van {artikel}": "Equivalentes de {artikel}",
+ "Equivalenten in andere stelsels": "Equivalentes en otros ordenamientos",
+ "Equivalenten zoeken": "Buscar equivalentes",
+ "In meer stelsels zoeken of opnieuw zoeken": "Buscar en más ordenamientos o repetir la búsqueda",
+ "Stelsels (hooguit {n} per keer)": "Ordenamientos ({n} como máximo por vez)",
+ "Kies één tot {n} stelsels.": "Elige de uno a {n} ordenamientos.",
+ "Claude zoekt in de wetteksten…": "Claude busca en los textos legales…",
+ "Claude zoekt per stelsel in de ingelezen wetteksten. Elk stelsel telt apart mee voor het maandbudget.": "Claude busca, ordenamiento por ordenamiento, en los textos legales importados. Cada ordenamiento cuenta por separado en el presupuesto mensual.",
+ "Het zoeken is onderbroken. Zoek opnieuw.": "La búsqueda se interrumpió. Repítela.",
+ "Geen equivalent gevonden in de ingelezen wetten.": "No se encontró ningún equivalente en las leyes importadas.",
+ "Ook genoemd, maar niet gevonden in de ingelezen wetten: {lijst}.": "También mencionados, pero no encontrados en las leyes importadas: {lijst}.",
+ "Klopt: in een thema zetten": "Correcto: añadir a un tema",
+ "Titel van het nieuwe thema": "Título del nuevo tema",
+ "Geef het nieuwe thema een titel.": "Ponle un título al nuevo tema."
 }

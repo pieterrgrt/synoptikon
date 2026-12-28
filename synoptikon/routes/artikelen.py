@@ -17,13 +17,13 @@ from sqlalchemy.orm import Session
 
 from ..db import get_session
 from ..i18n import _
-from ..models import Correspondentie, CorrespondentieArtikel, Stelsel, Systematiek, Wettekst, WettekstArtikel
+from ..models import Correspondentie, CorrespondentieArtikel, Equivalent, Stelsel, Systematiek, Wettekst, WettekstArtikel
 from ..services import uitspraken
 from ..services import correspondentie as corr
 from ..auth import huidig_profiel, is_beheerder, is_demo
-from ..services import eu, leading_cases, leren, wetboek, zoeken
+from ..services import claude, equivalenten, eu, leading_cases, leren, wetboek, zoeken
 from ..services import gelezen as gelezen_service
-from ..services.artikelen import Ref, herken, lees, sleutel
+from ..services.artikelen import Ref, herken, lees, ref_bevat, sleutel
 from ..models import RECHTSFAMILIES
 from ..services.helpers import actieve_stelsels, leeg_naar_none, stelsels_per_code
 from ..services.stelselkeuze import ook_uit, stelselkeuze
@@ -148,10 +148,14 @@ def _voeg_lid_toe(db: Session, c: Correspondentie, stelsel_code: str, verwijzing
         ref = lees(stelsel_code, verwijzing)
     if ref is None:
         raise HTTPException(400, _("Kan '{verwijzing}' niet lezen als artikel uit {stelsel}", verwijzing=verwijzing, stelsel=stelsel_code))
-    volgorde = max([a.volgorde for a in c.artikelen] or [0]) + 10
+    return _lid(c, ref, rol, opmerking, geverifieerd, zaak)
+
+
+def _lid(c: Correspondentie, ref: Ref, rol: str, opmerking: str, geverifieerd: bool, zaak=None) -> CorrespondentieArtikel:
     lid = CorrespondentieArtikel(
-        stelsel_code=stelsel_code, wet=ref.wet, nummer=ref.nummer, tot=ref.tot, detail=ref.detail,
-        rol=leeg_naar_none(rol), opmerking=leeg_naar_none(opmerking), volgorde=volgorde, uitspraak=zaak,
+        stelsel_code=ref.stelsel, wet=ref.wet, nummer=ref.nummer, tot=ref.tot, detail=ref.detail,
+        rol=leeg_naar_none(rol), opmerking=leeg_naar_none(opmerking), uitspraak=zaak,
+        volgorde=max([a.volgorde for a in c.artikelen] or [0]) + 10,
         geverifieerd=geverifieerd,  # wat de beheerder zelf toevoegt, heeft hij nagekeken
     )
     c.artikelen.append(lid)
@@ -196,6 +200,90 @@ def lid_verwijderen(cid: int, aid: int, db: Session = Depends(get_session)):
     if a and a.correspondentie_id == cid:
         db.delete(a)
     return RedirectResponse(f"/artikelen/thema/{cid}", status_code=303)
+
+
+# --- equivalenten: op verzoek laten zoeken (services/equivalenten.py), alleen voor de beheerder -----------------------
+
+
+def _equivalenten(db: Session, request: Request, ref: Ref, ctx: corr.Context, thema_s: list) -> dict:
+    """De context van `_equivalenten.html`; `equivalenten` is None voor wie het blok niet krijgt."""
+    if not is_beheerder(request) or ref.nummer is None:
+        return {"equivalenten": None}
+    gevonden = equivalenten.weergave(ctx, equivalenten.voor_artikel(db, ref), thema_s)
+    met_tekst = equivalenten.met_tekst(db) - {ref.stelsel}
+    gehad = {g["e"].naar for g in gevonden}
+    keuze = [s for s in stelselkeuze(db, request).alle if s.code in met_tekst]
+    p = huidig_profiel(request)
+    mijn = p.stelsel_codes if p is not None else None
+    return {
+        "equivalenten": gevonden, "eq_ref": ref, "eq_themas": thema_s, "eq_stelsels": keuze, "claude_aan": claude.beschikbaar(),
+        "eq_aan": [s.code for s in keuze if s.code in (mijn or ()) and s.code not in gehad][:equivalenten.MAX_STELSELS],
+        "eq_max": equivalenten.MAX_STELSELS, "per_code": stelsels_per_code(db),
+    }
+
+
+def _alleen_beheerder(request: Request) -> None:
+    if not is_beheerder(request):
+        raise HTTPException(403, _("Voor deze pagina of actie heb je andere rechten nodig."))
+
+
+@router.get("/artikelen/equivalenten/{eid}")
+def equivalent_kolom(request: Request, eid: int, db: Session = Depends(get_session)):
+    """Eén stelsel als fragment: de pagina vraagt dit op zolang daarin gezocht wordt (static/js/bezig.js)."""
+    _alleen_beheerder(request)
+    e = db.get(Equivalent, eid)
+    if e is None:
+        raise HTTPException(404)
+    # Zolang het zoeken loopt is er niets te koppelen; dan hoeven de thema's niet geladen.
+    thema_s = [] if equivalenten.loopt(e) else [c for c, _eigen in corr.thema_s_voor(db, e.stelsel_code, e.nummer, e.wet)]
+    [g] = equivalenten.weergave(corr.Context(db), [e], thema_s)
+    return render(request, "_equivalent.html", g=g, eq_ref=e.ref, eq_themas=thema_s, per_code=stelsels_per_code(db))
+
+
+@router.post("/artikelen/equivalenten")
+def equivalenten_zoeken(request: Request, stelsel: str = Form(...), nummer: str = Form(...), wet: str = Form(""),
+                        naar: list[str] = Form([]), db: Session = Depends(get_session)):
+    _alleen_beheerder(request)
+    if not claude.beschikbaar():
+        raise HTTPException(503, _("Claude staat uit: er is geen API-sleutel ingesteld."))
+    ref = Ref(stelsel.upper(), nummer, wet or None)
+    if corr.Context(db).tekst(ref) is None:
+        raise HTTPException(404, _("Geen tekst in Synoptikon."))
+    mag = equivalenten.met_tekst(db) & {s.code for s in actieve_stelsels(db)} - {ref.stelsel}
+    codes = [c for c in dict.fromkeys(n.upper() for n in naar) if c in mag]
+    if not codes or len(codes) > equivalenten.MAX_STELSELS:
+        raise HTTPException(400, _("Kies één tot {n} stelsels.", n=equivalenten.MAX_STELSELS))
+    p = huidig_profiel(request)
+    equivalenten.start(db, p.id if p is not None else 1, ref, codes)
+    return RedirectResponse(f"{ref.url}#equivalenten", status_code=303)
+
+
+@router.post("/artikelen/equivalenten/{eid}/koppel")
+def equivalent_koppelen(request: Request, eid: int, n: int = Form(...), thema_id: str = Form(""), titel: str = Form(""),
+                        db: Session = Depends(get_session)):
+    """Het voorstel klopt: het artikel komt nagekeken in een thema waar dit artikel al in staat, of in een nieuw thema."""
+    _alleen_beheerder(request)
+    e = db.get(Equivalent, eid)
+    gevonden = (e.resultaat or {}).get("equivalenten") or [] if e is not None else []
+    if not 0 <= n < len(gevonden):
+        raise HTTPException(404)
+    if thema_id:
+        c = db.get(Correspondentie, int(thema_id)) if thema_id.isdigit() else None
+        if c is None:
+            raise HTTPException(404)
+    else:
+        titel = titel.strip()[:200]
+        if not titel:
+            raise HTTPException(400, _("Geef het nieuwe thema een titel."))
+        c = db.scalar(select(Correspondentie).where(Correspondentie.titel == titel))
+        if c is None:
+            c = Correspondentie(titel=titel)
+            db.add(c)
+    x = gevonden[n]
+    for ref, rol, opmerking in ((e.ref, "hoofdregel", ""), (Ref(e.naar, x["nummer"], x["wet"], detail=x["detail"]), x["soort"], x["toelichting"])):
+        if not any(a.nummer and ref_bevat(a.ref, ref.stelsel, ref.nummer, ref.wet) for a in c.artikelen):
+            _lid(c, ref, rol, opmerking, True)
+    return RedirectResponse(f"{e.ref.url}#equivalenten", status_code=303)
 
 
 # Als laatste: het pad-patroon zou anders /artikelen/thema/… opslokken.
@@ -264,7 +352,8 @@ def artikel(request: Request, stelsel: str, nummer: str, wet: str | None = None,
         bewaarde_refs=leren.bewaarde_refs(db, huidig_profiel(request).id if huidig_profiel(request) else 1),
         alle_thema_s=db.scalars(select(Correspondentie).order_by(Correspondentie.titel)).all(),
         stelsels=actieve_stelsels(db),
-        per_code=stelsels_per_code(db),
+        **{"per_code": stelsels_per_code(db),
+           **(_equivalenten(db, request, ref, ctx, [c for c, *_rest in thema_s]) if tekst is not None else {"equivalenten": None})},
     )
     if bestaat_niet:
         antwoord.status_code = 404

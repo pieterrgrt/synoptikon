@@ -1,0 +1,36 @@
+{# Eén stelsel in het blok Equivalenten (g uit equivalenten.weergave). Zolang er gezocht wordt, ververst bezig.js alleen deze
+   kolom, zodat wat in de andere kolommen openstaat of ingevuld is blijft staan. #}
+{% import "_artikel.html" as m %}
+{% set r = g.e.resultaat or {} %}
+<div {% if g.loopt %}data-bezig="/artikelen/equivalenten/{{ g.e.id }}" {% endif %}class="thema-kolom fam-{{ per_code[g.e.naar].familie if g.e.naar in per_code else '' }}">
+  <h4>{{ vlag(g.e.naar) }}{{ vt(per_code[g.e.naar].naam) if g.e.naar in per_code else g.e.naar }}</h4>
+  {% if g.loopt %}<p class="stil" role="status"><span class="draaier" aria-hidden="true"></span> {{ _('Claude zoekt in de wetteksten…') }} <noscript><a href="{{ eq_ref.url }}#equivalenten">{{ _('vernieuwen') }}</a></noscript></p>
+  {% elif g.e.status == 'fout' %}<p class="melding fout">{{ g.e.fout }}</p>
+  {% elif g.e.status != 'klaar' %}<p class="melding fout">{{ _('Het zoeken is onderbroken. Zoek opnieuw.') }}</p>{% endif %}
+  {% if not g.loopt and g.e.status == 'klaar' %}
+  {% if r.samenvatting %}<p class="klein">{{ r.samenvatting | md_inline }}</p>{% endif %}
+  {% for i, l, gekoppeld in g.leden %}
+  {{ m.lid(l) }}
+  {% if gekoppeld %}<p class="stil klein">✓ {{ _('staat in een thema') }}</p>
+  {% else %}
+  <details><summary>{{ _('Klopt: in een thema zetten') }}</summary>
+      {% if eq_themas %}
+      <form method="post" action="/artikelen/equivalenten/{{ g.e.id }}/koppel" class="formulier compact">
+        <input type="hidden" name="n" value="{{ i }}">
+        <label>{{ _('Bestaand thema') }} <select name="thema_id" required>{% for c in eq_themas %}<option value="{{ c.id }}">{{ vt(c.titel) }}</option>{% endfor %}</select></label>
+        <div class="acties"><button class="knop klein primair">{{ _('Koppelen') }}</button></div>
+      </form>
+      {% endif %}
+      <form method="post" action="/artikelen/equivalenten/{{ g.e.id }}/koppel" class="formulier compact">
+        <input type="hidden" name="n" value="{{ i }}">
+        <label>{{ _('Titel van het nieuwe thema') }} <input name="titel" value="{{ r.thema }}" lang="nl" maxlength="200" required></label>
+        <div class="acties"><button class="knop klein{% if not eq_themas %} primair{% endif %}">{{ _('Thema aanmaken') }}</button></div>
+      </form>
+    </details>
+  {% endif %}
+  {% else %}<p class="stil">{{ _('Geen equivalent gevonden in de ingelezen wetten.') }}</p>
+  {% endfor %}
+  {% if r.niet_gevonden %}<p class="hint">{{ _('Ook genoemd, maar niet gevonden in de ingelezen wetten: {lijst}.', lijst=r.niet_gevonden | join(', ')) }}</p>{% endif %}
+  <p class="stil klein">{{ toon_datum(g.e.gestart) }} · ${{ '%.2f' % g.e.usd }}</p>
+  {% endif %}
+</div>

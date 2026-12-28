@@ -1334,5 +1334,20 @@
  "Opzoeken bewaart bij uw profiel wat u intypte en wanneer. Hier wist u al uw opzoekingen; kaarten die u eruit maakte blijven staan.": "Look up stores what you typed and when with your profile. Here you clear all your look-ups; cards you made from them remain.",
  "Alle opzoekingen verwijderen? Kaarten die u ervan maakte blijven staan.": "Delete all look-ups? Cards you made from them remain.",
  "Alles wissen": "Clear all",
- "Opzoekingen gewist.": "Look-ups cleared."
+ "Opzoekingen gewist.": "Look-ups cleared.",
+ "Equivalenten": "Equivalents",
+ "Equivalenten van {artikel}": "Equivalents of {artikel}",
+ "Equivalenten in andere stelsels": "Equivalents in other systems",
+ "Equivalenten zoeken": "Find equivalents",
+ "In meer stelsels zoeken of opnieuw zoeken": "Search more systems or search again",
+ "Stelsels (hooguit {n} per keer)": "Systems (at most {n} at a time)",
+ "Kies één tot {n} stelsels.": "Choose one to {n} systems.",
+ "Claude zoekt in de wetteksten…": "Claude is searching the statutes…",
+ "Claude zoekt per stelsel in de ingelezen wetteksten. Elk stelsel telt apart mee voor het maandbudget.": "Claude searches the imported statutes system by system. Each system counts separately towards the monthly budget.",
+ "Het zoeken is onderbroken. Zoek opnieuw.": "The search was interrupted. Search again.",
+ "Geen equivalent gevonden in de ingelezen wetten.": "No equivalent found in the imported statutes.",
+ "Ook genoemd, maar niet gevonden in de ingelezen wetten: {lijst}.": "Also mentioned, but not found in the imported statutes: {lijst}.",
+ "Klopt: in een thema zetten": "Correct: add to a theme",
+ "Titel van het nieuwe thema": "Title of the new theme",
+ "Geef het nieuwe thema een titel.": "Give the new theme a title."
 }

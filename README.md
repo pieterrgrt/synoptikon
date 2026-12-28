@@ -193,6 +193,10 @@ Uitgebreider gemotiveerd in de docstring van `synoptikon/models.py`.
    (`3:84`, `§ 929`, `art. 1196 C. civ.`, `1112-1`) en zie de plaats in de
    systematiek, de tekst (uit een bron of een geïmporteerde wet) en per thema
    de corresponderende artikelen in de andere stelsels, elk met hun eigen pad.
+   Staat een artikel in geen thema, of wil je meer, dan zoekt Claude op verzoek
+   de equivalenten in de stelsels die je aanvinkt (`services/equivalenten.py`,
+   tabel `equivalent`): alleen in de ingelezen wetteksten, en wat daar niet
+   staat komt apart. Alleen de beheerder ziet dit; "Klopt" zet het in een thema.
    `/artikelen` is de volledige correspondentietabel per rechtsgebied;
    `/artikelen/thema/<id>` de synopse van één thema op artikelniveau. Ook
    `/zoeken?q=3:84` en de ⇄-links bij bronnen in de synopse leiden hierheen.

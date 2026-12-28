@@ -6,7 +6,7 @@
   {% if kop %}<h3 class="wet-kop">{% for x in kop %}{% if not loop.first %} › {% endif %}<a href="/stelsels/{{ stelsel.code }}/lees/{{ x.id }}">{{ x.label }}</a>{% endfor %}</h3>{% endif %}
   {% set r = wetref(w, a.nummer) %}
   <article class="bron soort-wet wet-artikel{% if gezocht and gezocht.nummer == a.nummer %} gezocht-artikel{% endif %}" id="art-{{ a.nummer }}">
-    <header class="bron-kop"><a class="citeertitel" href="{{ r.url }}" title="{{ _('Plaats in de systematiek en corresponderende artikelen in andere stelsels') }}">{{ r.citeer }}</a>{% if a.opschrift %} <span class="bron-titel">{{ a.opschrift }}</span>{% endif %}{{ l.ster(r, bewaarde_refs, terug ~ '#art-' ~ a.nummer) }}</header>
+    <header class="bron-kop"><a class="citeertitel" href="{{ r.url }}" title="{{ _('Plaats in de systematiek en corresponderende artikelen in andere stelsels') }}">{{ r.citeer }}</a>{% if a.opschrift %} <span class="bron-titel">{{ a.opschrift }}</span>{% endif %}{{ l.ster(r, bewaarde_refs, terug ~ '#art-' ~ a.nummer) }} <a class="klein stil" href="{{ r.url }}#equivalenten" aria-label="{{ _('Equivalenten van {artikel}', artikel=r.citeer) }}">⇄ {{ _('Equivalenten') }}</a></header>
     <div class="origineel" dir="auto" lang="{{ stelsel.taal }}" {{ mk.artikel(r, losse_wet(w)) }}>{{ a.tekst | md_wet | markeer(markeringen_van(w, a.nummer)) }}</div>
   </article>
 {% else %}

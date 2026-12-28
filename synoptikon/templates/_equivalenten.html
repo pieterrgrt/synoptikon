@@ -1,0 +1,28 @@
+{# Equivalenten van dit artikel in andere stelsels, op verzoek gezocht door Claude (services/equivalenten.py). Alleen voor de
+   beheerder. #}
+{% import "_stelsels.html" as st with context %}
+{% if equivalenten is not none and (equivalenten or claude_aan) %}
+<section class="onderzoek" id="equivalenten">
+  <h3>{{ _('Equivalenten in andere stelsels') }}{% if equivalenten %} <span class="tag">Claude · {{ _('niet geverifieerd') }}</span>{% endif %}</h3>
+  {% if equivalenten %}
+  <div class="thema-kolommen">
+  {% for g in equivalenten %}
+    {% include "_equivalent.html" %}
+  {% endfor %}
+  </div>
+  {% endif %}
+  {% if claude_aan and eq_stelsels %}
+  <details class="onderzoek-start" {% if not equivalenten %}open{% endif %}>
+    <summary>{{ _('Equivalenten zoeken') if not equivalenten else _('In meer stelsels zoeken of opnieuw zoeken') }}</summary>
+    <form method="post" action="/artikelen/equivalenten" class="formulier compact">
+      <input type="hidden" name="stelsel" value="{{ eq_ref.stelsel }}"><input type="hidden" name="wet" value="{{ eq_ref.wet or '' }}"><input type="hidden" name="nummer" value="{{ eq_ref.nummer }}">
+      <fieldset class="stelsel-keuze"><legend>{{ _('Stelsels (hooguit {n} per keer)', n=eq_max) }}</legend>
+        {% call(s) st.keuze(eq_stelsels, eq_aan) %}<label class="kolomschakel"><input type="checkbox" name="naar" value="{{ s.code }}" {% if s.code in eq_aan %}checked{% endif %}> {{ vlag(s.code) }}{{ s.code }}</label>{% endcall %}
+      </fieldset>
+      <p class="hint">{{ _('Claude zoekt per stelsel in de ingelezen wetteksten. Elk stelsel telt apart mee voor het maandbudget.') }}</p>
+      <div class="acties"><button class="knop primair">{{ _('Zoeken') }}</button></div>
+    </form>
+  </details>
+  {% endif %}
+</section>
+{% endif %}

@@ -1334,5 +1334,20 @@
  "Opzoeken bewaart bij uw profiel wat u intypte en wanneer. Hier wist u al uw opzoekingen; kaarten die u eruit maakte blijven staan.": "Rechercher conserve avec votre profil ce que vous avez saisi et quand. Ici, vous effacez toutes vos recherches ; les fiches que vous en avez créées restent.",
  "Alle opzoekingen verwijderen? Kaarten die u ervan maakte blijven staan.": "Supprimer toutes les recherches ? Les fiches que vous en avez créées restent.",
  "Alles wissen": "Tout effacer",
- "Opzoekingen gewist.": "Recherches effacées."
+ "Opzoekingen gewist.": "Recherches effacées.",
+ "Equivalenten": "Équivalents",
+ "Equivalenten van {artikel}": "Équivalents de {artikel}",
+ "Equivalenten in andere stelsels": "Équivalents dans d'autres systèmes",
+ "Equivalenten zoeken": "Chercher des équivalents",
+ "In meer stelsels zoeken of opnieuw zoeken": "Chercher dans d'autres systèmes ou relancer",
+ "Stelsels (hooguit {n} per keer)": "Systèmes ({n} au plus à la fois)",
+ "Kies één tot {n} stelsels.": "Choisissez de un à {n} systèmes.",
+ "Claude zoekt in de wetteksten…": "Claude cherche dans les textes de loi…",
+ "Claude zoekt per stelsel in de ingelezen wetteksten. Elk stelsel telt apart mee voor het maandbudget.": "Claude cherche, système par système, dans les textes de loi importés. Chaque système compte séparément dans le budget mensuel.",
+ "Het zoeken is onderbroken. Zoek opnieuw.": "La recherche a été interrompue. Relancez-la.",
+ "Geen equivalent gevonden in de ingelezen wetten.": "Aucun équivalent trouvé dans les lois importées.",
+ "Ook genoemd, maar niet gevonden in de ingelezen wetten: {lijst}.": "Également cités, mais introuvables dans les lois importées : {lijst}.",
+ "Klopt: in een thema zetten": "Exact : ajouter à un thème",
+ "Titel van het nieuwe thema": "Titre du nouveau thème",
+ "Geef het nieuwe thema een titel.": "Donnez un titre au nouveau thème."
 }
