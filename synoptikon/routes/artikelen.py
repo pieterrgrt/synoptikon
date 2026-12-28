@@ -205,13 +205,11 @@ def lid_verwijderen(cid: int, aid: int, db: Session = Depends(get_session)):
 # --- equivalenten: op verzoek laten zoeken (services/equivalenten.py), alleen voor de beheerder -----------------------
 
 
-def _equivalenten(db: Session, request: Request, ref: Ref, ctx: corr.Context | None = None, thema_s: list | None = None) -> dict:
+def _equivalenten(db: Session, request: Request, ref: Ref, ctx: corr.Context, thema_s: list) -> dict:
     """De context van `_equivalenten.html`; `equivalenten` is None voor wie het blok niet krijgt."""
     if not is_beheerder(request) or ref.nummer is None:
         return {"equivalenten": None}
-    if thema_s is None:
-        thema_s = [c for c, _eigen in corr.thema_s_voor(db, ref.stelsel, ref.nummer, ref.wet)]
-    gevonden = equivalenten.weergave(ctx or corr.Context(db), ref, thema_s)
+    gevonden = equivalenten.weergave(ctx, equivalenten.voor_artikel(db, ref), thema_s)
     met_tekst = equivalenten.met_tekst(db) - {ref.stelsel}
     gehad = {g["e"].naar for g in gevonden}
     keuze = [s for s in stelselkeuze(db, request).alle if s.code in met_tekst]
@@ -220,7 +218,7 @@ def _equivalenten(db: Session, request: Request, ref: Ref, ctx: corr.Context | N
     return {
         "equivalenten": gevonden, "eq_ref": ref, "eq_themas": thema_s, "eq_stelsels": keuze, "claude_aan": claude.beschikbaar(),
         "eq_aan": [s.code for s in keuze if s.code in (mijn or ()) and s.code not in gehad][:equivalenten.MAX_STELSELS],
-        "eq_max": equivalenten.MAX_STELSELS, "eq_bezig": any(g["loopt"] for g in gevonden), "per_code": stelsels_per_code(db),
+        "eq_max": equivalenten.MAX_STELSELS, "per_code": stelsels_per_code(db),
     }
 
 
@@ -229,11 +227,17 @@ def _alleen_beheerder(request: Request) -> None:
         raise HTTPException(403, _("Voor deze pagina of actie heb je andere rechten nodig."))
 
 
-@router.get("/artikelen/equivalenten")
-def equivalenten_blok(request: Request, stelsel: str, nummer: str, wet: str = "", db: Session = Depends(get_session)):
-    """Het blok als fragment: de pagina vraagt dit op zolang er gezocht wordt (static/js/bezig.js)."""
+@router.get("/artikelen/equivalenten/{eid}")
+def equivalent_kolom(request: Request, eid: int, db: Session = Depends(get_session)):
+    """Eén stelsel als fragment: de pagina vraagt dit op zolang daarin gezocht wordt (static/js/bezig.js)."""
     _alleen_beheerder(request)
-    return render(request, "_equivalenten.html", **_equivalenten(db, request, Ref(stelsel.upper(), nummer, wet or None)))
+    e = db.get(Equivalent, eid)
+    if e is None:
+        raise HTTPException(404)
+    # Zolang het zoeken loopt is er niets te koppelen; dan hoeven de thema's niet geladen.
+    thema_s = [] if equivalenten.loopt(e) else [c for c, _eigen in corr.thema_s_voor(db, e.stelsel_code, e.nummer, e.wet)]
+    [g] = equivalenten.weergave(corr.Context(db), [e], thema_s)
+    return render(request, "_equivalent.html", g=g, eq_ref=e.ref, eq_themas=thema_s, per_code=stelsels_per_code(db))
 
 
 @router.post("/artikelen/equivalenten")

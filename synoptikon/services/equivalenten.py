@@ -13,7 +13,7 @@ import logging
 import threading
 from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from .. import verborgen
@@ -118,7 +118,9 @@ def _draai(ids: list[int], db: Session | None = None) -> None:
     eigen = db is None
     db = db or session_factory()()
     try:
-        for i in ids:
+        for k, i in enumerate(ids):
+            # De klok van `loopt` telt vanaf de laatste voortgang, ook voor wat nog op zijn beurt wacht.
+            db.execute(update(Equivalent).where(Equivalent.id.in_(ids[k:])).values(gestart=now().replace(tzinfo=None)))
             e = db.get(Equivalent, i)
             if e is None:
                 continue
@@ -188,10 +190,10 @@ def als_lid(e: Equivalent, x: dict) -> CorrespondentieArtikel:
                                   opmerking=x["toelichting"] or None, geverifieerd=False)
 
 
-def weergave(ctx: Context, ref: Ref, thema_s: list) -> list[dict]:
+def weergave(ctx: Context, zoektochten: list[Equivalent], thema_s: list) -> list[dict]:
     """Per doelstelsel de zoektocht met haar artikelen: [{e, loopt, leden: [(index, Lid, staat al in een thema)]}]."""
     uit = []
-    for e in voor_artikel(ctx.db, ref):
+    for e in zoektochten:
         leden = []
         for i, x in enumerate((e.resultaat or {}).get("equivalenten") or []):
             gekoppeld = any(ref_bevat(a.ref, e.naar, x["nummer"], x["wet"]) for c in thema_s for a in c.artikelen if a.nummer)

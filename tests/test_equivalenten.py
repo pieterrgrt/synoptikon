@@ -115,12 +115,11 @@ def test_pagina_zoekt_toont_en_koppelt(client, nep, monkeypatch):
     data = {"stelsel": "NL", "nummer": BRON.nummer, "wet": ""}
     r = client.post(BLOK, data={**data, "naar": ["DE"]}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].endswith("#equivalenten")
-    for html in (client.get(BRON.url).text, client.get(BLOK, params=data).text):
-        assert "§ 9901 BGB" in html and "Zelfde probleem." in html and "Wer Schaden verursacht" in html
-        assert "§ 9999 BGB" in html and "data-bezig" not in html
-
     with database.session() as s:
         eid = s.scalar(select(Equivalent.id))
+    for html in (client.get(BRON.url).text, client.get(f"{BLOK}/{eid}").text):
+        assert "§ 9901 BGB" in html and "Zelfde probleem." in html and "Wer Schaden verursacht" in html
+        assert "§ 9999 BGB" in html and "data-bezig" not in html
     assert client.post(f"{BLOK}/{eid}/koppel", data={"n": 5, "titel": "test: x"}).status_code == 404
     assert client.post(f"{BLOK}/{eid}/koppel", data={"n": 0, "titel": " "}).status_code == 400
     for _keer in range(2):  # twee keer koppelen geeft geen dubbele leden
@@ -130,6 +129,42 @@ def test_pagina_zoekt_toont_en_koppelt(client, nep, monkeypatch):
         assert [(a.stelsel_code, a.nummer, a.rol, a.geverifieerd) for a in c.artikelen] == [
             ("NL", BRON.nummer, "hoofdregel", True), ("DE", "9901", "zelfde functie", True)]
     assert "staat in een thema" in client.get(BRON.url).text
+
+
+def test_alleen_de_lopende_kolom_ververst(client, nep):
+    _zoek()
+    with database.session() as s:
+        klaar = s.scalar(select(Equivalent.id))
+        e = Equivalent(stelsel_code="NL", nummer=BRON.nummer, naar="FR", profiel_id=1, status="bezig")
+        s.add(e)
+        s.flush()
+        loopt = e.id
+    html = client.get(BRON.url).text
+    assert f'data-bezig="{BLOK}/{loopt}"' in html and f'data-bezig="{BLOK}/{klaar}"' not in html
+    assert html.count('id="equivalenten"') == 1 and "§ 9901 BGB" in html
+    kolom = client.get(f"{BLOK}/{loopt}").text
+    assert "data-bezig" in kolom and "§ 9901 BGB" not in kolom
+
+
+def test_wachtende_zoektocht_telt_vanaf_de_laatste_voortgang(nep, monkeypatch):
+    with database.session() as s:
+        ids = []
+        for naar in ("DE", "FR"):
+            e = Equivalent(stelsel_code="NL", nummer=BRON.nummer, naar=naar, profiel_id=1, status="wacht",
+                           gestart=now().replace(tzinfo=None) - 2 * equivalenten.VASTGELOPEN)
+            s.add(e)
+            s.flush()
+            ids.append(e.id)
+    gezien = []
+
+    def loop(db, *a, **kw):
+        gezien.append([equivalenten.loopt(e) for e in db.scalars(select(Equivalent).order_by(Equivalent.id))])
+        return nep.antwoord, 0.1
+
+    monkeypatch.setattr(claude, "loop", loop)
+    with database.session() as s:
+        equivalenten._draai(ids, s)
+    assert gezien == [[True, True], [False, True]]
 
 
 def test_ongeldige_keuzes(client, nep):
@@ -148,9 +183,10 @@ def test_andere_profielen_zien_geen_voorstellen(client, nep):
         html = client.get(BRON.url).text
         assert "§ 9901 BGB" not in html and "Equivalenten zoeken" not in html
         data = {"stelsel": "NL", "nummer": BRON.nummer, "naar": ["DE"]}
-        assert client.get(BLOK, params=data).status_code == 403 and client.post(BLOK, data=data).status_code == 403
+        assert client.post(BLOK, data=data).status_code == 403
         with database.session() as s:
             eid = s.scalar(select(Equivalent.id))
+        assert client.get(f"{BLOK}/{eid}").status_code == 403
         assert client.post(f"{BLOK}/{eid}/koppel", data={"n": 0, "titel": "test: x"}).status_code == 403
     finally:
         with database.session() as s:

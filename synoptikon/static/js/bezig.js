@@ -4,7 +4,7 @@
     var url = el.dataset.bezig;
     var pogingen = 0;
     function stap() {
-      if (++pogingen > 120) return;
+      if (++pogingen > 480) return; // twintig minuten: een paar zoektochten na elkaar
       fetch(url, { credentials: 'same-origin' }).then(function (r) {
         if (!r.ok) throw new Error(r.status);
         return r.text();

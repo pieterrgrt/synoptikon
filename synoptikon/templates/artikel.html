@@ -66,7 +66,7 @@
 {% endif %}
 
 {% if not bestaat_niet %}
-<h2 id="equivalenten">{{ _('Corresponderende artikelen') }}</h2>
+<h2{% if equivalenten is none or not (equivalenten or claude_aan) %} id="equivalenten"{% endif %}>{{ _('Corresponderende artikelen') }}</h2>
 {% for c, eigen, kolommen in thema_s %}
 <section class="thema">
   <h3><a href="/artikelen/thema/{{ c.id }}">{{ vt(c.titel) }}</a></h3>

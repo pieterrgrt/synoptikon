@@ -1,44 +1,17 @@
 {# Equivalenten van dit artikel in andere stelsels, op verzoek gezocht door Claude (services/equivalenten.py). Alleen voor de
-   beheerder. Zolang er gezocht wordt, ververst bezig.js dit blok. #}
-{% import "_artikel.html" as m %}
+   beheerder. #}
 {% import "_stelsels.html" as st with context %}
 {% if equivalenten is not none and (equivalenten or claude_aan) %}
-<section class="onderzoek" {% if eq_bezig %}data-bezig="/artikelen/equivalenten?{{ {'stelsel': eq_ref.stelsel, 'nummer': eq_ref.nummer, 'wet': eq_ref.wet or ''} | urlencode }}"{% endif %}>
+<section class="onderzoek" id="equivalenten">
   <h3>{{ _('Equivalenten in andere stelsels') }}{% if equivalenten %} <span class="tag">Claude · {{ _('niet geverifieerd') }}</span>{% endif %}</h3>
   {% if equivalenten %}
   <div class="thema-kolommen">
   {% for g in equivalenten %}
-    {% set r = g.e.resultaat or {} %}
-    <div class="thema-kolom fam-{{ per_code[g.e.naar].familie if g.e.naar in per_code else '' }}">
-      <h4>{{ vlag(g.e.naar) }}{{ vt(per_code[g.e.naar].naam) if g.e.naar in per_code else g.e.naar }}</h4>
-      {% if g.loopt %}<p class="stil" role="status"><span class="draaier" aria-hidden="true"></span> {{ _('Claude zoekt in de wetteksten…') }} <noscript><a href="{{ eq_ref.url }}#equivalenten">{{ _('vernieuwen') }}</a></noscript></p>
-      {% elif g.e.status == 'fout' %}<p class="melding fout">{{ g.e.fout }}</p>
-      {% elif g.e.status != 'klaar' %}<p class="melding fout">{{ _('Het zoeken is onderbroken. Zoek opnieuw.') }}</p>{% endif %}
-      {% if not g.loopt and g.e.status == 'klaar' %}
-      {% if r.samenvatting %}<p class="klein">{{ r.samenvatting | md_inline }}</p>{% endif %}
-      {% for i, l, gekoppeld in g.leden %}
-      {{ m.lid(l) }}
-      {% if gekoppeld %}<p class="stil klein">✓ {{ _('staat in een thema') }}</p>
-      {% else %}
-      <details><summary>{{ _('Klopt: in een thema zetten') }}</summary>
-        <form method="post" action="/artikelen/equivalenten/{{ g.e.id }}/koppel" class="formulier compact">
-          <input type="hidden" name="n" value="{{ i }}">
-          {% if eq_themas %}<label>{{ _('Thema') }} <select name="thema_id">{% for c in eq_themas %}<option value="{{ c.id }}">{{ vt(c.titel) }}</option>{% endfor %}<option value="">{{ _('Nieuw thema') }}</option></select></label>{% endif %}
-          <label>{{ _('Titel van het nieuwe thema') }} <input name="titel" value="{{ r.thema }}" lang="nl" maxlength="200"></label>
-          <div class="acties"><button class="knop klein primair">{{ _('Koppelen') }}</button></div>
-        </form>
-      </details>
-      {% endif %}
-      {% else %}<p class="stil">{{ _('Geen equivalent gevonden in de ingelezen wetten.') }}</p>
-      {% endfor %}
-      {% if r.niet_gevonden %}<p class="hint">{{ _('Ook genoemd, maar niet gevonden in de ingelezen wetten: {lijst}.', lijst=r.niet_gevonden | join(', ')) }}</p>{% endif %}
-      <p class="stil klein">{{ toon_datum(g.e.gestart) }} · ${{ '%.2f' % g.e.usd }}</p>
-      {% endif %}
-    </div>
+    {% include "_equivalent.html" %}
   {% endfor %}
   </div>
   {% endif %}
-  {% if claude_aan and eq_stelsels and not eq_bezig %}
+  {% if claude_aan and eq_stelsels %}
   <details class="onderzoek-start" {% if not equivalenten %}open{% endif %}>
     <summary>{{ _('Equivalenten zoeken') if not equivalenten else _('In meer stelsels zoeken of opnieuw zoeken') }}</summary>
     <form method="post" action="/artikelen/equivalenten" class="formulier compact">
