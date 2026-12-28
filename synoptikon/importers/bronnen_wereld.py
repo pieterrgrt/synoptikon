@@ -450,7 +450,7 @@ _BEKEND: dict[str, dict] = {
     "CN": {"status": "importer", "bron": "Chinese Wikisource (zh.wikisource.org)",
         "reden": "zeven kernwetten uit Wikisource (tweede bron, CC BY-SA); de officiële databank flk.npc.gov.cn verbiedt geautomatiseerd ophalen in robots.txt (#485, 26-12-2026)"},
     "IN": {"status": "importer", "bron": "Zenodo-dataset van de Central Acts (afgeleid van India Code)",
-        "reden": "vijf kernwetten (Contract Act, Sale of Goods Act, Companies Act 2013, Consumer Protection Act 2019, CPC) uit de CC BY 4.0-dataset, stand 2020 (#487, 27-12-2026); India Code zelf geeft een HTTP 500 op robots.txt en legislative.gov.in een 403, dus de officiële bron is niet gebruikt; Grondwet en DPDP Act 2023 ontbreken"},
+        "reden": "vijf kernwetten (Contract Act, Sale of Goods Act, Companies Act 2013, Consumer Protection Act 2019, CPC) uit de CC BY 4.0-dataset, stand 2020 (#487, 27-12-2026), en de Grondwet (stand 1 mei 2024) en de DPDP Act 2023 uit de officiële pdf's van legislative.gov.in en meity.gov.in (#504, 28-12-2026); India Code zelf geeft een HTTP 500 op robots.txt en is niet gebruikt"},
     "IR": {"status": "geen_bron", "bron": "Onderzoekscentrum van het parlement (rc.majlis.ir)",
            "reden": "de verbinding wordt vanaf de server bij TLS verbroken, ook voor robots.txt; op 22-12-2026 was het Burgerlijk Wetboek er nog als HTML te lezen; geen omweg gebouwd (23-12-2026)"},
     "IQ": {"status": "geen_bron", "bron": "Iraqi Legal Database (iraqld.e-sjc-services.iq)",

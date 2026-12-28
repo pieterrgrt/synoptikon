@@ -50,9 +50,9 @@ def test_secties_direct_onder_de_wet_en_lege_wet():
 
 
 def test_register_bron_en_citeren_in():
-    wetten = [w for w in register.WETTEN if w.stelsel == "IN"]
+    wetten = [w for w in register.WETTEN if w.stelsel == "IN" and w.importer == "india_acts"]
     assert {w.id for w in wetten} == {"A1872-9.json", "193003.json", "A2013-18.json", "a2019-35.json", "A1908-05.json"}
-    assert {w.importer for w in wetten} == {"india_acts"}
+    assert {w.importer for w in register.WETTEN if w.stelsel == "IN"} == {"india_acts", "india_pdf"}
     assert bronnen_wereld.status(bronnen_wereld.per_code()["IN"]) == "importer"
     bron = gegevensbronnen.van(india_acts.RECORD)
     assert bron is not None and bron.stelsel == "IN" and bron.hergebruik == "open" and bron.tweede
