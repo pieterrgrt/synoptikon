@@ -35,7 +35,7 @@
   {% if g.artikel and g.wettekst %}<p class="stil klein peil">{{ peil(g.wettekst) }}{% if g.wettekst.taal and g.wettekst.taal != rechtstaal() %} · {{ _('Taalversie: {taal}', taal=TALEN.get(g.wettekst.taal, g.wettekst.taal)) }} · {{ _('geen {code}-versie ingelezen', code=rechtstaal() | upper) }}{% endif %}</p>{% endif %}
   {% if g.artikel %}
   <div class="origineel" dir="auto" lang="{{ g.wettekst.taal or '' }}">{{ g.artikel.tekst | md_lid(g.ref.detail) }}</div>
-  <p class="acties klein"><a href="{{ g.url }}">{{ _('In de wet lezen') }} →</a> <a href="{{ g.ref.url }}">{{ _('Vergelijken met andere stelsels') }} →</a></p>
+  <p class="acties klein"><a href="{{ g.url }}">{{ _('In de wet lezen') }} →</a> <a href="{{ g.ref.url }}#equivalenten">{{ _('Equivalenten in andere stelsels') }} →</a></p>
   {% else %}
   <p class="stil">{{ _('Dit artikel staat niet in de geïmporteerde tekst (vervallen, of de wet is niet ingelezen).') }}</p>
   {% endif %}

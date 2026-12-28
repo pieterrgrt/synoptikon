@@ -66,7 +66,7 @@
 {% endif %}
 
 {% if not bestaat_niet %}
-<h2>{{ _('Corresponderende artikelen') }}</h2>
+<h2 id="equivalenten">{{ _('Corresponderende artikelen') }}</h2>
 {% for c, eigen, kolommen in thema_s %}
 <section class="thema">
   <h3><a href="/artikelen/thema/{{ c.id }}">{{ vt(c.titel) }}</a></h3>
@@ -87,6 +87,7 @@
 {% else %}
 <p class="stil">{{ _('Dit artikel staat nog in geen enkel thema.') }}</p>
 {% endfor %}
+{% include "_equivalenten.html" %}
 
 <details class="blok">
   <summary>{{ _('Aan een thema koppelen') }}</summary>
@@ -136,4 +137,4 @@
 <ul class="lijst">{% for ab in gebruik %}<li><a href="/vragen/{{ ab.antwoord.vraag.slug }}#{{ ab.antwoord.stelsel_code }}">{{ vt(ab.antwoord.vraag.titel) }}</a>{{ m.rol(ab.rol) }}</li>{% endfor %}</ul>
 {% endif %}
 {% endblock %}
-{% block scripts %}<script src="/static/js/markeren.js?v={{ sv }}"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/markeren.js?v={{ sv }}"></script>{% if equivalenten is not none %}<script src="/static/js/bezig.js?v={{ sv }}"></script>{% endif %}{% endblock %}
