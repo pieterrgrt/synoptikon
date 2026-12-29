@@ -71,21 +71,21 @@ def test_achtergrondthread_houdt_verborgen_stelsels_gescheiden(grieks):  # noqa:
     """De oude waarde en de verversing van de beheerder bereiken nooit een lezer, en andersom."""
     tellingen._cache.clear()
     with database.session() as s:
-        assert "GR" in {r[1] for r in tellingen.per_wettekst(s)}
+        assert "GR" in tellingen.per_stelsel(s)
         with verborgen.als(settings.verborgen_stelsels):
-            assert "GR" not in {r[1] for r in tellingen.per_wettekst(s)}
+            assert "GR" not in tellingen.per_stelsel(s)
     _verlopen(tellingen._cache)
     with database.session() as s:
-        oud_beheerder = tellingen.per_wettekst(s)
+        oud_beheerder = tellingen.per_stelsel(s)
         with verborgen.als(settings.verborgen_stelsels):
-            oud_lezer = tellingen.per_wettekst(s)
+            oud_lezer = tellingen.per_stelsel(s)
     for _ in range(200):
         if not any(st["bezig"] for st in tellingen._cache.values()):
             break
         time.sleep(0.02)
     with database.session() as s:
-        assert "GR" in {r[1] for r in tellingen.per_wettekst(s)}
+        assert "GR" in tellingen.per_stelsel(s)
         with verborgen.als(settings.verborgen_stelsels):
-            assert "GR" not in {r[1] for r in tellingen.per_wettekst(s)}
+            assert "GR" not in tellingen.per_stelsel(s)
     assert oud_beheerder is not oud_lezer
     tellingen._cache.clear()
