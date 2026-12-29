@@ -43,13 +43,17 @@ def verbinding():
         yield smtp
 
 
-def bericht(aan_adres: str, onderwerp: str, tekst: str, antwoord_aan: str | None = None) -> EmailMessage:
+def bericht(aan_adres: str, onderwerp: str, tekst: str, antwoord_aan: str | None = None,
+            html: str | None = None) -> EmailMessage:
+    """Platte tekst, met `html` erbij als opgemaakte versie; een mailprogramma kiest zelf."""
     m = EmailMessage()
     m["From"], m["To"], m["Subject"] = settings.smtp_van, aan_adres, onderwerp
     if antwoord_aan:
         m["Reply-To"] = antwoord_aan
     m["Message-ID"] = make_msgid(domain=(settings.smtp_van or "synoptikon").rpartition("@")[2] or None)
     m.set_content(tekst)
+    if html:
+        m.add_alternative(html, subtype="html")
     return m
 
 
@@ -73,13 +77,13 @@ def mag_contact() -> bool:
     return _telt_mee(_contact, CONTACT_PER_UUR)
 
 
-def stuur(aan_adres: str, onderwerp: str, tekst: str, antwoord_aan: str | None = None) -> bool:
+def stuur(aan_adres: str, onderwerp: str, tekst: str, antwoord_aan: str | None = None, html: str | None = None) -> bool:
     """Eén bericht; fouten worden gelogd en geven False."""
     if not aan():
         return False
     try:
         with verbinding() as smtp:
-            smtp.send_message(bericht(aan_adres, onderwerp, tekst, antwoord_aan))
+            smtp.send_message(bericht(aan_adres, onderwerp, tekst, antwoord_aan, html))
         return True
     except (smtplib.SMTPException, OSError) as e:
         log.warning("mail aan %s niet verstuurd: %s", aan_adres, e)

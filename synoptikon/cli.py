@@ -459,7 +459,8 @@ def cmd_wachtlijst(args) -> int:
     """Wachtlijst tonen, of het bericht van de opening sturen en elk adres na verzending wissen.
 
     Het bericht staat in een tekstbestand: de eerste regel is het onderwerp, de rest de tekst. Staat er naast
-    `opening.txt` een `opening.de.txt`, dan krijgt wie zich in het Duits aanmeldde die versie."""
+    `opening.txt` een `opening.de.txt`, dan krijgt wie zich in het Duits aanmeldde die versie. Met `opening.html` (of `opening.de.html`)
+    ernaast gaat de opgemaakte versie mee. `--naar` stuurt alleen een proefbericht, zonder iets te wissen."""
     import smtplib
     from pathlib import Path
 
@@ -482,11 +483,21 @@ def cmd_wachtlijst(args) -> int:
             print(f"{basis} bestaat niet", file=sys.stderr)
             return 1
 
-        def bericht(taal: str) -> tuple[str, str]:
+        def bericht(taal: str) -> tuple[str, str, str | None]:
             pad = basis.with_name(f"{basis.stem}.{taal}{basis.suffix}")
-            onderwerp, _, tekst = (pad if pad.is_file() else basis).read_text(encoding="utf-8").partition("\n")
-            return onderwerp.strip(), tekst.lstrip("\n")
+            pad = pad if pad.is_file() else basis
+            onderwerp, _, tekst = pad.read_text(encoding="utf-8").partition("\n")
+            opgemaakt = pad.with_suffix(".html")  # hoort bij dezelfde taal als de tekst
+            html = opgemaakt.read_text(encoding="utf-8") if opgemaakt.is_file() else None
+            return onderwerp.strip(), tekst.lstrip("\n"), html
 
+        if args.naar:
+            onderwerp, tekst, html = bericht(args.taal)
+            if not mail.stuur(args.naar, onderwerp, tekst, html=html):
+                print("proefbericht niet verstuurd", file=sys.stderr)
+                return 1
+            print(f"proefbericht naar {args.naar}; de wachtlijst is niet aangeraakt", file=sys.stderr)
+            return 0
         if not args.doen:
             for r in rijen:
                 print(f"{r.email}\t{bericht(r.taal)[0]}")
@@ -498,9 +509,9 @@ def cmd_wachtlijst(args) -> int:
         verstuurd = 0
         with mail.verbinding() as smtp:
             for r in rijen:
-                onderwerp, tekst = bericht(r.taal)
+                onderwerp, tekst, html = bericht(r.taal)
                 try:
-                    smtp.send_message(mail.bericht(r.email, onderwerp, tekst))
+                    smtp.send_message(mail.bericht(r.email, onderwerp, tekst, html=html))
                 except smtplib.SMTPException as e:  # dit adres blijft staan voor een volgende ronde
                     print(f"{r.email}: {e}", file=sys.stderr)
                     continue
@@ -786,7 +797,10 @@ def main(argv: list[str] | None = None) -> int:
     s.set_defaults(fn=cmd_brontips)
     s = sub.add_parser("wachtlijst", help="wachtlijst tonen; met --tekst het bericht van de opening (proef, met --doen versturen en wissen)")
     s.add_argument("--tekst", help="bestand: eerste regel onderwerp, daarna de tekst; per taal naast elkaar als naam.de.txt")
-    s.add_argument("--doen", action="store_true", help="echt versturen en elk verstuurd adres wissen")
+    wijze = s.add_mutually_exclusive_group()
+    wijze.add_argument("--doen", action="store_true", help="echt versturen en elk verstuurd adres wissen")
+    wijze.add_argument("--naar", metavar="ADRES", help="met --tekst: alleen een proefbericht naar dit adres")
+    s.add_argument("--taal", default="nl", help="taal van het proefbericht (standaard nl)")
     s.set_defaults(fn=cmd_wachtlijst)
     s = sub.add_parser("serve", help="ontwikkelserver starten")
     s.add_argument("--host", default="127.0.0.1")
