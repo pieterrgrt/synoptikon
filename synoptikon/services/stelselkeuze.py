@@ -102,16 +102,9 @@ def bewaar(db: Session, profiel_id: int, codes) -> list[str]:
 # --- overzicht op /stelsels -------------------------------------------------------------------------------------------
 
 def aantallen(db: Session) -> dict[str, tuple[int, int]]:
-    """Per stelsel (aantal wetten, aantal artikelen). Komt uit de gedeelde telling (`tellingen.per_wettekst`): die blijft
+    """Per stelsel (aantal wetten, aantal artikelen). Komt uit de gedeelde telling (`tellingen.per_stelsel`): die blijft
     tien minuten staan en wordt op de achtergrond ververst, dus de bezoeker wacht er niet op."""
-    wetten: dict[str, set[str]] = {}
-    artikelen: dict[str, int] = {}
-    for _id, code, wet_id, _wet, _titel, n in tellingen.per_wettekst(db):
-        if code != "EU" or "." not in wet_id:  # EU: handelingen, niet de taalversies
-            wetten.setdefault(code, set()).add(wet_id)
-        if n:
-            artikelen[code] = artikelen.get(code, 0) + n
-    return {c: (len(wetten.get(c, ())), artikelen.get(c, 0)) for c in set(wetten) | set(artikelen)}
+    return {c: (t.wetten_alle, t.artikelen_alle) for c, t in tellingen.per_stelsel(db).items()}
 
 
 def met_open_bron() -> set[str]:

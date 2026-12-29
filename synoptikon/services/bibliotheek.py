@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import verborgen
@@ -29,7 +29,7 @@ from . import tellingen
 from .artikelen import wet_kort
 
 # Zoveel ruggen per schap; wat er niet op past wordt één '+ N meer'-rug.
-RUGGEN = 14
+RUGGEN = tellingen.BEWAARD
 # De grootste wetten op de hoofdpagina, over alle stelsels heen.
 GROOTSTE = 8
 # Zoveel wetten per stelsel in het paneel dat de kaart opent.
@@ -171,61 +171,49 @@ _cache: dict = {}  # per verborgen.nu(): de beheerder ziet andere stelsels dan d
 
 def overzicht(db: Session, vernieuw: bool = False) -> Overzicht:
     """De hele bibliotheek in één keer. Tellen over 350.000 artikelen kost te veel voor elke paginaweergave: de telling
-    (`tellingen.per_wettekst`) blijft tien minuten staan en wordt op de achtergrond ververst. Het overzicht wordt
+    (`tellingen.per_stelsel`) blijft tien minuten staan en wordt op de achtergrond ververst. Het overzicht wordt
     alleen opnieuw gebouwd als er een nieuwe telling is."""
-    rijen = tellingen.per_wettekst(db, vernieuw)
+    telling = tellingen.per_stelsel(db, vernieuw)
     bewaard = _cache.setdefault(verborgen.nu(), {})
-    if bewaard.get("rijen") is rijen:
+    if bewaard.get("telling") is telling:
         return bewaard["waarde"]
-    waarde = _bouw(db, rijen)
-    bewaard.update(rijen=rijen, waarde=waarde)
+    waarde = _bouw(db, telling)
+    bewaard.update(telling=telling, waarde=waarde)
     return waarde
 
 
-def _rijen(telling) -> list[tuple]:
-    """Per wet (hoofdversies, met artikelen): stelsel, wet_id, wet, titel, id van de oudste wettekst, aantal artikelen."""
-    per_wet: dict[tuple[str, str], list] = {}
-    for wid, code, wet_id, wet, titel, n in sorted(telling, key=lambda r: r[0]):
-        if not n or (code == "EU" and "." in wet_id):
-            continue
-        if (code, wet_id) in per_wet:
-            per_wet[code, wet_id][5] += n
-        else:
-            per_wet[code, wet_id] = [code, wet_id, wet, titel, wid, n]
-    return [tuple(r) for r in per_wet.values()]
-
-
-def _bouw(db: Session, telling) -> Overzicht:
+def _bouw(db: Session, telling: dict[str, tellingen.Telling]) -> Overzicht:
     stelsels = {s.code: s for s in db.scalars(select(Stelsel)).all()}
     metingen = {d.stelsel_code: d for d in db.scalars(select(Dekking)).all()}
 
-    # Per wet: hoeveel artikelen, en welke wettekst om naar te verwijzen.
-    rijen = _rijen(telling)
-
+    # Alleen stelsels met tekst, het stelsel met de oudste wettekst eerst: dat beslist bij gelijke grootte.
+    met_tekst = dict(sorted(((c, t) for c, t in telling.items() if t.wetten), key=lambda kv: kv[1].eerste_id))
     per_stelsel: dict[str, list[Rug]] = {}
-    for code, wet_id, wet, titel, wtid, n in rijen:
-        naam = wet_kort(code, wet) or (titel or wet_id)
-        per_stelsel.setdefault(code, []).append(
-            Rug(stelsel=code, wet_id=wet_id, naam=naam, titel=titel or naam, artikelen=n, wettekst_id=wtid))
+    for code, t in met_tekst.items():
+        for w in t.grootste:
+            naam = wet_kort(code, w.wet) or (w.titel or w.wet_id)
+            per_stelsel.setdefault(code, []).append(
+                Rug(stelsel=code, wet_id=w.wet_id, naam=naam, titel=w.titel or naam, artikelen=w.artikelen, wettekst_id=w.wettekst_id))
 
-    uit = Overzicht(stelsels_totaal=len(stelsels))
-    for code, ruggen in per_stelsel.items():
-        uit.wetten += len(ruggen)
-        uit.artikelen += sum(r.artikelen for r in ruggen)
-    uit.stelsels = sum(1 for ruggen in per_stelsel.values() if ruggen)
+    def omvang(code: str) -> tuple[int, int]:
+        t = met_tekst.get(code)
+        return (t.wetten, t.artikelen) if t else (0, 0)
+
+    uit = Overzicht(stelsels_totaal=len(stelsels), stelsels=len(met_tekst),
+                    wetten=sum(t.wetten for t in met_tekst.values()),
+                    artikelen=sum(t.artikelen for t in met_tekst.values()))
 
     # Landen: alle stelsels, ook de lege — op de kaart zijn die een omtrek zonder vulling.
-    for code, s in sorted(stelsels.items(), key=lambda kv: -sum(r.artikelen for r in per_stelsel.get(kv[0], []))):
-        ruggen = per_stelsel.get(code, [])
-        artikelen = sum(r.artikelen for r in ruggen)
+    for code, s in sorted(stelsels.items(), key=lambda kv: -omvang(kv[0])[1]):
+        wetten, artikelen = omvang(code)
         m = metingen.get(code)
         stand = bepaal_stand(artikelen, m.methode if m else None, m.aanwezig if m else 0, m.totaal if m else 0)
         uit.landen.append(Land(code=code, naam=s.naam, familie=s.familie, familie_naam=s.familie_naam,
-                               wetten=len(ruggen), artikelen=artikelen, stand=stand,
+                               wetten=wetten, artikelen=artikelen, stand=stand,
                                procent=m.procent if m and m.methode in GEMETEN else None,
                                methode=m.methode if m else None,
                                aanwezig=m.aanwezig if m else 0, totaal=m.totaal if m else 0,
-                               top=sorted(ruggen, key=lambda r: -r.artikelen)[:TOP_PER_LAND]))
+                               top=per_stelsel.get(code, [])[:TOP_PER_LAND]))
 
     uit.volledig = sum(1 for l in uit.landen if l.stand == "volledig")
     uit.kernwetten = sum(1 for l in uit.landen if l.stand == "kernwetten")
@@ -240,7 +228,7 @@ def _bouw(db: Session, telling) -> Overzicht:
         uit.schappen.append(Schap(
             sleutel=sleutel, naam_nl=naam, omschrijving_nl=omschrijving,
             stelsels=[c for c in codes if per_stelsel.get(c)],
-            wetten=len(ruggen), artikelen=sum(r.artikelen for r in ruggen), ruggen=ruggen[:RUGGEN]))
+            wetten=sum(omvang(c)[0] for c in codes), artikelen=sum(omvang(c)[1] for c in codes), ruggen=ruggen[:RUGGEN]))
 
     alle = [r for rs in per_stelsel.values() for r in rs]
     uit.grootste = sorted(alle, key=lambda r: -r.artikelen)[:GROOTSTE]
