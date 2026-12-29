@@ -115,3 +115,26 @@ def test_bevestigingen_hebben_een_uurmaximum(anoniem, monkeypatch):
 def test_zonder_smtp_geen_belofte_van_bevestiging(anoniem):
     html = anoniem.get("/wachtlijst").text
     assert "bevestiging" not in html.lower()
+
+
+def test_opening_met_opgemaakte_versie_en_proefbericht(anoniem, tmp_path, monkeypatch):
+    _mail_aan(monkeypatch)
+    anoniem.post("/wachtlijst", data={"email": "html@example.org"})
+    _NepSMTP.verstuurd.clear()
+    voor = _adressen()
+    (tmp_path / "opening.txt").write_text("Open\n\nPlatte tekst\n", encoding="utf-8")
+    (tmp_path / "opening.html").write_text("<p>Opgemaakt</p>", encoding="utf-8")
+    basis = ["wachtlijst", "--tekst", str(tmp_path / "opening.txt")]
+    # proefbericht: alleen naar het opgegeven adres, de wachtlijst blijft staan
+    assert cli.main([*basis, "--naar", "proef@example.org"]) == 0
+    assert [m["To"] for m in _NepSMTP.verstuurd] == ["proef@example.org"] and _adressen() == voor
+    _NepSMTP.verstuurd.clear()
+    assert cli.main([*basis, "--doen"]) == 0
+    m = next(m for m in _NepSMTP.verstuurd if m["To"] == "html@example.org")
+    assert m.get_body(("plain",)).get_content() == "Platte tekst\n"
+    assert "Opgemaakt" in m.get_body(("html",)).get_content()
+    # een Duitse tekst zonder Duitse opmaak krijgt niet de Nederlandse
+    (tmp_path / "opening.de.txt").write_text("Offen\n\nText\n", encoding="utf-8")
+    _NepSMTP.verstuurd.clear()
+    assert cli.main([*basis, "--naar", "proef@example.org", "--taal", "de"]) == 0
+    assert _NepSMTP.verstuurd[0].get_body(("html",)) is None
