@@ -216,6 +216,7 @@ END;
 # dekt het zoeken op titel en afkorting (wetboek.zoek_wetten) zonder de tabel zelf te lezen.
 _INDEXEN = """
 CREATE INDEX IF NOT EXISTS ix_wettekst_zoek ON wettekst (stelsel_code, wet, kern, stijl, wet_id, titel);
+CREATE INDEX IF NOT EXISTS ix_wettekst_grootte ON wettekst (stelsel_code, grootte);
 CREATE INDEX IF NOT EXISTS ix_bron_soort ON bron (soort, stelsel_code);
 """
 
