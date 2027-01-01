@@ -46,7 +46,7 @@ def grieks():
 
 @pytest.fixture
 def als_ander():
-    token = verborgen._nu.set(settings.verborgen_stelsels)
+    token = verborgen._nu.set(verborgen.voor_anderen())
     yield
     verborgen._nu.reset(token)
 
@@ -157,7 +157,7 @@ def test_cache_niet_gedeeld_met_de_beheerder(grieks):
     with database.session() as s:
         assert "GR" in stelselkeuze.aantallen(s)
         assert "GR" in {l.code for l in bibliotheek.overzicht(s).landen}
-        token = verborgen._nu.set(settings.verborgen_stelsels)
+        token = verborgen._nu.set(verborgen.voor_anderen())
         try:
             assert "GR" not in stelselkeuze.aantallen(s)
             assert "GR" not in {l.code for l in bibliotheek.overzicht(s).landen}
@@ -172,7 +172,7 @@ def test_thread_neemt_het_mee(als_ander):
         t = threading.Thread(target=functie)
         t.start()
         t.join()
-    assert gezien == [settings.verborgen_stelsels, ()]
+    assert gezien == [verborgen.voor_anderen(), ()]
 
 
 def test_eerdere_keuze_van_een_profiel(als_ander):

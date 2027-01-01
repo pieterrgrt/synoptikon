@@ -20,7 +20,20 @@ from sqlalchemy.orm import ORMExecuteState, Session, with_loader_criteria
 
 from .config import settings
 
+# Stand-in in `nu()` voor wetten die de beheerder zelf toevoegde en nog niet vrijgaf (#516): het is geen stelselcode, dus
+# de filters op stelsel_code laten het ongemoeid, terwijl elke cache die al op `nu()` sleutelt vanzelf twee varianten houdt.
+EIGEN = "*eigen"
+
 _nu: ContextVar[tuple[str, ...]] = ContextVar("verborgen", default=())
+
+
+def voor_anderen() -> tuple[str, ...]:
+    """Wat iedereen behalve de beheerder niet ziet: de verborgen stelsels en de niet vrijgegeven eigen wetten."""
+    return (*settings.verborgen_stelsels, EIGEN)
+
+
+def eigen_weg() -> bool:
+    return EIGEN in nu()
 
 
 def nu() -> tuple[str, ...]:
@@ -29,7 +42,7 @@ def nu() -> tuple[str, ...]:
 
 
 def zet(ziet_alles: bool) -> None:
-    _nu.set(() if ziet_alles else settings.verborgen_stelsels)
+    _nu.set(() if ziet_alles else voor_anderen())
 
 
 @contextmanager
@@ -65,9 +78,14 @@ def _criteria(codes: tuple[str, ...]) -> list:
     # De tabel in plaats van het model: op een model in de subquery zou dit filter zelf ook gelden.
     def ids(model):
         t = model.__table__
-        return select(t.c.id).where(t.c.stelsel_code.in_(codes))
+        waar = t.c.stelsel_code.in_(codes)
+        if model is m.Wettekst:  # ook de eigen wetten die nog niet vrij zijn
+            waar = or_(waar, and_(t.c.eigen.is_(True), t.c.vrij.is_(False)))
+        return select(t.c.id).where(waar)
 
     paren = [(m.Stelsel, m.Stelsel.code.not_in(codes)), *((k, k.stelsel_code.not_in(codes)) for k in per_stelsel)]
+    if EIGEN in codes:
+        paren.append((m.Wettekst, or_(m.Wettekst.eigen.is_(False), m.Wettekst.vrij.is_(True))))
     # Wat eraan hangt, zodat er geen artikel, relatie of koppeling overblijft die naar niets verwijst.
     paren += [(m.WettekstArtikel, m.WettekstArtikel.wettekst_id.not_in(ids(m.Wettekst))),
               (m.BegripRelatie, m.BegripRelatie.van_id.not_in(ids(m.Begrip)) & m.BegripRelatie.naar_id.not_in(ids(m.Begrip))),

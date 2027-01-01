@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{# Een hele wet zelf toevoegen of corrigeren (#516). Alleen de beheerder. Eerst een voorbeeld, dan pas opslaan. #}
+{% block titel %}{{ _('Eigen wet') }} · {{ vt(stelsel.naam) }} · Synoptikon{% endblock %}
+{% block inhoud %}
+<p class="kruimel"><a href="/dekking">{{ _('Dekking') }}</a> › {{ vlag(stelsel.code) }}{{ vt(stelsel.naam) }}</p>
+<h1>{% if w %}{{ _('Eigen wet corrigeren') }}{% else %}{{ _('Eigen wet toevoegen') }}{% endif %} · {{ stelsel.code }}</h1>
+{% if v.bewaard %}<p class="melding" role="status">{{ _('Bewaard.') }}</p>{% endif %}
+{% if fout %}<p class="melding fout" role="alert">{{ _(fout) }}</p>{% endif %}
+{% if w %}
+<p class="klein">
+  {% if w.vrij %}<span class="tag">{{ _('zichtbaar voor iedereen') }}</span>{% else %}<span class="tag">{{ _('alleen voor jou zichtbaar') }}</span>{% endif %}
+  · <a href="/stelsels/{{ w.stelsel_code }}/wet/{{ w.id }}">{{ _('Wet lezen') }}</a>
+  · {{ n_('{n} artikel', '{n} artikelen', w.aantal or 0) }}</p>
+<form method="post" action="/dekking/wet/{{ stelsel.code }}/{{ w.id }}/vrij" class="formulier compact">
+  <input type="hidden" name="vrij" value="{{ 0 if w.vrij else 1 }}">
+  <p class="klein stil">{{ _('Sommige bronnen verbieden verspreiding. Geef een wet alleen vrij als de voorwaarden van de bron dat toestaan.') }}</p>
+  <button class="knop klein">{% if w.vrij %}{{ _('Weer alleen voor mij') }}{% else %}{{ _('Voor iedereen zichtbaar maken') }}{% endif %}</button>
+</form>
+{% endif %}
+<form method="post" enctype="multipart/form-data" action="/dekking/wet/{{ stelsel.code }}{% if w %}/{{ w.id }}{% endif %}" class="formulier">
+  <label>{{ _('Titel') }} <input name="titel" required maxlength="300" value="{{ v.titel }}"></label>
+  <label>{{ _('Afkorting (als die er is)') }} <input name="afkorting" maxlength="60" value="{{ v.afkorting }}" autocapitalize="off"></label>
+  <label>{{ _('Taal') }} <input name="taal" maxlength="5" value="{{ v.taal }}" autocapitalize="off"></label>
+  <label>{{ _('Webadres van de bron') }} <input name="bron_url" type="url" inputmode="url" maxlength="500" value="{{ v.bron_url }}" placeholder="https://"></label>
+  <label>{{ _('Stand van de tekst') }} <input name="versie" maxlength="40" value="{{ v.versie }}" placeholder="2026-12-31"></label>
+  <label>{{ _('Voorwaarden van de bron') }} <textarea name="voorwaarden" rows="3" maxlength="2000">{{ v.voorwaarden }}</textarea></label>
+  <label>{{ _('Tekst plakken') }} <textarea name="tekst" rows="12" spellcheck="false">{{ v.tekst }}</textarea></label>
+  <label>{{ _('Of een bestand kiezen (txt, html, pdf met tekstlaag)') }} <input type="file" name="bestand" accept=".txt,.html,.htm,.pdf"></label>
+  <p class="klein stil">{{ _('Artikelen worden herkend aan regels die beginnen met Artikel, Art. of §, gevolgd door het nummer. Een bestand gaat voor op de geplakte tekst.') }}</p>
+  <button class="knop" name="actie" value="voorbeeld">{{ _('Voorbeeld tonen') }}</button>
+  {% if voorbeeld %}<button class="knop primair" name="actie" value="opslaan"{% if not voorbeeld.artikelen %} disabled{% endif %}>{{ _('Opslaan') }}</button>{% endif %}
+</form>
+{% if voorbeeld %}
+<section id="voorbeeld">
+  <h2>{{ _('Voorbeeld') }}</h2>
+  <p>{{ n_('{n} artikel gevonden', '{n} artikelen gevonden', voorbeeld.artikelen | length) }}</p>
+  {% if voorbeeld.dubbel %}<p class="melding fout" role="alert">{{ _('Dubbele nummers (alleen het eerste is bewaard)') }}: {{ voorbeeld.dubbel | join(', ') }}</p>{% endif %}
+  {% if voorbeeld.gaten %}<p class="melding" role="status">{{ _('Gaten in de nummering') }}: {{ voorbeeld.gaten | join(', ') }}</p>{% endif %}
+  {% if voorbeeld.voor_de_eerste %}<p class="klein stil">{{ _('{n} tekens vóór het eerste artikel worden niet bewaard.', n=voorbeeld.voor_de_eerste) }}</p>{% endif %}
+  <ol class="wet-lijst">
+    {% for a in voorbeeld.artikelen[:60] %}
+    <li><strong>{{ a.nummer }}</strong>{% if a.opschrift %} {{ a.opschrift }}{% endif %} <span class="stil klein">{{ a.tekst[:160] }}{% if a.tekst | length > 160 %}…{% endif %}</span></li>
+    {% endfor %}
+  </ol>
+  {% if voorbeeld.artikelen | length > 60 %}<p class="klein stil">{{ _('Alleen de eerste 60 staan hier; de rest wordt wel bewaard.') }}</p>{% endif %}
+</section>
+{% endif %}
+{% if w %}
+<form method="post" action="/dekking/wet/{{ stelsel.code }}/{{ w.id }}/weg" class="formulier compact" onsubmit="return confirm('{{ _('Deze wet verwijderen?') }}')">
+  <button class="knop-tekst">{{ _('Verwijderen') }}</button>
+</form>
+{% elif lijst %}
+<h2>{{ _('Al toegevoegd') }}</h2>
+<ul class="wet-lijst">
+  {% for x in lijst %}<li><a href="/dekking/wet/{{ stelsel.code }}/{{ x.id }}">{{ x.titel }}</a> <span class="tag">{% if x.vrij %}{{ _('zichtbaar voor iedereen') }}{% else %}{{ _('alleen voor jou zichtbaar') }}{% endif %}</span></li>{% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

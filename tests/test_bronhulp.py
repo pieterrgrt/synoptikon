@@ -34,7 +34,7 @@ def test_elk_stelsel_zonder_bron_staat_in_precies_een_soort():
     with session() as s:
         groepen = bronhulp.groepen([r for g in dekking.wereld(s) for r in g.regels])
     codes = [r.code for rs in groepen.values() for r in rs]
-    assert sorted(codes) == sorted(ZONDER)
+    assert sorted(c for s, rs in groepen.items() if s != "selectie" for c in (r.code for r in rs)) == sorted(ZONDER)
 
 
 def test_site_uit_de_omschrijving():

@@ -49,7 +49,7 @@ def dekking_overzicht(request: Request, per: str = "werelddeel", hulp: str = "",
     import json
 
     from ..importers import bronnen_wereld
-    from ..services import bronhulp, dekking, wereldkaart
+    from ..services import bronhulp, dekking, eigen_wet, wereldkaart
 
     per = "familie" if per == "familie" else "werelddeel"
     groepen = dekking.wereld(db, per)
@@ -60,7 +60,7 @@ def dekking_overzicht(request: Request, per: str = "werelddeel", hulp: str = "",
     return render(request, "dekking.html", hulp=hulp if hulp in bronhulp.SOORTEN else "", melding=melding, hulp_soorten=bronhulp.SOORTEN,
                   hulp_eerst=bronhulp.HULP, hulp_rest=[s for s in bronhulp.SOORTEN if s not in bronhulp.HULP],
                   hulp_groepen=bronhulp.groepen([r for g in groepen for r in g.regels]), sites={c: bronhulp.site(c, b.bron) for c, b in bronnen_wereld.per_code().items()},
-                  tips=bronhulp.tips(db) if is_beheerder(request) else {}, mag_aandragen=is_beheerder(request), groepen=groepen, per=per, gemeten=dekking.GEMETEN, standen=dekking.STANDEN,
+                  eigen_wetten=eigen_wet.aantallen(db) if is_beheerder(request) else {}, tips=bronhulp.tips(db) if is_beheerder(request) else {}, mag_aandragen=is_beheerder(request), groepen=groepen, per=per, gemeten=dekking.GEMETEN, standen=dekking.STANDEN,
                   kaart=kaart, kaart_maat=(wereldkaart.BREEDTE, wereldkaart.HOOGTE),
                   ontbrekend={r.code: json.loads(r.meting.ontbrekend or "[]") for g in groepen for r in g.regels if r.meting}
                   | {r.extra.sleutel: json.loads(r.extra.ontbrekend or "[]") for g in groepen for r in g.regels if r.extra})
@@ -74,11 +74,10 @@ def bron_aandragen(request: Request, stelsel: str = Form(...), url: str = Form(.
 
     if not is_beheerder(request):
         raise HTTPException(403)
-    b = bronnen_wereld.per_code().get(stelsel)
-    if b is None or bronnen_wereld.status(b) != "geen_bron":  # een ander stelsel staat niet in dit overzicht
+    if not bronhulp.kan_helpen(db, stelsel):  # een stelsel met een volledig register staat niet in dit overzicht
         raise HTTPException(404)
     goed = bronhulp.draag_aan(db, stelsel, url, naam, versie, voorwaarden)
-    adres = f"/dekking?hulp={bronhulp.soort(stelsel)}"
+    adres = f"/dekking?hulp={bronhulp.hulp_soort(stelsel)}"
     return RedirectResponse(f"{adres}#hulp-{stelsel}" if goed else f"{adres}&melding=fout#helpen", status_code=303)
 
 
@@ -95,7 +94,7 @@ def bron_weghalen(request: Request, tid: int, db: Session = Depends(get_session)
     code = t.stelsel_code
     db.delete(t)
     db.commit()
-    return RedirectResponse(f"/dekking?hulp={bronhulp.soort(code)}#hulp-{code}", status_code=303)
+    return RedirectResponse(f"/dekking?hulp={bronhulp.hulp_soort(code)}#hulp-{code}", status_code=303)
 
 
 @router.get("/stelsels/{code}/wetten")

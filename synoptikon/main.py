@@ -23,7 +23,7 @@ from .config import settings
 from .db import init_db
 from .models import RECHTSFAMILIES, RELATIE_TYPES
 from .routes import auth as auth_routes
-from .routes import delen_vergelijking, artikelen, begrippen, bewaard, bronnen, contact, eu, gedeeld, geschiedenis, invoer, klausur, leessets, leren, markeringen as markeringen_routes, openbaar, opzoeken, profielen, stelsels, vertalingen, vragen, wachtlijst, wetteksten, wunderkammer
+from .routes import delen_vergelijking, artikelen, eigen_wetten, begrippen, bewaard, bronnen, contact, eu, gedeeld, geschiedenis, invoer, klausur, leessets, leren, markeringen as markeringen_routes, openbaar, opzoeken, profielen, stelsels, vertalingen, vragen, wachtlijst, wetteksten, wunderkammer
 from .routes import uitspraken as uitspraken_routes
 from .services import gegevensbronnen
 from .services import citeren, export, markeringen, partijen, stelselkeuze, wetboek, wijzigingen
@@ -135,7 +135,7 @@ def _warm_tellingen() -> None:
     from .db import session_factory
     from .services import bibliotheek, doorsnede, stelselkeuze
 
-    for codes in dict.fromkeys(((), settings.verborgen_stelsels)):
+    for codes in dict.fromkeys(((), verborgen.voor_anderen())):
         with verborgen.als(codes), session_factory()() as db:
             stelselkeuze.aantallen(db)
             bibliotheek.overzicht(db)
@@ -294,5 +294,5 @@ def apple_touch_icon():
     return FileResponse(HIER / "static" / "apple-touch-icon.png")
 
 
-for router in (auth_routes.router, profielen.router, vragen.router, bewaard.router, bronnen.router, begrippen.router, stelsels.router, artikelen.router, opzoeken.router, invoer.router, wetteksten.router, eu.router, vertalingen.router, gedeeld.router, delen_vergelijking.router, geschiedenis.router, klausur.router, leessets.router, leren.router, markeringen_routes.router, wunderkammer.router, wachtlijst.router, contact.router, openbaar.router, uitspraken_routes.router):
+for router in (auth_routes.router, profielen.router, vragen.router, bewaard.router, bronnen.router, begrippen.router, stelsels.router, eigen_wetten.router, artikelen.router, opzoeken.router, invoer.router, wetteksten.router, eu.router, vertalingen.router, gedeeld.router, delen_vergelijking.router, geschiedenis.router, klausur.router, leessets.router, leren.router, markeringen_routes.router, wunderkammer.router, wachtlijst.router, contact.router, openbaar.router, uitspraken_routes.router):
     app.include_router(router)

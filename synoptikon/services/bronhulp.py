@@ -24,6 +24,7 @@ SOORTEN = {
     "scan": ("Alleen scans", "De tekst is niet betrouwbaar uit het bestand te lezen."),
     "storing": ("Storing of niets vindbaar", "De site was niet bereikbaar, had een ongeldig certificaat of toonde geen wetten. Later opnieuw proberen."),
     "zoeken": ("Geen open bron gevonden", "Een andere bron is hier welkom."),
+    "selectie": ("Blijft een selectie", "Automatisch inlezen geeft hier geen volledig register. Een hele wet zelf toevoegen kan wel."),
 }
 HULP = ("openen", "sleutel", "toestemming")
 
@@ -52,6 +53,26 @@ def soort(code: str) -> str:
     return SOORT.get(code, "zoeken")
 
 
+def hulp_soort(code: str) -> str:
+    """De groep op /dekking?hulp=… waar dit stelsel staat: een stelsel met een bron staat onder `selectie`."""
+    from ..importers import bronnen_wereld
+
+    b = bronnen_wereld.per_code().get(code)
+    return soort(code) if b is None or bronnen_wereld.status(b) == "geen_bron" else "selectie"
+
+
+def kan_helpen(db: Session, code: str) -> bool:
+    """Een stelsel zonder bron of waarvan alleen een selectie staat: daar mag de beheerder een bron aandragen."""
+    from ..importers import bronnen_wereld
+    from ..models import Dekking
+
+    b = bronnen_wereld.per_code().get(code)
+    if b is None:
+        return False
+    d = db.get(Dekking, code)
+    return bronnen_wereld.status(b) == "geen_bron" or (d is not None and d.methode == "selectie")
+
+
 def site(code: str, bron: str | None) -> str | None:
     """Het adres van de eerste site die de inventaris noemt ("Laws of X (laws.gov.x)")."""
     if code in _ADRES:
@@ -61,11 +82,13 @@ def site(code: str, bron: str | None) -> str | None:
 
 
 def groepen(regels: list) -> dict[str, list]:
-    """Regels van het wereldoverzicht (dekking.wereld) zonder bron, per soort en op naam. Lege soorten vallen weg."""
+    """Regels van het wereldoverzicht (dekking.wereld) zonder bron of met alleen een selectie, per soort en op naam. Lege soorten vallen weg."""
     uit: dict[str, list] = {s: [] for s in SOORTEN}
     for r in regels:
         if r.status == "geen_bron":
             uit[soort(r.code)].append(r)
+        elif r.meting is not None and r.meting.methode == "selectie" and r.status == "importer":
+            uit["selectie"].append(r)  # er is wel een importer, maar die leest niet het hele register (#516)
     return {s: sorted(rs, key=lambda r: r.naam) for s, rs in uit.items() if rs}
 
 

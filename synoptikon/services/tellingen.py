@@ -54,7 +54,7 @@ def _tel(db: Session, code: str) -> Telling | None:
     for wid, wet_id, n in db.execute(
             select(Wettekst.id, Wettekst.wet_id, func.count(WettekstArtikel.id))
             .outerjoin(WettekstArtikel, WettekstArtikel.wettekst_id == Wettekst.id)
-            .where(Wettekst.stelsel_code == code).group_by(Wettekst.id).order_by(Wettekst.id)):
+            .where(Wettekst.stelsel_code == code, Wettekst.eigen.is_(False) | Wettekst.vrij.is_(True)).group_by(Wettekst.id).order_by(Wettekst.id)):
         artikelen_alle += n
         if code == "EU" and "." in wet_id:
             continue
