@@ -543,7 +543,7 @@ def _fouttekst(e: Exception) -> str:
 
 
 # Minuten voor bronnen die door hun Crawl-delay langer bezig zijn dan `SYNOPTIKON_DEKKING_MINUTEN` toelaat.
-RUIME_GRENS: dict[str, float] = {}
+RUIME_GRENS: dict[str, float] = {"FI": 120.0}  # Finlex geeft 10 wetten per verzoek, 1 s tussen verzoeken (#515)
 
 
 def tijdgrens(stelsel: str) -> float:
