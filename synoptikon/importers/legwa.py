@@ -3,10 +3,10 @@
 Id = `a<nummer>` uit `law_a726.html` (Sale of Goods Act 1895 = `a726`). De wetpagina noemt de huidige consolidatie
 (`RedirectURL?OpenAgent&query=mrdoc_<n>.htm`, de rij met `class='current'`); die download is Word-HTML. Klassen:
 `Heading2` (Part) en `Heading3` (Division) vormen het pad, `Heading5` is `<nummer>.<kop>` van een section;
-`Subsection`, `Indenta`, `Indenti`, `Defstart`, `Normal`, `Heading4`-achtige tussenkoppen en `Footnotesection` (wijzigingsnoot)
-leveren de tekst; inhoudsopgave (`TOC*`), `Ednotesection` en alles vanaf `nHeading2` (Notes) vallen weg.
+elke andere klasse tussen twee koppen hoort bij de tekst van de section, behalve wat in `_GEEN_TEKST` staat (inhoudsopgave,
+wijzigingsnoten, bijlagen) en alles vanaf `nHeading2` (Notes).
 Hergebruik: de site noemt in `robots.txt` niets (404); `Crawl-delay` is er niet, de importer wacht toch twee seconden
-tussen de twee verzoeken. Auteursrecht: zie https://www.legislation.wa.gov.au/legislation/statutes.nsf/copyright.html.
+tussen de twee verzoeken. Licentie: CC BY 4.0, zie https://www.legislation.wa.gov.au/legislation/statutes.nsf/copyright.html.
 """
 from __future__ import annotations
 
@@ -19,8 +19,10 @@ from . import Artikel, Geparseerd
 from .http import client
 
 BASIS = "https://www.legislation.wa.gov.au/legislation/statutes.nsf"
-_TEKST = {"Subsection", "Indenta", "Indenti", "Indentii", "Defstart", "Normal", "Paragraph"}
-_INSPRINGEN = {"Indenta": 1, "Indenti": 1, "Indentii": 2}
+# Geen wettekst: koppen, inhoudsopgave, wijzigingsnoten, redactionele noten (`[2. Deleted]`) en `n…`.
+# Al het andere hoort bij de section, ook definities (`Defpara`), strafbepalingen (`Penstart`) en tabellen (`TableNAm`).
+_GEEN_TEKST = re.compile(r"TOC|Heading|Footnote|Ednote|Arrangement|n[A-Z]")
+_INSPRINGEN = {"Indenta": 1, "Indenti": 1, "Indentii": 2, "IndentI0": 2, "Defpara": 1, "Defsubpara": 2, "Penpara": 1, "Pensubpara": 2}
 
 
 def _schoon(s: str) -> str:
@@ -67,7 +69,10 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
         t = _tekst(inhoud)
         if klasse == "nHeading2":  # Notes (compilation table): einde van de wettekst
             break
-        if not t or klasse.startswith("TOC") or klasse in ("Arrangement", "Ednotesection", "yFootnotesection"):
+        if not t:
+            continue
+        if klasse.startswith("y"):  # een bijlage: daarin staan ook alinea's met gewone klassen (handtekeningen, tabellen)
+            sluit()
             continue
         if klasse == "Heading2":
             sluit()
@@ -78,10 +83,8 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
         elif klasse == "Heading5" and (n := re.match(r"(\d+[A-Z]*)\.\s*(.*)$", t)):
             sluit()
             huidig = {"nr": n.group(1), "kop": n.group(2) or None, "pad": " › ".join(delen) or None, "regels": []}
-        elif huidig and klasse in _TEKST:
+        elif huidig and not _GEEN_TEKST.match(klasse):
             huidig["regels"].append("    " * _INSPRINGEN.get(klasse, 0) + t)
-        elif huidig and klasse in ("Footnotesection",) and t.startswith("["):
-            continue
     sluit()
     if not artikelen:
         raise RuntimeError(f"WA-wet {wet_id}: geen sections gevonden")
