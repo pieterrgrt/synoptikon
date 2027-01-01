@@ -175,10 +175,14 @@ def test_qld_sections_van_een_bijlage_zoals_het_criminal_code():
 
     h = ('<div id="fragview">' + sectie("sec.1", "1") + kop("Schedule", "sch.1", "Schedule 1 The Criminal Code") + kop("Part", "sch.1-pt.1", "Part 1")
          + kop("Chapter", "sch.1-pt.1-ch.1", "Chapter 1") + sectie("sch.1-sec.1", "1") + kop("Chapter", "sch.1-pt.1-ch.2", "Chapter 2")
-         + sectie("sch.1-sec.2", "2") + sectie("sch.1-sec.2-sec.99", "99") + kop("Schedule", "sch.2", "Schedule 2") + '<div id="push"></div>')
+         + sectie("sch.1-sec.2", "2") + sectie("sch.1-sec.1-oc.2", "1")
+         + '<P class="HeadingParagraph"><a name="sch.1-sec"></a><span class="HeadingName">Punishment</span></P><p>Life.</p>'
+         + kop("Schedule", "sch.2", "Schedule 2") + '<P class="HeadingParagraph"><a name="sch.2-sec-oc.1"></a>Oath</P><p>I swear.</p>' + '<div id="push"></div>')
     a = legislation_qld.parse(h.encode(), "act-1899-009").artikelen
     assert [(x.nummer, x.pad) for x in a] == [("1", None), ("Sch 1 s 1", "Schedule 1 The Criminal Code › Part 1 › Chapter 1"),
-                                              ("Sch 1 s 2", "Schedule 1 The Criminal Code › Part 1 › Chapter 2")]
+                                              ("Sch 1 s 2", "Schedule 1 The Criminal Code › Part 1 › Chapter 2"), ("Sch 2", "Schedule 2")]
+    # clausules en koppen zonder eigen nummer blijven bij het artikel waar ze onder staan
+    assert [x.tekst for x in a] == ["Tekst.", "Tekst.", "Tekst.\n1 Kop\nTekst.\nPunishment\nLife.", "Oath\nI swear."]
 
 
 def test_wa_definities_straf_en_tabel_horen_bij_de_tekst_en_een_bijlage_niet():

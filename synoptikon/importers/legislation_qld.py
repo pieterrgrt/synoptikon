@@ -61,6 +61,7 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
 
     artikelen: list[Artikel] = []
     pad: list[str | None] = [None] * len(_NIVEAU)
+    waar: str | None = None  # in welke bijlage het laatste artikel staat; None = de Act zelf
     bijlage: list[tuple[str, str]] = []  # (anker, kop) van de bijlage en de koppen daarbinnen
     for i, (pos, soort, inhoud, einde) in enumerate(koppen):
         anker = re.search(r'name="([^"]+)"', inhoud)
@@ -80,19 +81,29 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
             continue
         nr = re.search(r'class="HeadingStyle"[^>]*>(.*?)</B>', inhoud, re.S | re.I)
         kop = re.search(r'class="HeadingName"[^>]*>(.*?)</span>', inhoud, re.S | re.I)
-        if not nr:
-            continue
-        voor, plek = "", [p for p in pad if p]
+        nummer, plek = _tekst(nr.group(1)) if nr else "", [p for p in pad if p]
+        eigen = bool(nummer)
         if bijlage:
-            eigen = re.fullmatch(r"sch(?:\.(\w+))?-sec\.\w+", anker.group(1)) if anker else None
-            if not eigen:  # een section die de bijlage citeert om in een andere wet te voegen
-                continue
-            voor, plek = f"Sch {eigen.group(1)} s " if eigen.group(1) else "Sch s ", [t for _, t in bijlage]
+            sch = " ".join(["Sch", *bijlage[0][0].split(".")[1:]])
+            eigen = eigen and bool(anker and re.fullmatch(r"sch(?:\.\w+)?-sec\.\w+", anker.group(1)))
+            nummer, plek = f"{sch} s {nummer}" if eigen else sch, [t for _, t in bijlage]
+        if not eigen:
+            # Een kop zonder eigen nummer, een genummerde clausule (`sch.1-sec.1-oc.2`) of een citaat: met de tekst erachter
+            # bij het voorgaande artikel. Is dat er niet (een bijlage met alleen eedsformules), dan samen één artikel `Sch 1`.
+            stuk = _tekst(inhoud[:nr.end()] + " " + inhoud[nr.end():] if nr else inhoud)
+            stuk = "\n".join(x for x in (stuk, _tekst(h[einde:koppen[i + 1][0] if i + 1 < len(koppen) else len(h)])) if x)
+            if artikelen and waar == (bijlage[0][0] if bijlage else None):
+                artikelen[-1].tekst += "\n" + stuk
+            elif bijlage and stuk:
+                artikelen.append(Artikel(nummer=nummer, tekst=stuk, opschrift=None, pad=" › ".join(plek) or None))
+                waar = bijlage[0][0]
+            continue
         volgende = koppen[i + 1][0] if i + 1 < len(koppen) else len(h)
         tekst = _tekst(h[einde:volgende])
         opschrift = _tekst(kop.group(1)) if kop else None
-        artikelen.append(Artikel(nummer=voor + _tekst(nr.group(1)), tekst=tekst or "(repealed)", opschrift=opschrift,
+        artikelen.append(Artikel(nummer=nummer, tekst=tekst or "(repealed)", opschrift=opschrift,
                                  pad=" › ".join(plek) or None))
+        waar = bijlage[0][0] if bijlage else None
     if not artikelen:
         raise RuntimeError(f"Queensland-wet {wet_id}: geen sections gevonden")
     # Een vervallen nummer dat opnieuw is gebruikt staat er twee keer; alleen de geldende section telt dan.
