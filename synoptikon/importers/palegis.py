@@ -22,7 +22,7 @@ from .http import client
 BASIS = "https://www.palegis.us"
 _MARKERING = re.compile(r'<div class="Comment">\s*([^<]*?)\s*</div>')
 _ALINEA = re.compile(r"<p\b[^>]*>(.*?)</p>", re.S)
-_KOP = re.compile(r"§\s*(\S+?)\.\s*(.*)$", re.S)
+_KOP = re.compile(r"§\s*([\dA-Z]+(?:\.\d+[A-Z]?)*)\.\s*(.*)$", re.S)  # ook `§ 2709.1. Stalking.`
 _HOOFDSTUK = re.compile(r"^(?:ARTICLE|CHAPTER|SUBCHAPTER|PART|SUBPART|DIVISION)\b", re.I)
 
 

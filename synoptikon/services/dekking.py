@@ -26,6 +26,7 @@ Per stelsel één methode:
   - US: de titels van de US Code (laatste release point van uscode.house.gov);
   - US-TX: alle hoofdstukken van de Texas Statutes uit de zips per wetboek (`importers/texas_register.py`, #519);
   - US-WA: alle hoofdstukken van de Revised Code of Washington uit de mappen van de wetgever (`importers/washington_register.py`, #520);
+  - US-PA: alle titles van de Pennsylvania Consolidated Statutes, zonder de niet-gecodificeerde wetten (`importers/pennsylvania_register.py`, #537);
   - US-SC: alle hoofdstukken van de South Carolina Code of Laws uit de lijst per title (`importers/south_carolina_register.py`, #536);
   - US-MN: alle hoofdstukken van de Minnesota Statutes uit de delen van de Table of Chapters (`importers/minnesota_register.py`, #521);
   - US-CA: de geldende codes in CODES_TBL.dat van de Californische PUBINFO-download;
@@ -393,6 +394,13 @@ def _us_wa(db: Session) -> Meting:
                         set(washington_register.hoofdstukken()))
 
 
+def _us_pa(db: Session) -> Meting:
+    from ..importers import pennsylvania_register
+
+    return _zonder_lege(db, "US-PA", "Pennsylvania Consolidated Statutes: alle titles (palegis.us), zonder de niet-gecodificeerde wetten",
+                        set(pennsylvania_register.titles()))
+
+
 def _us_sc(db: Session) -> Meting:
     from ..importers import south_carolina_register
 
@@ -543,7 +551,7 @@ def _hk(db: Session) -> Meting:
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "NZ": _nz, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
     "MT": _mt, "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "EE": _ee, "FI": _fi, "LU": _lu, "LT": _lt, "IE": _ie, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
-    "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr, "US-CA": _us_ca, "US-TX": _us_tx, "US-MN": _us_mn, "US-WA": _us_wa, "US-SC": _us_sc,
+    "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr, "US-CA": _us_ca, "US-TX": _us_tx, "US-MN": _us_mn, "US-WA": _us_wa, "US-SC": _us_sc, "US-PA": _us_pa,
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,
     "HCCH": _hcch, "RVE": _rve, "UN": _un, "WTO": _wto,
