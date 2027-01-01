@@ -5,7 +5,7 @@ Washington, Hawaii, Kansas, Kentucky, Montana en het District of Columbia.
 Id = `<staat>:<deel>`; de opbouw per staat staat in `STATEN`:
 
 * `TX:BC.2`: Business & Commerce Code, chapter 2 (één bestand per hoofdstuk op de bestandsdienst achter de site).
-* `SC:36.2`: Title 36, chapter 2.
+* `SC:36.2` of `SC:36.2A`: Title 36, chapter 2 of 2A.
 * `IN:26-1`: Title 26, article 1; het bestand is de hele titel, hier alleen het article.
 * `CT:chap_742` of `CT:art_002` (Title 42a, UCC): de General Statutes worden om het jaar herzien; de sections uit het
   supplement van daarna (jaar uit de titellijst) vervangen die uit het hoofdstuk.
@@ -255,7 +255,10 @@ def texas(bron: list[Blok], deel: str) -> list[Artikel]:
     return b.artikelen
 
 
-_SC_SEC = re.compile(r"^SECTIONS? (\d+-\d+-\d+[A-Z]?)\.$")
+_SC_NR = r"\d+-\d+[A-Z]?-\d+[A-Z]?(?:\.\d+)?"
+_SC_SEC = re.compile(rf"^SECTIONS? ({_SC_NR})\.$")
+_SC_PLAT = re.compile(rf"^SECTION ({_SC_NR})\.\s+(\S.*)$")  # dezelfde kop, maar niet vet: heel Title 36 ch. 2A en 4A, en losse sections elders
+_SC_REEKS = re.compile(rf"^SECTIONS {_SC_NR} (?:to|through|and|,)")  # `SECTIONS 56-5-120 to 56-5-140. Reserved.`
 _SC_NA = re.compile(r"^(?:HISTORY:|Code Commissioner|Editor's Note|Effect of Amendment|CROSS REFERENCES|LIBRARY REFERENCES|RESEARCH REFERENCES|"
                     r"SOUTH CAROLINA REPORTER'?S'? COMMENTS|OFFICIAL COMMENT|REPORTER'?S'? COMMENTS?)", re.I)
 _SC_KOP = re.compile(r"^(ARTICLE|PART|SUBPART) [\dA-Z]+$", re.I)
@@ -263,10 +266,17 @@ _SC_KOP = re.compile(r"^(ARTICLE|PART|SUBPART) [\dA-Z]+$", re.I)
 
 def south_carolina(bron: list[Blok], deel: str) -> list[Artikel]:
     b, open_kop = _Bouw(), None
+    eigen = deel.replace(".", "-") + "-"
     for k in bron:
         if m := _SC_SEC.match(k.vet):
             open_kop = None
             b.begin(m[1], k.tekst[len(k.vet):], "")
+        elif (m := _SC_PLAT.match(k.tekst)) and m[1].startswith(eigen):
+            open_kop = None
+            b.begin(m[1], m[2], "")
+        elif _SC_REEKS.match(k.tekst):
+            open_kop = None
+            b.sluit()
         elif m := _SC_KOP.match(k.tekst):
             open_kop = (("article", "part", "subpart").index(m[1].lower()), k.tekst)
             b.kop(*open_kop)
@@ -1464,8 +1474,8 @@ def _mt_hoofdstuk(deel: str) -> str:
 STATEN: dict[str, Staat] = {
     "TX": Staat("Texas", re.compile(r"[A-Z]{2}\.\d+[A-Z]?"), texas,
                 lambda d, j: f"https://tcss.legis.texas.gov/resources/{d.split('.')[0]}/htm/{d}.htm"),
-    "SC": Staat("South Carolina", re.compile(r"\d+\.\d+"), south_carolina,
-                lambda d, j: "https://www.scstatehouse.gov/code/t{:02d}c{:03d}.php".format(*map(int, d.split(".")))),
+    "SC": Staat("South Carolina", re.compile(r"\d+\.\d+[A-Z]?"), south_carolina,
+                lambda d, j: re.sub(r"(\d+)\.(\d+)(.*)", lambda m: f"https://www.scstatehouse.gov/code/t{int(m[1]):02d}c{int(m[2]):03d}{m[3]}.php", d)),
     "IN": Staat("Indiana", re.compile(r"\d+(?:\.\d+)?-\d+(?:\.\d+)?"), indiana,
                 lambda d, j: f"https://iga.in.gov/ic/{j}/Title_{d.split('-')[0]}.html", b'id="ic_number"', jaarlijks=True),
     "CT": Staat("Connecticut", re.compile(r"(?:chap|art)_\d{3}[a-z]*"), connecticut,

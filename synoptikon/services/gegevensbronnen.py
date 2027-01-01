@@ -95,7 +95,7 @@ BRONNEN: list[Gegevensbron] = [
                  toelichting="Geen robots.txt (404, 23-12-2026 en 01-01-2027). Bestandsdienst achter statutes.capitol.texas.gov: één HTML-bestand per hoofdstuk, en per wetboek een zip met alle hoofdstukken (/resources/Zips/); daaruit komt de lijst van hoofdstukken."),
     Gegevensbron("www.scstatehouse.gov", "US-SC", "South Carolina Code of Laws (Legislative Council)", "wetgeving",
                  "de site staat kopiëren van de code toe zonder toestemming", "open",
-                 toelichting="robots.txt sluit /code/ niet uit (23-12-2026). De Reporters' Comments bij de UCC nemen wij niet over."),
+                 toelichting="robots.txt sluit /code/ niet uit (23-12-2026 en 01-01-2027); de lijst van hoofdstukken komt uit de pagina per title. De Reporters' Comments bij de UCC nemen wij niet over."),
     Gegevensbron("iga.in.gov", "US-IN", "Indiana Code (Indiana General Assembly)", "wetgeving",
                  "officiële publicatie van de Indiana General Assembly; geen expliciete hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt laat de bestanden onder /ic/ toe (23-12-2026). Eén HTML-bestand per titel, jaarlijks."),

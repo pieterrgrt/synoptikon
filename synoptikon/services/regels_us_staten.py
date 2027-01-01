@@ -63,7 +63,7 @@ REGELS: dict[str, Regels] = {
         None,
         ("SC UCC 1", "SC UCC 2", "SC UCC 9", "SCUTPA", "SC LLC", "SC Lim."),
         stijl="§",
-        nummer=r"\d+-\d+-\d+[A-Z]?",
+        nummer=r"\d+-\d+[A-Z]?-\d+[A-Z]?(?:\.\d+)?",
         namen={"SC UCC 1": "South Carolina Uniform Commercial Code: General Provisions (Title 36, Chapter 1)",
                "SC UCC 2": "South Carolina Uniform Commercial Code: Sales (Title 36, Chapter 2)",
                "SC UCC 9": "South Carolina Uniform Commercial Code: Secured Transactions (Title 36, Chapter 9)",
