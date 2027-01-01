@@ -585,7 +585,7 @@ _BEKEND: dict[str, dict] = {
     "US-MI": {"status": "geen_bron", "bron": "Michigan Compiled Laws (legislature.mi.gov)",
         "reden": "geen verbinding vanaf de server, ook bij herhaling; geen andere officiële tekstbron gevonden (22-12-2026)"},
     "US-MN": {"bron": "Minnesota Statutes (revisor.mn.gov)",
-        "reden": "robots.txt laat /statutes/ toe; HTML per hoofdstuk; kern: ch. 336 (UCC), 302A, 322C, 325D, 325F, 513 en 541 (23-12-2026)"},
+        "reden": "robots.txt sluit alleen /alpha/ en /beta/ uit, geen Crawl-delay (nagelezen 01-01-2027); HTML per hoofdstuk; de noemer is de Table of Chapters met de hoofdstukken per deel (#521); kern: ch. 336 (UCC), 302A, 322C, 325D, 325F, 513 en 541 (23-12-2026)"},
     "US-MS": {"status": "geen_bron", "bron": "Mississippi Code (legislature.ms.gov)",
         "reden": "de staat verwijst voor de code naar LexisNexis; legislature.ms.gov heeft alleen voorstellen en ms.gov zit achter Cloudflare (22-12-2026)"},
     "US-MO": {"bron": "Revised Statutes of Missouri (revisor.mo.gov)",
