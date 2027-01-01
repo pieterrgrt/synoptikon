@@ -184,18 +184,18 @@ _BEKEND: dict[str, dict] = {
               "reden": "robots.txt (Crawl-delay 1) sluit /laws/ niet uit; de pagina's zijn een JavaScript-app, de tekst komt uit de JSON-API van de app (`/laws/api/v2/legislation/en/doc-search/statute/<code>`); kern: Business Corporations Act, Sale of Goods Act, Consumer Protection Act 2002, Limitations Act 2002, Courts of Justice Act (22-12-2026)"},
     # Australische staten en Azië (#186, #201): bereikbaarheid, robots.txt en voorwaarden nagekeken op 22-12-2026
     "AU-QLD": {"bron": "Queensland Legislation (legislation.qld.gov.au)",
-               "reden": "robots.txt sluit alleen /admin/, /view/html/compare/ en /view/pdf/ uit; CC BY 4.0; HTML van de hele wet per document-id (22-12-2026)"},
+               "reden": "robots.txt sluit alleen /admin/, /view/html/compare/ en /view/pdf/ uit; CC BY 4.0; HTML van de hele wet per document-id; alle geldende Acts uit de bladerlijst van de site, 572 op 01-01-2027 (01-01-2027)"},
     "AU-NSW": {"status": "geen_bron", "bron": "NSW Legislation (legislation.nsw.gov.au)",
                "reden": "robots.txt laat /view/ toe, maar elke wetpagina geeft een Cloudflare-controle (403 `Just a moment...`; 22-12-2026); geen omweg"},
     "AU-VIC": {"status": "geen_bron", "bron": "Victorian Legislation (legislation.vic.gov.au)",
                "reden": "de HTML-pagina van een wet bevat geen tekst; de geldende tekst staat alleen als pdf of Word onder /sites/default/files/, en robots.txt sluit precies die bestanden uit (22-12-2026)"},
     # Australische staten en territoria (#236): bereikbaarheid en robots.txt nagekeken op 22-12-2026
     "AU-SA": {"bron": "South Australian Legislation (legislation.sa.gov.au)",
-              "reden": "robots.txt: Crawl-delay 10, /search uitgesloten; geldende tekst als pdf per wet; kern: Sale of Goods Act, Limitation of Actions Act, Fair Trading Act, Civil Liability Act (22-12-2026)"},
+              "reden": "robots.txt: Crawl-delay 10, /search uitgesloten; CC BY 4.0; geldende tekst als pdf per wet; kern: Sale of Goods Act, Limitation of Actions Act, Fair Trading Act, Civil Liability Act; de lijst per letter bevat ook vervallen wetten en wijzigingswetten zonder geldende pdf, die eerst uitgefilterd moeten worden (01-01-2027)"},
     "AU-WA": {"bron": "Western Australian Legislation (legislation.wa.gov.au)",
-              "reden": "geen robots.txt (404); geconsolideerde Word-HTML per wet via de wetpagina; kern: Sale of Goods Act, Limitation Act, Fair Trading Act, Civil Liability Act (22-12-2026)"},
+              "reden": "geen robots.txt (404); CC BY 4.0; geconsolideerde Word-HTML per wet via de wetpagina; alle geldende Acts uit de lijst per letter, 818 op 01-01-2027 (01-01-2027)"},
     "AU-TAS": {"bron": "Tasmanian Legislation Online (legislation.tas.gov.au)",
-               "reden": "robots.txt: alleen /admin/ uitgesloten; geldende tekst als HTML per wet; kern: Sale of Goods Act, Civil Liability Act (22-12-2026), Limitation Act en Australian Consumer Law (Tasmania) Act (23-12-2026)"},
+               "reden": "robots.txt: alleen /admin/ uitgesloten; CC BY 4.0; geldende tekst als HTML per wet; alle geldende Acts uit de bladerlijst van de site zonder zuivere wijzigingswetten, 607 op 01-01-2027 (01-01-2027)"},
     "AU-ACT": {"status": "geen_bron", "bron": "ACT Legislation Register (legislation.act.gov.au)",
                "reden": "elk verzoek, ook robots.txt, geeft `999 Request Blocked by Security Policy` (webapplicatiefirewall; 22-12-2026); geen omweg"},
     # Overige Canadese provincies en territoria (#235): bereikbaarheid en robots.txt nagekeken op 22-12-2026
@@ -546,7 +546,7 @@ _BEKEND: dict[str, dict] = {
     "CA-SK": {"status": "geen_bron", "bron": "Saskatchewan Publications (publications.saskatchewan.ca)",
         "reden": "open API met alle wetten, maar de voorwaarden (publications.saskatchewan.ca, Copyright) vragen een schriftelijk verzoek aan de King's Printer om de tekst in een andere publicatie te gebruiken (23-12-2026)"},
     "AU-NT": {"bron": "Northern Territory Legislation (legislation.nt.gov.au)",
-              "reden": "robots.txt sluit alleen controlebots uit; het gebied staat publiceren van wetgeving toe onder voorwaarden; geldende tekst als pdf per wet; kern: Sale of Goods Act, Limitation Act, Consumer Affairs and Fair Trading Act, Personal Injuries (Liabilities and Damages) Act (23-12-2026)"},
+              "reden": "robots.txt sluit alleen controlebots uit; het gebied staat publiceren van wetgeving toe onder voorwaarden; geldende tekst als pdf per wet, bruikbaar bij 22 van 23 wetten in een steekproef; alle geldende Acts uit de lijst op titel, 385 op 01-01-2027 (01-01-2027)"},
     # Amerikaanse staten, tweede ronde (22-12-2026)
     "US-AL": {"status": "geen_bron", "bron": "Code of Alabama (alaleg.gov)",
         "reden": "de pagina laadt maar de tekst komt uit een GraphQL-dienst die een gewoon verzoek weigert (403); een pdf van de hele code bestaat niet meer (404) (22-12-2026)"},

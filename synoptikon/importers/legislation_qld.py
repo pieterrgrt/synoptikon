@@ -1,6 +1,7 @@
 """AU-QLD: Queensland Legislation (legislation.qld.gov.au, Office of the Queensland Parliamentary Counsel), geldende tekst.
 
-Id = document-id van de site, bijvoorbeeld `act-1974-075` (Limitation of Actions Act 1974). De tekst komt uit de
+Id = document-id van de site, bijvoorbeeld `act-1974-075` (Limitation of Actions Act 1974); wetten zonder nummer hebben
+letters (`act-1995-lra`, Law Reform Act 1995). De tekst komt uit de
 weergave van de hele wet (`/view/whole/html/inforce/current/<id>`); die staat in `<div id="fragview">`. Per section een
 `<P class="HeadingParagraph">` met het nummer in `HeadingStyle` en de kop in `HeadingName`. Koppen van Chapter, Part,
 Division en Subdivision (`…HeadingParagraph` met een anker `ch.1`, `pt.3-div.2` …) vormen samen het `pad`. De
@@ -24,6 +25,7 @@ BASIS = "https://www.legislation.qld.gov.au/view/whole/html/inforce/current"
 _NIVEAU = {"ch": 0, "pt": 1, "div": 2, "sdiv": 3}
 _KOP = re.compile(r'<(?:p|div) class="(Chapter|Part|Other|Schedule)HeadingParagraph"[^>]*>(.*?)</p>', re.S | re.I)
 _SECTIE = re.compile(r'<P class="HeadingParagraph"[^>]*>(.*?)</P>', re.S | re.I)
+_VERVALLEN = re.compile(r"\[(?:Expired|Repealed|Omitted|Relocated)\]$", re.I)
 _GESCHIEDENIS = re.compile(r'<BLOCKQUOTE class="view-history-note history-note">.*?</BLOCKQUOTE>', re.S | re.I)
 
 
@@ -37,7 +39,7 @@ def _tekst(fragment: str) -> str:
 
 
 def _id(wet_id: str) -> str:
-    if not re.fullmatch(r"(?:act|sl)-\d{4}-\d{3,4}", wet_id):
+    if not re.fullmatch(r"(?:act|sl)-\d{4}-(?:\d{3,4}|[a-z]+)", wet_id):
         raise ValueError(f"ongeldig Queensland-id {wet_id!r} (verwacht bijv. act-1974-075)")
     return wet_id
 
@@ -79,6 +81,9 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
                                  pad=" › ".join(p for p in pad if p) or None))
     if not artikelen:
         raise RuntimeError(f"Queensland-wet {wet_id}: geen sections gevonden")
+    # Een vervallen nummer dat opnieuw is gebruikt staat er twee keer; alleen de geldende section telt dan.
+    geldend = {a.nummer for a in artikelen if not _VERVALLEN.match(a.opschrift or "")}
+    artikelen = [a for a in artikelen if a.nummer not in geldend or not _VERVALLEN.match(a.opschrift or "")]
     return Geparseerd(wet_id=wet_id, titel=titel or act or f"Queensland {wet_id}", versie=date.today().isoformat(),
                       bron_url=bron_url or f"{BASIS}/{wet_id}", artikelen=artikelen, ruw=data, ruw_extensie="html")
 

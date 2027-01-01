@@ -1,0 +1,171 @@
+"""AU-QLD, AU-TAS, AU-WA en AU-NT: lijst van geldende Acts, dekking, nachtronde en wat de parsers eerder misten (#513)."""
+import json
+
+import pytest
+from sqlalchemy import delete, select
+
+from synoptikon import db as database
+from synoptikon.importers import Artikel, Geparseerd, au_staten_register as lijst, bijwerken, legislation_qld, legnt, legtas, legwa, ruimte
+from synoptikon.models import Wettekst
+from synoptikon.services import dekking, gegevensbronnen
+
+STATEN = ("AU-QLD", "AU-TAS", "AU-WA", "AU-NT")
+
+
+@pytest.fixture
+def klein(monkeypatch):
+    monkeypatch.setattr(lijst, "MINSTENS", dict.fromkeys(STATEN, 1))
+
+
+def _rij(i):
+    return {"id": {"__type__": "UniString", "__value__": i}}
+
+
+def test_qld_en_tas_pagineren_per_eeuw(klein, monkeypatch):
+    monkeypatch.setattr(lijst, "PAGINA", 2)
+    bladen = {("1", 1): [_rij("act-1974-075"), _rij("act-1995-lra")], ("1", 3): _rij("act-1896-006"), ("2", 1): []}
+    vragen = []
+
+    def haal(url, params):
+        vragen.append((url, params))
+        eeuw = "1" if "Year=1?" in params["expression"] else "2"
+        return {"data": bladen[eeuw, params["start"]]}
+
+    assert lijst.geldende_acts("AU-QLD", haal) == {"act-1974-075", "act-1995-lra", "act-1896-006"}
+    assert [p["start"] for _, p in vragen] == [1, 3, 1]
+    assert all("Repealed=N" in p["expression"] and "PitValid=@pointInTime(" in p["expression"] for _, p in vragen)
+    lijst.geldende_acts("AU-TAS", haal)
+    assert vragen[-1][0].startswith("https://www.legislation.tas.gov.au/") and "Amending<>pure" in vragen[-1][1]["expression"]
+
+
+def test_wa_lijst_per_letter(klein):
+    paginas = {"a": "<tr><td><a href='law_a1.html&amp;view=consolidated' class='citation alive'>Aboriginal Affairs Act 1972</a></td></tr>",
+               "s": "<tr><td><a href='law_a726.html&amp;view=consolidated'>Sale of Goods Act 1895</a></td></tr><a href='law_s99.html'>regels</a>"}
+    gezien = []
+
+    def haal(url):
+        gezien.append(url)
+        return paginas.get(url.rsplit("_", 1)[-1][0], "")
+
+    assert lijst.geldende_acts("AU-WA", haal) == {"a1", "a726"}
+    assert len(gezien) == 26
+
+
+def test_nt_lijst_zonder_wat_geen_act_is(klein):
+    pagina = ('<a href="/en/Legislation/SALE-OF-GOODS-ACT-1972">Sale of Goods Act 1972</a>'
+              '<a href="/en/Legislation/ADMINISTRATIVE-ARRANGEMENTS-ORDER">Administrative Arrangements Order</a>'
+              '<a href="/en/LegislationPortal/Acts">Acts</a>')
+    assert lijst.geldende_acts("AU-NT", lambda url: pagina) == {"sale-of-goods-act-1972"}
+
+
+def test_te_korte_lijst_is_een_fout():
+    with pytest.raises(RuntimeError, match="verwacht minstens"):
+        lijst.geldende_acts("AU-NT", lambda url: "<html>onderhoud</html>")
+
+
+def test_nieuwste_eerst(monkeypatch):
+    monkeypatch.setattr(lijst, "geldende_acts", lambda st: {"act-1896-006", "act-2024-001", "act-1995-lra"})
+    assert lijst.aan_te_vullen("AU-QLD") == ["act-2024-001", "act-1995-lra", "act-1896-006"]
+
+
+@pytest.mark.parametrize("stelsel", STATEN)
+def test_dekking_meet_tegen_de_lijst(monkeypatch, stelsel):
+    monkeypatch.setattr(lijst, "geldende_acts", lambda st: {f"{st}-1", f"{st}-2"})
+    monkeypatch.setattr(dekking, "_aanwezig", lambda db, st: {f"{st}-1"})
+    with database.session() as s:
+        r = dekking.meet(s, stelsel)
+        assert (r.methode, r.totaal, r.aanwezig, json.loads(r.ontbrekend)) == ("register", 2, 1, [f"{stelsel}-2"])
+        s.rollback()
+
+
+@pytest.mark.parametrize("stelsel,importer,buiten,kern", [
+    ("AU-QLD", legislation_qld, "act-2099-001", "act-1896-006"),
+    ("AU-TAS", legtas, "act-2099-001", "act-1896-014"),
+    ("AU-WA", legwa, "a999999", "a726"),
+    ("AU-NT", legnt, "test-act-2099", "sale-of-goods-act-1972"),
+])
+def test_nachtronde_haalt_wat_buiten_de_kern_valt(monkeypatch, stelsel, importer, buiten, kern):
+    def weg():
+        with database.session() as s:
+            s.execute(delete(Wettekst).where(Wettekst.stelsel_code == stelsel, Wettekst.wet_id.in_([buiten, kern])))
+            s.commit()
+        bijwerken._aanvullen_bestand().unlink(missing_ok=True)
+
+    weg()
+    gehaald = []
+
+    def haal_op(i, titel=None):
+        gehaald.append(i)
+        return Geparseerd(wet_id=i, titel="Test Act 2099", versie="2099-01-01", bron_url="https://example.org", ruw=b"x", ruw_extensie="html",
+                          artikelen=[Artikel(nummer="1", tekst="This Act may be cited as the Test Act 2099.")])
+
+    monkeypatch.setattr(lijst, "geldende_acts", lambda st: {buiten, kern})
+    monkeypatch.setattr(importer, "haal_op", haal_op)
+    monkeypatch.setattr(ruimte, "controleer", lambda: None)
+    monkeypatch.setattr(ruimte, "data_gb", lambda: 1.0)
+    bijwerken.Ronde(database.session_factory(), bronnen=["aanvullen"], stelsels=[stelsel], melder=lambda t: None).draai()
+    assert gehaald == [buiten]  # de kernwet loopt via `register`
+    with database.session() as s:
+        assert s.scalars(select(Wettekst).where(Wettekst.stelsel_code == stelsel, Wettekst.wet_id == buiten)).one()
+    weg()
+
+
+def test_ids_zonder_gewoon_nummer():
+    assert legislation_qld._id("act-1995-lra") == "act-1995-lra"
+    assert legtas._id("act-2011-48A") == "act-2011-48A"
+    for importer, fout in ((legislation_qld, "act-1995-../x"), (legtas, "act-2011-48a/x")):
+        with pytest.raises(ValueError):
+            importer._id(fout)
+
+
+def test_qld_hergebruikt_nummer_alleen_de_geldende_section():
+    def sectie(nr, kop, tekst):
+        return f'<P class="HeadingParagraph"><B class="HeadingStyle">{nr}</B><span class="HeadingName">{kop}</span></P><p>{tekst}</p>'
+
+    h = ('<h1 class="title">Test Act 2006</h1><div id="fragview">' + sectie("392", "[Expired]", "") + sectie("393", "[Expired]", "")
+         + sectie("393", "Confidential information", "This section applies.") + '<div id="push"></div>')
+    g = legislation_qld.parse(h.encode(), "act-2006-012")
+    assert [(a.nummer, a.opschrift) for a in g.artikelen] == [("392", "[Expired]"), ("393", "Confidential information")]
+
+
+def test_tas_leest_door_na_een_strafbepaling_en_een_tabel():
+    h = ('<div class="content"><span class=\'TopHeadingSpan\'>Juries Act 2003</span>'
+         '<P class="HeadingParagraph"><B>20.</B> <B>Jury list</B></P><BLOCKQUOTE class="Paragraph">(4B) A person must not fail to comply.'
+         '<DIV class="Paragraph">Penalty: Fine not exceeding 30 penalty units.</DIV></BLOCKQUOTE>'
+         '<BLOCKQUOTE class="Paragraph">(5) The Sheriff may amend a jury list.</BLOCKQUOTE>'
+         '<div class="table-responsive"><table><tr><td>Column 1</td><td>Column 2</td></tr></table></div>'
+         '<BLOCKQUOTE class="Paragraph">(6) A jury list has effect.</BLOCKQUOTE>'
+         '<blockquote class="PartHeadingParagraph">SCHEDULE 1 - Persons</blockquote><P>Bijlage</P>'
+         '</div><div id="push"></div><footer>You are directed to a disclaimer</footer>')
+    (a,) = legtas.parse(h.encode(), "act-2003-048").artikelen
+    assert a.tekst.split("\n\n") == ["(4B) A person must not fail to comply.", "Penalty: Fine not exceeding 30 penalty units.",
+                                     "(5) The Sheriff may amend a jury list.", "Column 1", "Column 2", "(6) A jury list has effect."]
+
+
+def test_tas_geciteerde_section_is_geen_eigen_artikel():
+    def sectie(anker, nr, tekst):
+        return f'<P class="HeadingParagraph"><a name="{anker}"></a><B>{nr}.</B> <B>Kop</B></P><BLOCKQUOTE>{tekst}</BLOCKQUOTE>'
+
+    h = ('<div class="content">' + sectie("GS1@EN", "1", "Na section 5 komt:") + sectie("GS1@Je@GS5A@EN", "5A", "Ingevoegd.")
+         + sectie("GS2@EN", "2", "Slot.") + sectie("JS1@Ja6@GC1@Je@GS162A@EN", "162A", "Bijlage.") + "</div>")
+    a = legtas.parse(h.encode(), "act-2011-002").artikelen
+    assert [(x.nummer, x.tekst) for x in a] == [("1", "Na section 5 komt:\n\n5A. Kop\n\nIngevoegd."), ("2", "Slot.")]
+
+
+def test_wa_definities_straf_en_tabel_horen_bij_de_tekst_en_een_bijlage_niet():
+    def p(klasse, tekst):
+        return f"<p class={klasse}>{tekst}</p>"
+
+    h = "<body>" + "".join([
+        p("TOC8", "1.Short title"), p("Heading5", "4.Terms used"), p("Defstart", "axle group means —"), p("Defpara", "(a) a single axle group; or"),
+        p("Defsubpara", "(i) two axles;"), p("Penstart", "Penalty: a fine of $2 500."), p("TableNAm", "24 PU"), p("Footnotesection", "[Section 4 amended]"),
+        p("Ednotesection", "[5.Deleted]"), p("yScheduleHeading", "Schedule 1"), p("Normal", "J.D. STEWART"), p("nHeading2", "Notes"), p("Normal", "na de tekst")])
+    (a,) = legwa.parse(h.encode(), "a1").artikelen
+    assert a.tekst.split("\n\n") == ["axle group means —", "    (a) a single axle group; or", "        (i) two axles;",
+                                     "Penalty: a fine of $2 500.", "24 PU"]
+
+
+def test_licenties_zijn_nagelezen():
+    for host in ("www.legislation.qld.gov.au", "www.legislation.tas.gov.au", "www.legislation.wa.gov.au", "legislation.sa.gov.au"):
+        b = gegevensbronnen.van(f"https://{host}/x")
+        assert b.licentie.startswith("CC BY 4.0") and b.hergebruik == "open"
