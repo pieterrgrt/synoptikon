@@ -69,6 +69,7 @@ HOST_TUSSENTIJD = {"treaties.un.org": 2.0, "data.bka.gv.at": 2.0, "ris.bka.gv.at
                    "www.parliament.gov.zm": 10.0, "data.gov.lt": 5.0, "get.data.gov.lt": 5.0, "www.donneesquebec.ca": 10.0, "www.flsenate.gov": 10.0, "www.palegis.us": 5.0, "iga.in.gov": 5.0, "legislature.vermont.gov": 30.0, "le.utah.gov": 10.0, "law.lis.virginia.gov": 10.0, "www.impo.com.uy": 10.0,
                    "matsne.gov.ge": 10.0, "he.wikisource.org": 5.0, "zh.wikisource.org": 5.0, "manshurat.org": 10.0, "collections.concourt.org.za": 2.0,
                    "www.argentina.gob.ar": 10.0,
+                   "legislation.sa.gov.au": 10.0, "www.legislation.sa.gov.au": 10.0,  # Crawl-delay 10 in robots.txt (01-01-2027, #517)
                    "zenodo.org": 10.0,  # Crawl-delay 10 in robots.txt (27-12-2026)
                    "kremlin.ru": 10.0,  # geen Crawl-delay, maar na een paar honderd snelle verzoeken een 403 (23-12-2026)
                    "data.capitol.hawaii.gov": 3.0,  # na ruim tweehonderd verzoeken met een seconde ertussen even onbereikbaar (24-12-2026)

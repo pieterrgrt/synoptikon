@@ -7,20 +7,26 @@ Revision and Publication Act 2002) levert de tekst via `pdftekst`. Per section s
 1895`, `Published under the Legislation Revision and Publication Act 2002 7`, `… —Part 1`) vallen weg, de inhoudsopgave
 (vóór `The Parliament of South Australia enacts as follows:`), de bijlagen en de wetgevingsgeschiedenis ook.
 robots.txt van legislation.sa.gov.au vraagt `Crawl-delay: 10` en sluit `/search` uit; de importer wacht tien seconden
-tussen de twee verzoeken.
+tussen de twee verzoeken (`http.HOST_TUSSENTIJD`).
+De lijst van alle geldende Acts (`au_staten_register`) bewaart per wet het pad zoals de site het schrijft, met haakjes en
+spaties (`salaries adjustment (public offices) act 1976`); de slug van de pdf heeft die niet. `PADEN` koppelt beide.
+Een wet zonder geldende pdf (de wetpagina verwijst dan naar `principalamending.htm` of `see.htm`, bijv. een wijzigingswet of de
+Small Business Commissioner Act 2011) geeft `ImportOvergeslagen`.
 """
 from __future__ import annotations
 
 import re
-import time
 from datetime import date
+from urllib.parse import unquote
 
-from . import Artikel, Geparseerd
+from . import Artikel, Geparseerd, ImportOvergeslagen
 from .http import client
 from .pdftekst import regels as pdf_regels
 
 PAGINA = "https://legislation.sa.gov.au/lz?path=/c/a/{naam}"
 PDF = "https://www.legislation.sa.gov.au/_legislation-documents/lz/c/a/{slug}/current/{bestand}"
+PADEN: dict[str, str] = {}  # wet_id → pad uit de lijst (`…/c/a/<pad>`), gevuld door `au_staten_register.geldende_acts`
+_PDF = re.compile(r"/lz/c/a/([^/\"'\s?]+)/current/([\d.]+\.auth\.pdf)")
 _RUIS = re.compile(r"^(?:\d\d\.\d\d\.\d{4}—.*\d{4}|.*\d{4}—\d\d\.\d\d\.\d{4}|(?:\d+ )?Published under the Legislation Revision.*|.+—(?:Part|Division) \S+)$")
 _SECTIE = re.compile(r"^([A-Z]?\d+[A-Z]*)—(.+)$")
 _DEEL = re.compile(r"^(Part|Division) (\S+)—(.+)$")
@@ -31,6 +37,12 @@ def _id(wet_id: str) -> str:
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", wet_id):
         raise ValueError(f"ongeldig SA-id {wet_id!r} (verwacht bijv. sale-of-goods-act-1895)")
     return wet_id
+
+
+def id_uit_pad(pad: str) -> str:
+    """`salaries%20adjustment%20(public%20offices)%20act%201976` → `salaries-adjustment-public-offices-act-1976`."""
+    tekst = unquote(pad).lower().replace("'", "").replace("\u2019", "")
+    return re.sub(r"[^a-z0-9]+", "-", tekst).strip("-")
 
 
 def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | None = None) -> Geparseerd:
@@ -90,14 +102,15 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
 
 def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     wet_id = _id(wet_id)
-    pagina = PAGINA.format(naam=wet_id.replace("-", "%20"))
+    pagina = PAGINA.format(naam=PADEN.get(wet_id) or wet_id.replace("-", "%20"))
     with client(timeout=180.0) as c:
         r = c.get(pagina, follow_redirects=True)
         r.raise_for_status()
-        m = re.search(rf"/lz/c/a/{re.escape(wet_id)}/current/([\d.]+\.auth\.pdf)", r.text)
+        m = _PDF.search(r.text)
         if not m:
+            if "principalamending.htm" in r.text or "/see.htm" in r.text:
+                raise ImportOvergeslagen("de bron geeft geen tekst: wijzigingswet of wet zonder eigen geldende versie")
             raise RuntimeError(f"Zuid-Australische wet {wet_id}: geen huidige pdf gevonden")
-        time.sleep(10)
-        d = c.get(PDF.format(slug=wet_id, bestand=m.group(1)), follow_redirects=True)
+        d = c.get(PDF.format(slug=m.group(1), bestand=m.group(2)), follow_redirects=True)
         d.raise_for_status()
     return parse(d.content, wet_id, pagina, titel)

@@ -1,10 +1,15 @@
-"""AU-QLD, AU-TAS, AU-WA en AU-NT: de lijst van alle geldende Acts (#513), in de vorm van het `wet_id` van de importer.
+"""AU-QLD, AU-TAS, AU-WA, AU-NT en AU-SA: de lijst van alle geldende Acts (#513), in de vorm van het `wet_id` van de importer.
 
 * AU-QLD en AU-TAS draaien op dezelfde software. De bladerpagina (`/browse/inforce`) haalt haar lijst als JSON op bij
   `/projectdata`; wij stellen dezelfde vraag, met de datum van vandaag. Queensland: `Repealed=N`. Tasmanië laat daarnaast
   wetten weg die alleen andere wetten wijzigen (`Amending<>pure`), zoals de site zelf ook doet.
 * AU-WA: `actsif_<letter>.html`, een tabel met de geldende Acts per beginletter.
 * AU-NT: één pagina met alle geldende Acts; wat geen Act is (de Administrative Arrangements Order) valt weg.
+* AU-SA (#517): de lijst van legislation.sa.gov.au per beginletter, één pagina per letter. Wat `Ceased` is valt weg. Wijzigings- en
+  intrekkingswetten (`Statutes Amendment (…) Act`, `… Repeal Act`) hebben geen geldende pdf en blijven buiten de lijst; andere
+  wetten zonder pdf (bijv. `… Amendment Act 1889`) legt de nachtronde vast als zonder tekst, en de dekking telt ze dan niet mee.
+  Het pad uit de lijst heeft haakjes en spaties; de importer (`legsa`) heeft dat pad nodig, dus het komt in `legsa.PADEN`.
+  robots.txt: Crawl-delay 10 (`http.HOST_TUSSENTIJD`), `/legislation/acts/consolidated` is niet uitgesloten.
 
 robots.txt en voorwaarden nagelezen op 01-01-2027: geen van deze adressen is uitgesloten. QLD, TAS en WA geven hun
 wetgeving vrij onder CC BY 4.0; het Northern Territory staat publiceren toe onder voorwaarden (zie `legnt`).
@@ -17,7 +22,9 @@ import re
 import string
 from collections.abc import Callable, Iterable
 from datetime import date
+from urllib.parse import unquote
 
+from . import legsa
 from .http import client
 
 _ENACT = {
@@ -25,13 +32,17 @@ _ENACT = {
     "AU-TAS": ("https://www.legislation.tas.gov.au/projectdata", "EnAct-BrowseDataSource",
                "PrintType=act.reprint AND Repealed<>Y AND Amending<>pure"),
 }
+SA = ("https://www.legislation.sa.gov.au/legislation/acts/consolidated?collection=sagov~sp-legsa-search"
+      "&meta_resourceClass=act&meta_resourceVersionType=consolidated&meta_resourceTitleAZ={letter}")
 WA = "https://www.legislation.wa.gov.au/legislation/statutes.nsf/actsif_{letter}.html"
 NT = "https://legislation.nt.gov.au/en/LegislationPortal/Acts/By-Title?status=inforce"
 PAGINA = 500
 # Ruim onder de stand van 01-01-2027 (572, 607, 818 en 385): minder betekent dat de bron of haar opmaak veranderd is.
-MINSTENS = {"AU-QLD": 400, "AU-TAS": 400, "AU-WA": 600, "AU-NT": 250}
+MINSTENS = {"AU-QLD": 400, "AU-TAS": 400, "AU-WA": 600, "AU-NT": 250, "AU-SA": 700}
 
 _WA_RIJ = re.compile(r"href='law_(a\d+)\.html[^']*'")
+_SA_RIJ = re.compile(r'title="https://www\.legislation\.sa\.gov\.au/lz\?path=/c/a/([^"]+)"[^>]*>\s*(.*?)\s*</a>(.*?)</tr>', re.S)
+_SA_WIJZIGING = re.compile(r"^(?:the )?statutes amendment\b|\brepeal act\b", re.I)
 _NT_RIJ = re.compile(r'href="/en/Legislation/([^"/?#]+)"[^>]*>(.*?)</a>', re.S | re.I)
 
 
@@ -69,6 +80,18 @@ def _nt(haal: Callable[[str], str]) -> set[str]:
     return uit
 
 
+def _sa(haal: Callable[[str], str]) -> set[str]:
+    uit: set[str] = set()
+    for letter in string.ascii_uppercase:
+        for pad, titel, rest in _SA_RIJ.findall(haal(SA.format(letter=letter))):
+            if "Ceased" in rest or _SA_WIJZIGING.search(unquote(pad)):
+                continue
+            wet_id = legsa.id_uit_pad(pad)
+            legsa.PADEN[wet_id] = pad
+            uit.add(wet_id)
+    return uit
+
+
 def geldende_acts(stelsel: str, haal=None) -> set[str]:
     """De id's van alle geldende Acts; `haal` is er voor tests: `(url, params) -> dict` (QLD, TAS) of `(url) -> html`."""
     with client(timeout=120.0) as c:
@@ -85,7 +108,7 @@ def geldende_acts(stelsel: str, haal=None) -> set[str]:
         if stelsel in _ENACT:
             ids = _enact(stelsel, haal or json_op)
         else:
-            ids = {"AU-WA": _wa, "AU-NT": _nt}[stelsel](haal or html_op)
+            ids = {"AU-WA": _wa, "AU-NT": _nt, "AU-SA": _sa}[stelsel](haal or html_op)
     if len(ids) < MINSTENS[stelsel]:
         raise RuntimeError(f"{stelsel}: de lijst van geldende Acts telt er maar {len(ids)} (verwacht minstens {MINSTENS[stelsel]})")
     return ids
