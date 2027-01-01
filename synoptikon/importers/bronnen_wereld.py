@@ -617,7 +617,7 @@ _BEKEND: dict[str, dict] = {
     "US-TN": {"status": "geen_bron", "bron": "Tennessee Code (capitol.tn.gov)",
         "reden": "geen verbinding met capitol.tn.gov; de staat publiceert de code via LexisNexis (22-12-2026)"},
     "US-TX": {"bron": "Texas Statutes (tcss.legis.texas.gov)",
-        "reden": "robots.txt bestaat niet (404); volledige HTML per hoofdstuk op de bestandsdienst achter de site (/resources/BC/htm/BC.2.htm); kern: Business & Commerce Code ch. 1, 2, 9 en 17, Business Organizations Code ch. 21 en 101, Civil Practice ch. 16 (23-12-2026)"},
+        "reden": "robots.txt bestaat niet (404; nagelezen 01-01-2027); volledige HTML per hoofdstuk op de bestandsdienst achter de site (/resources/BC/htm/BC.2.htm); de noemer is de lijst van alle hoofdstukken in de officiële zips per wetboek (/resources/Zips/BC.htm.zip, zonder de Constitution; #519); kern: Business & Commerce Code ch. 1, 2, 9 en 17, Business Organizations Code ch. 21 en 101, Civil Practice ch. 16 (23-12-2026)"},
     "US-UT": {"bron": "Utah Code (le.utah.gov)",
         "reden": "robots.txt laat /xcode/ toe (Crawl-delay 10); XML per hoofdstuk; van artikelen met een oude en een nieuwe versie telt de geldende; kern: title 70A (UCC), 13-11, 16-10a en 78B-2; het hoofdstuk over de LLC (48-3a) heeft in de bron zelf nog maar twee artikelen en doet niet mee (23-12-2026)"},
     "US-VT": {"bron": "Vermont Statutes (legislature.vermont.gov)",
