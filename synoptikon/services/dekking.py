@@ -25,6 +25,7 @@ Per stelsel één methode:
   - EU: de catalogus van geldende handelingen uit Cellar (tabel `eu_handeling`, bijgehouden door `bijwerken`);
   - US: de titels van de US Code (laatste release point van uscode.house.gov);
   - US-TX: alle hoofdstukken van de Texas Statutes uit de zips per wetboek (`importers/texas_register.py`, #519);
+  - US-WA: alle hoofdstukken van de Revised Code of Washington uit de mappen van de wetgever (`importers/washington_register.py`, #520);
   - US-CA: de geldende codes in CODES_TBL.dat van de Californische PUBINFO-download;
   - FR: de codes uit de LEGI-dump, als die er is;
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken);
@@ -383,6 +384,13 @@ def _us_tx(db: Session) -> Meting:
                         set(texas_register.hoofdstukken()))
 
 
+def _us_wa(db: Session) -> Meting:
+    from ..importers import washington_register
+
+    return _zonder_lege(db, "US-WA", "Revised Code of Washington: alle hoofdstukken in de mappen van de wetgever (lawfilesext.leg.wa.gov)",
+                        set(washington_register.hoofdstukken()))
+
+
 def _no(db: Session) -> Meting:
     from ..importers import lovdata
 
@@ -519,7 +527,7 @@ def _hk(db: Session) -> Meting:
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "NZ": _nz, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
     "MT": _mt, "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "EE": _ee, "FI": _fi, "LU": _lu, "LT": _lt, "IE": _ie, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
-    "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr, "US-CA": _us_ca, "US-TX": _us_tx,
+    "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr, "US-CA": _us_ca, "US-TX": _us_tx, "US-WA": _us_wa,
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,
     "HCCH": _hcch, "RVE": _rve, "UN": _un, "WTO": _wto,

@@ -143,7 +143,7 @@ BRONNEN: list[Gegevensbron] = [
                  toelichting="Geen robots.txt (24-12-2026). Pdf met tekstlaag per article."),
     Gegevensbron("app.leg.wa.gov", "US-WA", "Revised Code of Washington (Statute Law Committee)", "wetgeving",
                  "officiële publicatie van de Washington State Legislature; geen expliciete hergebruiklicentie gevonden", "onbekend",
-                 toelichting="HTML per artikel uit de open bestandsdienst lawfilesext.leg.wa.gov, zonder robots.txt (24-12-2026)."),
+                 toelichting="HTML per artikel uit de open bestandsdienst lawfilesext.leg.wa.gov, zonder robots.txt (404, 24-12-2026 en 01-01-2027); de lijst van hoofdstukken komt uit de titlemappen."),
     Gegevensbron("data.capitol.hawaii.gov", "US-HI", "Hawaii Revised Statutes (Hawaii State Legislature)", "wetgeving",
                  "officiële publicatie van de Hawaii State Legislature; geen expliciete hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt staat alles toe (24-12-2026). HTML per artikel."),

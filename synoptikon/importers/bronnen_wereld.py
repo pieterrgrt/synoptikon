@@ -625,7 +625,7 @@ _BEKEND: dict[str, dict] = {
     "US-VA": {"status": "gepland", "bron": "Code of Virginia (law.lis.virginia.gov)",
         "reden": "tekst gelezen: importer klaar, maar wacht op het nakijken van de voorwaarden; robots.txt sluit alleen GPTBot uit en vraagt Crawl-delay 10; HTML per title of hoofdstuk (/vacodefull/); de site biedt de wetgeving aan ontwikkelaars aan voor andere weergaven, onderaan staat wel `All rights reserved`; van artikelen met een oude en een nieuwe versie telt de geldende; kern: titles 8.1A, 8.2 en 8.9A (UCC), 11 ch. 1, 13.1 ch. 9 en 12, 59.1 ch. 17 en 8.01 ch. 4 (24-12-2026)"},
     "US-WA": {"bron": "Revised Code of Washington (lawfilesext.leg.wa.gov)",
-        "reden": "geen robots.txt; open bestandsdienst van de wetgever met HTML per artikel (/law/RCW/); app.leg.wa.gov, waar robots.txt 403 geeft, wordt niet opgehaald; kern: title 62A (UCC, ch. 1, 2 en 9A), 23B, 19.36, 19.86, 25.15 en 4.16 (24-12-2026)"},
+        "reden": "geen robots.txt (404; nagelezen 01-01-2027); open bestandsdienst van de wetgever met HTML per artikel (/law/RCW/); de noemer is de lijst van alle hoofdstukken in de titlemappen (2.792 hoofdstukken in 101 titles, #520); app.leg.wa.gov, waar robots.txt 403 geeft, wordt niet opgehaald; kern: title 62A (UCC, ch. 1, 2 en 9A), 23B, 19.36, 19.86, 25.15 en 4.16 (24-12-2026)"},
     "US-WV": {"bron": "West Virginia Code (code.wvlegislature.gov)",
         "reden": "robots.txt van code.wvlegislature.gov sluit alleen /wp-admin/ uit; geen voorwaarden gevonden; pdf met tekstlaag per article of hoofdstuk (/pdf/46-2/); kern: ch. 46 art. 1, 2 en 9 (UCC), 46A art. 6, 31B, 31D en 55 art. 2 (24-12-2026)"},
     "US-WY": {"bron": "Wyoming Statutes (wyoleg.gov)",
