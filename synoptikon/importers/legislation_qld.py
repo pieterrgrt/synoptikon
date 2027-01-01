@@ -84,7 +84,8 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
         nummer, plek = _tekst(nr.group(1)) if nr else "", [p for p in pad if p]
         eigen = bool(nummer)
         if bijlage:
-            sch = " ".join(["Sch", *bijlage[0][0].split(".")[1:]])
+            m = re.match(r"(Sch|Att|App)[a-z]*(?: (\d+[A-Z]*))?", bijlage[0][1])  # Schedule 1, Attachment 1, Appendix
+            sch = " ".join(x for x in m.groups() if x) if m else "Sch"
             eigen = eigen and bool(anker and re.fullmatch(r"sch(?:\.\w+)?-sec\.\w+", anker.group(1)))
             nummer, plek = f"{sch} s {nummer}" if eigen else sch, [t for _, t in bijlage]
         if not eigen:

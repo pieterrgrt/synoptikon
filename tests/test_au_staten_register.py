@@ -177,10 +177,10 @@ def test_qld_sections_van_een_bijlage_zoals_het_criminal_code():
          + kop("Chapter", "sch.1-pt.1-ch.1", "Chapter 1") + sectie("sch.1-sec.1", "1") + kop("Chapter", "sch.1-pt.1-ch.2", "Chapter 2")
          + sectie("sch.1-sec.2", "2") + sectie("sch.1-sec.1-oc.2", "1")
          + '<P class="HeadingParagraph"><a name="sch.1-sec"></a><span class="HeadingName">Punishment</span></P><p>Life.</p>'
-         + kop("Schedule", "sch.2", "Schedule 2") + '<P class="HeadingParagraph"><a name="sch.2-sec-oc.1"></a>Oath</P><p>I swear.</p>' + '<div id="push"></div>')
+         + kop("Schedule", "sch.2", "Attachment 2 Oaths") + '<P class="HeadingParagraph"><a name="sch.2-sec-oc.1"></a>Oath</P><p>I swear.</p>' + '<div id="push"></div>')
     a = legislation_qld.parse(h.encode(), "act-1899-009").artikelen
     assert [(x.nummer, x.pad) for x in a] == [("1", None), ("Sch 1 s 1", "Schedule 1 The Criminal Code › Part 1 › Chapter 1"),
-                                              ("Sch 1 s 2", "Schedule 1 The Criminal Code › Part 1 › Chapter 2"), ("Sch 2", "Schedule 2")]
+                                              ("Sch 1 s 2", "Schedule 1 The Criminal Code › Part 1 › Chapter 2"), ("Att 2", "Attachment 2 Oaths")]
     # clausules en koppen zonder eigen nummer blijven bij het artikel waar ze onder staan
     assert [x.tekst for x in a] == ["Tekst.", "Tekst.", "Tekst.\n1 Kop\nTekst.\nPunishment\nLife.", "Oath\nI swear."]
 
