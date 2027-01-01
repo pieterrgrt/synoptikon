@@ -110,7 +110,7 @@ BRONNEN: list[Gegevensbron] = [
                  toelichting="robots.txt sluit alleen /alpha/ en /beta/ uit (23-12-2026 en 01-01-2027); de lijst van hoofdstukken komt uit de Table of Chapters. Alleen de wettekst; de noot blijft als een wijziging nog niet geldt."),
     Gegevensbron("sdlegislature.gov", "US-SD", "South Dakota Codified Laws (Legislative Research Council)", "wetgeving",
                  "officiële publicatie van de South Dakota Legislature; geen expliciete hergebruiklicentie gevonden", "onbekend",
-                 toelichting="robots.txt laat /api/Statutes/ toe (23-12-2026). HTML per hoofdstuk, zonder de bronregels."),
+                 toelichting="robots.txt laat /api/Statutes/ en de sitemap toe (23-12-2026 en 01-01-2027). HTML per hoofdstuk, zonder de bronregels; de lijst van hoofdstukken komt uit de sitemap (Statutes.1.xml en Statutes.2.xml)."),
     Gegevensbron("legislature.vermont.gov", "US-VT", "Vermont Statutes Online (Vermont General Assembly)", "wetgeving",
                  "onofficiële weergave door de Vermont General Assembly zelf; geen expliciete hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt laat /statutes/ toe, Crawl-delay 30 (23-12-2026). HTML per hoofdstuk."),
