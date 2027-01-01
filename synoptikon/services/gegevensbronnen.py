@@ -107,7 +107,7 @@ BRONNEN: list[Gegevensbron] = [
                  toelichting="robots.txt laat /crs/ toe (23-12-2026). Eén HTML-bestand per titel, jaarlijks."),
     Gegevensbron("www.revisor.mn.gov", "US-MN", "Minnesota Statutes (Office of the Revisor of Statutes)", "wetgeving",
                  "officiële publicatie van de Minnesota Legislature; geen expliciete hergebruiklicentie gevonden", "onbekend",
-                 toelichting="robots.txt laat /statutes/ toe (23-12-2026). Alleen de wettekst; de noot blijft als een wijziging nog niet geldt."),
+                 toelichting="robots.txt sluit alleen /alpha/ en /beta/ uit (23-12-2026 en 01-01-2027); de lijst van hoofdstukken komt uit de Table of Chapters. Alleen de wettekst; de noot blijft als een wijziging nog niet geldt."),
     Gegevensbron("sdlegislature.gov", "US-SD", "South Dakota Codified Laws (Legislative Research Council)", "wetgeving",
                  "officiële publicatie van de South Dakota Legislature; geen expliciete hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt laat /api/Statutes/ toe (23-12-2026). HTML per hoofdstuk, zonder de bronregels."),
