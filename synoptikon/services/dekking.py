@@ -18,7 +18,7 @@ Per stelsel één methode:
   - JE: de geldende Jersey Laws (L_) uit de zoek-API van jerseylaw.je (Current Laws; zonder Orders en Orders in Council);
   - JP: de geldende wetten (法律) en de grondwet uit de e-Gov 法令検索 (API v2);
   - AU: de geldende principal Acts van de Commonwealth in het Federal Register of Legislation;
-  - AU-QLD, AU-TAS, AU-WA, AU-NT: de geldende Acts uit de lijst op de site van de staat (`importers/au_staten_register.py`);
+  - AU-QLD, AU-TAS, AU-WA, AU-NT, AU-SA: de geldende Acts uit de lijst op de site van de staat (`importers/au_staten_register.py`);
   - NZ: de geldende principal public Acts uit de New Zealand Legislation API (v0);
   - CZ: de geldende zákony en de Ústava uit de open data van e-Sbírka (zonder wijzigingswetten);
   - CA: de geconsolideerde federale Acts uit `lookup/lookup.xml` van justicecanada/laws-lois-xml (zonder de Constitution Acts);
@@ -297,13 +297,17 @@ _AU_STATEN = {
     "AU-TAS": "Tasmanian Legislation Online: Acts in force (zonder wetten die alleen andere wetten wijzigen)",
     "AU-WA": "Western Australian Legislation: Acts in force",
     "AU-NT": "Northern Territory Legislation: Acts in force",
+    "AU-SA": "South Australian Legislation: Acts in force (zonder Ceased en zonder wijzigings- en intrekkingswetten)",
 }
 
 
-def _au_staat(stelsel: str) -> Meting:
+def _au_staat(db: Session, stelsel: str) -> Meting:
     from ..importers import au_staten_register
 
-    return Meting("register", _AU_STATEN[stelsel], au_staten_register.geldende_acts(stelsel))
+    lijst = au_staten_register.geldende_acts(stelsel)
+    if stelsel == "AU-SA":  # wetten zonder geldende pdf die de nachtronde vaststelde, tellen niet mee
+        return _zonder_lege(db, stelsel, _AU_STATEN[stelsel], lijst)
+    return Meting("register", _AU_STATEN[stelsel], lijst)
 
 
 def _nz(db: Session) -> Meting:
@@ -518,7 +522,7 @@ REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "ES-GA": lambda db: _es_deelstaat("ES-GA", "Galicië"),
     "ES-IB": lambda db: _es_deelstaat("ES-IB", "Balearen"),
     "UNIDROIT": _unidroit, "UNCITRAL": _uncitral, "HK": _hk, "JE": _je,
-    **{code: (lambda db, code=code: _au_staat(code)) for code in _AU_STATEN},
+    **{code: (lambda db, code=code: _au_staat(db, code)) for code in _AU_STATEN},
 }
 
 

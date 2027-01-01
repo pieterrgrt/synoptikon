@@ -5,11 +5,11 @@ import pytest
 from sqlalchemy import delete, select
 
 from synoptikon import db as database
-from synoptikon.importers import Artikel, Geparseerd, au_staten_register as lijst, bijwerken, legislation_qld, legnt, legtas, legwa, ruimte
+from synoptikon.importers import Artikel, Geparseerd, ImportOvergeslagen, au_staten_register as lijst, bijwerken, legislation_qld, legnt, legsa, legtas, legwa, ruimte
 from synoptikon.models import Wettekst
 from synoptikon.services import dekking, gegevensbronnen
 
-STATEN = ("AU-QLD", "AU-TAS", "AU-WA", "AU-NT")
+STATEN = ("AU-QLD", "AU-TAS", "AU-WA", "AU-NT", "AU-SA")
 
 
 @pytest.fixture
@@ -83,6 +83,7 @@ def test_dekking_meet_tegen_de_lijst(monkeypatch, stelsel):
     ("AU-TAS", legtas, "act-2099-001", "act-1896-014"),
     ("AU-WA", legwa, "a999999", "a726"),
     ("AU-NT", legnt, "test-act-2099", "sale-of-goods-act-1972"),
+    ("AU-SA", legsa, "test-act-2099", "sale-of-goods-act-1895"),
 ])
 def test_nachtronde_haalt_wat_buiten_de_kern_valt(monkeypatch, stelsel, importer, buiten, kern):
     def weg():
@@ -202,3 +203,85 @@ def test_licenties_zijn_nagelezen():
     for host in ("www.legislation.qld.gov.au", "www.legislation.tas.gov.au", "www.legislation.wa.gov.au", "legislation.sa.gov.au"):
         b = gegevensbronnen.van(f"https://{host}/x")
         assert b.licentie.startswith("CC BY 4.0") and b.hergebruik == "open"
+
+
+def _sa_rij(pad, titel, rest=""):
+    return (f'<tr><td><a href="https://www.legislation.sa.gov.au/s/redirect?x=1" '
+            f'title="https://www.legislation.sa.gov.au/lz?path=/c/a/{pad}">\n  {titel}\n </a>{rest}</td></tr>')
+
+
+def test_sa_lijst_zonder_ceased_en_wijzigingswetten(klein):
+    s = _sa_rij("sale%20of%20goods%20act%201895", "Sale of Goods Act 1895")
+    s += _sa_rij("salaries%20adjustment%20(public%20offices)%20act%201976", "Salaries Adjustment (Public Offices) Act 1976")
+    s += _sa_rij("sale%20of%20fruit%20act%201915", "Sale of Fruit Act 1915", "&nbsp;-&nbsp;Ceased")
+    s += _sa_rij("statutes%20amendment%20(advisory%20panels%20repeal)%20act%202008", "Statutes Amendment (Advisory Panels Repeal) Act 2008")
+    s += _sa_rij("seeds%20act%20repeal%20act%202002", "Seeds Act Repeal Act 2002")
+    s += _sa_rij("the%20settled%20estates%20act%20amendment%20act%201889", "The Settled Estates Act Amendment Act 1889")
+    s += _sa_rij("children%27s%20protection%20act%201993", "Children's Protection Act 1993", "&nbsp;-&nbsp;Act of limited application")
+    gezien = []
+
+    def haal(url):
+        gezien.append(url)
+        return s if url.endswith("=S") else ""
+
+    assert lijst.geldende_acts("AU-SA", haal) == {"sale-of-goods-act-1895", "salaries-adjustment-public-offices-act-1976",
+                                                  "the-settled-estates-act-amendment-act-1889", "childrens-protection-act-1993"}
+    assert len(gezien) == 26 and all(u.startswith("https://www.legislation.sa.gov.au/legislation/acts/consolidated?") for u in gezien)
+    assert legsa.PADEN["salaries-adjustment-public-offices-act-1976"] == "salaries%20adjustment%20(public%20offices)%20act%201976"
+
+
+def test_sa_haal_op_gebruikt_het_pad_uit_de_lijst(monkeypatch):
+    opgehaald = []
+
+    class Antwoord:
+        def __init__(self, tekst="", content=b""):
+            self.text, self.content = tekst, content
+
+        def raise_for_status(self):
+            pass
+
+    class Client:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def get(self, url, **kw):
+            opgehaald.append(url)
+            return Antwoord('<a href="/_legislation-documents/lz/c/a/salaries-adjustment-public-offices-act-1976/current/1976.37.auth.pdf">pdf</a>'
+                            if "lz?path" in url else "", b"%PDF")
+
+    monkeypatch.setattr(legsa, "client", lambda **kw: Client())
+    monkeypatch.setattr(legsa, "parse", lambda data, wet_id, bron_url, titel: (wet_id, bron_url))
+    monkeypatch.setitem(legsa.PADEN, "salaries-adjustment-public-offices-act-1976", "salaries%20adjustment%20(public%20offices)%20act%201976")
+    legsa.haal_op("salaries-adjustment-public-offices-act-1976")
+    assert opgehaald == ["https://legislation.sa.gov.au/lz?path=/c/a/salaries%20adjustment%20(public%20offices)%20act%201976",
+                         "https://www.legislation.sa.gov.au/_legislation-documents/lz/c/a/salaries-adjustment-public-offices-act-1976/current/1976.37.auth.pdf"]
+
+
+def test_sa_wijzigingswet_zonder_pdf_heeft_geen_tekst(monkeypatch):
+    class Client:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def get(self, url, **kw):
+            class A:
+                text = '<a href="/lz/c/a/x-act-1889/principalamending.htm">x</a> <a href="/lz/c/a/x-act-1889/see.htm">y</a>'
+
+                def raise_for_status(self):
+                    pass
+            return A()
+
+    monkeypatch.setattr(legsa, "client", lambda **kw: Client())
+    with pytest.raises(ImportOvergeslagen, match="de bron geeft geen tekst"):
+        legsa.haal_op("the-settled-estates-act-amendment-act-1889")
+
+
+def test_sa_wachttijd_volgt_robots_txt():
+    from synoptikon.importers import http
+
+    assert http._tussentijd("legislation.sa.gov.au") >= 10 and http._tussentijd("www.legislation.sa.gov.au") >= 10
