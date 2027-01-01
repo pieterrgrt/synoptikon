@@ -152,6 +152,35 @@ def test_tas_geciteerde_section_is_geen_eigen_artikel():
     assert [(x.nummer, x.tekst) for x in a] == [("1", "Na section 5 komt:\n\n5A. Kop\n\nIngevoegd."), ("2", "Slot.")]
 
 
+def test_tas_sections_van_een_bijlage_zoals_het_criminal_code():
+    def sectie(anker, nr):
+        return f'<P class="HeadingParagraph"><a name="{anker}"></a><B>{nr}.</B> <B>Kop</B></P><BLOCKQUOTE>Tekst {nr}.</BLOCKQUOTE>'
+
+    def kop(anker, tekst):
+        return f'<blockquote class="PartHeadingParagraph"><a name="{anker}"></a><b>{tekst}</b></blockquote>'
+
+    h = ('<div class="content">' + sectie("GS1@EN", "1") + kop("JS1@EN", "SCHEDULE 1") + kop("JS1@HPI@EN", "PART I - Introductory")
+         + sectie("JS1@GS1@EN", "1") + sectie("JS1@GS1A@EN", "1A") + "</div>")
+    a = legtas.parse(h.encode(), "act-1924-069").artikelen
+    assert [(x.nummer, x.pad) for x in a] == [("1", None), ("Sch 1 s 1", "SCHEDULE 1 › PART I - Introductory"),
+                                              ("Sch 1 s 1A", "SCHEDULE 1 › PART I - Introductory")]
+
+
+def test_qld_sections_van_een_bijlage_zoals_het_criminal_code():
+    def sectie(anker, nr):
+        return f'<P class="HeadingParagraph"><a name="{anker}"></a><B class="HeadingStyle">{nr}</B><span class="HeadingName">Kop</span></P><p>Tekst.</p>'
+
+    def kop(soort, anker, tekst):
+        return f'<p class="{soort}HeadingParagraph"><a name="{anker}"></a>{tekst}</p>'
+
+    h = ('<div id="fragview">' + sectie("sec.1", "1") + kop("Schedule", "sch.1", "Schedule 1 The Criminal Code") + kop("Part", "sch.1-pt.1", "Part 1")
+         + kop("Chapter", "sch.1-pt.1-ch.1", "Chapter 1") + sectie("sch.1-sec.1", "1") + kop("Chapter", "sch.1-pt.1-ch.2", "Chapter 2")
+         + sectie("sch.1-sec.2", "2") + sectie("sch.1-sec.2-sec.99", "99") + kop("Schedule", "sch.2", "Schedule 2") + '<div id="push"></div>')
+    a = legislation_qld.parse(h.encode(), "act-1899-009").artikelen
+    assert [(x.nummer, x.pad) for x in a] == [("1", None), ("Sch 1 s 1", "Schedule 1 The Criminal Code › Part 1 › Chapter 1"),
+                                              ("Sch 1 s 2", "Schedule 1 The Criminal Code › Part 1 › Chapter 2")]
+
+
 def test_wa_definities_straf_en_tabel_horen_bij_de_tekst_en_een_bijlage_niet():
     def p(klasse, tekst):
         return f"<p class={klasse}>{tekst}</p>"

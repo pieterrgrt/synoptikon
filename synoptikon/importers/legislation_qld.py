@@ -5,8 +5,8 @@ letters (`act-1995-lra`, Law Reform Act 1995). De tekst komt uit de
 weergave van de hele wet (`/view/whole/html/inforce/current/<id>`); die staat in `<div id="fragview">`. Per section een
 `<P class="HeadingParagraph">` met het nummer in `HeadingStyle` en de kop in `HeadingName`. Koppen van Chapter, Part,
 Division en Subdivision (`…HeadingParagraph` met een anker `ch.1`, `pt.3-div.2` …) vormen samen het `pad`. De
-wijzigingsgeschiedenis per bepaling (`view-history-note`) valt weg. De schedules (vanaf de eerste
-`ScheduleHeadingParagraph`) worden nog niet ingelezen. `versie` is de datum van ophalen: de pagina is de geldende
+wijzigingsgeschiedenis per bepaling (`view-history-note`) valt weg. Sections van een schedule (anker
+`sch.1-sec.5`, zoals het hele Criminal Code) krijgen het nummer `Sch 1 s 5`; andere tekst uit schedules wordt niet ingelezen. `versie` is de datum van ophalen: de pagina is de geldende
 versie op die dag.
 
 robots.txt (22-12-2026): `User-agent: *` sluit alleen /admin/, /view/html/compare/ en /view/pdf/ uit. Licentie: CC BY 4.0
@@ -61,11 +61,19 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
 
     artikelen: list[Artikel] = []
     pad: list[str | None] = [None] * len(_NIVEAU)
+    bijlage: list[tuple[str, str]] = []  # (anker, kop) van de bijlage en de koppen daarbinnen
     for i, (pos, soort, inhoud, einde) in enumerate(koppen):
+        anker = re.search(r'name="([^"]+)"', inhoud)
         if soort == "schedule":
-            break
+            bijlage = [(anker.group(1) if anker else "sch", _tekst(inhoud))]
+            continue
+        if bijlage and soort != "sectie":  # koppen in een bijlage: het anker noemt alle bovenliggende koppen
+            naam = anker.group(1) if anker else bijlage[0][0]
+            while len(bijlage) > 1 and not naam.startswith(bijlage[-1][0] + "-"):
+                bijlage.pop()
+            bijlage.append((naam, _tekst(inhoud)))
+            continue
         if soort != "sectie":
-            anker = re.search(r'name="([^"]+)"', inhoud)
             laatste = anker.group(1).rsplit("-", 1)[-1].split(".")[0] if anker else "pt"
             n = _NIVEAU.get(laatste, 1)
             pad[n:] = [_tekst(inhoud)] + [None] * (len(_NIVEAU) - n - 1)
@@ -74,11 +82,17 @@ def parse(data: bytes, wet_id: str, bron_url: str | None = None, titel: str | No
         kop = re.search(r'class="HeadingName"[^>]*>(.*?)</span>', inhoud, re.S | re.I)
         if not nr:
             continue
+        voor, plek = "", [p for p in pad if p]
+        if bijlage:
+            eigen = re.fullmatch(r"sch(?:\.(\w+))?-sec\.\w+", anker.group(1)) if anker else None
+            if not eigen:  # een section die de bijlage citeert om in een andere wet te voegen
+                continue
+            voor, plek = f"Sch {eigen.group(1)} s " if eigen.group(1) else "Sch s ", [t for _, t in bijlage]
         volgende = koppen[i + 1][0] if i + 1 < len(koppen) else len(h)
         tekst = _tekst(h[einde:volgende])
         opschrift = _tekst(kop.group(1)) if kop else None
-        artikelen.append(Artikel(nummer=_tekst(nr.group(1)), tekst=tekst or "(repealed)", opschrift=opschrift,
-                                 pad=" › ".join(p for p in pad if p) or None))
+        artikelen.append(Artikel(nummer=voor + _tekst(nr.group(1)), tekst=tekst or "(repealed)", opschrift=opschrift,
+                                 pad=" › ".join(plek) or None))
     if not artikelen:
         raise RuntimeError(f"Queensland-wet {wet_id}: geen sections gevonden")
     # Een vervallen nummer dat opnieuw is gebruikt staat er twee keer; alleen de geldende section telt dan.

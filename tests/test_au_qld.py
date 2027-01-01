@@ -20,7 +20,7 @@ def test_qld_secties_koppen_en_pad():
     g = _fix()
     assert (g.wet_id, g.ruw_extensie, g.titel) == ("act-1896-006", "html", "Sale of Goods Act 1896")
     assert g.bron_url == "https://www.legislation.qld.gov.au/view/whole/html/inforce/current/act-1896-006"
-    assert [a.nummer for a in g.artikelen] == ["1", "2", "3", "4", "5", "6"]  # de schedule valt weg
+    assert [a.nummer for a in g.artikelen] == ["1", "2", "3", "4", "5", "6", "Sch 1 s 1"]  # een section uit de schedule (#513)
     per = {a.nummer: a for a in g.artikelen}
     assert per["1"].opschrift == "Short title" and per["1"].pad == "Part 1 Preliminary"
     assert per["1"].tekst == "This Act may be cited as the Sale of Goods Act 1896."
@@ -43,7 +43,7 @@ def test_lokale_import_van_fixture():
         s.execute(delete(Wettekst).where(Wettekst.stelsel_code == "AU-QLD"))
         s.commit()
         w = store.sla_op(s, "AU-QLD", _fix(), wet="SGA")
-        assert (w.stelsel_code, w.aantal) == ("AU-QLD", 6)
+        assert (w.stelsel_code, w.aantal) == ("AU-QLD", 7)
         s.execute(delete(Wettekst).where(Wettekst.stelsel_code == "AU-QLD"))
         s.commit()
 
