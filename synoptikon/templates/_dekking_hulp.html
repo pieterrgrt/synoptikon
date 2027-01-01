@@ -26,6 +26,8 @@
       {% set adres = sites.get(r.code) %}
       {% if adres %}<p><a class="knop klein" href="{{ adres }}" target="_blank" rel="noopener noreferrer">{{ _('Site openen') }} ↗<span class="verborgen"> {{ vt(r.naam) }}</span></a></p>{% endif %}
       {% if mag_aandragen %}
+      <p><a class="knop klein" href="/dekking/wet/{{ r.code }}">{{ _('Hele wet toevoegen') }}<span class="verborgen"> {{ vt(r.naam) }}</span></a>
+        {% if eigen_wetten.get(r.code) %}<span class="stil klein">· {{ n_('{n} zelf toegevoegd', '{n} zelf toegevoegd', eigen_wetten[r.code]) }}</span>{% endif %}</p>
       <details class="hulp-toevoegen">
         <summary class="klein">{{ _('Bron toevoegen') }}<span class="verborgen"> {{ vt(r.naam) }}</span></summary>
         <form data-scroll="boven" method="post" action="/dekking/bron" class="formulier compact">

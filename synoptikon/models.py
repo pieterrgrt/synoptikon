@@ -474,6 +474,10 @@ class Wettekst(Base):
     kern: Mapped[bool] = mapped_column(default=True)  # uit het register (systematiek, overzicht); False = bulkimport (alle wetten)
     stijl: Mapped[str | None] = mapped_column(String(8))  # citeerwijze als die afwijkt van het stelsel: "Art" (GG, EGBGB)
     voorbehoud: Mapped[str | None] = mapped_column(Text)  # vermelding die de bron bij de tekst eist, letterlijk (Maine)
+    # Door de beheerder zelf toegevoegd (services/eigen_wet.py). De nachtronde laat zulke wetten staan; tot `vrij`
+    # ziet alleen de beheerder ze (verborgen.py), want sommige bronnen verbieden verspreiding.
+    eigen: Mapped[bool] = mapped_column(default=False, server_default="0")
+    vrij: Mapped[bool] = mapped_column(default=True, server_default="1")
     # Voor `synoptikon bijwerken`: sha256 over de artikelen (store.inhoud_hash), wanneer laatst met de bron vergeleken,
     # en aantal artikelen en tekens (zodat /wetteksten de opslag per stelsel toont zonder alle teksten te tellen).
     hash: Mapped[str | None] = mapped_column(String(64))

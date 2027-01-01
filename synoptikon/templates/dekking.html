@@ -74,6 +74,7 @@
       {% else %}
       <p class="klein">{{ woorden[r.status] if m is none else (woorden['gepland'] if r.status == 'gepland' else woorden['geen_bron']) }}{% set reden = (m and m.reden) or r.reden %}{% if reden %} · <span class="stil">{{ reden }}</span>{% endif %}</p>
       {% endif %}
+      {% if eigen_wetten.get(r.code) %}<p class="klein"><a href="/dekking/wet/{{ r.code }}">{{ n_('{n} wet zelf toegevoegd', '{n} wetten zelf toegevoegd', eigen_wetten[r.code]) }}</a> <span class="stil">· {{ _('niet meegeteld tegenover de bron') }}</span></p>{% endif %}
       {% if r.extra %}
       {% set e = r.extra %}
       <p class="klein dekking-verdragen"><strong>{{ _('Nederland · verdragen') }}</strong>:

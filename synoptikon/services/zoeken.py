@@ -173,6 +173,8 @@ def wetsartikelen(db: Session, q: str, stelsel: str = "", limiet: int = 40, wet:
     if verborgen.nu():  # het ORM-filter geldt niet voor deze SQL
         waar.append("w.stelsel_code NOT IN :verborgen")
         params["verborgen"] = verborgen.nu()
+    if verborgen.eigen_weg():  # eigen wetten die de beheerder nog niet vrijgaf
+        waar.append("NOT (w.eigen = 1 AND w.vrij = 0)")
     if wet:
         waar.append("w.wet = :wet")
         params["wet"] = wet
