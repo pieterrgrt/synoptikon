@@ -92,7 +92,7 @@ BRONNEN: list[Gegevensbron] = [
                  toelichting="robots.txt: /statutes/ toegestaan, Crawl-delay 5 (22-12-2026). Eén HTML-bestand per titel (3–7 MB)."),
     Gegevensbron("tcss.legis.texas.gov", "US-TX", "Texas Statutes (Texas Legislative Council)", "wetgeving",
                  "officiële publicatie van de Texas Legislature; geen expliciete hergebruiklicentie gevonden", "onbekend",
-                 toelichting="Geen robots.txt (404, 23-12-2026). Bestandsdienst achter statutes.capitol.texas.gov: één HTML-bestand per hoofdstuk."),
+                 toelichting="Geen robots.txt (404, 23-12-2026 en 01-01-2027). Bestandsdienst achter statutes.capitol.texas.gov: één HTML-bestand per hoofdstuk, en per wetboek een zip met alle hoofdstukken (/resources/Zips/); daaruit komt de lijst van hoofdstukken."),
     Gegevensbron("www.scstatehouse.gov", "US-SC", "South Carolina Code of Laws (Legislative Council)", "wetgeving",
                  "de site staat kopiëren van de code toe zonder toestemming", "open",
                  toelichting="robots.txt sluit /code/ niet uit (23-12-2026). De Reporters' Comments bij de UCC nemen wij niet over."),
