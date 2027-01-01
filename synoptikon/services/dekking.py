@@ -241,6 +241,13 @@ def _ee(db: Session) -> Meting:
                   set(riigiteataja_register.geldende_seadused()))
 
 
+def _fi(db: Session) -> Meting:
+    from ..importers import finlex_register
+
+    return Meting("register", "Finlex open data: geldende wetten (laki, typeStatute act, isInForce), zonder asetukset",
+                  finlex_register.geldende_wetten())
+
+
 def _lu(db: Session) -> Meting:
     from ..importers import legilux_register
 
@@ -499,7 +506,7 @@ def _hk(db: Session) -> Meting:
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "NZ": _nz, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
-    "MT": _mt, "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "EE": _ee, "LU": _lu, "LT": _lt, "IE": _ie, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
+    "MT": _mt, "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "EE": _ee, "FI": _fi, "LU": _lu, "LT": _lt, "IE": _ie, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
     "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr, "US-CA": _us_ca,
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,
