@@ -77,7 +77,7 @@ from .ruimte import Stop
 Melder = Callable[[str], None]
 BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "partijen", "pl", "eu-catalogus", "eu", "find-case-law", "insc", "zacc", "nzsc", "mtdsg", "aanvullen")
 AANVULLEN_STELSELS = ("CL", "AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE", "JP", "AU", "CZ",
-                      "ES-CT", "ES-AR", "ES-NC", "ES-PV", "ES-GA", "ES-IB", "IT", "BR", "EN", "SC", "GB-NIR", "EE", "LU", "LT", "ID", "IE", "MT", "MN",
+                      "ES-CT", "ES-AR", "ES-NC", "ES-PV", "ES-GA", "ES-IB", "IT", "BR", "EN", "SC", "GB-NIR", "EE", "FI", "LU", "LT", "ID", "IE", "MT", "MN",
                       "AU-QLD", "AU-TAS", "AU-WA", "AU-NT")  # wat aangevuld wordt; de volgorde bepaalt `_aanvul_volgorde`
 # CL staat vooraan: daar zijn hoogstens 500 verzoeken per dag, dus het kost per nacht weinig tijd maar wel meerdere nachten (#372).
 # RO staat er niet in (#468): legislatie.just.ro behoudt zich in robots.txt rechten voor (use=reference), weigerde op
@@ -1214,6 +1214,10 @@ def _aanvullen_bron(stelsel: str) -> tuple[Callable[[], Iterable[str]], Callable
             return sorted(akten)
 
         return lijst_ee, lambda i: riigiteataja.haal_op(i, akt=akten.get(i))
+    if stelsel == "FI":
+        from . import finlex, finlex_register
+
+        return lambda: sorted(finlex_register.geldende_wetten(), reverse=True), finlex.haal_op
     if stelsel == "LU":
         from . import legilux, legilux_register
 

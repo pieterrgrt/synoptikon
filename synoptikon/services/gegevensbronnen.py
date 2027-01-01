@@ -486,6 +486,11 @@ BRONNEN: list[Gegevensbron] = [
                  "https://www.boe.es/informacion/aviso_legal/index.php#reutilizacion",
                  "Ook de forale stelsels (ES-CT, ES-AR, ES-NC, ES-PV, ES-GA, ES-IB) komen hier vandaan. De geconsolideerde tekst is louter informatief; vermeld de AEBOE en dat het om een geconsolideerde tekst gaat."),
     Gegevensbron("www.finlex.fi", "FI", "Finlex", "wetgeving", "nog na te gaan", "onbekend"),
+    Gegevensbron("opendata.finlex.fi", "FI", "Finlex open data (Oikeusministeriö)", "wetgeving",
+                 "Creative Commons Attribution 4.0 (CC BY 4.0)", "open", True,
+                 "https://www.finlex.fi/en/open-data/",
+                 "Akoma Ntoso per geconsolideerde wet; de lijst van geldende wetten komt uit dezelfde API (10 per verzoek, "
+                 "typeStatute=act, isInForce). Geen robots.txt (404, 01-01-2027)."),
     Gegevensbron("www.lawspot.gr", "GR", "Lawspot", "wetgeving", "particuliere uitgever", "nee",
                  toelichting="Geen officiële bron: vóór verkoop vervangen door het Griekse Staatsblad (et.gr) of toestemming vragen."),
     Gegevensbron("api.et.gr", "GR", "Εθνικό Τυπογραφείο (apiLAW)", "wetgeving",
