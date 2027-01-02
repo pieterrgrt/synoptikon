@@ -102,20 +102,21 @@ def artikelen(regels: list[str]) -> list[Artikel]:
     return [a for a, _ in uit if a.tekst]
 
 
-def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
+def parse(data: bytes, wet_id: str, titel: str | None = None, hervorming: str | None = None) -> Geparseerd:
     regels = alineas(data.decode("cp1252", errors="replace"))
     lijst = artikelen(regels)
     regels = [r.lstrip(GECENTREERD + " ") for r in regels]
     if not lijst:
         raise RuntimeError(f"Orden Jurídico {wet_id}: geen artikelen gevonden")
-    return Geparseerd(wet_id=wet_id, titel=titel or wet_id, versie=versie(regels),
+    stand = versie(regels) + (f"; lijst: hervorming {hervorming}" if hervorming else "")
+    return Geparseerd(wet_id=wet_id, titel=titel or wet_id, versie=stand,
                       bron_url=f"{BASIS}{wet_id}.html", artikelen=lijst, ruw=data, ruw_extensie="html")
 
 
-def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
+def haal_op(wet_id: str, titel: str | None = None, hervorming: str | None = None) -> Geparseerd:
     if not _ID.fullmatch(wet_id):
         raise ValueError(f"ongeldig id {wet_id!r}")
     with client(timeout=180.0) as c:
         r = c.get(f"{BASIS}{wet_id}.html")
         r.raise_for_status()
-    return parse(r.content, wet_id, titel=titel)
+    return parse(r.content, wet_id, titel=titel, hervorming=hervorming)
