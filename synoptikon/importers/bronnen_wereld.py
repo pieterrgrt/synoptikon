@@ -391,7 +391,7 @@ _BEKEND: dict[str, dict] = {
     "DM": {"status": "importer", "bron": "Political Database of the Americas (pdba.georgetown.edu), tweede bron",
         "reden": "de grondwet met wijzigingen tot 1984 uit een tweede bron; op dominica.gov.dm sluit robots.txt de downloadmap /phocadownload/ uit (23-12-2026)"},
     "DO": {"status": "importer", "bron": "Consultoría Jurídica del Poder Ejecutivo (consultoria.gov.do)",
-        "reden": "tekst gelezen op 22-12-2026; grondwet als pdf (278 artikelen); wetboeken nog niet (#316, 23-12-2026); indeling: kan nu (grondwet als pdf, 278 artikelen; robots.txt laat alles behalve /oficina-virtual/dashboard en /api/admin toe; wetten via het portaal /consultas?tab=legislacion, aantal nog niet geteld), 01-01-2027"},
+        "reden": "tekst gelezen op 22-12-2026; grondwet als pdf (278 artikelen); wetboeken nog niet (#316, 23-12-2026); indeling: kan nu (grondwet als pdf, 278 artikelen; robots.txt laat alles behalve /oficina-virtual/dashboard en /api/admin toe; wetten via het portaal /consultas?tab=legislacion), 01-01-2027; wetboeken niet ingelezen: het portaal laadt de lijst met een POST op /api/consultas/search achter een Cloudflare-controle (\"Just a moment…\"), de GET /api/consultas/catalog geeft zonder bekende parameters een lege lijst, en de voorwaarden (/terminos) verbieden scraping die de dienst belast; geen omweg, aantal niet te tellen (02-01-2027, #526)"},
     "EC": {"status": "importer", "bron": "Asamblea Nacional (asambleanacional.gob.ec)",
         "reden": "Constitución als pdf met tekstlaag; robots.txt laat het toe; de wetboeken alleen niet-geconsolideerd uit het Registro Oficial (23-12-2026)"},
     "SV": {"status": "importer", "bron": "Asamblea Legislativa (asamblea.gob.sv)",
