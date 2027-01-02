@@ -127,7 +127,8 @@ def _parse_grondwet(data: bytes, titel: str | None) -> Geparseerd:
     )
 
 
-def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
+def parse(data: bytes, wet_id: str, titel: str | None = None, lijst: str | None = None) -> Geparseerd:
+    """`lijst`: de `LastUpdated` uit `get_all_acts` (#571); hij komt in de versie, zodat een nieuwere datum de wet opnieuw ophaalt."""
     if wet_id == "constitution":
         return _parse_grondwet(data, titel)
     bundel = json.loads(data)
@@ -143,7 +144,7 @@ def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
     return Geparseerd(
         wet_id=wet_id,
         titel=titel or bundel["act"].get("ActName") or wet_id,
-        versie=f"bijgewerkt {bijgewerkt}" if bijgewerkt else "geldende tekst",
+        versie=(f"bijgewerkt {bijgewerkt}" if bijgewerkt else "geldende tekst") + (f"; lijst: {lijst}" if lijst else ""),
         bron_url=f"{API}/get_act_by_id/{wet_id}",
         artikelen=artikelen,
         ruw=data,
@@ -151,7 +152,7 @@ def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
     )
 
 
-def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
+def haal_op(wet_id: str, titel: str | None = None, lijst: str | None = None) -> Geparseerd:
     with client(timeout=60.0) as c:
         if wet_id == "constitution":
             r = c.get(f"{API}/retrieve_constitution")
@@ -170,4 +171,4 @@ def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
             r.raise_for_status()
             gevonden[legal_id] = r.json()
     data = json.dumps({"act": act, "secties": gevonden}, ensure_ascii=False).encode()
-    return parse(data, wet_id, titel=titel)
+    return parse(data, wet_id, titel=titel, lijst=lijst)

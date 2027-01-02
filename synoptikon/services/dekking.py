@@ -457,6 +457,22 @@ def _mx(db: Session) -> Meting:
                         set(ordenjuridico_register.wetten()))
 
 
+def _qa(db: Session) -> Meting:
+    from ..importers import almeezan_register, register
+    from ..importers.bijwerken import _wet_id
+
+    lijst = set(almeezan_register.wetten()) | {_wet_id(w) for w in register.WETTEN if w.stelsel == "QA"}
+    return _zonder_lege(db, "QA", "Al Meezan: alle wetten, wetsdecreten en de grondwet die van kracht zijn, zonder wijzigingswetten (api.moj.gov.qa)", lijst)
+
+
+def _fj(db: Session) -> Meting:
+    from ..importers import legfiji_register, register
+    from ..importers.bijwerken import _wet_id
+
+    lijst = set(legfiji_register.wetten()) | {_wet_id(w) for w in register.WETTEN if w.stelsel == "FJ"}
+    return _zonder_lege(db, "FJ", "Laws of Fiji: alle geldende Acts in /api/get_all_acts, zonder begrotingswetten, plus de grondwet (laws.gov.fj)", lijst)
+
+
 def _us_ct(db: Session) -> Meting:
     from ..importers import connecticut_register
 
@@ -648,7 +664,7 @@ REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "MT": _mt, "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "EE": _ee, "FI": _fi, "LI": _li, "GE": _ge, "LU": _lu, "LT": _lt, "IE": _ie, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
     "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr, "US-CA": _us_ca, "US-TX": _us_tx, "US-MN": _us_mn, "US-WA": _us_wa, "US-SC": _us_sc, "US-PA": _us_pa, "US-SD": _us_sd, "US-CT": _us_ct, "US-DE": _us_de, "US-IA": _us_ia, "US-ND": _us_nd,
     **{code: (lambda db, code=code: _pacleg(db, code)) for code in ("BS", "TO", "MH")},
-    "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr, "US-CA": _us_ca, "US-TX": _us_tx, "US-MN": _us_mn, "US-WA": _us_wa, "US-SC": _us_sc, "US-PA": _us_pa, "US-SD": _us_sd, "US-CT": _us_ct, "US-DE": _us_de, "US-IA": _us_ia, "US-ND": _us_nd, "US-WV": _us_wv, "MX": _mx,
+    "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr, "US-CA": _us_ca, "US-TX": _us_tx, "US-MN": _us_mn, "US-WA": _us_wa, "US-SC": _us_sc, "US-PA": _us_pa, "US-SD": _us_sd, "US-CT": _us_ct, "US-DE": _us_de, "US-IA": _us_ia, "US-ND": _us_nd, "US-WV": _us_wv, "MX": _mx, "QA": _qa, "FJ": _fj,
     **{code: (lambda db, code=code: _pacleg(db, code)) for code in ("BS", "TO", "MH")},
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at, "RS": _rs,

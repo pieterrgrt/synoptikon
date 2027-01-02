@@ -203,7 +203,7 @@ BRONNEN: list[Gegevensbron] = [
                  toelichting="robots.txt: /files/ niet uitgesloten (23-12-2026). Ley Fundamental als pdf."),
     Gegevensbron("laws.gov.fj", "FJ", "Laws of Fiji (Office of the Attorney-General)", "wetgeving",
                  "officiële overheidsdatabank; geen expliciete hergebruiklicentie gevonden", "onbekend",
-                 toelichting="Geen robots.txt (23-12-2026). Open API: inhoudsopgave per wet en HTML per sectie; de grondwet als pdf."),
+                 toelichting="Geen robots.txt (23-12-2026, 02-01-2027). Open API: lijst van alle Acts, inhoudsopgave per wet en HTML per sectie; de grondwet als pdf."),
     Gegevensbron("mejlis.gov.tm", "TM", "Mejlis van Turkmenistan", "wetgeving",
                  "officiële tekst van het parlement; geen hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt laat alles toe (23-12-2026). Per wetboek één HTML-pagina."),
@@ -641,7 +641,7 @@ BRONNEN: list[Gegevensbron] = [
                  "Geen officiële uitgave; robots.txt weert alleen /wp-admin/ (23-12-2026). De teksten uit mjla.gov.om zijn pdf's zonder bruikbare tekstlaag.", tweede=True),
     Gegevensbron("www.almeezan.qa", "QA", "Al Meezan (ministerie van Justitie van Qatar)", "wetgeving",
                  "officiële teksten van de staat; geen licentie gepubliceerd", "onbekend", False, "https://www.almeezan.qa/",
-                 "De tekst komt uit de API achter de site (api.moj.gov.qa), zonder inloggen; almeezan.qa/robots.txt staat alles toe, api.moj.gov.qa heeft er geen (23-12-2026)."),
+                 "De tekst en de lijst van geldende wetten komen uit de API achter de site (api.moj.gov.qa), zonder inloggen; almeezan.qa/robots.txt staat alles toe, api.moj.gov.qa heeft er geen (23-12-2026)."),
     # Albanië en Libanon (#272)
     Gegevensbron("qbz.gov.al", "AL", "Fletorja Zyrtare (Qendra e Botimeve Zyrtare)", "wetgeving",
                  "officiële teksten van de staat; geen licentie gepubliceerd", "onbekend", False, "https://qbz.gov.al/",
