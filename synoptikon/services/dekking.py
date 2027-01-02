@@ -30,6 +30,7 @@ Per stelsel één methode:
   - US-SC: alle hoofdstukken van de South Carolina Code of Laws uit de lijst per title (`importers/south_carolina_register.py`, #536);
   - US-DE: alle hoofdstukken van de Delaware Code uit de titlepagina's (`importers/delaware_register.py`, #553);
   - US-MN: alle hoofdstukken van de Minnesota Statutes uit de delen van de Table of Chapters (`importers/minnesota_register.py`, #521);
+  - US-CT: alle hoofdstukken en articles van de General Statutes of Connecticut uit de titlepagina's (`importers/connecticut_register.py`, #539);
   - US-SD: alle hoofdstukken van de South Dakota Codified Laws uit de sitemap van de wetgever (`importers/southdakota_register.py`, #538);
   - US-CA: de geldende codes in CODES_TBL.dat van de Californische PUBINFO-download;
   - FR: de codes uit de LEGI-dump, als die er is;
@@ -53,6 +54,8 @@ Per stelsel één methode:
   - DK: de geldende love (LOV) en lovbekendtgørelser (LBK) uit de zoek-API van Retsinformation (zonder historische LBK's en wijzigingswetten);
   - CL: de geldende Ley, Código, Decreto con Fuerza de Ley en Decreto Ley in de zoekdienst van LeyChile (BCN), zonder de derogadas en
     met de afbakening van `importers/afbakening.py` (#372);
+  - RS: de geldende Закон, Законик en Устав onder de rubriekenboom van het Pravno-informacioni sistem (reg…/api/regAreas
+    en lawsAndSubareas; het ELI-pad via GetEliInfoByGuid), samen met de vijf kernwetten uit `register_rs.py` (#550);
   - BR: de geldende federale leis, leis complementares en decretos-leis uit de catalogus van Normas.leg.br (SIGEN), zonder de ingetrokken;
   - QC: de geldende wetten (status J, à jour) uit `Statutes_FR_Status.txt` in de zip van Données Québec;
   - TR: de geldende kanunlar uit de Kanunlar-tab van mevzuat.gov.tr (zonder de mülga);
@@ -433,6 +436,13 @@ def _us_de(db: Session) -> Meting:
                         set(delaware_register.hoofdstukken()))
 
 
+def _us_ct(db: Session) -> Meting:
+    from ..importers import connecticut_register
+
+    return _zonder_lege(db, "US-CT", "General Statutes of Connecticut: alle hoofdstukken en articles in de titlepagina's (cga.ct.gov)",
+                        set(connecticut_register.hoofdstukken()))
+
+
 def _us_mn(db: Session) -> Meting:
     from ..importers import minnesota_register
 
@@ -580,12 +590,23 @@ def _hk(db: Session) -> Meting:
                   hkel.geldende_ordinances())
 
 
+def _rs(db: Session) -> Meting:
+    from ..importers import pisrs_register, register
+    from ..importers.bijwerken import _wet_id
+
+    lijst = pisrs_register.geldende_wetten()
+    # de vijf kernwetten tellen altijd mee, ook als een oude (ZOO) of vervangen (ZZP) niet in de boom staat
+    kern = {_wet_id(w) for w in register.WETTEN if w.stelsel == "RS"}
+    return Meting("register", "PIS (reg.pravno-informacioni-sistem.rs): geldende Закон, Законик en Устав onder de rubriekenboom",
+                  lijst | kern)
+
+
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "NZ": _nz, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
     "MT": _mt, "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "EE": _ee, "FI": _fi, "LI": _li, "GE": _ge, "LU": _lu, "LT": _lt, "IE": _ie, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
-    "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr, "US-CA": _us_ca, "US-TX": _us_tx, "US-MN": _us_mn, "US-WA": _us_wa, "US-SC": _us_sc, "US-PA": _us_pa, "US-SD": _us_sd, "US-DE": _us_de,
+    "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr, "US-CA": _us_ca, "US-TX": _us_tx, "US-MN": _us_mn, "US-WA": _us_wa, "US-SC": _us_sc, "US-PA": _us_pa, "US-SD": _us_sd, "US-CT": _us_ct, "US-DE": _us_de,
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
-    "AT": _at,
+    "AT": _at, "RS": _rs,
     "HCCH": _hcch, "RVE": _rve, "UN": _un, "WTO": _wto,
     "ES-CT": lambda db: _es_deelstaat("ES-CT", "Catalonië"),
     "ES-AR": lambda db: _es_deelstaat("ES-AR", "Aragón"),

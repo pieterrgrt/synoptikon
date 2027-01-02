@@ -74,6 +74,7 @@ HOST_TUSSENTIJD = {"treaties.un.org": 2.0, "data.bka.gv.at": 2.0, "ris.bka.gv.at
                    "zenodo.org": 10.0,  # Crawl-delay 10 in robots.txt (27-12-2026)
                    "kremlin.ru": 10.0,  # geen Crawl-delay, maar na een paar honderd snelle verzoeken een 403 (23-12-2026)
                    "data.capitol.hawaii.gov": 3.0,  # na ruim tweehonderd verzoeken met een seconde ertussen even onbereikbaar (24-12-2026)
+                   "reg.pravno-informacioni-sistem.rs": 0.5,  # geen Crawl-delay; honderden verzoeken voor de rubriekenboom en ELI-paden (02-01-2027, #550)
                    "www.veritaszim.net": 10.0, "ncz.tj": 10.0, "fsmlaw.org": 30.0,
                    "api.prod.legislation.gov.au": 10.0}  # als www.legislation.gov.au; de API-host heeft zelf geen robots.txt
 

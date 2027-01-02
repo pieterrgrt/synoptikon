@@ -19,6 +19,7 @@ BASIS = "https://pravno-informacioni-sistem.rs"
 _GUID_API = "https://slgl.pravno-informacioni-sistem.rs/api/prins"
 _REG_API = "https://reg.pravno-informacioni-sistem.rs/api"
 _ID = re.compile(r"^/eli/rep/[a-z]+/skupstina/(?:zakon|ustav)(?:/\d+){2,3}$")
+_GUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 _ALINEA = re.compile(r"(?is)<p\b([^>]*)>(.*?)</p>")
 # ook ђ, ј, љ, њ, ћ, џ, een spatie voor de letter en een Latijnse letter ("Члан 165a")
 _KOP = re.compile(r"^Члан (\d+)\s?([а-шђјљњћџa-z]?)\s*\.?$")
@@ -89,17 +90,34 @@ def parse(data: bytes, wet_id: str, titel: str | None = None) -> Geparseerd:
 
 
 def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
-    if not _ID.fullmatch(wet_id):
-        raise ValueError(f"ongeldig ELI-pad {wet_id!r}")
+    """`wet_id` is een ELI-pad, of de guid van een wet (`url` uit de registerlijst, #550)."""
     with client(timeout=120.0) as c:
-        r = c.get(f"{_GUID_API}{wet_id}/")
-        r.raise_for_status()
-        guid = r.json().get("lawAdActGuid")
-        if not guid:
-            raise RuntimeError(f"PIS {wet_id}: geen document op dit pad")
-        r = c.get(f"{_REG_API}/GetLawActViewByLawAdActGuid?" + urlencode({"lawAdActGuid": guid, "eliUrl": wet_id}))
-        r.raise_for_status()
-        kaart = r.json()
+        kaart: dict | None = None
+        if _GUID.fullmatch(wet_id):
+            r = c.get(f"{_REG_API}/GetEliInfoByGuid", params={"guid": wet_id})
+            r.raise_for_status()
+            info = r.json()
+            if info.get("hasEli"):
+                link = (info.get("eliLink") or "").strip("/")
+                if link.endswith("/reg"):
+                    link = link[:-4]
+                wet_id = "/" + link
+            else:
+                # drie wetten in de boom hebben geen ELI-pad; hun guid leidt rechtstreeks naar het document
+                r = c.get(f"{_REG_API}/GetLawActViewByGuid", params={"guid": wet_id})
+                r.raise_for_status()
+                kaart = r.json()
+        if kaart is None:
+            if not _ID.fullmatch(wet_id):
+                raise ValueError(f"ongeldig ELI-pad {wet_id!r}")
+            r = c.get(f"{_GUID_API}{wet_id}/")
+            r.raise_for_status()
+            guid = r.json().get("lawAdActGuid")
+            if not guid:
+                raise RuntimeError(f"PIS {wet_id}: geen document op dit pad")
+            r = c.get(f"{_REG_API}/GetLawActViewByLawAdActGuid?" + urlencode({"lawAdActGuid": guid, "eliUrl": wet_id}))
+            r.raise_for_status()
+            kaart = r.json()
         if not re.fullmatch(r"[0-9a-f-]{36}", kaart.get("hm") or "") or not str(kaart.get("id")).isdigit():
             raise RuntimeError(f"PIS {wet_id}: onverwacht antwoord")
         r = c.get(f"{_REG_API}/viewAct/{kaart['hm']}?lawActId={kaart['id']}")
