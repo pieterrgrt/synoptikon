@@ -395,7 +395,7 @@ BRONNEN: list[Gegevensbron] = [
                  toelichting="Alleen de grondwet als pdf (23-12-2026)."),
     Gegevensbron("www.ordenjuridico.gob.mx", "MX", "Orden Jurídico Nacional", "wetgeving",
                  "officiële overheidsdatabank; \"algunos derechos reservados\", geen licentie gepubliceerd", "onbekend",
-                 toelichting="Geen robots.txt (23-12-2026). HTML per federale wet; kan achterlopen op diputados.gob.mx."),
+                 toelichting="Geen robots.txt (23-12-2026, 02-01-2027). Lijst van alle federale wetten op /leyes.php, HTML per wet; kan achterlopen op diputados.gob.mx."),
     Gegevensbron("legislacion.asamblea.gob.ni", "NI", "Asamblea Nacional de Nicaragua", "wetgeving",
                  "officiële overheidsdatabank; geen hergebruiklicentie gevonden", "onbekend",
                  toelichting="Geen robots.txt (23-12-2026). HTML per wet; alleen over http."),

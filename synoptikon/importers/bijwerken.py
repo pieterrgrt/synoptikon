@@ -78,7 +78,7 @@ Melder = Callable[[str], None]
 BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "partijen", "pl", "eu-catalogus", "eu", "find-case-law", "insc", "zacc", "nzsc", "mtdsg", "aanvullen")
 AANVULLEN_STELSELS = ("CL", "AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE", "JP", "AU", "CZ",
                       "ES-CT", "ES-AR", "ES-NC", "ES-PV", "ES-GA", "ES-IB", "IT", "BR", "EN", "SC", "GB-NIR", "EE", "FI", "LU", "LT", "ID", "IE", "MT", "MN", "LI", "GE",
-                      "AU-QLD", "AU-TAS", "AU-WA", "AU-NT", "AU-SA", "US-TX", "US-MN", "US-WA", "US-SC", "US-PA", "US-SD", "RS", "US-CT", "US-DE", "US-IA", "US-ND", "US-WV")  # wat aangevuld wordt; de volgorde bepaalt `_aanvul_volgorde`
+                      "AU-QLD", "AU-TAS", "AU-WA", "AU-NT", "AU-SA", "US-TX", "US-MN", "US-WA", "US-SC", "US-PA", "US-SD", "RS", "US-CT", "US-DE", "US-IA", "US-ND", "US-WV", "MX")  # wat aangevuld wordt; de volgorde bepaalt `_aanvul_volgorde`
 # CL staat vooraan: daar zijn hoogstens 500 verzoeken per dag, dus het kost per nacht weinig tijd maar wel meerdere nachten (#372).
 # RO staat er niet in (#468): legislatie.just.ro behoudt zich in robots.txt rechten voor (use=reference), weigerde op
 # 21 en 23-12-2026 onze verzoeken, en de open webservice geeft alleen de oorspronkelijke tekst, niet de geldende.
@@ -532,6 +532,17 @@ def _oudste_eerst(r: Ronde, stelsel: str, ids: Iterable[str]) -> list[str]:
                           .where(Wettekst.stelsel_code == stelsel).group_by(Wettekst.wet_id)).all()
     oud = sorted((max(gezien.date().isoformat(), pogingen.get(f"{stelsel}:{i}", {}).get("net", "")), i) for i, gezien in rijen if i in ids)
     return [i for dag, i in oud[:-(-len(oud) // AANVULLEN_VERVERSEN_DAGEN)] if dag < grens.date().isoformat()]
+
+
+def _mx_verouderd(r: Ronde, ids: Iterable[str]) -> set[str]:
+    """Mexicaanse wetten waarvan de lijst een nieuwere hervorming noemt dan de opgeslagen versie, aangevuld met `_oudste_eerst`."""
+    from . import ordenjuridico_register
+
+    ids = set(ids)
+    with r.fabriek() as s:
+        versies = dict(s.execute(select(Wettekst.wet_id, Wettekst.versie).where(Wettekst.stelsel_code == "MX")
+                                 .order_by(Wettekst.opgehaald, Wettekst.id)).all())
+    return ordenjuridico_register.hervormd({i: v for i, v in versies.items() if i in ids}) | set(_oudste_eerst(r, "MX", ids))
 
 
 def _es_verouderd(r: Ronde, stelsel: str, ids: Iterable[str]) -> set[str]:
@@ -1296,6 +1307,18 @@ def _aanvullen_bron(stelsel: str) -> tuple[Callable[[], Iterable[str]], Callable
                 raise
 
         return south_carolina_register.aan_te_vullen, haal_sc
+    if stelsel == "MX":
+        from . import ordenjuridico, ordenjuridico_register as mx
+
+        def haal_mx(i: str) -> Geparseerd | None:
+            try:
+                return ordenjuridico.haal_op(i, mx.TITELS.get(i), mx.HERVORMING.get(i))
+            except RuntimeError as e:
+                if "geen artikelen gevonden" in str(e):  # een wet zonder bruikbare tekst (scan, alleen een verwijzing)
+                    return None
+                raise
+
+        return mx.aan_te_vullen, haal_mx
     if stelsel == "US-CT":
         from . import connecticut_register, us_staten
 
@@ -1454,6 +1477,7 @@ def _aanvullen_stelsels(r: Ronde, stelsels: Iterable[str], stop: float | None) -
                          else _es_verouderd(r, stelsel, set(geldend) - kern) if stelsel.split("-")[0] == "ES"
                          else _it_verouderd(r, set(geldend) - kern) if stelsel == "IT"
                          else _anders_dan_de_lijst(r, stelsel, set(geldend) - kern) if stelsel in ("EE", "LU")
+                         else _mx_verouderd(r, set(geldend) - kern) if stelsel == "MX"
                          else set(_oudste_eerst(r, stelsel, set(geldend) - kern)))
         except Exception as e:  # het register van dit stelsel is nu niet op te halen: de andere stelsels gaan door
             r.meld(f"aanvullen {stelsel}: lijst niet op te halen: {_kort(e)}")
