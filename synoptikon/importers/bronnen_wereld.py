@@ -98,6 +98,10 @@ _GOLF_1 = "golf 1 van #62; bron nog na te kijken"
 _BEKEND: dict[str, dict] = {
     "EU": {"status": "importer", "bron": "EUR-Lex en Cellar"},
     "AT": {"bron": "RIS (ris.bka.gv.at)"},
+    "BE": {"bron": "etaamb (etaamb.openjustice.be, ontsluiting van het Belgisch Staatsblad)",
+           "reden": "blijft een selectie van kernwetten: de officiële bron (Justel en de ELI-adressen op www.ejustice.just.fgov.be) staat in robots.txt onder Disallow (/eli/, /wet/, /loi/, /cgi*, /cgi_wet/) en etaamb heeft geen robots.txt (404) en geen voorwaarden voor hergebruik; geen omweg, dus geen volledig register (nagelezen 02-01-2027, #527)"},
+    "PT": {"bron": "PGDL (www.pgdlisboa.pt) en Diário da República (diariodarepublica.pt)",
+           "reden": "blijft een selectie van kernwetten: het Diário da República is een JavaScript-toepassing zonder robots.txt, voorwaarden of machineleesbare lijst van geldende wetten (dre.pt en data.dre.pt geven dezelfde pagina terug); www.pgdlisboa.pt heeft geen robots.txt (404) en geen lijst van alle geldende wetten, en was bij de controle niet bereikbaar; geen volledig register (nagelezen 02-01-2027, #527)"},
     "GB": {"reden": "privaatrecht per deelgebied: EN, SC en GB-NIR"},
     "EN": {"bron": "legislation.gov.uk (Atom-feed ukpga)"},
     "SC": {"bron": "legislation.gov.uk (Atom-feed asp)"},

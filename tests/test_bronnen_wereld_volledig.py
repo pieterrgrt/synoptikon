@@ -23,3 +23,13 @@ def test_onleesbare_of_voorbehouden_bronnen_zijn_geen_bron():
     per = bw.per_code()
     for c in ("TT", "ME", "US-AK", "US-OK", "US-PR", "MR", "TG"):
         assert bw.status(per[c]) == "geen_bron", c
+
+
+def test_be_en_pt_blijven_een_selectie_met_de_reden_erbij():
+    """Geen toegestane volledige bron voor BE en PT (#527): de kaart zegt waarom er geen register is."""
+    from synoptikon.services import dekking
+
+    per = bw.per_code()
+    for c in ("BE", "PT"):
+        assert c not in dekking.REGISTERS, c
+        assert per[c].reden and "02-01-2027" in per[c].reden and "selectie" in per[c].reden, c

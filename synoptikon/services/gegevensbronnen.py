@@ -457,7 +457,9 @@ BRONNEN: list[Gegevensbron] = [
                  "CC BY 4.0 (Namensnennung 4.0 International)", "open", True,
                  "https://www.data.gv.at/datasets/0fb9ae1a-92cb-4ab8-a589-470c16d4fe21"),
     Gegevensbron("etaamb.openjustice.be", "BE", "etaamb (OpenJustice, Belgisch Staatsblad)", "wetgeving", "ontsluiting van het Staatsblad", "onbekend",
-                 toelichting="Geen officiële bron; vervangen door het Staatsblad of Justel."),
+                 toelichting="Geen officiële bron; vervangen door het Staatsblad of Justel. Het Staatsblad en Justel "
+                             "(www.ejustice.just.fgov.be) sluiten /eli/, /wet/, /loi/ en /cgi* uit in robots.txt (02-01-2027): "
+                             "daarom geen volledig register."),
     Gegevensbron("normas.leg.br", "BR", "Normas.leg.br", "wetgeving", "CC BY 4.0 (Senado Federal/Câmara dos Deputados)", "open", True,
                  "https://creativecommons.org/licenses/by/4.0/",
                  toelichting="robots.txt staat alles toe; de lijst komt uit de SIGEN-catalogus die Normas.leg.br zelf gebruikt."),
@@ -500,7 +502,7 @@ BRONNEN: list[Gegevensbron] = [
                              "Daarom nog geen vervanger voor de bestaande geconsolideerde lawspot-import (21-12-2026)."),
     Gegevensbron("diariodarepublica.pt", "PT", "Diário da República", "wetgeving",
                  "voorwaarden niet in de JavaScript-toepassing gevonden", "onbekend",
-                 toelichting="Officiële publicatie; de site levert zonder JavaScript geen wettekst of robots.txt. "
+                 toelichting="Officiële publicatie; de site levert zonder JavaScript geen wettekst of robots.txt, en geen lijst van geldende wetten (02-01-2027, #527). "
                              "De bestaande geconsolideerde PGDL-route blijft daarom in gebruik (21-12-2026)."),
     Gegevensbron("www.hcch.net", "HCCH", "HCCH (hcch.net)", "wetgeving", "© HCCH; voorwaarden nog na te lezen", "onbekend",
                  toelichting="Engelse tekst van de verdragen; Frans en Engels zijn authentiek."),
