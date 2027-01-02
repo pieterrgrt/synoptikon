@@ -119,7 +119,7 @@ BRONNEN: list[Gegevensbron] = [
                  toelichting="robots.txt laat /xcode/ toe, Crawl-delay 10 (23-12-2026). XML per hoofdstuk."),
     Gegevensbron("ndlegis.gov", "US-ND", "North Dakota Century Code (Legislative Council)", "wetgeving",
                  "officiële publicatie van de North Dakota Legislative Branch; geen expliciete hergebruiklicentie gevonden", "onbekend",
-                 toelichting="robots.txt laat /cencode/ toe (23-12-2026). Pdf met tekstlaag per hoofdstuk."),
+                 toelichting="robots.txt laat /cencode/ toe (23-12-2026; opnieuw nagelezen 02-01-2027, ook /general-information/, geen Crawl-delay). Pdf met tekstlaag per hoofdstuk; de lijst van hoofdstukken komt van /general-information/north-dakota-century-code."),
     Gegevensbron("www.legis.iowa.gov", "US-IA", "Iowa Code (Iowa Legislature)", "wetgeving",
                  "officiële publicatie van de Iowa Legislature; geen expliciete hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt sluit alleen /chambers/ uit (23-12-2026, opnieuw nagelezen 02-01-2027; geen Crawl-delay). Rtf per hoofdstuk; de lijst van hoofdstukken komt van /law/iowaCode/chapters."),
