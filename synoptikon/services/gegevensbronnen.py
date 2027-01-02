@@ -378,7 +378,12 @@ BRONNEN: list[Gegevensbron] = [
                  toelichting="Datatoegang vraagt maximaal drie verzoeken per seconde; de client is langzamer. ELI-metadata heeft geen in_force-status; de geregistreerde teksten zijn niet allemaal actueel geconsolideerd (21-12-2026)."),
     Gegevensbron("pravno-informacioni-sistem.rs", "RS", "Pravno-informacioni sistem (Službeni glasnik)", "wetgeving",
                  "officiële overheidsdatabank; geen hergebruiklicentie gevonden", "onbekend",
-                 toelichting="robots.txt noemt alleen de ELI-paden als toegestaan en sluit niets uit (23-12-2026). Geconsolideerde HTML uit de eigen API van de site. Het register van geldende wetten is een boom van rubrieken (reg…/api/regAreas, lawsAndSubareas) zonder ELI of versie per wet: daarom nog geen volledig register (02-01-2027, #529)."),
+                 toelichting="robots.txt noemt alleen de ELI-paden als toegestaan en sluit niets uit (23-12-2026). Geconsolideerde HTML uit de eigen API van de site. De rubriekenboom van reg.pravno-informacioni-sistem.rs geeft de geldende wetten en het ELI-pad per wet; sinds 02-01-2027 is de dekking daartegen gemeten (#550)."),
+    Gegevensbron("reg.pravno-informacioni-sistem.rs", "RS", "Pravno-informacioni sistem: register-API", "catalogus",
+                 "officiële overheidsdatabank; geen hergebruiklicentie gevonden", "onbekend",
+                 toelichting="Open JSON-API voor de rubriekenboom (regAreas, lawsAndSubareas) en het ELI-pad per wet "
+                             "(GetEliInfoByGuid); geen robots.txt (404), geen Crawl-delay (nagelezen 02-01-2027, #550). "
+                             "De registerlezer haalt daarmee de geldende wetten op; de pauze is 0,5 s per verzoek."),
     Gegevensbron("asamblea.gob.sv", "SV", "Asamblea Legislativa de El Salvador", "wetgeving",
                  "officiële overheidssite; geen hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt sluit de documentmap niet uit (23-12-2026). De server stuurt het tussencertificaat niet mee; dat staat in de repo."),
