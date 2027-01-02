@@ -137,7 +137,7 @@ BRONNEN: list[Gegevensbron] = [
                  toelichting="robots.txt sluit alleen GPTBot uit, Crawl-delay 10 (24-12-2026). HTML per title of hoofdstuk."),
     Gegevensbron("code.wvlegislature.gov", "US-WV", "West Virginia Code (West Virginia Legislature)", "wetgeving",
                  "officiële publicatie van de West Virginia Legislature; geen expliciete hergebruiklicentie gevonden", "onbekend",
-                 toelichting="robots.txt sluit alleen /wp-admin/ uit (24-12-2026). Pdf met tekstlaag per article of hoofdstuk."),
+                 toelichting="robots.txt sluit alleen /wp-admin/ uit (24-12-2026, opnieuw nagelezen 02-01-2027; geen Crawl-delay). Pdf met tekstlaag per article of hoofdstuk; de lijst van articles komt uit /sitemap.xml."),
     Gegevensbron("mgaleg.maryland.gov", "US-MD", "Maryland Code (Department of Legislative Services)", "wetgeving",
                  "officiële publicatie van de Maryland General Assembly; geen expliciete hergebruiklicentie gevonden", "onbekend",
                  toelichting="Geen robots.txt (24-12-2026). Pdf met tekstlaag per article."),

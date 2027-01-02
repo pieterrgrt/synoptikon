@@ -638,7 +638,7 @@ _BEKEND: dict[str, dict] = {
     "US-WA": {"bron": "Revised Code of Washington (lawfilesext.leg.wa.gov)",
         "reden": "geen robots.txt (404; nagelezen 01-01-2027); open bestandsdienst van de wetgever met HTML per artikel (/law/RCW/); de noemer is de lijst van alle hoofdstukken in de titlemappen (2.792 hoofdstukken in 101 titles, #520); app.leg.wa.gov, waar robots.txt 403 geeft, wordt niet opgehaald; kern: title 62A (UCC, ch. 1, 2 en 9A), 23B, 19.36, 19.86, 25.15 en 4.16 (24-12-2026)"},
     "US-WV": {"bron": "West Virginia Code (code.wvlegislature.gov)",
-        "reden": "robots.txt van code.wvlegislature.gov sluit alleen /wp-admin/ uit; geen voorwaarden gevonden; pdf met tekstlaag per article of hoofdstuk (/pdf/46-2/); kern: ch. 46 art. 1, 2 en 9 (UCC), 46A art. 6, 31B, 31D en 55 art. 2 (24-12-2026)"},
+        "reden": "robots.txt van code.wvlegislature.gov sluit alleen /wp-admin/ uit; geen voorwaarden gevonden; pdf met tekstlaag per article of hoofdstuk (/pdf/46-2/); de noemer is de lijst van articles uit de sitemap (nagelezen 02-01-2027; de pdf van een heel hoofdstuk is voor de grootste hoofdstukken te zwaar) (#565); kern: ch. 46 art. 1, 2 en 9 (UCC), 46A art. 6, 31B, 31D en 55 art. 2 (24-12-2026)"},
     "US-WY": {"bron": "Wyoming Statutes (wyoleg.gov)",
         "reden": "geen robots.txt; pdf met tekstlaag per title (/statutes/compress/title34.1.pdf); kern: title 34.1 (UCC), 40-12, 17-16, 17-29 en 1-3 (23-12-2026)"},
     "US-DC": {"bron": "D.C. Code (GitHub DCCouncil/law-xml-codified)",
