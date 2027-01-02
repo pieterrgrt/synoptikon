@@ -613,7 +613,7 @@ _BEKEND: dict[str, dict] = {
     "US-SC": {"bron": "South Carolina Code of Laws (scstatehouse.gov)",
         "reden": "de site staat kopiëren van de code uitdrukkelijk toe zonder toestemming; robots.txt sluit /code/ niet uit, geen Crawl-delay (nagelezen 01-01-2027); HTML per hoofdstuk, zonder de Reporters' Comments; de noemer is de lijst van hoofdstukken per title, zonder de opgeheven hoofdstukken (#536); kern: title 36 (UCC), 39 ch. 5, 33 ch. 44 en 15 ch. 3 (23-12-2026)"},
     "US-SD": {"bron": "South Dakota Codified Laws (sdlegislature.gov)",
-        "reden": "robots.txt laat /api/Statutes/ toe; HTML per hoofdstuk; kern: title 57A (UCC), title 53 (contracten), 15-2, 20-9, 37-24, 47-1A en 47-34A (23-12-2026)"},
+        "reden": "robots.txt sluit alleen /pdfviewer uit en laat /api/Statutes/ toe, geen Crawl-delay (nagelezen 01-01-2027); HTML per hoofdstuk; de noemer is de lijst van alle hoofdstukken in de sitemap van de wetgever (#538); kern: title 57A (UCC), title 53 (contracten), 15-2, 20-9, 37-24, 47-1A en 47-34A (23-12-2026)"},
     "US-TN": {"status": "geen_bron", "bron": "Tennessee Code (capitol.tn.gov)",
         "reden": "geen verbinding met capitol.tn.gov; de staat publiceert de code via LexisNexis (22-12-2026)"},
     "US-TX": {"bron": "Texas Statutes (tcss.legis.texas.gov)",
