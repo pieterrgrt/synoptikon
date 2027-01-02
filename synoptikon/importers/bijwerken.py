@@ -78,7 +78,7 @@ Melder = Callable[[str], None]
 BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "partijen", "pl", "eu-catalogus", "eu", "find-case-law", "insc", "zacc", "nzsc", "mtdsg", "aanvullen")
 AANVULLEN_STELSELS = ("CL", "AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE", "JP", "AU", "CZ",
                       "ES-CT", "ES-AR", "ES-NC", "ES-PV", "ES-GA", "ES-IB", "IT", "BR", "EN", "SC", "GB-NIR", "EE", "FI", "LU", "LT", "ID", "IE", "MT", "MN", "LI", "GE",
-                      "AU-QLD", "AU-TAS", "AU-WA", "AU-NT", "AU-SA", "US-TX", "US-MN", "US-WA", "US-SC", "US-PA", "US-SD", "RS", "US-CT")  # wat aangevuld wordt; de volgorde bepaalt `_aanvul_volgorde`
+                      "AU-QLD", "AU-TAS", "AU-WA", "AU-NT", "AU-SA", "US-TX", "US-MN", "US-WA", "US-SC", "US-PA", "US-SD", "RS", "US-CT", "US-DE")  # wat aangevuld wordt; de volgorde bepaalt `_aanvul_volgorde`
 # CL staat vooraan: daar zijn hoogstens 500 verzoeken per dag, dus het kost per nacht weinig tijd maar wel meerdere nachten (#372).
 # RO staat er niet in (#468): legislatie.just.ro behoudt zich in robots.txt rechten voor (use=reference), weigerde op
 # 21 en 23-12-2026 onze verzoeken, en de open webservice geeft alleen de oorspronkelijke tekst, niet de geldende.
@@ -1320,6 +1320,19 @@ def _aanvullen_bron(stelsel: str) -> tuple[Callable[[], Iterable[str]], Callable
                 raise
 
         return southdakota_register.aan_te_vullen, haal_sd
+    if stelsel == "US-DE":
+        from . import delaware_register, delcode
+
+        def haal_de(i: str) -> Geparseerd | None:
+            try:
+                g = delcode.haal_op(i, delaware_register.TITELS.get(i))
+            except RuntimeError as e:
+                if "geen sections gevonden" in str(e):  # een leeg of opgeheven hoofdstuk
+                    return None
+                raise
+            return g if g.artikelen else None
+
+        return delaware_register.aan_te_vullen, haal_de
     if stelsel == "US-MN":
         from . import minnesota_register, us_staten
 

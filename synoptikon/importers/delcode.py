@@ -1,14 +1,16 @@
 """US-DE: Delaware Code (delcode.delaware.gov), de officiële online tekst van de Delaware General Assembly.
 
-Id = `<titel>/<hoofdstuk>`, bijvoorbeeld `8/1` (Title 8, Chapter 1: General Corporation Law). Per hoofdstuk staat er op
-`title8/c001/index.html` een lijst met subhoofdstukken (`sc01/index.html` …); heeft het hoofdstuk er geen, dan staan
-de sections op de hoofdstukpagina zelf. Een section is `<div class="Section">` met `<div class="SectionHead" id="101">`
-(“§ 101. Opschrift.”) en daarna `<p class="subsection|indent-2|indent-3">`. De bronvermelding na de laatste alinea
+Id = `<titel>/<hoofdstuk>`, bijvoorbeeld `8/1` (Title 8, Chapter 1: General Corporation Law); een hoofdstuk dat de site
+naast een ander zet met een eigen adres houdt zijn achtervoegsel, zoals `6/12_1` (Title 6, Chapter 12: False Claims Act,
+naast `6/12`, UCC Article 12). Per hoofdstuk staat er op `title8/c001/index.html` een lijst met subhoofdstukken
+(`sc01/index.html` …); heeft het hoofdstuk er geen, dan staan de sections op de hoofdstukpagina zelf. Een section is
+`<div class="Section">` met `<div class="SectionHead" id="101">` (“§ 101. Opschrift.”) en daarna
+`<p class="subsection|indent-2|indent-3">`. De bronvermelding na de laatste alinea
 (“8 Del. C. 1953, § 101; 56 Del. Laws, c. 50 …”) is losse tekst en valt weg. De koppen komen uit `#TitleHead`
 (`h1` titel, `h3` hoofdstuk, `h4` subhoofdstuk). `versie` is de datum van ophalen: de site noemt geen consolidatiedatum.
 
-robots.txt bestaat niet (404, 21-12-2026); de site is een open publicatie van de staat, met een eigen tekst “Authenticated
-PDF” per titel. Tussen twee verzoeken geldt de standaard pauze van `importers/http.py`.
+robots.txt bestaat niet (404, 21-12-2026 en 02-01-2027); de site is een open publicatie van de staat, met een eigen tekst
+“Authenticated PDF” per titel. Tussen twee verzoeken geldt de standaard pauze van `importers/http.py`.
 """
 from __future__ import annotations
 
@@ -24,12 +26,12 @@ _INSPRINGEN = {"indent-2": 1, "indent-3": 2, "indent-4": 3}
 
 
 def _hoofdstukpad(wet_id: str) -> str:
-    """`8/1` → `title8/c001`, `6/2A` → `title6/c002A`."""
+    """`8/1` → `title8/c001`, `6/2A` → `title6/c002A`, `6/12_1` → `title6/c012_1`."""
     t, h = wet_id.split("/")
-    m = re.fullmatch(r"(\d+)([A-Za-z]*)", h)
+    m = re.fullmatch(r"(\d+)([A-Za-z]*)(_\d+)?", h)
     if not t.isdigit() or not m:
         raise ValueError(f"ongeldig Delaware-id {wet_id!r} (verwacht <titel>/<hoofdstuk>, bijv. 8/1 of 6/2A)")
-    return f"title{int(t)}/c{int(m.group(1)):03d}{m.group(2).upper()}"
+    return f"title{int(t)}/c{int(m.group(1)):03d}{m.group(2).upper()}{m.group(3) or ''}"
 
 
 def _schoon(s: str) -> str:

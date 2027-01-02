@@ -165,7 +165,7 @@ _BEKEND: dict[str, dict] = {
     "JE": {"status": "importer", "bron": "Jersey Legal Information Board (jerseylaw.je, Current Laws)",
            "reden": "bereikbaar; robots.txt staat /laws/current/ en /_api/ toe (geen crawl-delay); de Current Laws vallen onder de Open States Assembly Licence (OSAL-J) v1; geconsolideerde HTML per Law en zoek-API voor de lijst; 15 kernwetten, waaronder States of Jersey Law 2005, Wills and Successions 1993, Companies 1991, Criminal Offences 2009 en Civil Proceedings 1956 (22-12-2026)"},
     "US-DE": {"bron": "Delaware Code (delcode.delaware.gov)",
-              "reden": "robots.txt bestaat niet (404); statische HTML per hoofdstuk; kern: DGCL, UCC-artikelen 1, 2, 2A en 9, LLC- en LP-wet (21-12-2026)"},
+              "reden": "robots.txt bestaat niet (404, 02-01-2027); statische HTML per hoofdstuk; de noemer is de lijst van hoofdstukken in de titlepagina's, zonder de opgeheven hoofdstukken en oude versies (#553); kern: DGCL, UCC-artikelen 1, 2, 2A en 9, LLC- en LP-wet (21-12-2026)"},
     "US-FL": {"bron": "Florida Statutes (flsenate.gov/Laws)",
               "reden": "robots.txt staat /Laws/ toe met Crawl-delay 10 (/api/ verboden, niet gebruikt); HTML per hoofdstuk; kern: chapters 95, 501, 605, 607, 671, 672, 679, 687 en 768 (21-12-2026)"},
     "US-PA": {"bron": "Pennsylvania Consolidated Statutes (palegis.us/statutes/consolidated)",

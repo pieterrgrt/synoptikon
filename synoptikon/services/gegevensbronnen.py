@@ -86,7 +86,7 @@ BRONNEN: list[Gegevensbron] = [
                  toelichting="Geen robots.txt (404). Officiële publicaties, geen consolidatie of geldende-wettenlijst; alleen de КМЧП was als bruikbare actuele HTML-kernwet beschikbaar (21-12-2026)."),
     Gegevensbron("delcode.delaware.gov", "US-DE", "Delaware Code", "wetgeving",
                  "officiële publicatie van de Delaware General Assembly; geen expliciete hergebruiklicentie gevonden", "onbekend",
-                 toelichting="Geen robots.txt (404, 21-12-2026). Statische HTML per hoofdstuk en subhoofdstuk."),
+                 toelichting="Geen robots.txt (404, 21-12-2026 en 02-01-2027); geen expliciete hergebruiklicentie gevonden (nagelezen 02-01-2027). Statische HTML per hoofdstuk en subhoofdstuk; de lijst van hoofdstukken komt uit de pagina per title."),
     Gegevensbron("www.palegis.us", "US-PA", "Pennsylvania Consolidated Statutes (General Assembly)", "wetgeving",
                  "officiële publicatie van de Pennsylvania General Assembly; geen expliciete hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt: /statutes/ toegestaan (22-12-2026 en 01-01-2027); wij houden vijf seconden tussen verzoeken. Eén HTML-bestand per titel (3–7 MB)."),
