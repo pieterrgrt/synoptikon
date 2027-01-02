@@ -34,6 +34,8 @@ Per stelsel één methode:
   - US-IA: alle hoofdstukken van de Iowa Code uit de lijst per title, zonder de gereserveerde (`importers/iowa_register.py`, #563);
   - US-ND: alle hoofdstukken van de North Dakota Century Code met secties, uit de lijst van de wetgever (`importers/northdakota_register.py`, #564);
   - US-SD: alle hoofdstukken van de South Dakota Codified Laws uit de sitemap van de wetgever (`importers/southdakota_register.py`, #538);
+  - BS, TO, MH: alle geldende principal Acts uit de lijst van de site (Bahamas Laws Online, AGO Tonga, Acts of the Nitijela), zonder
+    ingetrokken wetten, subordinate legislation en amending Acts (`importers/pacleg_register.py`, #569);
   - US-CA: de geldende codes in CODES_TBL.dat van de Californische PUBINFO-download;
   - FR: de codes uit de LEGI-dump, als die er is;
   - UN: de MTDSG-lijst van verdragen neergelegd bij de Secretaris-Generaal (alle 29 hoofdstukken);
@@ -438,6 +440,14 @@ def _us_de(db: Session) -> Meting:
                         set(delaware_register.hoofdstukken()))
 
 
+def _pacleg(db: Session, stelsel: str) -> Meting:
+    from ..importers import pacleg_register, register
+    from ..importers.bijwerken import _wet_id
+
+    lijst = set(pacleg_register.lijst(stelsel)) | {_wet_id(w) for w in register.WETTEN if w.stelsel == stelsel}
+    return _zonder_lege(db, stelsel, f"{pacleg_register.BRON[stelsel]}: alle geldende principal Acts in de lijst van de site", lijst)
+
+
 def _us_ct(db: Session) -> Meting:
     from ..importers import connecticut_register
 
@@ -621,6 +631,7 @@ REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "NZ": _nz, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
     "MT": _mt, "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "EE": _ee, "FI": _fi, "LI": _li, "GE": _ge, "LU": _lu, "LT": _lt, "IE": _ie, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
     "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr, "US-CA": _us_ca, "US-TX": _us_tx, "US-MN": _us_mn, "US-WA": _us_wa, "US-SC": _us_sc, "US-PA": _us_pa, "US-SD": _us_sd, "US-CT": _us_ct, "US-DE": _us_de, "US-IA": _us_ia, "US-ND": _us_nd,
+    **{code: (lambda db, code=code: _pacleg(db, code)) for code in ("BS", "TO", "MH")},
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at, "RS": _rs,
     "HCCH": _hcch, "RVE": _rve, "UN": _un, "WTO": _wto,

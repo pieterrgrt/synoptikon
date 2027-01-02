@@ -19,7 +19,7 @@ from datetime import date
 
 from pypdf import PdfReader
 
-from . import Artikel, Geparseerd
+from . import Artikel, Geparseerd, pacleg_register
 from .http import client
 
 BASIS = "https://rmiparliament.org"
@@ -35,7 +35,7 @@ _ROMEINS = {"I": 1, "V": 5, "X": 10, "L": 50}
 
 
 def _id(wet_id: str) -> str:
-    if not re.fullmatch(r"\d{4}-\d{4}", wet_id):
+    if not re.fullmatch(r"\d{4}-[0-9A-Z]{4,5}", wet_id):
         raise ValueError(f"ongeldig MH-id {wet_id!r} (verwacht bijv. 1970-0032)")
     return wet_id
 
@@ -139,10 +139,11 @@ def huidige_pdf(lijst: str, wet_id: str) -> str:
 def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     wet_id = _id(wet_id)
     with client(timeout=180.0) as c:
-        r = c.get(LIJST, follow_redirects=True)
-        r.raise_for_status()
-        url = huidige_pdf(r.text, wet_id)
-        time.sleep(3)
+        if not (url := pacleg_register.PDF.get(wet_id)):  # de nachtronde kent de pdf al uit de lijst
+            r = c.get(LIJST, follow_redirects=True)
+            r.raise_for_status()
+            url = huidige_pdf(r.text, wet_id)
+            time.sleep(3)
         d = c.get(url, follow_redirects=True)
         d.raise_for_status()
     return parse(d.content, wet_id, url, titel)
