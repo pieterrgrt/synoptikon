@@ -572,7 +572,7 @@ _BEKEND: dict[str, dict] = {
     "US-CO": {"bron": "Colorado Revised Statutes (olls.info)",
         "reden": "robots.txt laat /crs/ toe; één HTML-bestand per titel (jaarlijks); van artikelen en leden met een oude en een nieuwe versie telt de geldende; kern: title 4 (UCC), 6 art. 1, 7 art. 80 en 13 art. 80 (23-12-2026)"},
     "US-CT": {"bron": "General Statutes of Connecticut (cga.ct.gov)",
-        "reden": "robots.txt laat /current/ toe; HTML per hoofdstuk, met het supplement van het laatste jaar erin verwerkt; kern: title 42a (UCC), chapters 601, 613a, 735a, 742 en 926 (23-12-2026)"},
+        "reden": "robots.txt laat /current/ toe (nagelezen 02-01-2027), geen Crawl-delay; HTML per hoofdstuk, met het supplement van het laatste jaar erin verwerkt; de noemer is de lijst van hoofdstukken en articles in de titlepagina's, zonder de opgeheven (#539); kern: title 42a (UCC), chapters 601, 613a, 735a, 742 en 926 (23-12-2026)"},
     "US-GA": {"status": "geen_bron", "bron": "Official Code of Georgia (legis.ga.gov)",
         "reden": "de staat publiceert de code via LexisNexis; legis.ga.gov is een JavaScript-app met een gesloten API (401) en sos.ga.gov zit achter Cloudflare (22-12-2026)"},
     "US-HI": {"bron": "Hawaii Revised Statutes (data.capitol.hawaii.gov)",
