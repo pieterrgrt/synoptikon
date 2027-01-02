@@ -582,7 +582,7 @@ _BEKEND: dict[str, dict] = {
     "US-IN": {"bron": "Indiana Code (iga.in.gov)",
         "reden": "één HTML-bestand per titel (jaarlijks); van artikelen met een oude en een nieuwe versie telt de geldende; kern: IC 26-1 (UCC), 23-1, 23-18, 24-5 en 34-11 (23-12-2026)"},
     "US-IA": {"bron": "Iowa Code (legis.iowa.gov)",
-        "reden": "robots.txt sluit alleen /chambers/ uit; rtf per hoofdstuk (/docs/code/554.rtf); kern: ch. 554 (UCC), 537, 714H, 490, 489 en 614 (23-12-2026)"},
+        "reden": "robots.txt sluit alleen /chambers/ uit; rtf per hoofdstuk (/docs/code/554.rtf); de noemer is de lijst van hoofdstukken per title (zestien pagina's), zonder de gereserveerde (#563); kern: ch. 554 (UCC), 537, 714H, 490, 489 en 614 (23-12-2026)"},
     "US-KS": {"bron": "Kansas Statutes (ksrevisor.gov)",
         "reden": "robots.txt sluit de wetten niet uit; HTML per artikel, zonder de Kansas Comments; ingetrokken artikelen uit de index; kern: ch. 84 (UCC, art. 1, 2 en 9), 33 art. 1, 50 art. 6, 17 art. 60-74 en 76, 60 art. 5 (24-12-2026)"},
     "US-KY": {"bron": "Kentucky Revised Statutes (apps.legislature.ky.gov)",
