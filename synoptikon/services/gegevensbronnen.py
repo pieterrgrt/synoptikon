@@ -89,7 +89,7 @@ BRONNEN: list[Gegevensbron] = [
                  toelichting="Geen robots.txt (404, 21-12-2026). Statische HTML per hoofdstuk en subhoofdstuk."),
     Gegevensbron("www.palegis.us", "US-PA", "Pennsylvania Consolidated Statutes (General Assembly)", "wetgeving",
                  "officiële publicatie van de Pennsylvania General Assembly; geen expliciete hergebruiklicentie gevonden", "onbekend",
-                 toelichting="robots.txt: /statutes/ toegestaan, Crawl-delay 5 (22-12-2026). Eén HTML-bestand per titel (3–7 MB)."),
+                 toelichting="robots.txt: /statutes/ toegestaan (22-12-2026 en 01-01-2027); wij houden vijf seconden tussen verzoeken. Eén HTML-bestand per titel (3–7 MB)."),
     Gegevensbron("tcss.legis.texas.gov", "US-TX", "Texas Statutes (Texas Legislative Council)", "wetgeving",
                  "officiële publicatie van de Texas Legislature; geen expliciete hergebruiklicentie gevonden", "onbekend",
                  toelichting="Geen robots.txt (404, 23-12-2026 en 01-01-2027). Bestandsdienst achter statutes.capitol.texas.gov: één HTML-bestand per hoofdstuk, en per wetboek een zip met alle hoofdstukken (/resources/Zips/); daaruit komt de lijst van hoofdstukken."),

@@ -158,7 +158,7 @@ _BEKEND: dict[str, dict] = {
     "US-FL": {"bron": "Florida Statutes (flsenate.gov/Laws)",
               "reden": "robots.txt staat /Laws/ toe met Crawl-delay 10 (/api/ verboden, niet gebruikt); HTML per hoofdstuk; kern: chapters 95, 501, 605, 607, 671, 672, 679, 687 en 768 (21-12-2026)"},
     "US-PA": {"bron": "Pennsylvania Consolidated Statutes (palegis.us/statutes/consolidated)",
-              "reden": "robots.txt staat /statutes/ toe met Crawl-delay 5; één HTML per titel; kern: Title 13 (Commercial Code), 15 (Corporations) en 42 (Judiciary and Judicial Procedure; 22-12-2026)"},
+              "reden": "robots.txt staat /statutes/ toe (nagelezen 01-01-2027); wij houden vijf seconden tussen verzoeken; één HTML per titel; de noemer is de lijst van alle titles, zonder de niet-gecodificeerde wetten van de staat (#537); kern: Title 13 (Commercial Code), 15 (Corporations) en 42 (Judiciary and Judicial Procedure; 22-12-2026)"},
     "US-OR": {"status": "geen_bron", "bron": "Oregon Revised Statutes (oregonlegislature.gov/bills_laws/ors)",
               "reden": "www.oregonlegislature.gov geeft vanaf de server een time-out (robots.txt en ors072.html, 25 s; 22-12-2026); geen andere officiële tekstbron gevonden"},
     "US-IL": {"status": "geen_bron", "bron": "Illinois Compiled Statutes (ilga.gov/legislation/ilcs)",
