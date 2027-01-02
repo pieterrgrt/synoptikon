@@ -128,7 +128,7 @@ BRONNEN: list[Gegevensbron] = [
                  toelichting="Geen robots.txt (23-12-2026). Pdf met tekstlaag per title."),
     Gegevensbron("revisor.mo.gov", "US-MO", "Revised Statutes of Missouri (Revisor of Statutes)", "wetgeving",
                  "officiële publicatie van de Missouri Revisor of Statutes; geen expliciete hergebruiklicentie gevonden", "onbekend",
-                 toelichting="robots.txt geeft een gewone pagina (24-12-2026). HTML per hoofdstuk."),
+                 toelichting="robots.txt (nagelezen 02-01-2027) sluit ViewChapter.aspx uit en laat OneTitle, OneChapter en OneSection toe; Crawl-delay 1 (#554)."),
     Gegevensbron("code.dccouncil.gov", "US-DC", "D.C. Code (Council of the District of Columbia)", "wetgeving",
                  "publiek domein, volgens de site (code.dccouncil.gov)", "open", True, "https://code.dccouncil.gov/",
                  toelichting="XML per artikel uit github.com/DCCouncil/law-xml-codified, door de Council zelf gepubliceerd."),

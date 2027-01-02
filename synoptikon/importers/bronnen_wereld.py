@@ -600,7 +600,7 @@ _BEKEND: dict[str, dict] = {
     "US-MS": {"status": "geen_bron", "bron": "Mississippi Code (legislature.ms.gov)",
         "reden": "de staat verwijst voor de code naar LexisNexis; legislature.ms.gov heeft alleen voorstellen en ms.gov zit achter Cloudflare (22-12-2026)"},
     "US-MO": {"bron": "Revised Statutes of Missouri (revisor.mo.gov)",
-        "reden": "robots.txt geeft een gewone pagina, dus geen regels opgegeven; HTML per hoofdstuk (ViewChapter.aspx); kern: ch. 400 (UCC), 407, 432, 351, 347 en 516 (24-12-2026)"},
+        "reden": "robots.txt (nagelezen 02-01-2027, Crawl-delay 1) laat OneTitle, OneChapter en OneSection toe maar sluit ViewChapter.aspx uit, de enige pagina met de tekst van een heel hoofdstuk; OneChapter geeft alleen de lijst van sections, de tekst staat dan per section (OneSection), dus één verzoek per section. Volledig ophalen is daarom niet gedaan en US-MO blijft een selectie (#554); kern: ch. 400 (UCC), 407, 432, 351, 347 en 516, nu nog via ViewChapter (24-12-2026)"},
     "US-MT": {"bron": "Montana Code Annotated (mca.legmt.gov)",
         "reden": "geen robots.txt (404) en geen voorwaarden, alleen de regel dat de gedrukte uitgave voorgaat; HTML per artikel (een verzoek per artikel, dus alleen de kern); kern: title 30 (UCC en consumenten), 28-2, 28-3, 35-14, 35-8 en 27-2 (24-12-2026)"},
     "US-NE": {"status": "geen_bron", "bron": "Nebraska Revised Statutes (nebraskalegislature.gov)",
