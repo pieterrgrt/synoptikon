@@ -629,6 +629,13 @@ def _pdf_regels(data: bytes, leeg: bool = False) -> list[_Regel]:
     return uit
 
 
+def _nd_url(deel: str) -> str:
+    """`4.1-01` → `t04-1c01.pdf`, `10-19.1` → `t10c19-1.pdf`: de punt wordt een streepje, het gehele deel van de title krijgt twee cijfers."""
+    title, hoofdstuk = deel.split("-", 1)
+    hele, _, rest = title.partition(".")
+    return f"https://ndlegis.gov/cencode/t{hele:0>2}{'-' + rest if rest else ''}c{hoofdstuk.replace('.', '-')}.pdf"
+
+
 def north_dakota(data: bytes, deel: str) -> list[Artikel]:
     """Een vette regel is een opschrift; een lid heeft zijn teken los voor de tekst staan; een alinea zonder teken springt in
     en loopt aan de kantlijn door."""
@@ -1491,7 +1498,7 @@ STATEN: dict[str, Staat] = {
     "UT": Staat("Utah", re.compile(r"\d+[A-Z]?-\d+[a-z]?"), utah,
                 lambda d, j: "https://le.utah.gov/xcode/Title{0}/Chapter{1}/{0}-{1}.html".format(*d.split("-")), extensie="xml"),
     "ND": Staat("North Dakota", re.compile(r"[1-9]\d?(?:\.\d+)?-\d{2}(?:\.\d+)?"), north_dakota,
-                lambda d, j: "https://ndlegis.gov/cencode/t{:0>2}c{}.pdf".format(*d.replace(".", "-").split("-", 1)), extensie="pdf"),
+                lambda d, j: _nd_url(d), extensie="pdf"),
     "IA": Staat("Iowa", re.compile(r"\d{1,3}[A-Z]?(?:\.\d{1,2})?"), iowa,
                 lambda d, j: f"https://www.legis.iowa.gov/docs/code/{d.split('.')[0]}.rtf", b"{\\rtf", extensie="rtf"),
     "WY": Staat("Wyoming", re.compile(r"\d{1,2}(?:\.\d)?-\d+(?:\.[A-Z])?"), wyoming,

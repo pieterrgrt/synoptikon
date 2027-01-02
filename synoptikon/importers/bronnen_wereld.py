@@ -616,7 +616,7 @@ _BEKEND: dict[str, dict] = {
     "US-NC": {"status": "geen_bron", "bron": "North Carolina General Statutes (ncleg.gov)",
         "reden": "blokkeert met Cloudflare (403, ook op robots.txt); geen omweg (22-12-2026)"},
     "US-ND": {"bron": "North Dakota Century Code (ndlegis.gov)",
-        "reden": "robots.txt laat /cencode/ toe; pdf met tekstlaag per hoofdstuk; kern: title 41 (UCC), title 9 (contracten), 10-19.1, 10-32.1, 28-01, 32-03 en 51-15 (23-12-2026)"},
+        "reden": "robots.txt laat /cencode/ en /general-information/ toe, geen Crawl-delay (nagelezen 02-01-2027); pdf met tekstlaag per hoofdstuk; de noemer is de lijst van hoofdstukken met secties op één pagina van de wetgever, zonder opgeheven of gereserveerde (#564); kern: title 41 (UCC), title 9 (contracten), 10-19.1, 10-32.1, 28-01, 32-03 en 51-15 (23-12-2026)"},
     "US-OK": {"status": "geen_bron", "bron": "Oklahoma Statutes (oklegislature.gov)",
         "reden": "robots.txt van www.oklegislature.gov verbiedt alles voor gewone clients (Disallow: /) en noemt de pdf's nog apart; geen omweg (22-12-2026)"},
     "US-RI": {"status": "geen_bron", "bron": "Rhode Island General Laws (webserver.rilegislature.gov)",
