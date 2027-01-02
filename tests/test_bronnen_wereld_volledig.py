@@ -33,3 +33,13 @@ def test_be_en_pt_blijven_een_selectie_met_de_reden_erbij():
     for c in ("BE", "PT"):
         assert c not in dekking.REGISTERS, c
         assert per[c].reden and "02-01-2027" in per[c].reden and "selectie" in per[c].reden, c
+
+
+def test_sk_si_en_lv_blijven_een_selectie_met_de_reden_erbij():
+    """Geen toegestane lijst van geldende wetten voor SK, SI en LV (#528): de kaart zegt waarom er geen register is."""
+    from synoptikon.services import dekking
+
+    per = bw.per_code()
+    for c in ("SK", "SI", "LV"):
+        assert c not in dekking.REGISTERS, c
+        assert per[c].reden and "02-01-2027" in per[c].reden and "selectie" in per[c].reden, c
