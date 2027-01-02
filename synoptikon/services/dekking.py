@@ -254,6 +254,22 @@ def _fi(db: Session) -> Meting:
                   finlex_register.geldende_wetten())
 
 
+def _li(db: Session) -> Meting:
+    from ..importers import lilex_register
+
+    return Meting("register",
+                  "Lilex (gesetze.li): geldende wetten uit de Gebietssystematik (Landesrecht, zonder staatsverdragen en zonder verordeningen, "
+                  "kundmachungen en besluiten; afgeleid uit de titel)",
+                  lilex_register.geldende_wetten())
+
+
+def _ge(db: Session) -> Meting:
+    from ..importers import matsne_register
+
+    return Meting("register", "Matsne: geldende wetten (documentsoort კანონი, status მოქმედი, geconsolideerde hoofdtekst)",
+                  matsne_register.geldende_wetten())
+
+
 def _lu(db: Session) -> Meting:
     from ..importers import legilux_register
 
@@ -558,7 +574,7 @@ def _hk(db: Session) -> Meting:
 
 REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "NZ": _nz, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
-    "MT": _mt, "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "EE": _ee, "FI": _fi, "LU": _lu, "LT": _lt, "IE": _ie, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
+    "MT": _mt, "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "EE": _ee, "FI": _fi, "LI": _li, "GE": _ge, "LU": _lu, "LT": _lt, "IE": _ie, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
     "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr, "US-CA": _us_ca, "US-TX": _us_tx, "US-MN": _us_mn, "US-WA": _us_wa, "US-SC": _us_sc, "US-PA": _us_pa, "US-SD": _us_sd,
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at,
