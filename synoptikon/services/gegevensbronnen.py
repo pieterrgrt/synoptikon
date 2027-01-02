@@ -101,7 +101,7 @@ BRONNEN: list[Gegevensbron] = [
                  toelichting="robots.txt laat de bestanden onder /ic/ toe (23-12-2026). Eén HTML-bestand per titel, jaarlijks."),
     Gegevensbron("www.cga.ct.gov", "US-CT", "General Statutes of Connecticut (Connecticut General Assembly)", "wetgeving",
                  "officiële publicatie van de Connecticut General Assembly; geen expliciete hergebruiklicentie gevonden", "onbekend",
-                 toelichting="robots.txt laat /current/ toe (23-12-2026). Alleen de wettekst; annotaties en vindplaatsen vallen weg."),
+                 toelichting="robots.txt laat /current/ toe (23-12-2026 en 02-01-2027); de lijst van hoofdstukken komt uit de titlepagina's. Alleen de wettekst; annotaties en vindplaatsen vallen weg."),
     Gegevensbron("olls.info", "US-CO", "Colorado Revised Statutes (Office of Legislative Legal Services)", "wetgeving",
                  "officiële publicatie van de Colorado General Assembly; geen expliciete hergebruiklicentie gevonden", "onbekend",
                  toelichting="robots.txt laat /crs/ toe (23-12-2026). Eén HTML-bestand per titel, jaarlijks."),
