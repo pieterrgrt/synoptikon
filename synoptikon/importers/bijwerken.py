@@ -78,7 +78,7 @@ Melder = Callable[[str], None]
 BRONNEN = ("register", "fr", "de", "nl", "nl-verdragen", "partijen", "pl", "eu-catalogus", "eu", "find-case-law", "insc", "zacc", "nzsc", "mtdsg", "aanvullen")
 AANVULLEN_STELSELS = ("CL", "AT", "DK", "CH", "NO", "HK", "QC", "ES", "CA", "TR", "SE", "JP", "AU", "CZ",
                       "ES-CT", "ES-AR", "ES-NC", "ES-PV", "ES-GA", "ES-IB", "IT", "BR", "EN", "SC", "GB-NIR", "EE", "FI", "LU", "LT", "ID", "IE", "MT", "MN", "LI", "GE",
-                      "AU-QLD", "AU-TAS", "AU-WA", "AU-NT", "AU-SA", "US-TX", "US-MN", "US-WA", "US-SC", "US-PA", "US-SD", "RS", "US-CT", "US-DE", "US-IA", "US-ND", "US-WV", "BS", "TO", "MH", "MX")  # wat aangevuld wordt; de volgorde bepaalt `_aanvul_volgorde`
+                      "AU-QLD", "AU-TAS", "AU-WA", "AU-NT", "AU-SA", "US-TX", "US-MN", "US-WA", "US-SC", "US-PA", "US-SD", "RS", "US-CT", "US-DE", "US-IA", "US-ND", "US-WV", "BS", "TO", "MH", "MX", "QA", "FJ")  # wat aangevuld wordt; de volgorde bepaalt `_aanvul_volgorde`
 # CL staat vooraan: daar zijn hoogstens 500 verzoeken per dag, dus het kost per nacht weinig tijd maar wel meerdere nachten (#372).
 # RO staat er niet in (#468): legislatie.just.ro behoudt zich in robots.txt rechten voor (use=reference), weigerde op
 # 21 en 23-12-2026 onze verzoeken, en de open webservice geeft alleen de oorspronkelijke tekst, niet de geldende.
@@ -543,6 +543,18 @@ def _mx_verouderd(r: Ronde, ids: Iterable[str]) -> set[str]:
         versies = dict(s.execute(select(Wettekst.wet_id, Wettekst.versie).where(Wettekst.stelsel_code == "MX")
                                  .order_by(Wettekst.opgehaald, Wettekst.id)).all())
     return ordenjuridico_register.hervormd({i: v for i, v in versies.items() if i in ids}) | set(_oudste_eerst(r, "MX", ids))
+
+
+def _fj_verouderd(r: Ronde, ids: Iterable[str]) -> set[str]:
+    """Acts van Fiji waarvan de lijst een andere `LastUpdated` noemt dan de opgeslagen versie, aangevuld met `_oudste_eerst`.
+    Een Act kost één verzoek per sectie: wat niet gewijzigd is, gaat niet opnieuw langs de bron."""
+    from . import legfiji_register
+
+    ids = set(ids)
+    with r.fabriek() as s:
+        versies = dict(s.execute(select(Wettekst.wet_id, Wettekst.versie).where(Wettekst.stelsel_code == "FJ")
+                                 .order_by(Wettekst.opgehaald, Wettekst.id)).all())
+    return legfiji_register.gewijzigd({i: v for i, v in versies.items() if i in ids}) | set(_oudste_eerst(r, "FJ", ids))
 
 
 def _es_verouderd(r: Ronde, stelsel: str, ids: Iterable[str]) -> set[str]:
@@ -1322,6 +1334,14 @@ def _aanvullen_bron(stelsel: str) -> tuple[Callable[[], Iterable[str]], Callable
                 raise
 
         return (lambda: pacleg_register.aan_te_vullen(stelsel)), haal_pacleg
+    if stelsel == "QA":
+        from . import al_meezan, almeezan_register as qa
+
+        return qa.aan_te_vullen, lambda i: al_meezan.haal_op(i, qa.TITELS.get(i))
+    if stelsel == "FJ":
+        from . import legfiji, legfiji_register as fj
+
+        return fj.aan_te_vullen, lambda i: legfiji.haal_op(i, None, fj.BIJGEWERKT.get(i) or None)
     if stelsel == "MX":
         from . import ordenjuridico, ordenjuridico_register as mx
 
@@ -1493,6 +1513,7 @@ def _aanvullen_stelsels(r: Ronde, stelsels: Iterable[str], stop: float | None) -
                          else _it_verouderd(r, set(geldend) - kern) if stelsel == "IT"
                          else _anders_dan_de_lijst(r, stelsel, set(geldend) - kern) if stelsel in ("EE", "LU")
                          else _mx_verouderd(r, set(geldend) - kern) if stelsel == "MX"
+                         else _fj_verouderd(r, set(geldend) - kern) if stelsel == "FJ"
                          else set(_oudste_eerst(r, stelsel, set(geldend) - kern)))
         except Exception as e:  # het register van dit stelsel is nu niet op te halen: de andere stelsels gaan door
             r.meld(f"aanvullen {stelsel}: lijst niet op te halen: {_kort(e)}")

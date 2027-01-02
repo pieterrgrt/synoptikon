@@ -495,7 +495,7 @@ _BEKEND: dict[str, dict] = {
     "PS": {"status": "importer", "bron": "Maqam (maqam.najah.edu, An-Najah-universiteit)",
         "reden": "acht wetten als HTML in het Arabisch; universiteit, geen officiële bron; de gebruiksvoorwaarden verbieden overnemen niet; geen burgerlijk wetboek gevonden; geen robots.txt (23-12-2026)"},
     "QA": {"status": "importer", "bron": "Al Meezan (almeezan.qa)",
-        "reden": "Grondwet en zeven wetten in het Arabisch uit de API van het ministerie van Justitie; robots.txt laat alles toe, geen licentie gepubliceerd (#272, 23-12-2026); noemer: ja, 483 wetten; de zoek-API van het ministerie (api.moj.gov.qa, geen robots.txt) geeft per wet de status: 615 wetten, 125 wetsdecreten en de grondwet zijn van kracht, waarvan 258 met een titel die een wijziging noemt (noemer nagelezen 02-01-2027, #559)"},
+        "reden": "Grondwet en zeven wetten in het register, de overige geldende wetten in de nachtronde (#571), in het Arabisch uit de API van het ministerie van Justitie; robots.txt laat alles toe, geen licentie gepubliceerd (#272, 23-12-2026); noemer: ja, 483 wetten; de zoek-API van het ministerie (api.moj.gov.qa, geen robots.txt) geeft per wet de status: 615 wetten, 125 wetsdecreten en de grondwet zijn van kracht, waarvan 258 met een titel die een wijziging noemt (noemer nagelezen 02-01-2027, #559)"},
     "KR": {"status": "geen_bron", "bron": "국가법령정보센터 (law.go.kr)",
         "reden": "robots.txt laat alles toe, maar de open API vraagt een sleutel met account en de gewone pagina geeft de tekst niet mee; de Engelse vertalingen van KLRI (elaw.klri.re.kr) zijn leesbaar, maar KLRI verbiedt kopiëren en verspreiden (22-12-2026)"},
     "SA": {"status": "geen_bron", "bron": "Bureau of Experts (laws.boe.gov.sa)",
@@ -524,7 +524,7 @@ _BEKEND: dict[str, dict] = {
         "reden": "het Código Civil als bijgehouden tekst in HTML; robots.txt van bo.dsaj.gov.mo laat alles toe; geen licentie gepubliceerd (#62, 23-12-2026)"},
     # Oceanië, tweede ronde (22-12-2026)
     "FJ": {"status": "importer", "bron": "Laws of Fiji (laws.gov.fj)",
-        "reden": "geconsolideerde wetten per sectie via de open API van de site, de grondwet als pdf; geen robots.txt (23-12-2026); noemer: ja, 389 wetten; laws.gov.fj heeft geen robots.txt (404) en /api/get_all_acts geeft 389 Acts, alle met IsPrincipal 1 en Status Active (noemer nagelezen 02-01-2027, #559)"},
+        "reden": "geconsolideerde wetten per sectie via de open API van de site, de grondwet als pdf; zes wetten in het register, de overige 388 Acts (zonder begrotingswetten) in de nachtronde, nieuwe eerst en daarna alleen wat `LastUpdated` wijzigt of aan de beurt is (#571); geen robots.txt (23-12-2026); noemer: ja, 389 wetten; laws.gov.fj heeft geen robots.txt (404) en /api/get_all_acts geeft 389 Acts, alle met IsPrincipal 1 en Status Active (noemer nagelezen 02-01-2027, #559)"},
     "KI": {"status": "geen_bron", "bron": "Parliament of Kiribati (parliament.gov.ki)",
         "reden": "bereikbaar, maar de pagina Acts heeft geen bestanden; PacLII valt af (Content-Signal: use=reference) (22-12-2026)"},
     "MH": {"bron": "Acts of the Nitijela (rmiparliament.org)",
