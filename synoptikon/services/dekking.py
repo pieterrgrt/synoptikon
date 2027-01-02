@@ -30,9 +30,11 @@ Per stelsel één methode:
   - US-SC: alle hoofdstukken van de South Carolina Code of Laws uit de lijst per title (`importers/south_carolina_register.py`, #536);
   - US-DE: alle hoofdstukken van de Delaware Code uit de titlepagina's (`importers/delaware_register.py`, #553);
   - US-MN: alle hoofdstukken van de Minnesota Statutes uit de delen van de Table of Chapters (`importers/minnesota_register.py`, #521);
+  - MX: alle federale wetten uit /leyes.php van Orden Jurídico Nacional (`importers/ordenjuridico_register.py`, #570);
   - US-CT: alle hoofdstukken en articles van de General Statutes of Connecticut uit de titlepagina's (`importers/connecticut_register.py`, #539);
   - US-IA: alle hoofdstukken van de Iowa Code uit de lijst per title, zonder de gereserveerde (`importers/iowa_register.py`, #563);
   - US-ND: alle hoofdstukken van de North Dakota Century Code met secties, uit de lijst van de wetgever (`importers/northdakota_register.py`, #564);
+  - US-WV: alle articles van de West Virginia Code uit de sitemap van de wetgever (`importers/westvirginia_register.py`, #565);
   - US-SD: alle hoofdstukken van de South Dakota Codified Laws uit de sitemap van de wetgever (`importers/southdakota_register.py`, #538);
   - BS, TO, MH: alle geldende principal Acts uit de lijst van de site (Bahamas Laws Online, AGO Tonga, Acts of the Nitijela), zonder
     ingetrokken wetten, subordinate legislation en amending Acts (`importers/pacleg_register.py`, #569);
@@ -448,6 +450,13 @@ def _pacleg(db: Session, stelsel: str) -> Meting:
     return _zonder_lege(db, stelsel, f"{pacleg_register.BRON[stelsel]}: alle geldende principal Acts in de lijst van de site", lijst)
 
 
+def _mx(db: Session) -> Meting:
+    from ..importers import ordenjuridico_register
+
+    return _zonder_lege(db, "MX", "Orden Jurídico Nacional: alle federale wetten in /leyes.php (zonder de reglamentos)",
+                        set(ordenjuridico_register.wetten()))
+
+
 def _us_ct(db: Session) -> Meting:
     from ..importers import connecticut_register
 
@@ -467,6 +476,13 @@ def _us_nd(db: Session) -> Meting:
 
     return _zonder_lege(db, "US-ND", "North Dakota Century Code: alle hoofdstukken met secties in de lijst van de wetgever (ndlegis.gov)",
                         set(northdakota_register.hoofdstukken()))
+
+
+def _us_wv(db: Session) -> Meting:
+    from ..importers import westvirginia_register
+
+    return _zonder_lege(db, "US-WV", "West Virginia Code: alle articles in de sitemap (code.wvlegislature.gov)",
+                        set(westvirginia_register.articles()))
 
 
 def _us_mn(db: Session) -> Meting:
@@ -631,6 +647,8 @@ REGISTERS: dict[str, Callable[[Session], Meting | None]] = {
     "DE": _de, "NL": _nl, "NL-VDR": _nl_verdragen, "ES": _es, "AU": _au, "NZ": _nz, "EU": _eu, "US": _us, "FR": _fr, "CH": _ch,
     "MT": _mt, "CZ": _cz, "NO": _no, "PL": _pl, "RO": _ro, "EE": _ee, "FI": _fi, "LI": _li, "GE": _ge, "LU": _lu, "LT": _lt, "IE": _ie, "ID": _id, "ZA": _za, "JP": _jp, "CA": _ca, "SE": _se, "IT": _it,
     "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr, "US-CA": _us_ca, "US-TX": _us_tx, "US-MN": _us_mn, "US-WA": _us_wa, "US-SC": _us_sc, "US-PA": _us_pa, "US-SD": _us_sd, "US-CT": _us_ct, "US-DE": _us_de, "US-IA": _us_ia, "US-ND": _us_nd,
+    **{code: (lambda db, code=code: _pacleg(db, code)) for code in ("BS", "TO", "MH")},
+    "CL": _cl, "BR": _br, "QC": _qc, "TR": _tr, "US-CA": _us_ca, "US-TX": _us_tx, "US-MN": _us_mn, "US-WA": _us_wa, "US-SC": _us_sc, "US-PA": _us_pa, "US-SD": _us_sd, "US-CT": _us_ct, "US-DE": _us_de, "US-IA": _us_ia, "US-ND": _us_nd, "US-WV": _us_wv, "MX": _mx,
     **{code: (lambda db, code=code: _pacleg(db, code)) for code in ("BS", "TO", "MH")},
     "DK": _dk, "EN": _en, "SC": _sc, "GB-NIR": _gb_nir,
     "AT": _at, "RS": _rs,
