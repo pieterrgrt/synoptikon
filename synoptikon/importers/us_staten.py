@@ -1499,7 +1499,7 @@ STATEN: dict[str, Staat] = {
                 lambda d, j: "https://le.utah.gov/xcode/Title{0}/Chapter{1}/{0}-{1}.html".format(*d.split("-")), extensie="xml"),
     "ND": Staat("North Dakota", re.compile(r"[1-9]\d?(?:\.\d+)?-\d{2}(?:\.\d+)?"), north_dakota,
                 lambda d, j: _nd_url(d), extensie="pdf"),
-    "IA": Staat("Iowa", re.compile(r"\d{2,3}[A-Z]?(?:\.\d{1,2})?"), iowa,
+    "IA": Staat("Iowa", re.compile(r"\d{1,3}[A-Z]?(?:\.\d{1,2})?"), iowa,
                 lambda d, j: f"https://www.legis.iowa.gov/docs/code/{d.split('.')[0]}.rtf", b"{\\rtf", extensie="rtf"),
     "WY": Staat("Wyoming", re.compile(r"\d{1,2}(?:\.\d)?-\d+(?:\.[A-Z])?"), wyoming,
                 lambda d, j: "https://wyoleg.gov/statutes/compress/title{:0>2}.pdf".format(d.split("-")[0]), b"%PDF", extensie="pdf"),
