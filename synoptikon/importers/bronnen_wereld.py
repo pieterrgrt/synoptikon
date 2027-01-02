@@ -577,7 +577,7 @@ _BEKEND: dict[str, dict] = {
     "US-KY": {"bron": "Kentucky Revised Statutes (apps.legislature.ky.gov)",
         "reden": "geen robots.txt; pdf met tekstlaag per artikel (statute.aspx?id=<n>), koppen en geldigheid uit de lijst per hoofdstuk; onderaan de site staat `All rights Reserved`, geen voorwaarden voor de wetten gevonden; kern: ch. 355 (UCC, art. 1, 2 en 9), 371, 367.110-367.300, 271B, 275 en 413 (24-12-2026)"},
     "US-LA": {"status": "gepland", "bron": "Louisiana Laws (legis.la.gov)",
-        "reden": "tekst gelezen: HTML per artikel (/legis/Law.aspx?d=<n>), ook het Civil Code; geen robots.txt; importer in #184 (22-12-2026)"},
+        "reden": "tekst gelezen: HTML per artikel (/legis/Law.aspx?d=<n>), ook het Civil Code; geen robots.txt (404; nagelezen 02-01-2027) en op de pagina's van de Legislature geen voorwaarden gevonden; de inhoudsopgave per wetboek telt 5.890 artikelen (Civil Code 2.517, Code of Civil Procedure 1.260, Code of Criminal Procedure 795, Code of Evidence 106, Children's Code 1.212); de Revised Statutes en de Constitution laden hun lijst per title of article pas via de pagina zelf en zijn niet geteld; importer in #184 (22-12-2026)"},
     "US-ME": {"bron": "Maine Revised Statutes (legislature.maine.gov)",
         "reden": "robots.txt laat /statutes/ toe; Word-bestand per hoofdstuk; de staat claimt auteursrecht en staat hergebruik toe met een vaste vermelding, die bij elke tekst staat; kern: title 11 (UCC, art. 1-A, 2 en 9-A), 5 ch. 10, 14 ch. 205, 31 ch. 21 en 33 ch. 3; de Business Corporation Act (title 13-C) staat over negentien hoofdstukken verdeeld en is niet opgenomen (24-12-2026)"},
     "US-MD": {"bron": "Maryland Code (mgaleg.maryland.gov)",
