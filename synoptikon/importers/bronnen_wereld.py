@@ -130,6 +130,11 @@ _BEKEND: dict[str, dict] = {
     "BR": {"bron": "Normas.leg.br (SIGEN-catalogus)"},
     "QC": {"bron": "Données Québec (lois codifiées)"},
     "TR": {"bron": "Mevzuat Bilgi Sistemi (mevzuat.gov.tr)"},
+    "TW": {"bron": "全國法規資料庫 (law.moj.gov.tw)",
+           "reden": "noemer niet robots-conform vast te stellen (02-01-2027, #524): de sitemap (toegestaan) noemt 11.823 regelingen, wetten én verordeningen, zonder onderscheid; "
+                    "het open-databestand onder /api/ telt 1.351 wetten (1.029 zonder intrekking) maar valt onder `Disallow: /`, dus niet voor de dekkingsmeting"},
+    "GR": {"bron": "Εθνικό Τυπογραφείο (et.gr, ΦΕΚ)",
+           "reden": "robots.txt van et.gr laat alles toe; geen geconsolideerd register van geldende wetten gevonden, alleen gazette-uitgaven (niet geverifieerd); e-nomothesia.gr is een particuliere site met Crawl-delay 30 en wordt niet gebruikt (02-01-2027, #524)"},
     "IE": {"status": "importer", "bron": "electronic Irish Statute Book (irishstatutebook.ie, ELI-XML)",
            "reden": "kernwetten als oorspronkelijke tekst; de Revised Acts (LRC, geconsolideerd) zijn niet gebruikt; dekking tegen de Classified List of In-Force Legislation"},
     "DK": {"bron": "Retsinformation (retsinformation.dk, ELI)"},
