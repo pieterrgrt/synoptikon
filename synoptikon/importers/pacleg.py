@@ -17,7 +17,7 @@ from datetime import date
 
 from pypdf import PdfReader
 
-from . import Artikel, Geparseerd
+from . import Artikel, Geparseerd, pacleg_register
 from .http import client
 
 BASIS = "https://ago.gov.to"
@@ -31,7 +31,7 @@ _EINDE = re.compile(r"^(?:SCHEDULE\b|SCHEDULES\b|ENDNOTES\b|Endnotes\b|LEGISLATI
 
 
 def _id(wet_id: str) -> tuple[str, str]:
-    m = re.fullmatch(r"TO-([A-Z])-(\d{4}-\d{4})", wet_id)
+    m = re.fullmatch(r"TO-([A-Z])-(\d{4}-[0-9A-Z]{4,5})", wet_id)
     if not m:
         raise ValueError(f"ongeldig id {wet_id!r} (verwacht bijv. TO-C-1995-0014)")
     return m.group(1), m.group(2)
@@ -147,10 +147,11 @@ def huidige_pdf(lijst: str, wet_id: str) -> str:
 def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     letter = _id(wet_id)[0]
     with client(timeout=180.0) as c:
-        r = c.post(LIJST, data={"submit4": letter}, follow_redirects=True)
-        r.raise_for_status()
-        url = huidige_pdf(r.text, wet_id)
-        time.sleep(3)
+        if not (url := pacleg_register.PDF.get(wet_id)):  # de nachtronde kent de pdf al uit de lijst
+            r = c.post(LIJST, data={"submit4": letter}, follow_redirects=True)
+            r.raise_for_status()
+            url = huidige_pdf(r.text, wet_id)
+            time.sleep(3)
         d = c.get(url.replace(" ", "%20"), follow_redirects=True)
         d.raise_for_status()
     return parse(d.content, wet_id, url, titel)

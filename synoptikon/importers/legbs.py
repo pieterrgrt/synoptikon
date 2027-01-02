@@ -16,7 +16,7 @@ import io
 import re
 import time
 
-from . import Artikel, Geparseerd
+from . import Artikel, Geparseerd, pacleg_register
 from pypdf import PdfReader
 
 from .http import client
@@ -33,7 +33,7 @@ _EINDE = re.compile(r"^(?:(?:FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH) )?SCHEDULES?
 
 
 def _id(wet_id: str) -> tuple[str, str]:
-    m = re.fullmatch(r"([A-Z])-(\d{4}-\d{4})", wet_id)
+    m = re.fullmatch(r"([A-Z])-(\d{4}-[0-9A-Z]{4,5})", wet_id)
     if not m:
         raise ValueError(f"ongeldig BS-id {wet_id!r} (verwacht bijv. S-1904-0037)")
     return m.group(1), m.group(2)
@@ -193,10 +193,11 @@ def huidige_pdf(lijst: str, wet_id: str) -> str:
 def haal_op(wet_id: str, titel: str | None = None) -> Geparseerd:
     letter, _ = _id(wet_id)
     with client(timeout=180.0) as c:
-        r = c.post(LIJST, data={"submit4": letter}, follow_redirects=True)
-        r.raise_for_status()
-        url = huidige_pdf(r.text, wet_id)
-        time.sleep(3)
+        if not (url := pacleg_register.PDF.get(wet_id)):  # de nachtronde kent de pdf al uit de lijst
+            r = c.post(LIJST, data={"submit4": letter}, follow_redirects=True)
+            r.raise_for_status()
+            url = huidige_pdf(r.text, wet_id)
+            time.sleep(3)
         d = c.get(url, follow_redirects=True)
         d.raise_for_status()
     return parse(d.content, wet_id, url, titel)
