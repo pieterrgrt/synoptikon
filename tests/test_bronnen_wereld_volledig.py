@@ -43,3 +43,13 @@ def test_sk_si_en_lv_blijven_een_selectie_met_de_reden_erbij():
     for c in ("SK", "SI", "LV"):
         assert c not in dekking.REGISTERS, c
         assert per[c].reden and "02-01-2027" in per[c].reden and "selectie" in per[c].reden, c
+
+
+def test_li_en_ge_hebben_een_register_en_rs_blijft_een_selectie_met_de_reden_erbij():
+    """LI en GE meten tegen alle geldende wetten (#529); RS heeft alleen een rubriekenboom zonder ELI en blijft een selectie."""
+    from synoptikon.services import dekking
+
+    per = bw.per_code()
+    assert "LI" in dekking.REGISTERS and "GE" in dekking.REGISTERS
+    assert "RS" not in dekking.REGISTERS
+    assert per["RS"].reden and "02-01-2027" in per["RS"].reden and "selectie" in per["RS"].reden
